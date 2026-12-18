@@ -1,0 +1,68 @@
+name: Back up the database
+
+# A complete, encrypted copy of the database (firebase/tools/backup.py), on Firebase's free plan, started by hand
+# (Run workflow) before a release or whenever the owner wants one. The copy is then restored into a private emulator
+# in the same run, so every backup is proved to restore, and kept as a download on this run for 30 days.
+#
+# Not set up yet: it needs the owner's agreement (security review, 2026-12-18) and two secrets:
+#   FIREBASE_BACKUP_KEY  a key of a robot account that may only read the database ("Cloud Datastore Viewer")
+#   BACKUP_PASSPHRASE    the passphrase the copy is locked with; the owner keeps it, at least 16 characters
+# Without them the run says so and stops; nothing is read.
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Stop unless set up
+        env:
+          KEY: ${{ secrets.FIREBASE_BACKUP_KEY }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASS" ]; then
+            echo "::error title=Not set up::The backup needs FIREBASE_BACKUP_KEY and BACKUP_PASSPHRASE (see this file)."
+            exit 1
+          fi
+
+      - name: Set up Java 21 and Node.js 22 (for the emulator)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/tests/package-lock.json
+
+      - name: Sign in as the read-only backup robot
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_BACKUP_KEY }}
+
+      - name: Save the encrypted copy
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          pip install --quiet google-cloud-firestore==2.* cryptography==44.*
+          python3 firebase/tools/backup.py export --project ngo-manager-9af98 --out "ngo-manager-backup-$(date -u +%Y-%m-%d).bin"
+
+      - name: Prove it restores (into a private emulator)
+        working-directory: firebase/tests
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx firebase emulators:exec --config ../../firebase.json --only firestore --project demo-ngo-manager \
+            "python3 ../tools/backup.py restore --project demo-restore --file ../../ngo-manager-backup-*.bin"
+
+      - name: Keep the copy for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: ngo-manager-backup
+          path: ngo-manager-backup-*.bin
+          retention-days: 30

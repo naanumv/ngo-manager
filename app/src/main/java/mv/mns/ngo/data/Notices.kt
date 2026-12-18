@@ -424,8 +424,10 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val answered = responses(orgId, notice.id).get().await().documents
         // Files sent with responses, and their pieces, go too: nothing of a removed notice is left behind.
         val sent = answered.flatMap { r -> files(orgId, notice.id, r.id).get().await().documents }
-        val pieces = sent.flatMap { f -> f.reference.collection("pieces").get().await().documents }
-        val read = (pieces + sent + reads(orgId, notice.id).get().await().documents + answered).map { it.reference } +
+        // Each file with its pieces in one batch: the database rules take pieces off only with their file (round 4).
+        val withPieces = sent.map { f -> f.reference.collection("pieces").get().await().documents.map { it.reference } + f.reference }
+        withPieces.chunked(40).forEach { some -> db.batch().apply { some.flatten().forEach { delete(it) } }.commit().await() }
+        val read = (reads(orgId, notice.id).get().await().documents + answered).map { it.reference } +
             answered.map { tally(orgId, notice.id, it.id) }
         read.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
         db.batch().apply {

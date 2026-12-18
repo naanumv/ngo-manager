@@ -14,13 +14,15 @@ import java.util.Locale
  * added is refused at once, as other apps do, instead of being signed in and then out).
  *
  * signIn/{key} says whether an organisation added an email ([ADDED]) and whether it is a platform
- * admin. The key is a fingerprint of the email, so the list can be asked about one email at a
- * time but never read as a list of emails (the rules forbid listing). It never says which
- * organisation (self-audit 2026-12-18: anyone who knows an email can ask, and belonging to an
- * organisation, a society of blind people's, say, can be private); entries from before, which
- * listed the organisations ([OLD_LIST]), lose that list when written again. Access managers write
- * it when they give access; the platform admin when registering an organisation or adding a
- * platform admin. Entries made before this list existed are added by each organisation's access
+ * admin. The key is a fingerprint of the email; the list is never read as a list (the rules forbid
+ * listing), and each entry only by the person signed in with that email, confirmed (auditor,
+ * 2026-12-18: belonging to an organisation, a society of blind people's, say, can be private, and
+ * while one organisation uses the platform even "may sign in" says it). So the check is made just
+ * after signing in, and an account no organisation added is signed out at once (see Auth). Which
+ * organisation added an email is kept apart, in signInBy/{key}, read by nobody. Entries from before
+ * (listing organisations, [OLD_LIST], or by whom) are not readable once the new rules are installed,
+ * and are rewritten when access is next given. Access managers write it when they give access; the
+ * platform admin when registering an organisation or adding a platform admin. Entries made before this list existed are added by each organisation's access
  * managers' phones ([sync]); refusing starts only when the platform admin turns it on
  * (platform/signIn), after every organisation's list is ready, so nobody already using the app
  * is ever refused.
@@ -28,9 +30,10 @@ import java.util.Locale
 class SignInList(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     /**
-     * Whether [email] may sign in: false only when refusing is on and no organisation added it and
-     * it is not a platform admin. When the answer cannot be had (no internet), true: the check
-     * after signing in still applies.
+     * Whether [email], the person signed in now, may stay signed in: false only when refusing is on
+     * and no organisation added it and it is not a platform admin. When the answer cannot be had (no
+     * internet, an email not yet confirmed, an entry from before 2026-12-18), true: the checks after
+     * signing in still apply, and nothing opens without an organisation's access.
      */
     suspend fun allowed(email: String): Boolean = runCatching {
         val refusing = db.document(SWITCH).get(Source.SERVER).await().getBoolean("refuseUnregistered") == true
@@ -65,6 +68,8 @@ class SignInList(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         private const val ADDED = "added"
         /** Which organisations added an email, as entries said before 2026-12-18; cleared whenever one is written. */
         private const val OLD_LIST = "orgs"
+        /** Which organisation last wrote an entry, as entries said before (now kept apart, in signInBy). */
+        private const val OLD_BY = "by"
 
         /** The email's fingerprint: SHA-256 of the email in lower case, as hex. */
         fun key(email: String): String = MessageDigest.getInstance("SHA-256")
@@ -73,12 +78,13 @@ class SignInList(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
 
         /** Adds to [batch]: organisation [orgId] added [email]. */
         fun add(batch: WriteBatch, orgId: String, email: String, db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
-            batch.set(db.document("signIn/${key(email)}"), mapOf(ADDED to true, OLD_LIST to FieldValue.delete(), "by" to orgId), SetOptions.merge())
+            batch.set(db.document("signIn/${key(email)}"), mapOf(ADDED to true, OLD_LIST to FieldValue.delete(), OLD_BY to FieldValue.delete()), SetOptions.merge())
+            batch.set(db.document("signInBy/${key(email)}"), mapOf("by" to orgId, "at" to FieldValue.serverTimestamp()))
         }
 
         /** Adds to [batch]: [email] is (or is no longer) a platform admin. */
         fun platform(batch: WriteBatch, email: String, on: Boolean, db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
-            batch.set(db.document("signIn/${key(email)}"), mapOf("platform" to on, OLD_LIST to FieldValue.delete(), "by" to "platform"), SetOptions.merge())
+            batch.set(db.document("signIn/${key(email)}"), mapOf("platform" to on, OLD_LIST to FieldValue.delete(), OLD_BY to FieldValue.delete()), SetOptions.merge())
         }
     }
 }

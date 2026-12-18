@@ -1,6 +1,7 @@
 package mv.mns.ngo.data
 
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -334,6 +335,13 @@ data class Vote(
         /** The [n]th ballot of vote [voteId] ("v1a2_3"): numbered, so the database rules allow one ballot per write. */
         fun ballotId(voteId: String, n: Long) = "${voteId}_$n"
 
+        /** A vote offers at most this many options (a secret vote's count keeps o0 to o19; the rules check each). */
+        const val MOST_OPTIONS = 20
+
+        /** A secret vote's count (choice -> how many, and "n" in all) as the choices cast, for [counted]. */
+        fun choicesFromTally(tally: Map<String, Any?>): List<String> =
+            tally.filterKeys { it != "n" }.flatMap { (choice, many) -> List(((many as? Number)?.toInt() ?: 0).coerceAtLeast(0)) { choice } }
+
         /** The count of [ballots] ([FOR], [AGAINST], [ABSTAIN], or an option's id each). */
         fun counted(vote: Vote, ballots: List<String>) = vote.copy(inFavour = ballots.count { it == FOR },
             against = ballots.count { it == AGAINST }, abstained = ballots.count { it == ABSTAIN },
@@ -644,12 +652,6 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     fun watchMeeting(orgId: String, groupId: String, meetingId: String): Flow<Result<Meeting>> =
         meetings(orgId, groupId).document(meetingId).watch { read(meetingId, it.data.orEmpty()) }
 
-    /** The choices cast in [voteId] so far ([Vote.FOR] and so on): the count, never who chose what in a secret vote. */
-    fun watchBallots(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<List<String>>> =
-        meetings(orgId, groupId).document(meetingId).collection("ballots").whereEqualTo("vote", voteId).watch { snapshot ->
-            snapshot.documents.mapNotNull { it.getString("choice") }
-        }
-
     /**
      * Closes the open vote: voting stops first, then the ballots are counted from the server and
      * the count kept with the vote, so no ballot arriving at the last moment is missed.
@@ -658,8 +660,13 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         val stopped = changeLive(orgId, group, meetingId, actor) { m -> if (m.openVote == voteId) m.copy(openVote = "", openVoteEnds = 0) else m }
         if (stopped !is ActionResult.Done) return stopped
         val ballots = try {
-            meetings(orgId, group.id).document(meetingId).collection("ballots").whereEqualTo("vote", voteId).get(Source.SERVER).await()
+            val meeting = meetings(orgId, group.id).document(meetingId)
+            // Named ballots (and unnamed ones of secret votes from before 2026-12-18), and a secret vote's count, which can
+            // be read only now that voting has stopped.
+            val named = meeting.collection("ballots").whereEqualTo("vote", voteId).get(Source.SERVER).await()
                 .documents.mapNotNull { it.getString("choice") }
+            val tally = meeting.collection("tally").document(voteId).get(Source.SERVER).await().data.orEmpty()
+            named + Vote.choicesFromTally(tally)
         } catch (error: Exception) {
             return ActionResult.Problem(messageForDatabaseError(error))
         }
@@ -675,21 +682,29 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
 
     /**
-     * Casts this person's vote: who voted (for the count of who has), the vote's count of ballots one more, and their
-     * choice as the ballot of that number, written together so the rules can make sure it happens once (self-audit
-     * 2026-12-18: one write can hold only one ballot); a secret ballot carries no name. In a transaction, so two people
-     * voting at the same moment each get their own number.
+     * Casts this person's vote, written together with their name among those who voted so the rules make sure it
+     * happens once. A secret vote adds one to its choice on the vote's count (auditor, 2026-12-18: no ballot of its own
+     * that someone watching could match to the voter; the count is read by nobody until the vote closes), added on the
+     * server so nothing is read first. A named vote is a ballot with the name, numbered by the vote's count of ballots
+     * (one write can hold only one), in a transaction so two people voting at once each get their own number.
      */
     suspend fun castVote(orgId: String, groupId: String, meetingId: String, vote: Vote, choice: String, name: String, actor: Actor): ActionResult = try {
         val meeting = meetings(orgId, groupId).document(meetingId)
-        val count = meeting.collection("ballotCount").document(vote.id)
-        db.runTransaction { t ->
-            val n = (t.get(count).getLong("n") ?: 0L) + 1
-            t.set(meeting.collection("voters").document(vote.id + "_" + actor.email), mapOf("vote" to vote.id))
-            t.set(count, mapOf("n" to n))
-            t.set(meeting.collection("ballots").document(Vote.ballotId(vote.id, n)), if (vote.secret) mapOf("vote" to vote.id, "choice" to choice)
-                else mapOf("vote" to vote.id, "choice" to choice, "name" to name))
-        }.await()
+        val voter = meeting.collection("voters").document(vote.id + "_" + actor.email)
+        if (vote.secret) {
+            db.batch()
+                .set(voter, mapOf("vote" to vote.id))
+                .set(meeting.collection("tally").document(vote.id), mapOf(choice to FieldValue.increment(1), "n" to FieldValue.increment(1)), SetOptions.merge())
+                .commit().await()
+        } else {
+            val count = meeting.collection("ballotCount").document(vote.id)
+            db.runTransaction { t ->
+                val n = (t.get(count).getLong("n") ?: 0L) + 1
+                t.set(voter, mapOf("vote" to vote.id))
+                t.set(count, mapOf("n" to n))
+                t.set(meeting.collection("ballots").document(Vote.ballotId(vote.id, n)), mapOf("vote" to vote.id, "choice" to choice, "name" to name))
+            }.await()
+        }
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))

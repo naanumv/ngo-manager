@@ -134,10 +134,51 @@ Reviewed and kept as designed (stated so the auditor can disagree):
 Tests: rules 214 pass; app 657 of 658 (the one left checks every text is in both languages: the new text waits for
 its Dhivehi). Release plan: docs/RELEASE_PLAN.md.
 
+## Round 4 (auditor, 2026-12-18) and what was done
+Each reproduced first: 9 of the 11 new or changed tests fail on the round-4 rules at the step that should be refused;
+the other two already held (majority approval with people in a group by position or as all members, which the auditor
+asked to verify; a non-payment counted on a request, already refused by another check, now checked on its own too).
+1. Sign-in privacy: the entry no longer says who added it ("by" moved to signInBy/{key}, which nobody reads), and only
+   the person signed in with that email, confirmed, reads it (the rules work out the fingerprint of the signed-in email).
+   Entries from before (listing organisations or by whom, a former member's included) are not readable at all from
+   the day the rules are installed, not only once rewritten. The app now checks just after signing in and signs out
+   (removing an account made by that very sign-in) one no organisation added; the person sees the same refusal at once.
+   Trade-off, stated: asking for a password link can no longer refuse an email nobody added before the link is sent
+   (only its owner may ask about it); that account is refused when it signs in, and nothing opens without access.
+2. Meetings: the status is always said (one left out read as approved); minutes from before statuses keep what was
+   approved. Approvals already given count only while what they approved stays: changing it while waiting starts again
+   with none. Where a position approves, only its current holder approves (kept flat on the group as its chairs are;
+   groups saved before are filled in once by those who run the organisation). Majority approval with people by
+   position and in groups of all members verified by tests.
+3. Approved marks: the guest examiner's way in keeps them as approved too.
+4. Secret votes: no ballot documents any more. Each voter adds one to exactly one choice of the vote's count, in the
+   same write as their name among those who voted; nobody reads the count while the vote is open; afterwards it holds
+   only how many chose each. So nothing can be matched to a voter, by order or by timing. Named votes keep numbered
+   ballots (they carry the name anyway). The name among those who voted is written only with the vote itself.
+   Options limited to 20 (the rules check each choice).
+5. Money: a payment counted on a request must be a payment (out or transfer) in every path. A paper's pieces are
+   written only as it is added and removed only with it (and response files' pieces likewise). Found while doing it:
+   removing an entry with papers, and undoing an import, did not write each paper's removal history the round-3 rules
+   require, so they would have been refused; fixed (each paper removed with its pieces and its history entry).
+   Legacy "covered" amounts: reconciliation in RELEASE_PLAN.md.
+6. Policies and group rules: made unpublished (version 0; the first publication writes version 1 as every later one);
+   never made again under the id of one removed (the id is kept as removed with the removal), so confirmations of old
+   words never count for new ones.
+7. Release and recovery: maintenance rules (every read as usual, every write refused), made from the real rules by
+   firebase/tools/maintenance_rules.py and installed by hand from the rules workflow; tested. A complete encrypted
+   backup and its restoration (firebase/tools/backup.py), tested in the emulator on every rules change; the real backup
+   waits for the owner's agreement to a read-only key. Rollback: maintenance, then a fix tested and installed (see
+   RELEASE_PLAN.md for why older rules are not put back).
+Tests: rules 224 and maintenance 2 pass, the backup test passes; app 659 of 660 (two new texts wait for Dhivehi).
+
+Release blockers left: the two Dhivehi texts; the owner's choice on the backup key; GitHub billing; signed build and a
+real-phone screen reader test. After release (agreed in principle, not blockers): App Check in monitoring mode, API key
+restrictions, signing key storage, monitoring, the MASVS checklist.
+
 ## Order of release (important)
 See docs/RELEASE_PLAN.md: neither the old app with the new rules nor the new app with the old rules does everything, so
-the release is a short announced pause: backup, rules, the app as an important update, checks on a real phone, then
-the server.
+the release goes: maintenance rules (nothing can change), backup, new rules, the app as an important update, checks on a
+real phone, then the server.
 
 ## Working here
 Since 2026-12-17 the owner allowed storage.googleapis.com, dl.google.com, services.gradle.org and plugins.gradle.org:

@@ -125,6 +125,15 @@ class MeetingsTest {
     }
 
     @Test
+    fun auditorRound4_aSecretVotesCountGivesOnlyHowManyChoseEach() {
+        val counted = Vote.counted(Vote("v1", "Buy books", secret = true), Vote.choicesFromTally(mapOf("for" to 3L, "against" to 1L, "n" to 4L)))
+        assertEquals(3, counted.inFavour)
+        assertEquals(1, counted.against)
+        assertEquals(0, counted.abstained)
+        assertEquals(emptyList<String>(), Vote.choicesFromTally(emptyMap()))
+    }
+
+    @Test
     fun selfAudit_ballotsAreNumberedByTheVotesCount() {
         assertEquals("v1_1", Vote.ballotId("v1", 1))
         assertEquals("vabc_12", Vote.ballotId("vabc", 12))

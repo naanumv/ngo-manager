@@ -106,6 +106,9 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         if (group == null) db.collection("organizations/$orgId/policies") else db.collection("organizations/$orgId/groups/$group/rules")
     private fun copyIn(orgId: String, target: String, id: String) = db.document("organizations/$orgId/groups/$target/rules/$id")
     private fun orgCopy(orgId: String, id: String) = db.document("organizations/$orgId/policies/$id")
+    /** Where a removed policy's (or group rule's) id is kept, so it is never used again. */
+    private fun removedId(orgId: String, id: String) =
+        if (group == null) db.document("organizations/$orgId/removedPolicies/$id") else db.document("organizations/$orgId/groups/$group/removedRules/$id")
 
     /**
      * Where [p]'s draft, versions and confirmations are: with the rule itself, in the group that keeps it. A copy among
@@ -317,6 +320,9 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             delete(draft(orgId, p.id))
             copies(orgId, this, null, p.copy(version = 0), p, emptyMap())
             delete(policies(orgId).document(p.id))
+            // Its id kept as removed, so no policy is ever made again under it (the rules require it: confirmations of
+            // this wording must never count for another).
+            set(removedId(orgId, p.id), mapOf("at" to FieldValue.serverTimestamp()))
             set(history(orgId), historyEntry(actor, "member", "policy.removed", p.title))
         }.commit().await()
         ActionResult.Done

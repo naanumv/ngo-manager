@@ -4,7 +4,7 @@
   "description": "Automatic tests of the database security rules, run against the Firebase emulator.",
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --config ../../firebase.json --only firestore --project demo-ngo-manager \"node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results.xml rules.test.js\""
+    "test": "firebase emulators:exec --config ../../firebase.json --only firestore --project demo-ngo-manager \"node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results.xml rules.test.js maintenance.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

@@ -145,6 +145,8 @@ data class Group(
     val offerAbstain: Boolean = true,
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
+    /** Whether who approves is kept flat for the database rules (groups saved before 2026-12-18 are not, until saved once). */
+    val approversFlat: Boolean = true,
     /** How its minutes are written; null: the default. */
     val minutesTemplate: MinutesTemplate? = null,
     /**
@@ -189,6 +191,14 @@ data class Group(
         return copy(chairs = kept(chairs), minuteTakers = kept(minuteTakers), planners = kept(planners),
             approval = if (approval == place) MOST else approval)
     }
+
+    /** The place whose holder approves the minutes, when a place does (not most of the group, nor no approval). */
+    val approverPlaces: List<String> get() = if (approval.startsWith("@")) emptyList() else listOf(approval)
+
+    /** Who approves its minutes, kept flat for the database rules as its chairs are (auditor, round 4). */
+    fun approverFields(): Map<String, Any?> = mapOf(
+        "approverEmails" to placeEmails(approverPlaces), "approverPositions" to positionsIn(approverPlaces),
+        "approverHolders" to orgHolders(approverPlaces))
 
     /** The organisation positions among [places], kept flat for the rules; anyone in the group: all of them. */
     fun positionsIn(places: List<String>): List<String> =
@@ -456,6 +466,19 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         }
     }
 
+    /**
+     * Groups saved before 2026-12-18 whose minutes a place approves get who approves kept flat, once, by those who run the
+     * organisation: until then the database rules cannot tell the place's holder (auditor, round 4).
+     */
+    suspend fun keepApproversFlat(orgId: String, groups: List<Group>, actor: Actor) {
+        groups.filter { !it.approversFlat && it.approverPlaces.isNotEmpty() }.forEach { g ->
+            runCatching {
+                db.document("organizations/$orgId/groups/${g.id}")
+                    .update(g.approverFields() + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+            }
+        }
+    }
+
     internal companion object {
         fun write(g: Group, orgPositions: List<Position>): Map<String, Any?> = mapOf(
             "name" to g.name, "purpose" to g.purpose, "parent" to g.parent, "ancestors" to g.ancestors,
@@ -503,6 +526,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "plannerHolders" to g.orgHolders(g.planners),
             "chairEmails" to g.placeEmails(g.chairs), "chairPositions" to g.positionsIn(g.chairs),
             "chairHolders" to g.orgHolders(g.chairs),
+        ) + g.approverFields() + mapOf(
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
@@ -556,6 +580,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 minuteTakersMarkAttendance = d["minuteTakersMarkAttendance"] == true,
                 offerAbstain = d["offerAbstain"] != false,
                 approval = d["approval"] as? String ?: Group.MOST,
+                approversFlat = d.containsKey("approverEmails"),
                 noticePosters = (d["noticePosters"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }
                     ?: NoticeAudience.CHAIRS,
                 noticePosterPlaces = strings(d["noticePosterPlaces"]),

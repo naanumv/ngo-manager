@@ -7,7 +7,10 @@ Nothing here is done until the auditor has reviewed the evidence and the owner a
   both ways). Nobody approves what they recorded or changed. At most 8 lines per entry.
 - Meetings: those who record minutes never write anyone's approval; approved minutes stay as approved (changing what
   was approved sends them back for approval, as the app already did); sharing a decision needs no new approval.
-- Votes: one ballot per person, numbered (no change people can see).
+- Votes: one vote per person; a secret vote keeps only its count, which nobody sees until the vote closes (the app
+  already said "Nobody, not even the chair, can see who chose what"; now it is so). At most 20 options.
+- Signing in: an account no organisation added is still refused at once; the check now happens just after Google
+  confirms the account (the person sees no difference).
 - Access: every change of who may use the app is saved with its history line (no change people can see).
 - Classes: marks approved by one who looks after the class can be changed only by them.
 - Policies: published words change only by publishing a new version (as the app already did).
@@ -19,9 +22,15 @@ Nothing here is done until the auditor has reviewed the evidence and the owner a
 - Votes: ballots cast before keep counting (the app counts ballots by vote, whatever their name). A vote open during the
   release: close it before the pause (see below).
 - Access: entries without a history id change normally; the next change gives them one.
-- Sign-in list: old entries keep working; each loses its list of organisations the next time it is written. Each access
-  manager's phone writes its organisation's entries once after updating. Entries of people whose access was removed
-  before then keep the old list until written again (documented limit).
+- Sign-in list: old entries (which named organisations) cannot be read by anyone from the moment the new rules are
+  installed, former members' included; the app then lets the person sign in and the checks after signing in decide.
+  Each access manager's phone rewrites its organisation's entries in the new form once after updating.
+- Groups whose minutes a position approves: filled in once with who approves, by the phone of someone who runs the
+  organisation, when they open Groups. Until then such a group's approvals work as before.
+- Requests paid the old way (round 3): "covered" kept as it was (it only stops more being paid). Reconciliation after
+  release: finance set-up opens each approved request still open; where "paid" (from the approved payments linked to
+  it) differs from what was counted the old way and a payment is blocked, the request is closed and asked for again
+  for what is left. Balances and reports come from the entries, so they do not change.
 - Policies, classes: nothing to convert.
 
 ## Which versions work together
@@ -30,32 +39,45 @@ Nothing here is done until the auditor has reviewed the evidence and the owner a
 | Old app (0.1.246 and before) | works | refused: money changes, access changes, voting, changing approved minutes or marks |
 | New app | refused: voting, some access changes | works |
 
-So the release needs a short pause in finance, access changes and live votes, in both orders.
+So the release needs a pause, and the pause is enforced, not only announced.
+
+## Maintenance mode (tested)
+firebase/tools/maintenance_rules.py makes, from the real rules, rules where every read is as usual and every write is
+refused, for everyone using the app (owners and platform admins included). Installed by hand: GitHub, Actions, "Test
+and install database rules", Run workflow, rules: maintenance. Installing the normal rules (the same, rules: normal, or
+any push to main) ends it. Tested: maintenance.test.js (reads work, no write of any kind gets through); the same writes
+are accepted under the real rules, so the test is not empty.
 
 ## Steps (release day, a quiet time)
-1. Before: the owner announces a short pause (about one hour): no money entries, no access changes, no live meetings.
-2. Backup (see below).
-3. Install the new database rules (push to main runs the rules install; already set up in GitHub Actions).
-4. Publish the new app as an important update (the build on main; signed with the existing key on GitHub).
-5. Everyone updates (the app shows it as an important update). An old version is refused only those changes, with the
-   usual "not allowed" message, so nothing is saved half-way.
-6. Checks on a real phone (below), then the owner ends the pause.
-7. Deploy the notification server branch (mns-tts-bot `security-review` to main; Render deploys it).
+1. The owner tells everyone: the app is read-only for about an hour.
+2. Maintenance rules installed. From now on nothing changes, so the backup is a true picture.
+3. Backup (see below), restored in the emulator by the same run.
+4. The new rules installed (push to main).
+5. The new app published as an important update (the build on main, signed with the existing key on GitHub).
+6. Checks on a real phone (below). An old app version is refused only the changed kinds of change, with the usual
+   message, so nothing is saved half-way.
+7. The notification server branch deployed (mns-tts-bot `security-review` to main; Render deploys it).
 
-## Backup before release
-- Free plan (Spark, now): Firebase cannot export the whole database. Before the release the owner saves: the finance
-  Audit pack (Finance > Audit pack), the members export and the activities export, and copies of minutes and annual
-  reports they want to keep as files. These keep money records, members and activities; classes, policies, notes,
-  history and settings are not in them (only the full backup below has everything).
-- Full backup (optional): the paid plan (Blaze) allows a complete export of the database to Google Cloud Storage
-  (`gcloud firestore export`). The cost of one export of a small database is a few cents; it needs a billing account.
-  The owner decides; nothing is turned on without agreement.
+## Backup
+A complete copy on the free plan: firebase/tools/backup.py reads every document (with all kinds of values kept) into
+one file, compressed and encrypted with a passphrase only the owner keeps; the "Back up the database" workflow then
+restores it into a private emulator in the same run and keeps the file as a download for 30 days. Tested on every rules
+change (backup_test.py: more than a thousand documents of every kind, restored exactly; a wrong passphrase opens
+nothing). Reads count against the free plan's 50,000 a day.
+Needs the owner's agreement first (a new credential): a robot account that may only read the database ("Cloud Datastore
+Viewer") with its key saved as the GitHub secret FIREBASE_BACKUP_KEY, and the passphrase as BACKUP_PASSPHRASE.
+Restoring into the real database is never done by the workflow; only with the owner's word, after a restore test.
+The app's own exports (finance Audit pack, members, activities) stay as everyday copies.
+Paid alternative (not needed): the Blaze plan's managed export.
 
 ## Undoing the release
-- Rules: the previous rules are in git (main before the merge) and are installed again by pushing them. Before release
-  day a "bridge" rules file is prepared and tested: the previous rules plus only what the new app needs to vote and to
-  change access (ballot count, the new sign-in shape), so the new app keeps working if the new rules must be taken back.
-- App: a phone cannot go back to an older version without uninstalling; the bridge rules make that unnecessary.
+- If something is wrong after release: maintenance rules at once (nothing can change, everyone still reads), the
+  cause found, the fix tested here and installed. The rules from before are not put back: they would take away the
+  protections of records already saved under the new ones (approved money, history), and the new app's votes and
+  sign-in would not work with them. They stay in git for the record.
+- If data itself was damaged: maintenance, then restore from the release-day backup, first into the emulator to check,
+  then, only with the owner's word, into the real database.
+- App: a phone cannot go back to an older version without uninstalling; a corrected version is published instead.
 - Server: Render can redeploy the previous commit from its dashboard.
 
 ## Checks before ending the pause (real phone, TalkBack, and Jieshuo+)
@@ -63,7 +85,8 @@ So the release needs a short pause in finance, access changes and live votes, in
   the balance and the report.
 - A payment against an approved request; cancel it; the request's paid amount comes back.
 - Give someone access, change it, remove an entry added by mistake; the history shows each.
-- A live meeting with a secret vote by two people; close it; the count is right.
+- A live meeting with a secret vote by two people: nobody sees the count while it is open; close it; the count is right.
+- Sign in with a Google account no organisation added: refused at once, and it can sign in after access is given.
 - Send minutes for approval, approve them; share a decision afterwards.
 - A class test whose part needs approval: the teacher asks, one who looks after the class approves.
 - Publish a new version of a policy; a member confirms reading it.

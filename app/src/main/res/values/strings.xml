@@ -1091,6 +1091,7 @@
     <string name="live_vote_kind_for_against">For or against</string>
     <string name="live_vote_kind_options">Choose between options</string>
     <string name="live_vote_options_heading">The options</string>
+    <string name="live_vote_options_most">A vote offers at most %1$d options.</string>
     <string name="live_vote_options">Options: %1$s</string>
     <string name="live_option_by">%1$s, proposed by %2$s</string>
     <string name="live_vote_option">Vote for %1$s</string>

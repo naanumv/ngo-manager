@@ -103,7 +103,10 @@ fun GroupsArea(
     val groupIds = groups?.map { it.id }
     LaunchedEffect(groupIds) {
         val all = groups
-        if (all != null && membership.can(Permission.ManageOrganisation.id)) source.keepOutsideNames(orgId, all, actor)
+        if (all != null && membership.can(Permission.ManageOrganisation.id)) {
+            source.keepOutsideNames(orgId, all, actor)
+            source.keepApproversFlat(orgId, all, actor)
+        }
     }
     LaunchedEffect(orgId) { if (canSeeAccess) access.watchList(orgId).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
     LaunchedEffect(orgId) { if (canListMembers) people.watchList(orgId).collect { answer -> answer.getOrNull()?.let { register = it } } }

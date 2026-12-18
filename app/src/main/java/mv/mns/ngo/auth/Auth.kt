@@ -53,9 +53,16 @@ class Auth(
     private val signInList: mv.mns.ngo.data.SignInList = mv.mns.ngo.data.SignInList()
 ) {
 
-    /** An account no organisation added is refused before it is signed in or made (see SignInList). */
-    private suspend fun refused(email: String): AuthResult? =
-        if (signInList.allowed(email)) null else AuthResult.Problem(R.string.signed_out_not_registered, listOf(email.trim().lowercase()))
+    /**
+     * An account no organisation added is refused just after signing in (see SignInList: only the person signed in with an
+     * email may ask about it): signed out at once, and an account made by this very sign-in removed, so nothing is kept.
+     */
+    private suspend fun refused(email: String, madeNow: Boolean): AuthResult? {
+        if (signInList.allowed(email)) return null
+        if (madeNow) runCatching { auth.currentUser?.delete()?.await() }
+        auth.signOut()
+        return AuthResult.Problem(R.string.signed_out_not_registered, listOf(email.trim().lowercase()))
+    }
 
 
     fun current(): SignedInPerson? = auth.currentUser?.toPerson()
@@ -86,18 +93,18 @@ class Auth(
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) return@attempt AuthResult.Problem(R.string.error_google_failed)
         val google = GoogleIdTokenCredential.createFrom(credential.data)
-        if (!forRequest) refused(google.id)?.let { problem ->
+        val signedIn = auth.signInWithCredential(GoogleAuthProvider.getCredential(google.idToken, null)).await()
+        if (!forRequest) refused(google.id, signedIn.additionalUserInfo?.isNewUser == true)?.let { problem ->
             // Forgets the choice, so the next try asks which account to use.
             runCatching { CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest()) }
             return@attempt problem
         }
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(google.idToken, null)).await()
         AuthResult.Done
     }
 
     suspend fun signInWithEmail(email: String, password: String): AuthResult = attempt {
-        refused(SignInInput.cleanEmail(email))?.let { return@attempt it }
         auth.signInWithEmailAndPassword(SignInInput.cleanEmail(email), password).await()
+        refused(SignInInput.cleanEmail(email), madeNow = false)?.let { return@attempt it }
         AuthResult.Done
     }
 
@@ -111,7 +118,8 @@ class Auth(
      */
     suspend fun sendPasswordLink(context: Context, email: String): AuthResult = attempt {
         val clean = SignInInput.cleanEmail(email)
-        refused(clean)?.let { return@attempt it }
+        // Not asked here: only the person signed in with a confirmed email may ask about it (see SignInList), and using
+        // the link is what confirms it. An account no organisation added is refused when it signs in.
         val setup = FirebaseAuth.getInstance(setupApp(context))
         try {
             setup.createUserWithEmailAndPassword(clean, unknownPassword()).await()

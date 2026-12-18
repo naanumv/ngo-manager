@@ -306,4 +306,14 @@ class GroupsTest {
         compose.tapRow("Leave without saving")
         assert(left)
     }
+
+    @Test
+    fun auditorRound4_whoApprovesTheMinutesIsKeptFlatForTheRules() {
+        val g = Group("edu", "Education committee", approval = "gp_sec",
+            people = listOf(GroupPerson("k1", "Aisha", email = "aisha@bvism.mv", position = "gp_sec"), GroupPerson("k2", "Ali", email = "ali@bvism.mv")))
+        assertEquals(listOf("aisha@bvism.mv"), g.approverFields()["approverEmails"])
+        // Most of the group, or no approval: nobody by place.
+        assertEquals(emptyList<String>(), g.copy(approval = Group.MOST).approverFields()["approverEmails"])
+        assertEquals(emptyList<String>(), g.copy(approval = Group.MOST).approverPlaces)
+    }
 }

@@ -115,14 +115,14 @@ General members (300-500 people) use the app, not only the board.
 - Translation round 10 sent; build after the corrections are in.
 
 ## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md and docs/RELEASE_PLAN.md
-- Rounds 1–3 and the developer's self-audit of every other part corrected on branch security-review (ngo-manager and
-  mns-tts-bot), tested: rules 214, app 657 of 658 (one text waits for Dhivehi), server 81. Evidence package 4 next.
-- Translation: one new text for the translator before any build: class_work_approved_locked, "Only one who looks after
-  the class can change approved marks."
-- Before release day: prepare and test the bridge rules (previous rules plus the ballot count and the new sign-in
-  shape), so the release can be undone without breaking the new app.
+- Rounds 1–4 and the developer's self-audit corrected on branch security-review (ngo-manager and mns-tts-bot), tested:
+  rules 224 + maintenance 2, backup test, app 659 of 660 (two texts wait for Dhivehi), server 81. Evidence package 5 next.
+- Translation (before any build): class_work_approved_locked (sent back: "class" spelt ކުލާސް as everywhere, no
+  formal ެވެ ending) and live_vote_options_most, "A vote offers at most %1$d options."
+- Owner to decide: the read-only backup robot and its key (FIREBASE_BACKUP_KEY) and the passphrase (BACKUP_PASSPHRASE),
+  for the complete backup before release.
 - Only after the auditor agrees: merge security-review into next-build, build, then release as RELEASE_PLAN.md says
-  (announced pause, backup, rules, important update, checks on a real phone, then the server branch).
+  (maintenance rules, backup, new rules, important update, checks on a real phone, then the server branch).
 - Owner asked (2026-12-18): the annual report's finance section in the format of BVISM's 2025 report or more
   professional. Compare after the security package; balances and reports already count approved money only.
 - The owner fixes GitHub billing (the auditor: keep the repository private).

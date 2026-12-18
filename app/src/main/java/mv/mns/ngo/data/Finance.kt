@@ -1271,20 +1271,37 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
-    /** The papers of [entryIds] (bills, slips...) with their pieces, to be removed with them. */
-    private suspend fun papersOf(orgId: String, entryIds: List<String>): List<com.google.firebase.firestore.DocumentReference> =
+    /** A paper (bill, slip...) of an entry: its id and kind, and what to remove, its pieces then itself. */
+    private class Paper(val id: String, val kind: String, val refs: List<com.google.firebase.firestore.DocumentReference>)
+
+    /** The papers of [entryIds], to be removed with them. */
+    private suspend fun papersOf(orgId: String, entryIds: List<String>): List<Paper> =
         entryIds.chunked(30).flatMap { ids ->
-            db.collection("organizations/$orgId/documents").whereIn("entry", ids).get().await().documents.flatMap { d ->
+            db.collection("organizations/$orgId/documents").whereIn("entry", ids).get().await().documents.map { d ->
                 val pieces = (d.getLong("pieces") ?: 0L).toInt()
-                (0 until pieces).map { d.reference.collection("pieces").document("$it") } + d.reference
+                Paper(d.id, d.getString("kind").orEmpty(), (0 until pieces).map { d.reference.collection("pieces").document("$it") } + d.reference)
             }
         }
+
+    /**
+     * [p] removed in [batch], pieces and all, with its own history entry: the database rules remove a paper only so
+     * (security review, round 3), and its pieces only with it (round 4).
+     */
+    private fun removePaper(batch: com.google.firebase.firestore.WriteBatch, orgId: String, p: Paper, actor: Actor, about: String) {
+        p.refs.forEach { batch.delete(it) }
+        batch.set(auditRef(orgId, "${p.id}-removed"), said(actor, "finance.document_removed", about, listOf("documents/${p.id}"), listOf(p.kind)))
+    }
+
+    /** [papers] removed in batches of whole papers (each with its pieces and its history entry, at most 9 writes). */
+    private suspend fun removePapers(orgId: String, papers: List<Paper>, actor: Actor, about: String) {
+        papers.chunked(40).forEach { some -> db.batch().apply { some.forEach { removePaper(this, orgId, it, actor, about) } }.commit().await() }
+    }
 
     /** Removes an entry made by mistake, with its papers, said in the history. */
     suspend fun remove(orgId: String, entryId: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
         val papers = papersOf(orgId, listOf(entryId))
         db.batch()
-            .apply { papers.forEach { delete(it) } }
+            .apply { papers.forEach { removePaper(this, orgId, it, actor, about) } }
             .delete(entries(orgId).document(entryId))
             .delete(receipts(orgId).document(entryId))
             .set(auditRef(orgId, "$entryId-removed"), said(actor, "finance.removed", about, listOf("finance/$entryId")))
@@ -1395,7 +1412,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         auditRef(orgId, "undo-${batch.key}").set(said(actor, "finance.import_undone", batch.ids.size.toString(), listOf("import/${batch.key}"),
             listOf(accountName))).await()
         // Papers added to those entries since go with them.
-        papersOf(orgId, batch.ids).chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
+        removePapers(orgId, papersOf(orgId, batch.ids), actor, accountName)
         batch.ids.chunked(400).forEach { chunk ->
             db.batch().apply { chunk.forEach { delete(entries(orgId).document(it)) } }.commit().await()
         }
@@ -1500,7 +1517,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      */
     suspend fun removeAccount(orgId: String, after: FinanceSettings, account: FinanceAccount, entryIds: List<String>, actor: Actor): ActionResult =
         attempt(orgId, actor) {
-            papersOf(orgId, entryIds).chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
+            removePapers(orgId, papersOf(orgId, entryIds), actor, account.name)
             entryIds.chunked(200).forEach { chunk ->
                 db.batch().apply { chunk.forEach { id -> delete(entries(orgId).document(id)); delete(receipts(orgId).document(id)) } }.commit().await()
             }

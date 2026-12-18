@@ -495,8 +495,12 @@ private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: 
                     }
                 }
             } }
-            OutlinedButton(onClick = { options = options + VoteOption("") }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.decision_option_add))
+            if (options.size < Vote.MOST_OPTIONS) {
+                OutlinedButton(onClick = { options = options + VoteOption("") }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.decision_option_add))
+                }
+            } else {
+                StatusText(stringResource(R.string.live_vote_options_most, Vote.MOST_OPTIONS), isError = false, Modifier.padding(horizontal = 4.dp))
             }
         }
         Section {

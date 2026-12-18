@@ -3,6 +3,7 @@
 // Run: npm test (from this folder). GitHub Actions runs them whenever the rules change.
 
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
 import {
   assertFails,
@@ -11,7 +12,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
-  writeBatch, Bytes, arrayUnion, Timestamp,
+  writeBatch, Bytes, arrayUnion, Timestamp, increment,
 } from "firebase/firestore";
 
 let env;
@@ -877,7 +878,9 @@ describe("groups", () => {
     await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { monitors: [owner.email] }));
     // Recording: people in the group who may record meetings.
-    const meeting = { date: "2026-10-27", present: [], decisions: ["Hold a camp"] };
+    // Sent for approval at once (no longer a draft, so not removed); its status always said (auditor, round 4).
+    const meeting = { date: "2026-10-27", present: [], decisions: ["Hold a camp"], status: "approval", approvers: [member.email],
+      approvalsNeeded: 1, approvals: [] };
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`), { ...meeting, ...stamp(member) }));
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m3`), { ...meeting, ...stamp(owner) }));
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`)));
@@ -924,7 +927,7 @@ describe("groups", () => {
     // Shared in the same step as the meeting.
     const db = as(member);
     const batch = writeBatch(db);
-    batch.set(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-10-27", present: [], decisions: ["Hold a camp"], ...stamp(member) });
+    batch.set(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-10-27", present: [], decisions: ["Hold a camp"], status: "draft", ...stamp(member) });
     batch.set(doc(db, `organizations/${ORG}/sharedMeetings/m1`), summary(member));
     await assertSucceeds(batch.commit());
     // Not for a meeting that does not exist, and not by someone outside the group.
@@ -1054,7 +1057,7 @@ describe("groups", () => {
       { date: "2026-10-27", present: [], decisions: [], status: "approved", ...stamp(member) }));
   });
 
-  it("in a live vote only those marked present vote, once each, while it is open; a secret ballot carries no name", async () => {
+  it("in a live vote only those marked present vote, once each, while it is open; a secret vote keeps only its count", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
       await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email, owner.email] }));
@@ -1062,33 +1065,33 @@ describe("groups", () => {
         live: true, openVote: "v1", openVoteSecret: true, openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
     });
     const base = `organizations/${ORG}/groups/board/meetings/m1`;
-    // Each ballot numbered by the vote's count, one more with each voter (self-audit 2026-12-18).
-    const cast = (person, vote, ballot, n) => {
+    // A secret vote adds one to the vote's count, with the voter's name among those who voted (auditor, round 4).
+    const cast = (person, vote, choice) => {
       const db = as(person);
       const batch = writeBatch(db);
       batch.set(doc(db, `${base}/voters/${vote}_${person.email}`), { vote });
-      batch.set(doc(db, `${base}/ballotCount/${vote}`), { n });
-      batch.set(doc(db, `${base}/ballots/${vote}_${n}`), { vote, ...ballot });
+      batch.set(doc(db, `${base}/tally/${vote}`), { [choice]: increment(1), n: increment(1) }, { merge: true });
       return batch.commit();
     };
     // Not marked present: no vote.
-    await assertFails(cast(owner, "v1", { choice: "for" }, 1));
-    // A secret ballot with a name is refused; without one it counts, once.
-    await assertFails(cast(member, "v1", { choice: "for", name: "Member" }, 1));
-    await assertSucceeds(cast(member, "v1", { choice: "for" }, 1));
-    await assertFails(cast(member, "v1", { choice: "against" }, 2));
+    await assertFails(cast(owner, "v1", "for"));
+    await assertSucceeds(cast(member, "v1", "for"));
+    // Once each.
+    await assertFails(cast(member, "v1", "against"));
+    // A ballot of its own (which someone watching could match to the voter) is refused in a secret vote.
     await assertFails(setDoc(doc(as(member), `${base}/ballots/b3`), { vote: "v1", choice: "against" }));
     // Only the vote open now, and only a real choice.
-    await assertFails(cast(treasurer, "v2", { choice: "for" }, 2));
-    await assertFails(cast(treasurer, "v1", { choice: "maybe" }, 2));
-    // Everyone in the group sees who has voted, never more than that in a secret vote.
+    await assertFails(cast(treasurer, "v2", "for"));
+    await assertFails(cast(treasurer, "v1", "maybe"));
+    // Everyone in the group sees who has voted; nobody reads the count while the vote is open.
     await assertSucceeds(getDocs(collection(as(owner), `${base}/voters`)));
+    await assertFails(getDoc(doc(as(owner), `${base}/tally/v1`)));
     // Once its time is up, nobody votes.
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), base), { openVoteEnds: Date.now() - 1000 }));
-    await assertFails(cast(treasurer, "v1", { choice: "for" }, 2));
+    await assertFails(cast(treasurer, "v1", "for"));
   });
 
-  it("a ballot takes only the choices the open vote offers: its options, and Abstain only when offered", async () => {
+  it("a vote takes only the choices it offers: its options, and Abstain only when offered", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
       await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email] }));
@@ -1097,19 +1100,18 @@ describe("groups", () => {
         presentEmails: [member.email, treasurer.email] });
     });
     const base = `organizations/${ORG}/groups/board/meetings/m1`;
-    const cast = (person, choice, n) => {
+    const cast = (person, choice) => {
       const db = as(person);
       const batch = writeBatch(db);
       batch.set(doc(db, `${base}/voters/v1_${person.email}`), { vote: "v1" });
-      batch.set(doc(db, `${base}/ballotCount/v1`), { n });
-      batch.set(doc(db, `${base}/ballots/v1_${n}`), { vote: "v1", choice });
+      batch.set(doc(db, `${base}/tally/v1`), { [choice]: increment(1), n: increment(1) }, { merge: true });
       return batch.commit();
     };
-    await assertFails(cast(member, "for", 1));
-    await assertFails(cast(member, "abstain", 1));
-    await assertFails(cast(member, "o2", 1));
-    await assertSucceeds(cast(member, "o1", 1));
-    await assertSucceeds(cast(treasurer, "o0", 2));
+    await assertFails(cast(member, "for"));
+    await assertFails(cast(member, "abstain"));
+    await assertFails(cast(member, "o2"));
+    await assertSucceeds(cast(member, "o1"));
+    await assertSucceeds(cast(treasurer, "o0"));
   });
 
   it("one holder of a position chosen as chair counts, only while holding it; others in that position do not", async () => {
@@ -1969,27 +1971,48 @@ describe("security review 2026-12-18, round 3: existing records, other paths, pa
 });
 
 describe("who may sign in", () => {
-  const key = "abc123";
+  // The fingerprint of an email, as the app makes it: SHA-256 of it in lower case, as hex.
+  const keyOf = (email) => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+  const key = keyOf(member.email);
+  // Saying an email may sign in: the public entry, and which organisation said it kept apart in the same write.
+  const say = (person, k, entry, by) => {
+    const db = as(person);
+    const b = writeBatch(db);
+    b.set(doc(db, `signIn/${k}`), entry);
+    if (by) b.set(doc(db, `signInBy/${k}`), { by, at: serverTimestamp() });
+    return b.commit();
+  };
 
-  it("anyone can ask about one email, even before signing in; nobody can list them", async () => {
-    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `signIn/${key}`), { orgs: [ORG], by: ORG }));
-    await assertSucceeds(getDoc(doc(nobody(), `signIn/${key}`)));
+  it("only the person signed in with an email, confirmed, asks about it; nobody lists them, nobody reads who added it", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `signIn/${key}`), { added: true });
+      await setDoc(doc(c.firestore(), `signInBy/${key}`), { by: ORG, at: new Date() });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `signIn/${key}`)));
+    await assertFails(getDoc(doc(nobody(), `signIn/${key}`)));
+    await assertFails(getDoc(doc(as(stranger), `signIn/${key}`)));
+    await assertFails(getDoc(doc(as(unconfirmed), `signIn/${key}`)));
+    await assertFails(getDoc(doc(as(owner), `signInBy/${key}`)));
     await assertFails(getDocs(collection(nobody(), "signIn")));
     await assertFails(getDocs(collection(as(owner), "signIn")));
+    // An email nobody added: its owner learns only that.
+    await assertSucceeds(getDoc(doc(as(stranger), `signIn/${keyOf(stranger.email)}`)));
     await assertSucceeds(getDoc(doc(nobody(), "platform/signIn")));
   });
 
   it("an access manager says an email may sign in, only for their own organisation, never takes it back, never makes a platform admin", async () => {
-    await assertSucceeds(setDoc(doc(as(treasurer), `signIn/${key}`), { added: true, by: ORG }));
-    await assertFails(setDoc(doc(as(treasurer), "signIn/k2"), { added: true, by: OTHER }));
-    await assertFails(setDoc(doc(as(treasurer), "signIn/k3"), { added: true, by: ORG, platform: true }));
-    await assertFails(setDoc(doc(as(member), "signIn/k4"), { added: true, by: ORG }));
-    await assertFails(setDoc(doc(as(treasurer), `signIn/${key}`), { added: false, by: ORG }));
+    await assertSucceeds(say(treasurer, key, { added: true }, ORG));
+    await assertFails(say(treasurer, "k2", { added: true }, OTHER));
+    await assertFails(say(treasurer, "k2b", { added: true }));
+    await assertFails(say(treasurer, "k2c", { added: true, by: ORG }, ORG));
+    await assertFails(say(treasurer, "k3", { added: true, platform: true }, ORG));
+    await assertFails(say(member, "k4", { added: true }, ORG));
+    await assertFails(say(treasurer, key, { added: false }, ORG));
     await assertFails(deleteDoc(doc(as(owner), `signIn/${key}`)));
   });
 
   it("only platform admins mark platform admins and turn refusing on", async () => {
-    await assertSucceeds(setDoc(doc(as(platform), "signIn/k6"), { platform: true, by: "platform" }));
+    await assertSucceeds(setDoc(doc(as(platform), "signIn/k6"), { platform: true }));
     await assertFails(setDoc(doc(as(owner), "platform/signIn"), { refuseUnregistered: true }));
     await assertSucceeds(setDoc(doc(as(platform), "platform/signIn"), { refuseUnregistered: true }));
     await assertFails(setDoc(doc(as(platform), "platform/other"), { refuseUnregistered: true }));
@@ -2149,10 +2172,12 @@ describe("finance papers", () => {
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/requests/r1`), { status: "approved" }));
     await assertFails(audited(member, `organizations/${ORG}/documents/q1`, (b, d) => b.delete(doc(d, `organizations/${ORG}/documents/q1`)),
       "q1-removed", [], "finance.document_removed"));
-    // Those who record still may, with its history entry.
-    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1/pieces/0`)));
-    await assertSucceeds(audited(treasurer, `organizations/${ORG}/documents/q1`, (b, d) => b.delete(doc(d, `organizations/${ORG}/documents/q1`)),
-      "q1-removed", [], "finance.document_removed"));
+    // Those who record still may, with its history entry: a piece alone never (auditor, round 4), the paper with its pieces.
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1/pieces/0`)));
+    await assertSucceeds(audited(treasurer, `organizations/${ORG}/documents/q1`, (b, d) => {
+      b.delete(doc(d, `organizations/${ORG}/documents/q1/pieces/0`));
+      b.delete(doc(d, `organizations/${ORG}/documents/q1`));
+    }, "q1-removed", [], "finance.document_removed"));
   });
 });
 
@@ -2438,9 +2463,11 @@ describe("group rules and procedures", () => {
 
   it("published for the groups above and everyone, it is copied to them in the same step and only so", async () => {
     const tdb = as(treasurer);
+    await assertSucceeds(setDoc(doc(tdb, main), rule(treasurer)));
     const published = rule(treasurer, { version: 1, audience: "up", targets: ["edu", "exec"], everyone: true });
     const b = writeBatch(tdb);
     b.set(doc(tdb, main), published);
+    b.set(doc(tdb, `${main}/versions/1`), { version: 1, text: published.text, ...stamp(treasurer) });
     b.set(doc(tdb, `organizations/${ORG}/groups/exec/rules/r1`), published);
     b.set(doc(tdb, `organizations/${ORG}/policies/r1`), published);
     await assertSucceeds(b.commit());
@@ -2460,9 +2487,11 @@ describe("group rules and procedures", () => {
 
   it("a rule for classes is copied among the organisation's policies, read there by any member, and taken off with it (owner, 2026-12-13)", async () => {
     const tdb = as(treasurer);
+    await assertSucceeds(setDoc(doc(tdb, main), rule(treasurer)));
     const forClasses = rule(treasurer, { version: 1, classes: ["c1"] });
     const b = writeBatch(tdb);
     b.set(doc(tdb, main), forClasses);
+    b.set(doc(tdb, `${main}/versions/1`), { version: 1, text: forClasses.text, ...stamp(treasurer) });
     b.set(doc(tdb, `organizations/${ORG}/policies/r1`), forClasses);
     await assertSucceeds(b.commit());
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/policies/r1`)));
@@ -2474,6 +2503,7 @@ describe("group rules and procedures", () => {
     // A copy of a rule for no classes and not everyone is refused.
     const b3 = writeBatch(tdb);
     b3.set(doc(tdb, main), rule(treasurer, { version: 2, classes: [] }));
+    b3.set(doc(tdb, `${main}/versions/2`), { version: 2, text: "1. Tests 30%", ...stamp(treasurer) });
     b3.set(doc(tdb, `organizations/${ORG}/policies/r1`), rule(treasurer, { version: 2, classes: [] }));
     await assertFails(b3.commit());
   });
@@ -2797,8 +2827,15 @@ describe("policies", () => {
   const ack = (person, version) => ({ email: person.email, name: "Someone", version, on: "2026-11-12", at: serverTimestamp() });
 
   it("those who manage policies write them; everyone reads what is published; a policy not published yet only they see", async () => {
-    await assertSucceeds(setDoc(doc(as(owner), path), { ...policy, ...stamp(owner) }));
-    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policies/p2`), { ...policy, ...stamp(member) }));
+    // Made unpublished, then published with its first version kept (auditor, round 4: never published at creation).
+    await assertFails(setDoc(doc(as(owner), path), { ...policy, ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), path), { ...policy, version: 0, text: "", ...stamp(owner) }));
+    const odb = as(owner);
+    const pb = writeBatch(odb);
+    pb.set(doc(odb, path), { ...policy, ...stamp(owner) });
+    pb.set(doc(odb, `${path}/versions/1`), { version: 1, text: policy.text, ...stamp(owner) });
+    await assertSucceeds(pb.commit());
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policies/p2`), { ...policy, version: 0, text: "", ...stamp(member) }));
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/policies/p3`), { ...policy, title: "", ...stamp(owner) }));
     await assertSucceeds(getDoc(doc(as(member), path)));
     await assertFails(getDoc(doc(as(stranger), path)));
@@ -3334,20 +3371,20 @@ describe("self-audit 2026-12-18: the rest of the app", () => {
   const approvedMeeting = { date: "2026-10-27", held: true, present: ["m:1"], decisions: [decision()], minutes: "", followUps: [],
     status: "approved", approvers: [member.email, treasurer.email, owner.email], approvalsNeeded: 2, approvals: [treasurer.email, owner.email] };
 
-  it("one person's vote is one ballot, even when two are sent in one write", async () => {
+  it("one person's named vote is one ballot, even when two are sent in one write", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
       await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email] }));
       await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-10-27", held: false, present: [], decisions: [],
-        live: true, openVote: "v1", openVoteSecret: true, openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
+        live: true, openVote: "v1", openVoteSecret: false, openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
     });
     const base = `organizations/${ORG}/groups/board/meetings/m1`;
     // Two ballots with one name among those who voted, in one write: refused.
     let db = as(member);
     let batch = writeBatch(db);
     batch.set(doc(db, `${base}/voters/v1_${member.email}`), { vote: "v1" });
-    batch.set(doc(db, `${base}/ballots/x1`), { vote: "v1", choice: "for" });
-    batch.set(doc(db, `${base}/ballots/x2`), { vote: "v1", choice: "for" });
+    batch.set(doc(db, `${base}/ballots/x1`), { vote: "v1", choice: "for", name: "Member" });
+    batch.set(doc(db, `${base}/ballots/x2`), { vote: "v1", choice: "for", name: "Member" });
     await assertFails(batch.commit());
     // Numbered by the count, one more with each voter: accepted once.
     const cast = (person, n, choice, extra = []) => {
@@ -3355,8 +3392,8 @@ describe("self-audit 2026-12-18: the rest of the app", () => {
       const b = writeBatch(d);
       b.set(doc(d, `${base}/voters/v1_${person.email}`), { vote: "v1" });
       b.set(doc(d, `${base}/ballotCount/v1`), { n });
-      b.set(doc(d, `${base}/ballots/v1_${n}`), { vote: "v1", choice });
-      extra.forEach((id) => b.set(doc(d, `${base}/ballots/${id}`), { vote: "v1", choice }));
+      b.set(doc(d, `${base}/ballots/v1_${n}`), { vote: "v1", choice, name: person.email });
+      extra.forEach((id) => b.set(doc(d, `${base}/ballots/${id}`), { vote: "v1", choice, name: person.email }));
       return b.commit();
     };
     await assertFails(cast(member, 1, "for", ["v1_2"]));
@@ -3468,13 +3505,183 @@ describe("self-audit 2026-12-18: the rest of the app", () => {
   });
 
   it("asking about an email before signing in says only whether it may sign in, never which organisation added it", async () => {
-    const k = "k-private";
-    await assertFails(setDoc(doc(as(treasurer), `signIn/${k}`), { orgs: [ORG], by: ORG }));
-    await assertSucceeds(setDoc(doc(as(treasurer), `signIn/${k}`), { added: true, by: ORG }));
+    const k = createHash("sha256").update(member.email).digest("hex");
+    const say = (entry, by) => {
+      const db = as(treasurer);
+      const b = writeBatch(db);
+      b.set(doc(db, `signIn/${k}`), entry);
+      if (by) b.set(doc(db, `signInBy/${k}`), { by, at: serverTimestamp() });
+      return b.commit();
+    };
+    // Someone else's entry is not read by anyone but its owner, signed in and confirmed (auditor, round 4: while one
+    // organisation uses the platform, even "may sign in" says which).
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `signIn/${k}`), { added: true }));
+    await assertFails(getDoc(doc(nobody(), `signIn/${k}`)));
+    await assertFails(getDoc(doc(as(stranger), `signIn/${k}`)));
+    // Neither the list of organisations nor who added it goes in the entry (auditor, round 4).
+    await assertFails(say({ orgs: [ORG] }, ORG));
+    await assertFails(say({ added: true, by: ORG }, ORG));
+    await assertSucceeds(say({ added: true }, ORG));
     const seen = (await env.withSecurityRulesDisabled(async (c) => { out = (await getDoc(doc(c.firestore(), `signIn/${k}`))).data(); }), out);
-    if ("orgs" in seen) throw new Error("the organisation is still said");
-    // An entry from before loses its list of organisations when written again.
-    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), "signIn/k-old"), { orgs: [OTHER], by: OTHER }));
-    await assertSucceeds(setDoc(doc(as(treasurer), "signIn/k-old"), { added: true, by: ORG }));
+    if (Object.keys(seen).some((f) => f !== "added" && f !== "platform")) throw new Error("the entry says more than may sign in");
+    // An entry from before, naming organisations (a former member's, say), is never read again, not even by its owner;
+    // it is rewritten in the new form when access is next given.
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `signIn/${k}`), { orgs: [OTHER], by: OTHER }));
+    await assertFails(getDoc(doc(as(member), `signIn/${k}`)));
+    await assertSucceeds(say({ added: true }, ORG));
+    await assertSucceeds(getDoc(doc(as(member), `signIn/${k}`)));
+  });
+});
+
+describe("auditor round 4 (2026-12-18): other ways in", () => {
+  const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
+    permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
+  const seed = (path, data) => env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), data));
+  const perms = (who, permissions, extra = {}) => env.withSecurityRulesDisabled(async (c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${who.email}`), { permissions, ...extra }));
+  const M = `organizations/${ORG}/groups/edu/meetings/m1`;
+  const decision = (extra = {}) => ({ id: "d1", text: "Buy 10 braille books", how: "all", shared: true, sharedAlone: false, options: [], ...extra });
+
+  it("minutes always say their status: one left out would read as approved", async () => {
+    await seed(`organizations/${ORG}/groups/edu`, group("Education committee", { emails: [member.email, treasurer.email] }));
+    await perms(member, ["meetings.record"]);
+    await assertFails(setDoc(doc(as(member), M), { date: "2026-10-27", held: true, present: [], decisions: [], ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), M), { date: "2026-10-27", held: true, present: [], decisions: [], status: "draft", ...stamp(member) }));
+    // Written again without it: refused.
+    await assertFails(setDoc(doc(as(member), M), { date: "2026-10-27", held: true, present: [], decisions: [], ...stamp(member) }));
+    // Minutes from before statuses existed (none): changed only as they were approved.
+    await seed(`organizations/${ORG}/groups/edu/meetings/old`, { date: "2025-01-01", held: true, present: ["m:1"], decisions: [decision()] });
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/old`), { present: ["m:1", "m:2"], ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/old`), { minutes: "Notes", ...stamp(member) }));
+  });
+
+  it("an approval given never counts for words changed after it: changing them while waiting starts again", async () => {
+    await seed(`organizations/${ORG}/groups/edu`, group("Education committee", { emails: [member.email, treasurer.email, owner.email] }));
+    await perms(member, ["meetings.record"]);
+    await seed(M, { date: "2026-10-27", held: true, present: ["m:1"], decisions: [decision()], status: "approval",
+      approvers: [member.email, treasurer.email, owner.email], approvalsNeeded: 2, approvals: [treasurer.email], updatedBy: "seed", updatedAt: new Date() });
+    await assertFails(updateDoc(doc(as(member), M), { decisions: [decision({ text: "Buy 100 braille books" })], ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), M), { decisions: [decision({ text: "Buy 100 braille books" })], approvals: [], ...stamp(member) }));
+  });
+
+  it("where a position approves the minutes, only whoever holds it now approves", async () => {
+    await seed(`organizations/${ORG}/groups/edu`, group("Education committee", { emails: [member.email, treasurer.email, owner.email],
+      approval: "gp_secretary", approverEmails: [owner.email], approverPositions: [], approverHolders: [] }));
+    await seed(M, { date: "2026-10-27", held: true, present: [], decisions: [], status: "approval",
+      approvers: [treasurer.email, owner.email], approvalsNeeded: 1, approvals: [], updatedBy: "seed", updatedAt: new Date() });
+    await perms(treasurer, ["meetings.record"]);
+    await assertFails(updateDoc(doc(as(treasurer), M), { approvals: [treasurer.email], status: "approved", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(owner), M), { approvals: [owner.email], status: "approved", ...stamp(owner) }));
+  });
+
+  it("most of a group that has people by position, or every member, approves only with more than half asked", async () => {
+    await seed(`organizations/${ORG}/groups/edu`, group("Education committee", { emails: [member.email], orgPositions: ["pos_x"] }));
+    await perms(member, ["meetings.record"]);
+    await perms(treasurer, [], { position: "pos_x" });
+    const send = (path, approvers, needed) => setDoc(doc(as(member), path), { date: "2026-10-27", held: true, present: [], decisions: [],
+      status: "approval", approvers, approvalsNeeded: needed, approvals: [], ...stamp(member) });
+    // Those in it by position are worked out by the app and asked; more than half are needed.
+    await assertFails(send(M, [member.email, treasurer.email], 1));
+    await assertSucceeds(send(M, [member.email, treasurer.email], 2));
+    await assertSucceeds(updateDoc(doc(as(treasurer), M), { approvals: [treasurer.email], status: "approval", ...stamp(treasurer) }));
+    // A group of all members.
+    await seed(`organizations/${ORG}/groups/assembly`, group("General assembly", { allMembers: true, emails: [] }));
+    await perms(member, ["meetings.record"]);
+    const A = `organizations/${ORG}/groups/assembly/meetings/agm`;
+    await assertFails(send(A, [member.email, treasurer.email, owner.email], 1));
+    await assertSucceeds(send(A, [member.email, treasurer.email, owner.email], 2));
+  });
+
+  it("a guest examiner never changes marks already approved and released", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "classes", "recitation"] });
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1`), { name: "Quran class", teacherEmails: [treasurer.email], examinerEmails: [stranger.email],
+        plan: { parts: [], approvalParts: ["p1"] }, finished: false, updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1/tests/t1`), { name: "Recitation", how: "recitation", part: "p1", outOf: 20,
+        marks: { "m:1": 12 }, sheets: {}, released: true, updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${stranger.email}`), account(stranger.email, { permissions: [] }));
+    });
+    const t = `organizations/${ORG}/classes/c1/tests/t1`;
+    await assertFails(updateDoc(doc(as(stranger), t), { marks: { "m:1": 19 }, ...stamp(stranger) }));
+    await assertSucceeds(updateDoc(doc(as(stranger), t), { sheets: { "m:1": { note: "Good" } }, ...stamp(stranger) }));
+  });
+
+  it("a secret vote: one more on one choice with each voter, never a name alone, never a count read while open", async () => {
+    await seed(`organizations/${ORG}/groups/board`, group("Board", { emails: [member.email, treasurer.email] }));
+    const base = `organizations/${ORG}/groups/board/meetings/m1`;
+    await seed(base, { date: "2026-10-27", held: false, present: [], decisions: [], live: true, openVote: "v1", openVoteSecret: true,
+      openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
+    const write = (person, tally) => {
+      const db = as(person);
+      const b = writeBatch(db);
+      b.set(doc(db, `${base}/voters/v1_${person.email}`), { vote: "v1" });
+      if (tally) b.set(doc(db, `${base}/tally/v1`), tally, { merge: true });
+      return b.commit();
+    };
+    // Marked as having voted without a vote: refused (it would also stop them voting).
+    await assertFails(write(member, null));
+    // Two on one choice, or one on two: refused.
+    await assertFails(write(member, { for: increment(2), n: increment(2) }));
+    await assertFails(write(member, { for: increment(1), against: increment(1), n: increment(1) }));
+    await assertSucceeds(write(member, { for: increment(1), n: increment(1) }));
+    await assertFails(getDoc(doc(as(member), `${base}/tally/v1`)));
+    // Closed: the count is read, and says only how many chose each.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), base), { openVote: "" }));
+    await assertSucceeds(getDoc(doc(as(member), `${base}/tally/v1`)));
+  });
+
+  it("a named vote: the name among those who voted only with its ballot", async () => {
+    await seed(`organizations/${ORG}/groups/board`, group("Board", { emails: [member.email] }));
+    const base = `organizations/${ORG}/groups/board/meetings/m1`;
+    await seed(base, { date: "2026-10-27", held: false, present: [], decisions: [], live: true, openVote: "v1", openVoteSecret: false,
+      openVoteEnds: 0, presentEmails: [member.email] });
+    await assertFails(setDoc(doc(as(member), `${base}/voters/v1_${member.email}`), { vote: "v1" }));
+  });
+
+  it("only a payment counts on a request, however it is written", async () => {
+    await perms(treasurer, ["finance.view", "finance.record", "finance.approve"]);
+    await seed(`organizations/${ORG}/settings/finance`, { accounts: [], approve: { in: { on: true, needed: 1 }, out: { on: true, needed: 1 } }, notOwn: true });
+    await seed(`organizations/${ORG}/requests/r1`, { kind: "request", about: "Banner", lines: [{ amount: 50000, kind: "@supplies" }], amount: 50000,
+      by: member.email, status: "approved", approvals: [owner.email], approvedBy: ["Owner"], covered: 0, payments: [], updatedBy: "seed", updatedAt: new Date() });
+    await seed(`organizations/${ORG}/finance/in1`, { type: "in", date: "2026-12-18", account: "main", lines: [{ amount: 20000, kind: "@donation" }],
+      amount: 20000, status: "waiting", approvals: [], approvedBy: [], recordedBy: member.email, request: "r1", editors: [], updatedBy: "seed", updatedAt: new Date() });
+    const db = as(treasurer);
+    const b = writeBatch(db);
+    const id = doc(collection(db, `organizations/${ORG}/auditLog`)).id;
+    b.update(doc(db, `organizations/${ORG}/finance/in1`), { status: "approved", approvals: [treasurer.email], approvedBy: ["T"], auditId: id, ...stamp(treasurer) });
+    b.update(doc(db, `organizations/${ORG}/requests/r1`), { payments: ["in1"], covered: 20000, auditId: id, ...stamp(treasurer) });
+    b.set(doc(db, `organizations/${ORG}/auditLog/${id}`), history(treasurer, ["finance/in1", "requests/r1"], "finance.approved"));
+    await assertFails(b.commit());
+  });
+
+  it("a paper's pieces are written only as it is added and taken off only with it", async () => {
+    await perms(treasurer, ["finance.view", "finance.record"]);
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "finance"] });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/documents/q1`), { kind: "bill", type: "application/pdf", name: "Bill.pdf", size: 10, pieces: 1,
+        entry: "e1", request: "", requestBy: "", addedByName: "T", addedOn: "2026-12-18", updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/documents/q1/pieces/0`), { data: Bytes.fromUint8Array(new Uint8Array([1, 2])), updatedBy: "seed", updatedAt: new Date() });
+    });
+    // A piece added to a paper already there (its file changed without a trace): refused; a piece taken off alone: refused.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1/pieces/1`), { data: Bytes.fromUint8Array(new Uint8Array([9])), ...stamp(treasurer) }));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1/pieces/0`)));
+  });
+
+  it("a policy is made unpublished, and never again under the id of one removed", async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "policies"] }));
+    const P = `organizations/${ORG}/policies/p1`;
+    const policy = (extra) => ({ title: "Rules", about: "", ackRequired: true, version: 0, text: "", ...stamp(owner), ...extra });
+    // Published at once, with no version kept: refused.
+    await assertFails(setDoc(doc(as(owner), P), policy({ version: 3, text: "1. One" })));
+    await assertSucceeds(setDoc(doc(as(owner), P), policy()));
+    // Removed only with its id kept as removed; then never made again under it.
+    await assertFails(deleteDoc(doc(as(owner), P)));
+    const db = as(owner);
+    const b = writeBatch(db);
+    b.delete(doc(db, P));
+    b.set(doc(db, `organizations/${ORG}/removedPolicies/p1`), { at: serverTimestamp() });
+    await assertSucceeds(b.commit());
+    await assertFails(setDoc(doc(as(owner), P), policy()));
   });
 });
