@@ -111,7 +111,7 @@ feature_tasks, feature_tasks_description, group_part_tasks, group_task_givers, g
 group_task_giver_places, group_task_givers_help, perm_area_tasks, perm_tasks_give_title, perm_tasks_give_description,
 perm_tasks_all_title, perm_tasks_all_description, tasks_of_group, follow_ups_are_tasks, meeting_task_which_decision,
 meeting_task_choose, meeting_task_from_decision, meeting_task_give, plurals meeting_tasks and follow_up_tasks, every
-notify_task_* (with notify_task_reminded), notify_part_tasks, notify_part_tasks_about, tasks_overview*, tasks_none_short,
+choose_event_givers, notify_task_* (with notify_task_reminded), notify_part_tasks, notify_part_tasks_about, tasks_overview*, tasks_none_short,
 tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminded, tasks_steps*, tasks_step_ticked,
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
 and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
@@ -222,6 +222,8 @@ General members (300-500 people) use the app, not only the board.
   Needs the owner's agreement to Firebase's pay-as-you-go plan (Blaze; a card; a free monthly amount).
 - Only after the auditor agrees: merge security-review into next-build, build, then release as RELEASE_PLAN.md says
   (maintenance rules, backup, new rules, important update, checks on a real phone, then the server branch).
-- Owner asked (2026-12-18): the annual report's finance section in the format of BVISM's 2025 report or more
-  professional. Compare after the security package; balances and reports already count approved money only.
+- [BUILT, features] Annual report finance compared with BVISM's 2025 report (2026-12-18): same shape (money received
+  by kind with givers and totals, money spent by budget or label with kinds and totals, then received, spent and the
+  balance). One gap fixed: money received "each event, with each giver named under it" (BVISM's event sponsorships).
+  Presentation only: no amount is counted differently.
 - The owner fixes GitHub billing (the auditor: keep the repository private).
