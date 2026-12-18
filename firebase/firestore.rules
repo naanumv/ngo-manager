@@ -1141,7 +1141,9 @@ service cloud.firestore {
             let opened = a.get('openVote', '');
             return opened == ''
               || (opened == b.get('openVote', '') && a.get('openVoteSecret', false) == b.get('openVoteSecret', false))
-              || (opened != b.get('openVote', '')
+              // Until a server counts secret votes, every new vote is named (2026-12-18: counted on the phones, the
+              // database tells each voter the new total, so the next could work out the last one's choice).
+              || (opened != b.get('openVote', '') && a.get('openVoteSecret', false) != true
                   && !exists(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/tally/$(opened))
                   && !exists(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/ballotCount/$(opened)));
           }

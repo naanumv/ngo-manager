@@ -3666,8 +3666,10 @@ describe("auditor round 4 (2026-12-18): other ways in", () => {
     await assertFails(updateDoc(doc(as(member), base), { openVoteSecret: false, ...stamp(member) }));
     await assertSucceeds(updateDoc(doc(as(member), base), { openVote: "", ...stamp(member) }));
     await assertFails(updateDoc(doc(as(member), base), { openVote: "v1", openVoteSecret: true, ...stamp(member) }));
-    // A new vote opens.
-    await assertSucceeds(updateDoc(doc(as(member), base), { openVote: "v2", openVoteSecret: true, ...stamp(member) }));
+    // A new vote opens, named: no new secret vote until a server counts them (counted on the phones, each voter is told
+    // the new total, so the next could work out the last one's choice).
+    await assertFails(updateDoc(doc(as(member), base), { openVote: "v2", openVoteSecret: true, ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), base), { openVote: "v2", openVoteSecret: false, ...stamp(member) }));
   });
 
   it("a named vote: the name among those who voted only with its ballot", async () => {

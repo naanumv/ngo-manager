@@ -675,6 +675,15 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
     }
 
+    /**
+     * The choices cast so far in named vote [voteId] ([Vote.FOR], an option's id...), for the live count everyone sees,
+     * as on a parliament's screen: a named ballot says who chose it anyway. Never for a secret vote (see castVote).
+     */
+    fun watchNamedChoices(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<List<String>>> =
+        meetings(orgId, groupId).document(meetingId).collection("ballots").whereEqualTo("vote", voteId).watch { snapshot ->
+            snapshot.documents.mapNotNull { it.getString("choice") }
+        }
+
     /** Who has voted in [voteId] (emails), not how. */
     fun watchVoters(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<Set<String>>> =
         meetings(orgId, groupId).document(meetingId).collection("voters").whereEqualTo("vote", voteId).watch { snapshot ->

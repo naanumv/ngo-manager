@@ -116,11 +116,13 @@ General members (300-500 people) use the app, not only the board.
 
 ## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md and docs/RELEASE_PLAN.md
 - Rounds 1–4 and the developer's self-audit corrected on branch security-review (ngo-manager and mns-tts-bot), tested:
-  rules 224 + maintenance 2, backup test, app 659 of 660 (two texts wait for Dhivehi), server 81. Evidence package 5 next.
-- Translation (before any build): class_work_approved_locked (sent back: "class" spelt ކުލާސް as everywhere, no
-  formal ެވެ ending) and live_vote_options_most, "A vote offers at most %1$d options."
-- Owner to decide: the read-only backup robot and its key (FIREBASE_BACKUP_KEY) and the passphrase (BACKUP_PASSPHRASE),
-  for the complete backup before release.
+  rules 227 + maintenance 2, backup test, app 660, server 81. Auditor (round 5): conditional release approval.
+- Backup: owner agreed (2026-12-18). Set up with him, one step at a time, once GitHub billing is fixed: Workload
+  Identity Federation and the read-only robot (variables GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT), the secret
+  BACKUP_PASSPHRASE, then a weekly run.
+- [SETUP] Secret votes counted by a server (Cloud Functions), then offered again (the texts live_vote_how,
+  live_vote_secret_help wait for it); with it, notifications from Cloud Functions (instant, no sleeping server).
+  Needs the owner's agreement to Firebase's pay-as-you-go plan (Blaze; a card; a free monthly amount).
 - Only after the auditor agrees: merge security-review into next-build, build, then release as RELEASE_PLAN.md says
   (maintenance rules, backup, new rules, important update, checks on a real phone, then the server branch).
 - Owner asked (2026-12-18): the annual report's finance section in the format of BVISM's 2025 report or more

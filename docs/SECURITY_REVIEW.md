@@ -175,6 +175,23 @@ Release blockers left: the two Dhivehi texts; the owner's choice on the backup k
 real-phone screen reader test. After release (agreed in principle, not blockers): App Check in monitoring mode, API key
 restrictions, signing key storage, monitoring, the MASVS checklist.
 
+## Round 5 (auditor, 2026-12-18: conditional release approval) and what was done
+1. Backup: restoring writes in batches sized by bytes (papers near 1 MB each; tested with four 7-piece papers); the
+   restored copy is checked document by document against the encrypted file ("verify"), and a copy missing one document
+   is caught; it covers the Firestore data only (not sign-in accounts, GitHub, Render or cloud settings), documented.
+2. Backup sign-in: Workload Identity Federation (no stored key), a read-only robot, the workflow on main only. The
+   owner agreed (2026-12-18); set up with him once GitHub billing is fixed. The owner downloads each file within 30 days.
+3. Maintenance is kept by the repository variable RULES_MODE, so no push ends it; step 0 puts the workflow and tool on
+   main before the merge (same rules reinstalled). Privileged writers during the backup: none (see RELEASE_PLAN.md).
+4. Secret votes: counts must be whole numbers; never read while open, not even while trying the app; a vote is never
+   reopened or turned secret or named halfway (3 tests fail on the round-4 rules). Tested and confirmed the auditor's
+   question: a voter's write gets back the new totals (the second voter saw "for: 2"), so the next voter can work out the
+   last one's choice. Decision (owner left it to the developer, option A): no new secret votes until a server counts
+   them (Cloud Functions, with the owner's agreement to Firebase's pay-as-you-go plan); the rules refuse opening one,
+   and the app offers named votes only, saying so. Named votes now show their count live to everyone (owner: as on a
+   parliament's screen), using the result wording already translated.
+5. Both Dhivehi texts done. Tests: rules 227 + maintenance 2, backup test; app 660 of 660; server 81.
+
 ## Order of release (important)
 See docs/RELEASE_PLAN.md: neither the old app with the new rules nor the new app with the old rules does everything, so
 the release goes: maintenance rules (nothing can change), backup, new rules, the app as an important update, checks on a

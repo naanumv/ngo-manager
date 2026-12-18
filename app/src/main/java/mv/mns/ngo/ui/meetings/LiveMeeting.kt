@@ -85,6 +85,8 @@ fun LiveMeetingArea(
     var meeting by remember { mutableStateOf<Meeting?>(null) }
     var problem by remember { mutableStateOf<Int?>(null) }
     var voters by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // A named vote's choices so far, counted live for everyone (owner, 2026-12-18: as on a parliament's screen).
+    var choices by remember { mutableStateOf<List<String>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     // A page opened from here: setting up a vote, a decision, handing over, or ending.
@@ -107,6 +109,12 @@ fun LiveMeetingArea(
     LaunchedEffect(openVote?.id) {
         voters = emptySet()
         openVote?.let { v -> source.watchVoters(orgId, group.id, meetingId, v.id).collect { answer -> answer.getOrNull()?.let { voters = it } } }
+    }
+    LaunchedEffect(openVote?.id) {
+        choices = emptyList()
+        openVote?.takeIf { !it.secret }?.let { v ->
+            source.watchNamedChoices(orgId, group.id, meetingId, v.id).collect { answer -> answer.getOrNull()?.let { choices = it } }
+        }
     }
     fun act(done: Int?, action: suspend () -> ActionResult, then: () -> Unit = {}) {
         busy = true
@@ -222,6 +230,15 @@ fun LiveMeetingArea(
                 if (m.openVoteEnds > 0) stringResource(R.string.live_vote_closes_at, clock(m.openVoteEnds)) else null
             ).joinToString(". ")))
             add(ClassicRow.Line("vote-count", stringResource(R.string.live_voted_count, voters.size, m.presentEmails.size), live = true))
+            // A named vote's count so far, said as it changes. A secret vote's is given only when it closes: counted live,
+            // each change would show the choice of whoever just voted.
+            if (!openVote.secret && choices.isNotEmpty()) {
+                val sofar = Vote.counted(openVote, choices)
+                add(ClassicRow.Line("vote-so-far", if (openVote.betweenOptions) listOfNotNull(
+                    stringResource(R.string.decision_by_choice_words, sofar.options.joinToString(", ") { "${it.text} ${it.votes}" }),
+                    if (sofar.abstained > 0) pluralStringResource(R.plurals.decision_abstained_count, sofar.abstained, sofar.abstained) else null
+                ).joinToString(" ") else stringResource(R.string.decision_by_vote_words, sofar.inFavour, sofar.against, sofar.abstained), live = true))
+            }
             when {
                 rights.myEmail in voters -> add(ClassicRow.Line("voted", stringResource(R.string.live_you_voted)))
                 rights.myEmail in m.presentEmails -> {
@@ -504,9 +521,10 @@ private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: 
             }
         }
         Section {
-            DropDownChoice(stringResource(R.string.live_vote_how), listOf("named" to stringResource(R.string.live_vote_named),
-                "secret" to stringResource(R.string.live_vote_secret)), if (vote.secret) "secret" else "named", !busy) { vote = vote.copy(secret = it == "secret") }
-            Text(stringResource(if (vote.secret) R.string.live_vote_secret_help else R.string.live_vote_named_help), style = MaterialTheme.typography.bodyLarge,
+            // Secret votes are offered again once a server counts them (security review 2026-12-18: counted on the
+            // phones, the database tells each voter the new total, so the next voter can work out the last one's choice).
+            // Until then every new vote is named, and says so.
+            Text(stringResource(R.string.live_vote_named_help), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DropDownChoice(stringResource(R.string.live_vote_timer), listOf(0, 1, 2, 5, 10).map { n ->
