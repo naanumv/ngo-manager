@@ -167,4 +167,68 @@ class TasksTest {
         compose.onNode(hasText("Decline the task") and hasClickAction()).performScrollTo().performClick()
         assertEquals("The media coordinator does this", sent)
     }
+
+    @Test
+    fun aRepeatingTaskComesAgain_onePeriodLater_keepingTheDayWhereItCan() {
+        assertEquals("2027-01-17", TaskMath.nextDue("2027-01-10", WorkTask.WEEKLY, today))
+        assertEquals("2027-02-28", TaskMath.nextDue("2027-01-31", WorkTask.MONTHLY, today))
+        assertEquals("2028-01-10", TaskMath.nextDue("2027-01-10", WorkTask.YEARLY, today))
+        assertEquals("2027-02-10", TaskMath.nextDue("", WorkTask.MONTHLY, today))
+        // It comes again once finished for everyone (declined parts aside), never when all declined.
+        val t = task("t", listOf(secretary, media))
+        assertFalse(TaskMath.finished(t.copy(parts = mapOf(secretary to TaskPart(WorkTask.DONE)))))
+        assertTrue(TaskMath.finished(t.copy(parts = mapOf(secretary to TaskPart(WorkTask.DONE), media to TaskPart(WorkTask.DECLINED)))))
+        assertFalse(TaskMath.finished(t.copy(parts = mapOf(secretary to TaskPart(WorkTask.DECLINED), media to TaskPart(WorkTask.DECLINED)))))
+    }
+
+    @Test
+    fun theOverview_showsWhatIsLate_dueThisWeek_stuck_toApprove_andEachPersonsLoad() {
+        val tasks = listOf(
+            task("late", listOf(secretary), due = "2027-01-05", parts = mapOf(secretary to TaskPart(WorkTask.WORKING))),
+            task("week", listOf(media), due = "2027-01-15"),
+            task("later", listOf(media), due = "2027-03-01", parts = mapOf(media to TaskPart(WorkTask.STUCK))),
+            task("review", listOf(secretary), parts = mapOf(secretary to TaskPart(WorkTask.SUBMITTED))),
+            task("own", listOf(president), due = "2027-01-01"))
+        val o = TaskMath.overview(tasks, today)
+        assertEquals(listOf("late"), o.late.map { it.id })
+        assertEquals(listOf("week"), o.thisWeek.map { it.id })
+        assertEquals(listOf("later"), o.stuck.map { it.id })
+        assertEquals(listOf("review"), o.toReview.map { it.id })
+        // The one with something late first; one's own personal tasks are nobody's business.
+        assertEquals(listOf(secretary, media), o.people.map { it.email })
+        assertEquals(1, o.people.first().late)
+        assertEquals(mapOf(secretary to 1, media to 2), TaskMath.openCounts(tasks.filter { it.id != "own" }))
+    }
+
+    @Test
+    fun theChecklistIsTickedInOnesOwnPart_andTheGiverSeesHowFarEachIs() {
+        val t = task("t", listOf(secretary, media), parts = mapOf(secretary to TaskPart(WorkTask.WORKING, checked = listOf(0)),
+            media to TaskPart(WorkTask.ACCEPTED))).copy(checklist = listOf("Collect receipts", "Write the report"), repeat = WorkTask.MONTHLY)
+        val ticked = mutableListOf<List<Int>>()
+        compose.setContent { NgoTheme { TaskPage(t, emptyList(), secretary, today, false, null, "", managesIt = false,
+            onAnswer = {}, onDecide = {}, onDoneMine = {}, onChange = {}, onCancel = {}, onComment = {}, onBack = {},
+            onTick = { ticked += it }) } }
+        assertTrue(compose.classicHeading("Steps (2)"))
+        assertTrue(compose.classicRows().any { it.contains("Repeats every month") })
+        compose.tapRow("2. Write the report")
+        assertEquals(listOf(listOf(0, 1)), ticked)
+    }
+
+    @Test
+    fun eachPersonIsSaidWithTheirPositions() {
+        val g = Group("g1", "Executive committee", positions = listOf(mv.mns.ngo.data.GroupPosition("gp1", "Secretary")),
+            people = listOf(GroupPerson("k1", "Ali", email = secretary, position = "gp1")))
+        val holders = listOf(OfficeHolder(president, "president", "President", "Aishath"))
+        assertEquals(mapOf(president to "President", secretary to "Secretary"), mv.mns.ngo.ui.tasks.rolesOf(listOf(g), holders))
+    }
+
+    @Test
+    fun theMinutesListTheTasksGivenAtTheMeeting() {
+        val m = mv.mns.ngo.data.Meeting("m1", "2027-01-05")
+        val template = mv.mns.ngo.data.MinutesTemplate(parts = mv.mns.ngo.data.MinutesTemplate.PARTS.map { mv.mns.ngo.data.TemplatePart(it, heading = it) },
+            title = "[group]", byVote = "", byAll = "", byMost = "", passed = "", notPassed = "", kept = "")
+        val lines = mv.mns.ngo.data.Minutes.write(template, m, "Executive committee", emptyMap(), { it }, outside = false,
+            tasks = listOf(task("t", listOf(secretary), due = "2027-01-20")))
+        assertTrue(lines.any { it == "1. Task t, secretary, 2027-01-20" })
+    }
 }

@@ -222,7 +222,8 @@ fun MeetingsArea(
         pending = null
     }
 
-    fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, names, Dates::full, outside)
+    fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, names, Dates::full, outside,
+        tasks?.tasks.orEmpty().filter { it.source?.meeting == m.id })
     /** What those outside the group get of [m]: who came by name, and once approved its shared decisions and minutes. */
     // Those present are the group's people by key; a past meeting brought in may also name people no longer in it.
     fun outsideOf(m: Meeting) = MeetingsSource.sharedOf(m, group, m.present.mapNotNull { names[it] ?: it.takeIf { m.imported } }, minutesOf(m, outside = true))

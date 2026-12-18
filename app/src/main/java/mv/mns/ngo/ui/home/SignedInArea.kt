@@ -572,6 +572,11 @@ fun SignedInArea(
                         stringResource(R.string.tasks_waiting_detail)) {
                         backFromTool = null; tool = TOOL_TASKS
                     }
+                    WaitingItem.TASKS_DUE -> HomeWaiting(WAITING_TASKS_DUE,
+                        pluralStringResource(R.plurals.tasks_due_waiting, item.count, item.count),
+                        stringResource(R.string.tasks_due_waiting_detail)) {
+                        backFromTool = null; tool = TOOL_TASKS
+                    }
                     WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
                         pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
                         stringResource(R.string.finance_inbox_detail)) {
@@ -632,6 +637,7 @@ private const val MAX_LATEST = 5
 private const val RECENT_DAYS = 60
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
 private const val WAITING_TASKS = HomeWaiting.PREFIX + WaitingItem.TASKS
+private const val WAITING_TASKS_DUE = HomeWaiting.PREFIX + WaitingItem.TASKS_DUE
 private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLICATIONS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE

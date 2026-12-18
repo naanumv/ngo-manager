@@ -51,10 +51,20 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   the receiver and the giver), still late three days on (once to the committee's chairs). Tapping opens the task;
   Settings, Notifications has a Tasks part. Bot tests 85. NOTE: daily reminders need the hourly wake-up (GitHub
   schedule, paused by billing; see "move the wake-up to mns-public" below).
-- Next for tasks: a supervisor's view (overdue, due this week, stuck, by person); repeating tasks; a checklist of
-  steps; a task for a position (follows whoever holds it); minutes listing the meeting's tasks.
-- [SETUP] Move the hourly wake-up (bot-tick.yml) to the public repository naanumv/mns-public, where schedules are free,
-  as agreed 2026-12-07 and never finished: timed reminders stop whenever the private repository's minutes run out.
+- [BUILT, features] Tasks completed (2026-12-18): Overview for those who supervise (late, due within a week, stuck,
+  waiting for approval, asking for more time, people with open, late and on-time record; each a line with its count,
+  opened for its list); a checklist (the giver's steps, ticked in each person's own part); repeating weekly, monthly or
+  yearly (comes again one period later once finished for everyone); a quick date choice; each person said with their
+  positions and open tasks when giving; "Send a reminder" (one a day at most, through the bot); Home's Waiting for you
+  says your tasks due today or late; minutes list the tasks given at the meeting. Rules 244, app 695, bot 86.
+- Later for tasks (ideas, not agreed yet): a task for a position that moves to the next holder at a handover; files
+  attached; a task's time spent.
+- [SETUP] Move the hourly wake-up (bot-tick.yml) to naanumv/mns-public (owner, 2026-12-18: no new repository), where
+  schedules are free. The file .github/workflows/ngo-tick.yml is written (no permissions, the key a secret, hourly to
+  save Render's shared free hours) but GitHub refused the push: the Claude GitHub app is not allowed in mns-public.
+  Owner: allow it there, then add the secret NGO_DAILY_SECRET (Render's value) in mns-public; run it once; then remove
+  bot-tick.yml from the private repository. Note: GitHub pauses schedules in a public repository after 60 days without
+  a commit; each app build publishes update.json there, which keeps it alive.
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -101,7 +111,10 @@ feature_tasks, feature_tasks_description, group_part_tasks, group_task_givers, g
 group_task_giver_places, group_task_givers_help, perm_area_tasks, perm_tasks_give_title, perm_tasks_give_description,
 perm_tasks_all_title, perm_tasks_all_description, tasks_of_group, follow_ups_are_tasks, meeting_task_which_decision,
 meeting_task_choose, meeting_task_from_decision, meeting_task_give, plurals meeting_tasks and follow_up_tasks, every
-notify_task_*, notify_part_tasks, notify_part_tasks_about; and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
+notify_task_* (with notify_task_reminded), notify_part_tasks, notify_part_tasks_about, tasks_overview*, tasks_none_short,
+tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminded, tasks_steps*, tasks_step_ticked,
+tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
+and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
 the same sentence added.
 
 ## 2. For every member (the daily side of the app)

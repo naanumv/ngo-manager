@@ -1437,15 +1437,19 @@ service cloud.firestore {
         // A receiver's answer: never "done" or "returned" (only the giver approves or sends back); [at] is when they
         // answered, the server's own time, so "on time" cannot be claimed by a phone's clock.
         function partOk(p) {
-          return p is map && p.keys().hasOnly(['status', 'due', 'asked', 'note', 'at']) && (!('at' in p) || p.at == request.time)
+          return p is map && p.keys().hasOnly(['status', 'due', 'asked', 'note', 'at', 'checked']) && (!('at' in p) || p.at == request.time)
+            && (!('checked' in p) || (p.checked is list && p.checked.size() <= 30))
             && p.status in ['accepted', 'declined', 'working', 'stuck', 'more_time', 'submitted']
             && p.get('due', '') is string && p.get('due', '').size() <= 10 && p.get('asked', '') is string && p.get('asked', '').size() <= 10
             && p.get('note', '') is string && p.get('note', '').size() <= 1000;
         }
         function validTask() {
           let d = request.resource.data;
+          // checklist: its steps (the giver's), ticked in each part; repeat: it comes again when done; series: the first of them.
           return d.keys().hasOnly(['title', 'details', 'priority', 'due', 'group', 'giver', 'giverName', 'to', 'toNames', 'mode', 'parts',
-                                   'source', 'cancelled', 'createdAt', 'updatedBy', 'updatedAt'])
+                                   'source', 'cancelled', 'createdAt', 'updatedBy', 'updatedAt', 'checklist', 'repeat', 'series'])
+            && d.get('checklist', []) is list && d.get('checklist', []).size() <= 30
+            && d.get('repeat', '') in ['', 'weekly', 'monthly', 'yearly'] && d.get('series', '') is string
             && d.title is string && d.title.size() > 0 && d.title.size() <= 200
             && d.details is string && d.details.size() <= 4000
             && d.priority in ['normal', 'high', 'urgent'] && d.due is string && d.due.size() <= 10

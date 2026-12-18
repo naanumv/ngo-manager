@@ -199,6 +199,7 @@ object Notifications {
                 else -> R.string.notify_task_time_answered
             }), withDue())
             "task_comment" -> Triple(QUIET, c.getString(R.string.notify_task_comment, who), title)
+            "task_reminded" -> Triple(IMPORTANT, c.getString(R.string.notify_task_reminded, who), withDue())
             "task_due" -> Triple(IMPORTANT, c.getString(R.string.notify_task_due), title)
             "task_late" -> Triple(IMPORTANT, c.getString(R.string.notify_task_late), withDue())
             "task_late_giver" -> Triple(QUIET, c.getString(R.string.notify_task_late_giver, who), withDue())

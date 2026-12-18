@@ -83,7 +83,9 @@ object Minutes {
         groupName: String,
         names: Map<String, String>,
         date: (String) -> String,
-        outside: Boolean
+        outside: Boolean,
+        /** The tasks given from this meeting (owner, 2026-12-18): what, for whom, by when; listed with its follow-ups. */
+        tasks: List<WorkTask> = emptyList()
     ): List<String> = buildList {
         fun name(key: String) = names[key] ?: key
         val presentNames = meeting.present.map { name(it) }
@@ -123,6 +125,8 @@ object Minutes {
                 }
                 MinutesTemplate.FOLLOW_UPS -> many(p.heading, meeting.followUps.map { f ->
                     listOf(f.what, f.who, if (f.due.isEmpty()) "" else date(f.due)).filter { it.isNotBlank() }.joinToString(", ")
+                } + tasks.filter { !it.cancelled }.sortedBy { it.createdAt }.map { t ->
+                    listOf(t.title, t.toNames.joinToString(", "), if (t.due.isEmpty()) "" else date(t.due)).filter { it.isNotBlank() }.joinToString(", ")
                 })
                 MinutesTemplate.NOTES -> if (meeting.minutes.isNotBlank()) { if (p.heading.isNotBlank()) add(p.heading); add(meeting.minutes.trim()) }
                 MinutesTemplate.CHAIR -> one(p.heading, meeting.chair)

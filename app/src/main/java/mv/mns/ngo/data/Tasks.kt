@@ -15,7 +15,9 @@ import java.util.Date
  * differs from the task's ([due]: more time given), the date they asked for ([asked]), their last words ([note]) and
  * when they last answered ([at], the server's time).
  */
-data class TaskPart(val status: String = WorkTask.ASSIGNED, val due: String = "", val asked: String = "", val note: String = "", val at: Date? = null)
+data class TaskPart(val status: String = WorkTask.ASSIGNED, val due: String = "", val asked: String = "", val note: String = "", val at: Date? = null,
+                    /** The checklist's steps ticked in this part (their places in [WorkTask.checklist]). */
+                    val checked: List<Int> = emptyList())
 
 /**
  * Where a task came from: a meeting of a committee, and the decision it carries out ([decision]: its id, "" when given
@@ -45,7 +47,13 @@ data class WorkTask(
     val parts: Map<String, TaskPart> = emptyMap(),
     val source: TaskSource? = null,
     val cancelled: Boolean = false,
-    val createdAt: Date? = null
+    val createdAt: Date? = null,
+    /** Its steps, written by the giver; each part ticks its own. */
+    val checklist: List<String> = emptyList(),
+    /** It comes again once done: [WEEKLY], [MONTHLY], [YEARLY], or "" (once). */
+    val repeat: String = "",
+    /** The first task of a repeating series ("" for the first itself, or a task given once). */
+    val series: String = ""
 ) {
     fun partKey(email: String) = if (mode == TOGETHER) ALL else email
     fun partOf(email: String): TaskPart = parts[partKey(email)] ?: TaskPart()
@@ -61,6 +69,9 @@ data class WorkTask(
         const val NORMAL = "normal"
         const val HIGH = "high"
         const val URGENT = "urgent"
+        const val WEEKLY = "weekly"
+        const val MONTHLY = "monthly"
+        const val YEARLY = "yearly"
         const val EACH = "each"
         const val TOGETHER = "together"
         const val ALL = "all"
@@ -92,6 +103,8 @@ data class TaskStep(val id: String, val name: String, val kind: String, val note
         /** The giver gave the more time asked (its date in [date]), or did not. */
         const val MORE_TIME_GIVEN = "more_time_given"
         const val MORE_TIME_REFUSED = "more_time_refused"
+        /** The giver reminded someone of their part. */
+        const val REMINDED = "reminded"
     }
 }
 
@@ -141,6 +154,57 @@ object TaskMath {
     }
 
     fun priorityRank(p: String) = when (p) { WorkTask.URGENT -> 0; WorkTask.HIGH -> 1; else -> 2 }
+
+    /** Finished for everyone: every part done (or declined), so a repeating task comes again. */
+    fun finished(t: WorkTask): Boolean = !t.cancelled && t.keys.all { t.parts[it]?.status in setOf(WorkTask.DONE, WorkTask.DECLINED) } &&
+        t.keys.any { t.parts[it]?.status == WorkTask.DONE }
+
+    /**
+     * The date of a repeating task's next time: one period after its date (or after [today] without one). A month later
+     * keeps the day where it can ("31 Jan" comes again on the last day of February).
+     */
+    fun nextDue(due: String, repeat: String, today: String): String {
+        val from = java.time.LocalDate.parse(due.ifEmpty { today })
+        return when (repeat) {
+            WorkTask.WEEKLY -> from.plusWeeks(1)
+            WorkTask.YEARLY -> from.plusYears(1)
+            else -> from.plusMonths(1)
+        }.toString()
+    }
+
+    /** How one person stands in the tasks given to them: open, late, and their on-time record. */
+    data class PersonLoad(val email: String, val name: String, val open: Int, val late: Int, val onTime: Pair<Int, Int>?)
+
+    /**
+     * For those who supervise (a committee's chairs, or "See and manage all tasks"), as task systems at work show it:
+     * what is late, due within a week, stuck, waiting for approval and asking for more time, and each person's load.
+     */
+    data class Overview(
+        val late: List<WorkTask>, val thisWeek: List<WorkTask>, val stuck: List<WorkTask>, val toReview: List<WorkTask>,
+        val moreTime: List<WorkTask>, val people: List<PersonLoad>
+    )
+
+    fun overview(tasks: List<WorkTask>, today: String): Overview {
+        val open = tasks.filter { !it.cancelled && !it.personal }
+        fun any(t: WorkTask, statuses: Set<String>) = t.keys.any { t.parts[it]?.status in statuses }
+        val weekEnd = java.time.LocalDate.parse(today).plusDays(7).toString()
+        val people = open.flatMap { t -> t.to.map { it to t.nameOf(it) } }.distinctBy { it.first }.map { (email, name) ->
+            val theirs = open.filter { email in it.to }
+            PersonLoad(email, name, theirs.count { it.partOf(email).status in WorkTask.OPEN }, theirs.count { late(it, email, today) }, onTime(tasks, email))
+        }.sortedWith(compareByDescending<PersonLoad> { it.late }.thenByDescending { it.open }.thenBy { it.name.lowercase() })
+        return Overview(
+            late = open.filter { t -> t.to.any { late(t, it, today) } }.sortedBy { it.due },
+            thisWeek = open.filter { t -> t.to.any { e -> !late(t, e, today) && t.partOf(e).status in WorkTask.OPEN && t.dueOf(e).let { it.isNotEmpty() && it <= weekEnd } } }
+                .sortedBy { it.due },
+            stuck = open.filter { any(it, setOf(WorkTask.STUCK)) },
+            toReview = open.filter { any(it, setOf(WorkTask.SUBMITTED)) },
+            moreTime = open.filter { any(it, setOf(WorkTask.MORE_TIME)) },
+            people = people)
+    }
+
+    /** How many tasks each person has open among [tasks] (shown beside their name when giving one). */
+    fun openCounts(tasks: List<WorkTask>): Map<String, Int> =
+        tasks.filter { !it.cancelled }.flatMap { t -> t.to.filter { t.partOf(it).status in WorkTask.OPEN } }.groupingBy { it }.eachCount()
 
     /** Whether [me] may give tasks in [group] (the database rules check the same). */
     fun givesIn(group: Group, me: AccessEntry): Boolean = !group.closed &&
@@ -199,7 +263,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
                 val t = taskOf(snap)
                 val key = t.partKey(actor.email)
                 val before = t.parts[key] ?: TaskPart()
-                val part = TaskPart(status, before.due, if (status == WorkTask.MORE_TIME) asked else "", note.trim().take(1000))
+                val part = TaskPart(status, before.due, if (status == WorkTask.MORE_TIME) asked else "", note.trim().take(1000), checked = before.checked)
                 tr.update(ref, mapOf("parts" to rawParts(snap) + (key to storedPart(part, now = true)),
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
                 tr.set(ref.collection("log").document(), step(actor, name, status, note, if (status == WorkTask.MORE_TIME) asked else ""))
@@ -208,13 +272,29 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         }
 
     /**
+     * A receiver ticks (or unticks) the checklist's steps in their part. Not an answer: its time is not touched, so "on
+     * time" stays when they submit.
+     */
+    suspend fun tick(orgId: String, taskId: String, checked: List<Int>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val ref = tasks(orgId).document(taskId)
+        db.runTransaction { tr ->
+            val snap = tr.get(ref)
+            val t = taskOf(snap)
+            val key = t.partKey(actor.email)
+            val before = t.parts[key] ?: TaskPart()
+            val part = storedPart(before.copy(checked = checked.distinct().sorted().filter { it in t.checklist.indices }), now = false)
+            tr.update(ref, mapOf("parts" to rawParts(snap) + (key to part), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        }.await()
+    }
+
+    /**
      * The giver's decision on one part: approve ([WorkTask.DONE]), send back ([WorkTask.RETURNED]), or answer a request
      * for more time ([moreTime] true: the date asked becomes that part's date; false: refused, back to working).
      */
     suspend fun decide(orgId: String, taskId: String, key: String, status: String, note: String, actor: Actor, name: String,
                        moreTime: Boolean? = null): ActionResult = attempt(orgId, actor) {
         val ref = tasks(orgId).document(taskId)
-        db.runTransaction { tr ->
+        val done = db.runTransaction { tr ->
             val snap = tr.get(ref)
             val t = taskOf(snap)
             val before = t.parts[key] ?: TaskPart()
@@ -230,8 +310,15 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             val who = if (key == WorkTask.ALL) "" else t.nameOf(key)
             tr.set(ref.collection("log").document(), step(actor, name, kind, listOf(who, note.trim()).filter { it.isNotEmpty() }.joinToString(": "),
                 if (moreTime == true) before.asked else ""))
+            t.copy(parts = t.parts + (key to part))
         }.await()
         Push.tell(orgId, Push.TASK, taskId, TELL_DECIDED, key)
+        // A repeating task, now finished for everyone, comes again: the same task one period later.
+        if (done.repeat.isNotEmpty() && TaskMath.finished(done)) {
+            val next = done.copy(due = TaskMath.nextDue(done.due, done.repeat, java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(Date())),
+                parts = emptyMap(), source = null, series = done.series.ifEmpty { done.id })
+            give(orgId, next, actor, name)
+        }
     }
 
     /** The giver changes what the task is, its date, priority or who it is for (a receiver taken off loses their part). */
@@ -241,6 +328,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             val kept = rawParts(tr.get(ref)).filterKeys { it == WorkTask.ALL || it in t.to }
             tr.update(ref, mapOf("title" to t.title.trim().take(200), "details" to t.details.trim().take(4000), "priority" to t.priority,
                 "due" to t.due, "to" to t.to, "toNames" to t.toNames.map { it.take(120) }, "parts" to kept,
+                "checklist" to t.checklist.map { it.trim().take(200) }.filter { it.isNotEmpty() }.take(30), "repeat" to t.repeat,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             tr.set(ref.collection("log").document(), step(actor, name, TaskStep.CHANGED, "", t.due))
         }.await()
@@ -255,6 +343,16 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             .set(ref.collection("log").document(), step(actor, name, TaskStep.CANCELLED, reason, ""))
             .commit().await()
         Push.tell(orgId, Push.TASK, taskId, TELL_CANCELLED)
+    }
+
+    /**
+     * The giver reminds one person (or everyone, for a shared part) of their part: in the timeline, and a notification
+     * through the helper server, which sends one reminder a day at most.
+     */
+    suspend fun remind(orgId: String, t: WorkTask, key: String, actor: Actor, name: String): ActionResult = attempt(orgId, actor) {
+        tasks(orgId).document(t.id).collection("log").document()
+            .set(step(actor, name, TaskStep.REMINDED, if (key == WorkTask.ALL) "" else t.nameOf(key), "")).await()
+        Push.tell(orgId, Push.TASK, t.id, TELL_REMINDED, key)
     }
 
     /** Words added to the timeline by the giver or a receiver: the conversation stays with the task. */
@@ -288,6 +386,9 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         put("mode", t.mode)
         put("parts", emptyMap<String, Any>())
         t.source?.let { put("source", mapOf("group" to it.group, "meeting" to it.meeting, "decision" to it.decision)) }
+        if (t.checklist.isNotEmpty()) put("checklist", t.checklist.map { it.trim().take(200) }.filter { it.isNotEmpty() }.take(30))
+        if (t.repeat.isNotEmpty()) put("repeat", t.repeat)
+        if (t.series.isNotEmpty()) put("series", t.series)
         put("cancelled", false)
         put("updatedBy", actor.uid)
         put("updatedAt", FieldValue.serverTimestamp())
@@ -302,6 +403,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         if (p.due.isNotEmpty()) put("due", p.due)
         if (p.asked.isNotEmpty()) put("asked", p.asked)
         if (p.note.isNotEmpty()) put("note", p.note)
+        if (p.checked.isNotEmpty()) put("checked", p.checked)
         if (now) put("at", FieldValue.serverTimestamp()) else ((keepAt as? Map<*, *>)?.get("at") as? Timestamp)?.let { put("at", it) }
     }
 
@@ -319,13 +421,15 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         const val TELL_ANSWERED = "answered"
         const val TELL_DECIDED = "decided"
         const val TELL_COMMENT = "comment"
+        const val TELL_REMINDED = "reminded"
 
         fun taskOf(d: DocumentSnapshot): WorkTask {
             fun strings(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<String>()
             val parts = (d.get("parts") as? Map<*, *>).orEmpty().mapNotNull { (k, v) ->
                 val m = v as? Map<*, *> ?: return@mapNotNull null
                 (k as? String ?: return@mapNotNull null) to TaskPart(m["status"] as? String ?: WorkTask.ASSIGNED, m["due"] as? String ?: "",
-                    m["asked"] as? String ?: "", m["note"] as? String ?: "", (m["at"] as? Timestamp)?.toDate())
+                    m["asked"] as? String ?: "", m["note"] as? String ?: "", (m["at"] as? Timestamp)?.toDate(),
+                    (m["checked"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() })
             }.toMap()
             val source = (d.get("source") as? Map<*, *>)?.let { s ->
                 TaskSource(s["group"] as? String ?: "", s["meeting"] as? String ?: "", s["decision"] as? String ?: "")
@@ -333,7 +437,8 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             return WorkTask(d.id, d.getString("title").orEmpty(), d.getString("details").orEmpty(), d.getString("priority") ?: WorkTask.NORMAL,
                 d.getString("due").orEmpty(), d.getString("group").orEmpty(), d.getString("giver").orEmpty(), d.getString("giverName").orEmpty(),
                 strings(d.get("to")), strings(d.get("toNames")), d.getString("mode") ?: WorkTask.EACH, parts, source,
-                d.getBoolean("cancelled") == true, d.getTimestamp("createdAt")?.toDate())
+                d.getBoolean("cancelled") == true, d.getTimestamp("createdAt")?.toDate(), strings(d.get("checklist")),
+                d.getString("repeat").orEmpty(), d.getString("series").orEmpty())
         }
     }
 }

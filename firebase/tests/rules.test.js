@@ -3944,6 +3944,16 @@ describe("tasks (2026-12-18)", () => {
     await assertFails(deleteDoc(doc(as(member), T("t1"))));
   });
 
+  it("a receiver ticks the checklist in their own part; only the giver writes its steps or makes it repeat", async () => {
+    await committee();
+    await seed("t1", task(member, [treasurer], { group: "g1", checklist: ["Collect receipts", "Write the report"], repeat: "monthly" }));
+    await assertSucceeds(answer(treasurer, "t1", treasurer.email, { status: "working", checked: [0] }));
+    await assertFails(updateDoc(doc(as(treasurer), T("t1")), { checklist: ["Nothing"], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), T("t1")), { repeat: "", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(member), T("t1")), { checklist: ["Collect receipts"], repeat: "yearly", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), T("t1")), { repeat: "daily", ...stamp(member) }));
+  });
+
   it("a task done together has one part, answered by any of them", async () => {
     await seed("t1", task(member, [treasurer, owner], { mode: "together" }));
     await assertSucceeds(answer(owner, "t1", "all", { status: "working" }));

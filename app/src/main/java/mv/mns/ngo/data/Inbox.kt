@@ -25,6 +25,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
         const val APPLICATIONS = "applications"
         /** Tasks given to this person to accept or decline (or sent back), and tasks they gave to check. */
         const val TASKS = "tasks"
+        /** This person's own tasks due today or already late. */
+        const val TASKS_DUE = "tasks_due"
     }
 }
 
@@ -76,7 +78,10 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
             else combine(tasks.watchMine(membership.orgId, email), tasks.watchGiven(membership.orgId, email)) { mine, given ->
                 val all = (mine.getOrNull().orEmpty() + given.getOrNull().orEmpty()).distinctBy { it.id }
                 val n = TaskMath.toAnswer(all, email).size + TaskMath.forGiver(all, email).size
-                listOfNotNull(n.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.TASKS, it) })
+                val today = Conditions.today()
+                val due = TaskMath.myOpen(all, email, today).count { it.dueOf(email).let { d -> d.isNotEmpty() && d <= today } }
+                listOfNotNull(n.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.TASKS, it) },
+                    due.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.TASKS_DUE, it) })
             }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
         return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks)) { parts -> parts.flatMap { it } }
