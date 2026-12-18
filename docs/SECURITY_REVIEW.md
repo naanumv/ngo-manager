@@ -71,6 +71,35 @@ G. Notification limit: the server is one process (python app.py on Render), its 
 H. The repository stays private (auditor): GitHub billing to be fixed by the owner rather than going public.
 Tests: rules 200 pass (7 new round-2 tests fail on the round-1 rules); app 655 pass; server 81 pass.
 
+## Round 3 (auditor, 2026-12-18 morning) and what was done
+1. Existing records: no migration is needed. Rules read missing fields as empty (editors, auditId, payments). Tested
+   with records shaped as the published app writes them: an old waiting entry (even 12 lines) is approved as it is,
+   an old approved entry is corrected, an old request's payment counted the old way is cancelled (its "covered" stays:
+   it can only stop more being paid, never allow more), and new payments on an old request count within what is left.
+   An old waiting entry with more than 8 lines cannot be changed: it is approved as it is, or sent back and recorded
+   again. Balances and reports read approved entries only, so nothing in them changes.
+2. Corrections count only through their approval, and only while what they correct is still approved (cancelled in
+   the same write, naming them): never through a change (even after approval is switched off), never after a plain
+   cancellation. So at most one correction of an entry ever counts.
+3. Requests never set "covered", "payments" or "released" themselves (create and change); only payments ("out" or
+   "transfer") count, never money in or refunds. "Covered" is what counted at once against the approval; what was
+   actually paid is the approved payments linked to it (the app shows it from the entries).
+4. Removal in real use: only never-decided entries (waiting, sent back), and an imported entry while its import is
+   undone; approved, cancelled and rejected entries stay; a payment a request counted is never removed. The app
+   offers removal only for those.
+5. Receipt photos, papers and budgets (and approval moves between budget lines) are written only with their history
+   entry; a money history entry (exact list of actions in the rules) is believed only with the change it describes
+   (its first record written in the same write naming it, or removed in it). Other history is written as before.
+   The emergency wipe's "saved" flag is set by the app after the full copy is saved; the rules cannot see the copy
+   itself (documented limit).
+6. A payment corrected at the same amount: the request's list changes, "covered" stays, the history says corrected.
+7. At most 8 lines: the heaviest write (a payment counted on its request, corrected at once) passed the rules' limit
+   with 10 lines (tested); 8 pass.
+Tests: rules 206 pass (5 of the 6 new ones fail on the round-2 rules; the sixth checks old records keep working); app
+655 pass. Release plan: docs/RELEASE_PLAN.md (to write before package 4). Next: the developer's own review of every
+other part (people, meetings, votes, classes, notices, policies, reports, imports and exports, the server) before
+package 4.
+
 ## Order of release (important)
 The new rules refuse money changes without a history entry. An app version from before this round cannot save money
 changes once they are installed. So: the app version with these changes is published and installed by everyone first
