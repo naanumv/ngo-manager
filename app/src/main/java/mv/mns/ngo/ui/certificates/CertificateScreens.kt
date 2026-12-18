@@ -28,6 +28,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Certificate
 import mv.mns.ngo.data.CertificateSettings
+import mv.mns.ngo.data.CertificateWords
 import mv.mns.ngo.data.Certificates
 import mv.mns.ngo.data.CertificatesSource
 import mv.mns.ngo.data.DocDesign
@@ -77,16 +78,27 @@ internal fun titleOf(kind: String): String = stringResource(when (kind) {
     else -> R.string.certificate_title_other
 })
 
-/** What it is for, from what it is about ([about]: an activity, a class, a position), as a kind usually says it. */
+/** The app's own standard words of a kind (when the organisation has not written its own), with their blanks. */
 @Composable
-internal fun wordsOf(kind: String, about: String, place: Int = 1): String = if (about.isBlank()) "" else when (kind) {
-    Certificates.COURSE -> stringResource(R.string.certificate_for_course, about)
-    Certificates.TOOK_PART -> stringResource(R.string.certificate_for_took_part, about)
-    Certificates.ORGANISED -> stringResource(R.string.certificate_for_organised, about)
-    Certificates.PLACE -> stringResource(R.string.certificate_for_place, mv.mns.ngo.ui.classes.placeWord(place), about)
-    Certificates.SERVICE -> stringResource(R.string.certificate_for_service, about)
-    else -> about
-}
+internal fun standardWords(kind: String): String = stringResource(when (kind) {
+    Certificates.COURSE -> R.string.certificate_template_course
+    Certificates.TOOK_PART -> R.string.certificate_template_took_part
+    Certificates.ORGANISED -> R.string.certificate_template_organised
+    Certificates.PLACE -> R.string.certificate_template_place
+    Certificates.SERVICE -> R.string.certificate_template_service
+    else -> R.string.certificate_template_other
+})
+
+/** The line above the name: "This is to certify that", or "This certificate is presented to" for thanks and service. */
+@Composable
+internal fun openingOf(kind: String): String = stringResource(when (kind) {
+    Certificates.ORGANISED, Certificates.SERVICE, Certificates.OTHER -> R.string.certificate_opening_presented
+    else -> R.string.certificate_certify
+})
+
+/** A kind's words as the organisation keeps them, else the app's standard words. */
+@Composable
+internal fun wordsOf(settings: CertificateSettings, kind: String): String = settings.templates[kind] ?: standardWords(kind)
 
 /**
  * Who signs now: each signing position chosen in certificates' settings, with its holders' names ("" when nobody holds
@@ -99,7 +111,7 @@ internal fun signersNow(settings: CertificateSettings, positions: List<Position>
 /** A certificate's page, the same drawing for its picture and its PDF: centred, the person's name large, signatures. */
 @Composable
 internal fun certificateBody(c: Certificate): DocumentPdf.Writer.() -> Unit {
-    val certify = stringResource(R.string.certificate_certify)
+    val certify = c.opening.ifBlank { stringResource(R.string.certificate_certify) }
     val given = stringResource(R.string.certificate_given_on, Dates.shown(c.issuedOn))
     val number = stringResource(R.string.certificate_number, c.number)
     val cancelled = if (c.cancelled) stringResource(R.string.certificate_cancelled_line, c.cancelReason) else ""
@@ -173,38 +185,61 @@ internal fun CertificatePage(c: Certificate, look: OrgLook, orgName: String, can
 }
 
 /**
- * Giving a certificate to [names] (one person, or several together): its kind, what it is for (chosen from [about],
- * the things in their record, or typed), the place for a competition, its title and words, then Give. The words are
- * filled from the kind and what it is for, and stay the giver's to change.
+ * Giving a certificate to [names] (one person, or several together), as a ministry or school does: its kind (those this
+ * person may give, [kinds]), what it is for (chosen from [about], or typed), when, where, the role or place where the
+ * kind asks, its title, and its words from the organisation's standard words with their blanks filled in; the words
+ * for [first] are shown as they will read. Each person's own blanks (their grade, their place) come from [personal].
+ * [onGive] gets the kind, the line above the name, the title, the words with blanks, and the blanks filled here.
  */
 @Composable
-internal fun GiveCertificatePage(names: String, about: List<String>, busy: Boolean, notice: Notice?,
-                                 onGive: (kind: String, title: String, words: String) -> Unit, onBack: () -> Unit,
-                                 startKind: String = Certificates.TOOK_PART, startAbout: String = "") {
-    var kind by rememberSaveable { mutableStateOf(startKind) }
-    var what by rememberSaveable { mutableStateOf(startAbout) }
+internal fun GiveCertificatePage(names: String, kinds: List<String>, settings: CertificateSettings, about: List<String>, busy: Boolean, notice: Notice?,
+                                 onGive: (kind: String, opening: String, title: String, words: String, values: Map<String, String>) -> Unit,
+                                 onBack: () -> Unit, startKind: String = kinds.first(), start: Map<String, String> = emptyMap(),
+                                 first: Map<String, String> = emptyMap()) {
+    var kind by rememberSaveable { mutableStateOf(startKind.takeIf { it in kinds } ?: kinds.first()) }
+    var what by rememberSaveable { mutableStateOf(start[CertificateWords.ABOUT].orEmpty()) }
+    var dates by rememberSaveable { mutableStateOf(start[CertificateWords.DATES].orEmpty()) }
+    var venue by rememberSaveable { mutableStateOf(start[CertificateWords.VENUE].orEmpty()) }
+    var role by rememberSaveable { mutableStateOf(start[CertificateWords.ROLE].orEmpty()) }
     var place by rememberSaveable { mutableStateOf(1) }
-    val suggested = titleOf(kind)
-    val suggestedWords = wordsOf(kind, what, place)
-    var title by rememberSaveable(kind) { mutableStateOf(suggested) }
-    var words by rememberSaveable(kind, what, place) { mutableStateOf(suggestedWords) }
+    val standardTitle = titleOf(kind)
+    val standard = wordsOf(settings, kind)
+    var title by rememberSaveable(kind) { mutableStateOf(standardTitle) }
+    var words by rememberSaveable(kind) { mutableStateOf(standard) }
+    val placeWords = mv.mns.ngo.ui.classes.placeWord(place)
+    val values = mapOf(CertificateWords.ABOUT to what, CertificateWords.DATES to dates, CertificateWords.VENUE to venue,
+        CertificateWords.ROLE to role, CertificateWords.PLACE to if (kind == Certificates.PLACE) placeWords else "")
+    val reads = CertificateWords.fill(words, values + first.filterValues { it.isNotBlank() })
     BackHandler(enabled = !busy, onBack = onBack)
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { Heading(stringResource(R.string.certificate_give_heading, names)) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DropDownChoice(stringResource(R.string.certificate_kind), Certificates.KINDS.map { it to kindWords(it) }, kind, !busy) { kind = it }
-                if (about.isNotEmpty()) DropDownChoice(stringResource(R.string.certificate_what_for), about.map { it to it }, what.takeIf { it in about },
+                if (kinds.size > 1) DropDownChoice(stringResource(R.string.certificate_kind), kinds.map { it to kindWords(it) }, kind, !busy) { kind = it }
+                if (about.size > 1) DropDownChoice(stringResource(R.string.certificate_what_for), about.map { it to it }, what.takeIf { it in about },
                     !busy, search = about.size > 12) { what = it }
-                if (kind == Certificates.PLACE) DropDownChoice(stringResource(R.string.certificate_which_place), (1..5).map { it.toString() to mv.mns.ngo.ui.classes.placeWord(it) },
-                    place.toString(), !busy) { place = it.toInt() }
+                TextInput(what, { what = it }, stringResource(R.string.certificate_about_field), enabled = !busy)
+                TextInput(dates, { dates = it }, stringResource(R.string.certificate_dates_field), enabled = !busy,
+                    help = stringResource(R.string.certificate_dates_help))
+                if (kind == Certificates.TOOK_PART) TextInput(venue, { venue = it }, stringResource(R.string.certificate_venue_field), enabled = !busy)
+                if (kind == Certificates.ORGANISED || kind == Certificates.SERVICE) TextInput(role, { role = it }, stringResource(R.string.certificate_role_field),
+                    enabled = !busy, help = stringResource(R.string.certificate_role_help))
+                if (kind == Certificates.PLACE && first[CertificateWords.PLACE].isNullOrBlank()) DropDownChoice(stringResource(R.string.certificate_which_place),
+                    (1..5).map { it.toString() to mv.mns.ngo.ui.classes.placeWord(it) }, place.toString(), !busy) { place = it.toInt() }
+            }
+        }
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.certificate_title_field), enabled = !busy)
                 TextInput(words, { words = it }, stringResource(R.string.certificate_words_field), kind = InputKind.Lines, enabled = !busy,
                     help = stringResource(R.string.certificate_words_help))
             }
         }
+        // As it will read, for the first person (each person's own grade or place filled in for them).
+        val opening = openingOf(kind)
+        StatusText(stringResource(R.string.certificate_reads, opening, reads), isError = false, paragraph, live = false)
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
-        Button(onClick = { onGive(kind, title, words) }, enabled = !busy && title.isNotBlank() && words.isNotBlank(),
+        Button(onClick = { onGive(kind, opening, title, words, values) }, enabled = !busy && title.isNotBlank() && reads.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.certificate_give_now)) }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
@@ -218,9 +253,11 @@ internal fun GiveCertificatePage(names: String, about: List<String>, busy: Boole
 internal fun CertificateLookPage(settings: CertificateSettings, positions: List<Position>, holders: OfficeHolders, look: OrgLook, orgName: String,
                                  notice: Notice?, onChange: (Map<String, Any>) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    val sample = Certificate("sample", java.time.LocalDate.now().year.toString() + "/1", Certificates.TOOK_PART, "", stringResource(R.string.design_sample_signer),
-        "", titleOf(Certificates.TOOK_PART), stringResource(R.string.certificate_sample_words), mv.mns.ngo.data.Conditions.today(),
-        signers = signersNow(settings, positions, holders), design = settings.design)
+    val sampleWords = CertificateWords.fill(wordsOf(settings, Certificates.TOOK_PART), mapOf(CertificateWords.ABOUT to stringResource(R.string.certificate_sample_about),
+        CertificateWords.DATES to Dates.shown(mv.mns.ngo.data.Conditions.today())))
+    val sample = Certificate("sample", java.time.LocalDate.now().year.toString() + "/1", Certificates.TOOK_PART, openingOf(Certificates.TOOK_PART),
+        personName = stringResource(R.string.design_sample_signer), title = titleOf(Certificates.TOOK_PART), words = sampleWords,
+        issuedOn = mv.mns.ngo.data.Conditions.today(), signers = signersNow(settings, positions, holders), design = settings.design)
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val body = certificateBody(sample)
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -230,6 +267,21 @@ internal fun CertificateLookPage(settings: CertificateSettings, positions: List<
         }
         Text(stringResource(R.string.certificate_look_about), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         mv.mns.ngo.ui.documents.DesignChoices(settings.design, CERTIFICATE_PARTS, true) { onChange(mapOf("design" to it.stored())) }
+        // Each kind's standard words, written live (owner, 2026-12-18: professional words to start, changed when wanted).
+        mv.mns.ngo.ui.SectionTitle(stringResource(R.string.certificate_standard_words))
+        Text(stringResource(R.string.certificate_blanks_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Certificates.KINDS.forEach { kind ->
+                    androidx.compose.runtime.key(kind) {
+                        val (text, type) = mv.mns.ngo.ui.documents.liveText(wordsOf(settings, kind)) { onChange(mapOf("templates" to mapOf(kind to it.trim()))) }
+                        TextInput(text, type, kindWords(kind), kind = InputKind.Lines)
+                    }
+                }
+            }
+        }
+        if (settings.templates.isNotEmpty()) OutlinedButton(onClick = { onChange(mapOf("templates" to com.google.firebase.firestore.FieldValue.delete())) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.certificate_standard_again)) }
         if (positions.isNotEmpty()) Section {
             MultiDropDownChoice(stringResource(R.string.certificate_signers), positions.map { it.id to it.name }, settings.signers.toSet()) { picked ->
                 onChange(mapOf("signers" to positions.map { it.id }.filter { it in picked }.take(Certificates.MOST_SIGNERS)))
@@ -242,11 +294,13 @@ internal fun CertificateLookPage(settings: CertificateSettings, positions: List<
 
 /** A certificate given with the organisation's look as it is now, kept as a version so it shows the same later. */
 internal suspend fun giveCertificates(source: CertificatesSource, lookSource: mv.mns.ngo.data.LookSource, orgId: String, look: OrgLook,
-                                      people: List<mv.mns.ngo.data.CertificateFor>, kind: String, title: String, words: (mv.mns.ngo.data.CertificateFor) -> String,
-                                      signers: List<Pair<String, String>>, settings: CertificateSettings, actor: Actor,
+                                      people: List<mv.mns.ngo.data.CertificateFor>, kind: String, opening: String, title: String,
+                                      words: (mv.mns.ngo.data.CertificateFor) -> String, signers: List<Pair<String, String>>,
+                                      settings: CertificateSettings, actor: Actor,
                                       fromKind: String = "", fromId: String = "", fromName: String = ""): Result<List<Certificate>> {
-    val version = lookSource.keep(orgId, look, actor, forClass = fromId.takeIf { fromKind == Certificates.FROM_CLASS }).orEmpty()
-    return source.issue(orgId, people, kind, title, words, mv.mns.ngo.data.Conditions.today(), signers, settings.design, version, actor,
+    val forClass = fromId.takeIf { fromKind == Certificates.FROM_CLASS }
+    val version = lookSource.keep(orgId, look, actor, forClass = forClass, forCertificate = kind.takeIf { forClass == null }).orEmpty()
+    return source.issue(orgId, people, kind, opening, title, words, mv.mns.ngo.data.Conditions.today(), signers, settings.design, version, actor,
         fromKind, fromId, fromName)
 }
 

@@ -1430,14 +1430,17 @@ service cloud.firestore {
               || (name == 'letters' && (can(org, 'people.setup') || can(org, 'org.manage'))
                   && request.resource.data.keys().hasOnly(['heading', 'closing', 'signers', 'design', 'updatedBy', 'updatedAt'])
                   && request.resource.data.get('design', {}) is map)
-              // Certificates' design and signers (owner, 2026-12-18): those who give certificates, or run the organisation.
-              || (name == 'certificates' && (can(org, 'certificates.issue') || can(org, 'org.manage'))
-                  && request.resource.data.keys().hasOnly(['design', 'signers', 'updatedBy', 'updatedAt'])
+              // Certificates' standard words, design and signers (owner, 2026-12-18): those who set up certificates, or
+              // run the organisation.
+              || (name == 'certificates' && (can(org, 'certificates.setup') || can(org, 'org.manage'))
+                  && request.resource.data.keys().hasOnly(['design', 'signers', 'templates', 'updatedBy', 'updatedAt'])
                   && request.resource.data.get('design', {}) is map && request.resource.data.get('signers', []) is list
-                  && request.resource.data.get('signers', []).size() <= 6)
-              // Certificates' numbers: only ever forward, by as many as are given together (a class's at most 200), by
-              // those who may give one (a class's keepers give their students theirs).
-              || (name == 'certificateCounter' && (can(org, 'certificates.issue') || (member(org) && featureOn(org, 'classes.view')))
+                  && request.resource.data.get('signers', []).size() <= 6
+                  && request.resource.data.get('templates', {}) is map && request.resource.data.get('templates', {}).size() <= 6)
+              // Certificates' numbers: only ever forward, by as many as are given together (a class's at most 200). Any
+              // member: who may give which kind is held by each certificate's own rule, and a number moved on without
+              // one is only a gap, never a certificate (asking every kind's permission here passes the rules' limit).
+              || (name == 'certificateCounter' && member(org)
                   && request.resource.data.keys().hasOnly(['next', 'updatedBy', 'updatedAt']) && request.resource.data.next is int
                   && request.resource.data.next > (resource == null ? 1 : resource.data.next)
                   && request.resource.data.next <= (resource == null ? 1 : resource.data.next) + 200)
@@ -1463,18 +1466,22 @@ service cloud.firestore {
 
       // The look a letter was issued with, kept unchanged, so it is shown later as it was. Kept when a document is issued,
       // by those who issue it, and only as the look is now (never one made up).
-      // Certificates (owner, 2026-12-18): given by those with "Give certificates", and by a class's keepers to its
+      // Certificates (owner, 2026-12-18): given by those with each kind's permission, and by a class's keepers to its
       // students; kept as given, only ever cancelled (with the reason). Its id is its number, so any member can check one
       // by its number (one record), while lists are for those who give them, see people, or the person it was given to.
       match /certificates/{cert} {
+        // By kind (owner, 2026-12-18): each kind's own permission, given to a person, a position or a committee; and a
+        // class's keepers give its students certificates of completion.
         function givesCertificate(d) {
-          return can(org, 'certificates.issue') || (d.fromKind == 'class' && d.fromId is string && d.fromId.size() > 0 && keepsClass(org, d.fromId));
+          return (d.kind is string && can(org, 'certificates.' + d.kind))
+            || (d.kind == 'course' && d.fromKind == 'class' && d.fromId is string && d.fromId.size() > 0 && keepsClass(org, d.fromId));
         }
         function validCertificate(d) {
-          return d.keys().hasOnly(['number', 'kind', 'personKey', 'personName', 'email', 'title', 'words', 'issuedOn', 'fromKind', 'fromId',
+          return d.keys().hasOnly(['number', 'kind', 'opening', 'personKey', 'personName', 'email', 'title', 'words', 'issuedOn', 'fromKind', 'fromId',
                    'fromName', 'signers', 'design', 'lookVersion', 'cancelled', 'cancelReason', 'updatedBy', 'updatedAt'])
             && d.number is string && cert == d.number.replace('/', '-')
             && d.kind in ['course', 'tookPart', 'organised', 'place', 'service', 'other']
+            && d.opening is string && d.opening.size() <= 200
             && d.personKey is string && d.personName is string && d.personName.size() > 0 && d.personName.size() <= 200
             && d.email is string && d.title is string && d.title.size() > 0 && d.title.size() <= 200
             && d.words is string && d.words.size() <= 1000 && d.issuedOn is string
@@ -1483,8 +1490,11 @@ service cloud.firestore {
             && d.cancelled == false && d.cancelReason == '' && stamped();
         }
         allow get: if member(org);
-        allow list: if can(org, 'certificates.issue') || can(org, 'people.view') || (member(org) && resource.data.email == myEmail())
-          || isSelf(org, resource.data.personKey) || (resource.data.fromKind == 'class' && keepsClass(org, resource.data.fromId));
+        // Cheapest first (the rules' limit of 1000 expressions): one's own by email, then permissions, a class's keepers,
+        // and last one's own member record.
+        allow list: if (resource.data.get('email', '') == myEmail() && member(org))
+          || (resource.data.get('fromKind', '') == 'class' && resource.data.get('kind', '') == 'course' && keepsClass(org, resource.data.fromId))
+          || can(org, 'people.view') || can(org, 'certificates.' + resource.data.kind) || isSelf(org, resource.data.personKey);
         allow create: if givesCertificate(request.resource.data) && validCertificate(request.resource.data);
         allow update: if givesCertificate(resource.data) && resource.data.cancelled == false && request.resource.data.cancelled == true
           && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() > 0
@@ -1507,8 +1517,9 @@ service cloud.firestore {
         // Kept for a class (its cards or certificates) only by its people; otherwise by those who issue documents. Only
         // the one that applies is asked (the rules' limit of 1000 expressions).
         allow create: if (request.resource.data.get('cls', null) is string ? releasesCardsOf(request.resource.data.cls)
-            : (can(org, 'org.manage') || can(org, 'letters.write') || can(org, 'certificates.issue')))
-          && validLook(request.resource.data, ['cls'])
+            : request.resource.data.get('kind', null) is string ? can(org, 'certificates.' + request.resource.data.kind)
+            : (can(org, 'org.manage') || can(org, 'letters.write')))
+          && validLook(request.resource.data, ['cls', 'kind'])
           && request.resource.data.main == lookNow().main && request.resource.data.accent == lookNow().accent
           && request.resource.data.font == lookNow().font && request.resource.data.letterhead == lookNow().letterhead
           && request.resource.data.footer == lookNow().footer && request.resource.data.get('logo', null) == lookNow().get('logo', null);

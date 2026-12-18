@@ -151,7 +151,7 @@ class LookSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
      * The look as it is now, kept as a version for a letter being issued: its id is drawn from its contents, so the same
      * look is kept once however many letters use it. Null when it could not be kept (the letter then shows today's look).
      */
-    suspend fun keep(orgId: String, look: OrgLook, actor: Actor, forClass: String? = null): String? = runCatching {
+    suspend fun keep(orgId: String, look: OrgLook, actor: Actor, forClass: String? = null, forCertificate: String? = null): String? = runCatching {
         val id = idOf(look)
         val ref = db.document("organizations/$orgId/lookVersions/$id")
         if (!ref.get().await().exists()) {
@@ -164,6 +164,8 @@ class LookSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
                 put("footer", look.footer)
                 // A class's report cards released by its teachers: the rules let them keep the look for that class.
                 forClass?.let { put("cls", it) }
+                // A certificate's look kept by one who gives that kind of certificate (the rules ask about that kind).
+                forCertificate?.let { put("kind", it) }
                 put("updatedBy", actor.uid)
                 put("updatedAt", FieldValue.serverTimestamp())
             }).await()

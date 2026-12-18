@@ -2512,27 +2512,26 @@ describe("group rules and procedures", () => {
 describe("certificates (2026-12-18)", () => {
   const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
     updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
-  const cert = (person, number, extra = {}) => ({ number, kind: "tookPart", personKey: "p1", personName: "Aishath Ali", email: "",
-    title: "Certificate of Participation", words: "for taking part in the Braille workshop", issuedOn: "2026-12-18", fromKind: "", fromId: "",
-    fromName: "", signers: [{ position: "President", name: "Ahmed" }], design: { layout: "classic", hidden: [] }, lookVersion: "",
-    cancelled: false, cancelReason: "", ...stamp(person), ...extra });
+  const cert = (person, number, extra = {}) => ({ number, kind: "tookPart", opening: "This is to certify that", personKey: "p1",
+    personName: "Aishath Ali", email: "", title: "Certificate of Participation", words: "has taken part in the Braille workshop.",
+    issuedOn: "2026-12-18", fromKind: "", fromId: "", fromName: "", signers: [{ position: "President", name: "Ahmed" }],
+    design: { layout: "classic", hidden: [] }, lookVersion: "", cancelled: false, cancelReason: "", ...stamp(person), ...extra });
   const C = (id) => `organizations/${ORG}/certificates/${id}`;
   const counter = `organizations/${ORG}/settings/certificateCounter`;
 
-  it("those who give certificates give them numbered, never change them, and cancel one with its reason", async () => {
-    await give(member.email, ["certificates.issue"]);
+  it("each kind is given by those with its own permission, numbered, never changed, cancelled only with a reason", async () => {
+    await give(member.email, ["certificates.tookPart"]);
     await assertSucceeds(setDoc(doc(as(member), counter), { next: 2, ...stamp(member) }));
     await assertFails(setDoc(doc(as(member), counter), { next: 1, ...stamp(member) }));
     await assertSucceeds(setDoc(doc(as(member), C("2026-1")), cert(member, "2026/1")));
-    // Its id is its number; a number is never given twice (the same id is a change, refused).
+    // Another kind needs its own permission.
+    await assertFails(setDoc(doc(as(member), C("2026-2")), cert(member, "2026/2", { kind: "place" })));
+    // Its id is its number; a number is never given twice.
     await assertFails(setDoc(doc(as(member), C("2026-9")), cert(member, "2026/1")));
     await assertFails(setDoc(doc(as(member), C("2026-1")), cert(member, "2026/1", { personName: "Someone else" })));
-    await assertFails(setDoc(doc(as(member), C("2026-2")), cert(member, "2026/2", { kind: "prize" })));
     await assertFails(setDoc(doc(as(member), C("2026-3")), cert(member, "2026/3", { cancelled: true })));
     await assertFails(setDoc(doc(as(member), C("2026-4")), cert(member, "2026/4", { extra: 1 })));
-    // Not by one without the permission.
     await assertFails(setDoc(doc(as(treasurer), C("2026-5")), cert(treasurer, "2026/5")));
-    // Cancelled with a reason, nothing else changed; never back.
     await assertFails(updateDoc(doc(as(member), C("2026-1")), { words: "changed", ...stamp(member) }));
     await assertFails(updateDoc(doc(as(member), C("2026-1")), { cancelled: true, cancelReason: "", ...stamp(member) }));
     await assertSucceeds(updateDoc(doc(as(member), C("2026-1")), { cancelled: true, cancelReason: "Given to the wrong person", ...stamp(member) }));
@@ -2540,24 +2539,39 @@ describe("certificates (2026-12-18)", () => {
     await assertFails(deleteDoc(doc(as(member), C("2026-1"))));
   });
 
-  it("any member checks one by its number; lists only for those who give them, see people, or whose it is", async () => {
-    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), C("2026-7")), cert({ uid: "seed" }, "2026/7", { email: treasurer.email })));
+  it("any member checks one by its number; lists for those who see people, give that kind, or whose it is", async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), C("2026-7")), cert({ uid: "seed" }, "2026/7", { email: treasurer.email, fromId: "a1", fromKind: "activity" })));
     await assertSucceeds(getDoc(doc(as(treasurer), C("2026-7"))));
     await assertSucceeds(getDoc(doc(as(member), C("2026-7"))));
     await assertFails(getDoc(doc(as(stranger), C("2026-7"))));
     await assertFails(getDocs(collection(as(member), `organizations/${ORG}/certificates`)));
     await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/certificates`), where("email", "==", treasurer.email))));
-    await give(member.email, ["certificates.issue"]);
-    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/certificates`)));
+    // One who gives that kind lists those of an activity, asking for that kind.
+    await give(member.email, ["certificates.tookPart"]);
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/certificates`), where("fromKind", "==", "activity"),
+      where("fromId", "==", "a1"), where("kind", "==", "tookPart"))));
+    await assertFails(getDocs(query(collection(as(member), `organizations/${ORG}/certificates`), where("fromKind", "==", "activity"),
+      where("fromId", "==", "a1"), where("kind", "==", "place"))));
   });
 
-  it("certificates' design and signers: by those who give them, live", async () => {
+  it("their standard words, design and signers: by those who set up certificates, live", async () => {
     const S = `organizations/${ORG}/settings/certificates`;
+    await give(member.email, ["certificates.tookPart"]);
     await assertFails(setDoc(doc(as(member), S), { design: { layout: "modern", hidden: [] }, ...stamp(member) }, { merge: true }));
-    await give(member.email, ["certificates.issue"]);
+    await give(member.email, ["certificates.setup"]);
     await assertSucceeds(setDoc(doc(as(member), S), { design: { layout: "modern", hidden: [] }, ...stamp(member) }, { merge: true }));
+    await assertSucceeds(setDoc(doc(as(member), S), { templates: { tookPart: "for joining {about}." }, ...stamp(member) }, { merge: true }));
     await assertSucceeds(setDoc(doc(as(member), S), { signers: ["pos_p"], ...stamp(member) }, { merge: true }));
     await assertFails(setDoc(doc(as(member), S), { colour: 1, ...stamp(member) }, { merge: true }));
+  });
+
+  it("the look a certificate is given with is kept by one who gives that kind, only as the look is now", async () => {
+    const look = (person, extra = {}) => ({ main: 1, accent: 2, font: "sans", letterhead: "", footer: "", ...stamp(person), ...extra });
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/settings/look`), look({ uid: "seed" }, { updatedAt: new Date() })));
+    await give(member.email, ["certificates.place"]);
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v1`), look(member, { kind: "place" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v2`), look(member, { kind: "course" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v3`), look(member, { kind: "place", footer: "made up" })));
   });
 });
 
@@ -2627,7 +2641,7 @@ describe("classes", () => {
   });
 
   it("those who look after a class give its students certificates of completion; its teacher alone does not", async () => {
-    const cert = (person, number) => ({ number, kind: "course", personKey: "m:1", personName: "Member", email: member.email,
+    const cert = (person, number) => ({ number, kind: "course", opening: "This is to certify that", personKey: "m:1", personName: "Member", email: member.email,
       title: "Certificate of Completion", words: "for completing Arabic class", issuedOn: "2026-12-18", fromKind: "class", fromId: "c1",
       fromName: "Arabic class", signers: [], design: { layout: "classic", hidden: [] }, lookVersion: "", cancelled: false, cancelReason: "", ...stamp(person) });
     const C = (id) => `organizations/${ORG}/certificates/${id}`;
@@ -2636,8 +2650,12 @@ describe("classes", () => {
     await assertFails(setDoc(doc(as(treasurer), C("2026-2")), cert(treasurer, "2026/2")));
     // Not for another class's students by naming a class one does not look after.
     await assertFails(setDoc(doc(as(treasurer), C("2026-3")), { ...cert(treasurer, "2026/3"), fromId: "nope" }));
-    // The class's keepers see the certificates given from it; the student sees their own.
-    await assertSucceeds(getDocs(query(collection(as(owner), `organizations/${ORG}/certificates`), where("fromId", "==", "c1"))));
+    // One chosen to look after it (no permission of their own) gives them too, and sees those given from it.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { keeperEmails: [formerMember.email] }));
+    await assertSucceeds(setDoc(doc(as(formerMember), C("2026-4")), cert(formerMember, "2026/4")));
+    await assertFails(setDoc(doc(as(formerMember), C("2026-5")), { ...cert(formerMember, "2026/5"), kind: "place" }));
+    await assertSucceeds(getDocs(query(collection(as(formerMember), `organizations/${ORG}/certificates`), where("fromKind", "==", "class"),
+      where("fromId", "==", "c1"), where("kind", "==", "course"))));
     await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/certificates`), where("email", "==", member.email))));
   });
 

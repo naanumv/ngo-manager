@@ -31,6 +31,8 @@ import mv.mns.ngo.ui.Dates
 private sealed interface Place {
     data object List : Place
     data class Details(val activity: Activity) : Place
+    /** Certificates for those who took part in [activity] and have none of that kind from it yet. */
+    data class Certificates(val activity: Activity) : Place
     data class Edit(val start: Activity?) : Place
     data object Setup : Place
     data object Import : Place
@@ -71,6 +73,10 @@ fun ActivitiesArea(
     var focusField by remember { mutableStateOf<String?>(null) }
     var importResult by remember { mutableStateOf<mv.mns.ngo.data.ImportResult?>(null) }
     val scope = rememberCoroutineScope()
+    // Certificates for those who took part (owner, 2026-12-18): the kinds this person may give.
+    val certificateKinds = mv.mns.ngo.data.Certificates.kindsGiven { membership.can(it) }.filter { it != mv.mns.ngo.data.Certificates.COURSE }
+    val certificatesSource = remember { mv.mns.ngo.data.CertificatesSource() }
+    var certificatesGiven by remember { mutableStateOf<List<mv.mns.ngo.data.Certificate>>(emptyList()) }
 
     // Live (data/Live.kt): what anyone saves shows here at once; Try again ([reload]) watches afresh.
     LaunchedEffect(reload) { source.watchSettings(orgId).collect { answer -> answer.getOrNull()?.let { settings = it } } }
@@ -140,7 +146,18 @@ fun ActivitiesArea(
         }
         is Place.Details -> {
             BackHandler(enabled = !busy) { go(Place.List) }
+            // Those who took part, members and others in People (never a typed name), without a certificate from it yet.
+            val takers = (shown.activity.members.map { it.id to it.name } + shown.activity.people.map { it.id to it.name }).distinctBy { it.first }
+            val without = takers.filter { (id, _) -> certificatesGiven.none { it.fromId == shown.activity.id && it.personKey == id && !it.cancelled } }
+            LaunchedEffect(shown.activity.id, certificateKinds) {
+                certificatesGiven = emptyList()
+                if (mv.mns.ngo.data.Certificates.TOOK_PART in certificateKinds) certificatesSource.watchFrom(orgId, mv.mns.ngo.data.Certificates.FROM_ACTIVITY, shown.activity.id,
+                    mv.mns.ngo.data.Certificates.TOOK_PART).collect { a -> a.getOrNull()?.let { certificatesGiven = it } }
+            }
             ActivityDetailsScreen(
+                certificates = if (certificateKinds.isNotEmpty() && without.isNotEmpty())
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.activity_certificates_give, without.size, without.size) else null,
+                onCertificates = { go(Place.Certificates(shown.activity)) },
                 activity = shown.activity, canEdit = canEdit, busy = busy, notice = notice,
                 onEdit = { go(Place.Edit(shown.activity)) },
                 onRepeat = {
@@ -151,6 +168,32 @@ fun ActivitiesArea(
                 onBack = { go(Place.List) },
                 form = settings.form
             )
+        }
+        is Place.Certificates -> {
+            val a = shown.activity
+            val takers = (a.members.map { it.id to it.name } + a.people.map { it.id to it.name }).distinctBy { it.first }
+                .filter { (id, _) -> certificatesGiven.none { it.fromId == a.id && it.personKey == id && !it.cancelled } }
+            val giving = mv.mns.ngo.ui.certificates.rememberCertificateGiving(orgId)
+            val orgLook = mv.mns.ngo.ui.documents.rememberOrgLook(orgId)
+            val what = a.title.ifBlank { kindName(a.kind) }
+            mv.mns.ngo.ui.certificates.GiveCertificatePage(takers.singleOrNull()?.second ?: androidx.compose.ui.res.pluralStringResource(
+                R.plurals.activity_people_count, takers.size, takers.size), certificateKinds, giving.settings, listOf(what), busy, notice,
+                onGive = { kind, opening, title, words, values ->
+                    busy = true; notice = null
+                    scope.launch {
+                        mv.mns.ngo.ui.certificates.giveCertificates(certificatesSource, mv.mns.ngo.data.LookSource(), orgId, orgLook,
+                            takers.map { (id, name) -> mv.mns.ngo.data.CertificateFor(id, name) }, kind, opening, title,
+                            { mv.mns.ngo.data.CertificateWords.fill(words, values) }, giving.signers, giving.settings, actor,
+                            mv.mns.ngo.data.Certificates.FROM_ACTIVITY, a.id, what).fold(
+                            onSuccess = { made -> notice = Notice(R.string.certificates_given_count, isError = false, args = listOf(made.size.toString()))
+                                place = Place.Details(a) },
+                            onFailure = { notice = Notice(messageForDatabaseError(it)) })
+                        busy = false
+                    }
+                },
+                onBack = { go(Place.Details(a)) }, startKind = mv.mns.ngo.data.Certificates.TOOK_PART,
+                start = mapOf(mv.mns.ngo.data.CertificateWords.ABOUT to what, mv.mns.ngo.data.CertificateWords.DATES to Dates.shown(a.date),
+                    mv.mns.ngo.data.CertificateWords.VENUE to a.place))
         }
         is Place.Edit -> {
             val existing = shown.start?.takeIf { it.id.isNotEmpty() }

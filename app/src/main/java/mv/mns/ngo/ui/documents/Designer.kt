@@ -274,3 +274,11 @@ internal fun logoFrom(context: Context, uri: Uri): ByteArray? = runCatching {
     (if (png.size <= Looks.LOGO_LIMIT) png else ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray())
         .takeIf { it.size <= Looks.LOGO_LIMIT }
 }.getOrNull()
+
+/** The organisation's look, live, for pages that make documents outside the look's own page. */
+@Composable
+fun rememberOrgLook(orgId: String): OrgLook {
+    var look by remember(orgId) { mutableStateOf(OrgLook()) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.LookSource().watch(orgId).collect { a -> a.getOrNull()?.let { look = it } } }
+    return look
+}

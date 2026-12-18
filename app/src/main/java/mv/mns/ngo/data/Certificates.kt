@@ -14,14 +14,16 @@ data class Certificate(
     val id: String,
     val number: String,
     val kind: String,
+    /** The line above the name ("This is to certify that"), as given. */
+    val opening: String = "",
     /** Who it was given to: their key in People or a class ("m:…", a person's id), their name, and email when known. */
-    val personKey: String,
-    val personName: String,
-    val email: String,
+    val personKey: String = "",
+    val personName: String = "",
+    val email: String = "",
     /** "Certificate of Participation", and what it is for ("for taking part in the Braille workshop, March 2026"). */
-    val title: String,
-    val words: String,
-    val issuedOn: String,
+    val title: String = "",
+    val words: String = "",
+    val issuedOn: String = "",
     /** Where it came from: a class or an activity (its id and name), or nothing. */
     val fromKind: String = "",
     val fromId: String = "",
@@ -34,8 +36,41 @@ data class Certificate(
     val cancelReason: String = ""
 )
 
-/** How certificates look and who signs them (settings/certificates), changed live by those who give them. */
-data class CertificateSettings(val design: DocDesign = DocDesign(Looks.CLASSIC), val signers: List<String> = emptyList())
+/**
+ * How certificates look, who signs them, and each kind's own standard words ([templates], by kind; a kind not there
+ * uses the app's), in settings/certificates, changed live by those who set up certificates.
+ */
+data class CertificateSettings(val design: DocDesign = DocDesign(Looks.CLASSIC), val signers: List<String> = emptyList(),
+                               val templates: Map<String, String> = emptyMap())
+
+/**
+ * A certificate's words from its kind's template (owner, 2026-12-18: like decisions, standard professional words
+ * with blanks, changed when wanted): each {blank} is filled from what it is for and from the person (their grade,
+ * their place); a part in [square brackets] is left out when a blank in it has nothing, so the words read well either
+ * way ("has taken part in the Braille workshop[, held {dates}]").
+ */
+object CertificateWords {
+    const val ABOUT = "about"
+    const val DATES = "dates"
+    const val VENUE = "venue"
+    const val ROLE = "role"
+    const val PLACE = "place"
+    const val GRADE = "grade"
+    val BLANKS = listOf(ABOUT, DATES, VENUE, ROLE, PLACE, GRADE)
+
+    private val optional = Regex("\\[([^\\[\\]]*)]")
+    private val blank = Regex("\\{([a-zA-Z]+)}")
+
+    fun fill(template: String, values: Map<String, String>): String {
+        fun valueOf(name: String) = values[name].orEmpty().trim()
+        val kept = optional.replace(template) { part ->
+            val inside = part.groupValues[1]
+            if (blank.findAll(inside).any { valueOf(it.groupValues[1]).isEmpty() }) "" else inside
+        }
+        return blank.replace(kept) { valueOf(it.groupValues[1]) }
+            .replace(Regex("[ \\t]{2,}"), " ").replace(Regex(" +([,.;:])"), "$1").trim()
+    }
+}
 
 object Certificates {
     const val COURSE = "course"
@@ -53,6 +88,12 @@ object Certificates {
     const val MOST_SIGNERS = 6
     const val TITLE_LIMIT = 200
     const val WORDS_LIMIT = 1000
+
+    /** The permission to give certificates of [kind] ("certificates.course"...). */
+    fun permissionFor(kind: String): String = "certificates.$kind"
+
+    /** The kinds [can] says this person may give (a class's keepers give their students theirs apart from these). */
+    fun kindsGiven(can: (String) -> Boolean): List<String> = KINDS.filter { can(permissionFor(it)) }
 
     /** A certificate's id from its number: "2026/14" is kept as "2026-14", so a number is checked by reading one record. */
     fun idOf(number: String): String = number.trim().replace('/', '-')
@@ -78,10 +119,15 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
 
     fun watchSettings(orgId: String): Flow<Result<CertificateSettings>> = settings(orgId).watch { s ->
         CertificateSettings(if (s.exists()) DocDesign.read(s.get("design")) else DocDesign(Looks.CLASSIC),
-            (s.get("signers") as? List<*>).orEmpty().filterIsInstance<String>())
+            (s.get("signers") as? List<*>).orEmpty().filterIsInstance<String>(),
+            (s.get("templates") as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }
+                .toMap().filterKeys { it in Certificates.KINDS })
     }
 
-    /** Changes only what is in [changes] ("design", "signers"), at once: a live page (owner, 2026-12-18). */
+    /**
+     * Changes only what is in [changes] ("design", "signers", "templates" with one kind's words, or FieldValue.delete()
+     * for the standard words again), at once: a live page (owner, 2026-12-18).
+     */
     suspend fun changeSettings(orgId: String, changes: Map<String, Any>, actor: Actor): ActionResult = try {
         settings(orgId).set(changes + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),
             com.google.firebase.firestore.SetOptions.merge()).await()
@@ -98,9 +144,10 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     fun watchMine(orgId: String, email: String): Flow<Result<List<Certificate>>> =
         certificates(orgId).whereEqualTo("email", email).watch { s -> newestFirst(s.documents.map { read(it.id, it.data.orEmpty()) }) }
 
-    /** The certificates given from a class (to show who already has one). */
-    fun watchFrom(orgId: String, fromId: String): Flow<Result<List<Certificate>>> =
-        certificates(orgId).whereEqualTo("fromId", fromId).watch { s -> newestFirst(s.documents.map { read(it.id, it.data.orEmpty()) }) }
+    /** The certificates of [kind] given from a class or an activity (to show who already has one). */
+    fun watchFrom(orgId: String, fromKind: String, fromId: String, kind: String): Flow<Result<List<Certificate>>> =
+        certificates(orgId).whereEqualTo("fromKind", fromKind).whereEqualTo("fromId", fromId).whereEqualTo("kind", kind)
+            .watch { s -> newestFirst(s.documents.map { read(it.id, it.data.orEmpty()) }) }
 
     /** The certificate with [number], read from the server; null when there is none. */
     suspend fun check(orgId: String, number: String): Result<Certificate?> = runCatching {
@@ -112,7 +159,7 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
      * Gives the same certificate to each of [people] (one, or a class's students together), each with the next number,
      * the numbers and the history written at once. Returns the certificates given.
      */
-    suspend fun issue(orgId: String, people: List<CertificateFor>, kind: String, title: String, words: (CertificateFor) -> String,
+    suspend fun issue(orgId: String, people: List<CertificateFor>, kind: String, opening: String, title: String, words: (CertificateFor) -> String,
                       today: String, signers: List<Pair<String, String>>, design: DocDesign, lookVersion: String, actor: Actor,
                       fromKind: String = "", fromId: String = "", fromName: String = ""): Result<List<Certificate>> = runCatching {
         require(people.isNotEmpty() && people.size <= 200)
@@ -120,7 +167,7 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             var next = tx.get(counter(orgId)).getLong("next") ?: 1L
             val made = people.map { p ->
                 val number = today.take(4) + "/" + next++
-                val c = Certificate(Certificates.idOf(number), number, kind, p.key, p.name.trim(), p.email, title.trim().take(Certificates.TITLE_LIMIT),
+                val c = Certificate(Certificates.idOf(number), number, kind, opening.trim().take(Certificates.TITLE_LIMIT), p.key, p.name.trim(), p.email, title.trim().take(Certificates.TITLE_LIMIT),
                     words(p).trim().take(Certificates.WORDS_LIMIT), today, fromKind, fromId, fromName, signers.take(Certificates.MOST_SIGNERS),
                     design, lookVersion)
                 tx.set(certificates(orgId).document(c.id), write(c) + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
@@ -148,14 +195,14 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     companion object {
         private fun newestFirst(list: List<Certificate>) = list.sortedByDescending { it.issuedOn + it.number.substringAfter('/').padStart(8, '0') }
 
-        fun write(c: Certificate): Map<String, Any> = mapOf("number" to c.number, "kind" to c.kind, "personKey" to c.personKey,
+        fun write(c: Certificate): Map<String, Any> = mapOf("number" to c.number, "kind" to c.kind, "opening" to c.opening, "personKey" to c.personKey,
             "personName" to c.personName, "email" to c.email, "title" to c.title, "words" to c.words, "issuedOn" to c.issuedOn,
             "fromKind" to c.fromKind, "fromId" to c.fromId, "fromName" to c.fromName,
             "signers" to c.signers.map { (position, name) -> mapOf("position" to position, "name" to name) },
             "design" to c.design.stored(), "lookVersion" to c.lookVersion, "cancelled" to false, "cancelReason" to "")
 
         fun read(id: String, d: Map<String, Any?>): Certificate = Certificate(id, d["number"] as? String ?: "", d["kind"] as? String ?: Certificates.OTHER,
-            d["personKey"] as? String ?: "", d["personName"] as? String ?: "", d["email"] as? String ?: "", d["title"] as? String ?: "",
+            d["opening"] as? String ?: "", d["personKey"] as? String ?: "", d["personName"] as? String ?: "", d["email"] as? String ?: "", d["title"] as? String ?: "",
             d["words"] as? String ?: "", d["issuedOn"] as? String ?: "", d["fromKind"] as? String ?: "", d["fromId"] as? String ?: "",
             d["fromName"] as? String ?: "",
             (d["signers"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let { m -> (m["position"] as? String ?: "") to (m["name"] as? String ?: "") } },

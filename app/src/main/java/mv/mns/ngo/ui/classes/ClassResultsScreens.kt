@@ -76,7 +76,15 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     val certificates = remember { mv.mns.ngo.data.CertificatesSource() }
     val looks = remember { mv.mns.ngo.data.LookSource() }
     var given by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.Certificate>>(emptyList()) }
-    LaunchedEffect(c.id, givesCertificates) { if (givesCertificates) certificates.watchFrom(orgId, c.id).collect { a -> a.getOrNull()?.let { given = it } } }
+    LaunchedEffect(c.id, givesCertificates) {
+        if (givesCertificates) certificates.watchFrom(orgId, mv.mns.ngo.data.Certificates.FROM_CLASS, c.id, mv.mns.ngo.data.Certificates.COURSE).collect { a -> a.getOrNull()?.let { given = it } }
+    }
+    // Each student's own blanks in the words: their grade once complete, their place where the class gives places.
+    val personal: Map<String, Map<String, String>> = table.associate { (p, r) ->
+        p.key to mapOf(mv.mns.ngo.data.CertificateWords.GRADE to (r.grade.takeIf { r.complete }.orEmpty()),
+            mv.mns.ngo.data.CertificateWords.PLACE to (placeOf[p.key]?.let { placeWord(it) }.orEmpty()))
+    }
+    val classDates = listOf(c.startsOn, c.endsOn).filter { it.isNotEmpty() }.map { Dates.shown(it) }.distinct().joinToString(" - ")
     fun certificateKey(p: ClassPerson) = p.memberId ?: p.personId ?: p.key
     fun certificatesOf(p: ClassPerson) = given.filter { it.personKey == certificateKey(p) && !it.cancelled }
     var givingTo by remember(c.id) { mutableStateOf<List<ClassPerson>?>(null) }
@@ -84,19 +92,22 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     givingTo?.let { people ->
         val giving = mv.mns.ngo.ui.certificates.rememberCertificateGiving(orgId)
         val names = people.singleOrNull()?.name ?: pluralStringResource(R.plurals.class_students_count, people.size, people.size)
-        mv.mns.ngo.ui.certificates.GiveCertificatePage(names, listOf(c.name), busy, notice,
-            onGive = { kind, title, words ->
+        mv.mns.ngo.ui.certificates.GiveCertificatePage(names, listOf(mv.mns.ngo.data.Certificates.COURSE), giving.settings, listOf(c.name), busy, notice,
+            onGive = { kind, opening, title, words, values ->
                 busy = true; notice = null
                 scope.launch {
                     mv.mns.ngo.ui.certificates.giveCertificates(certificates, looks, orgId, docs.look,
-                        people.map { mv.mns.ngo.data.CertificateFor(certificateKey(it), it.name, it.email.orEmpty()) }, kind, title, { words },
+                        people.map { mv.mns.ngo.data.CertificateFor(certificateKey(it), it.name, it.email.orEmpty()) }, kind, opening, title,
+                        { who -> mv.mns.ngo.data.CertificateWords.fill(words, values + personal[people.first { certificateKey(it) == who.key }.key].orEmpty()
+                            .filterValues { it.isNotBlank() }) },
                         giving.signers, giving.settings, actor, mv.mns.ngo.data.Certificates.FROM_CLASS, c.id, c.name).fold(
                         onSuccess = { made -> givingTo = null
                             notice = Notice(R.string.certificates_given_count, isError = false, args = listOf(made.size.toString())) },
                         onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) })
                     busy = false
                 }
-            }, onBack = { givingTo = null; notice = null }, startKind = mv.mns.ngo.data.Certificates.COURSE, startAbout = c.name)
+            }, onBack = { givingTo = null; notice = null }, start = mapOf(mv.mns.ngo.data.CertificateWords.ABOUT to c.name,
+                mv.mns.ngo.data.CertificateWords.DATES to classDates), first = personal[people.first().key].orEmpty())
         return
     }
     given.firstOrNull { it.id == openCertificate }?.let { cert ->

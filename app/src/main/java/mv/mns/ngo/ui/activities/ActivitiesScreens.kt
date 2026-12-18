@@ -282,7 +282,10 @@ fun ActivityDetailsScreen(
     onDelete: () -> Unit,
     onBack: () -> Unit,
     /** The organisation's own questions, to show their answers. */
-    form: MemberForm = MemberForm(emptyList())
+    form: MemberForm = MemberForm(emptyList()),
+    /** Certificates for those who took part (owner, 2026-12-18), for one who may give them; null otherwise. */
+    certificates: String? = null,
+    onCertificates: () -> Unit = {}
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Page(top = { Heading(activity.title.ifBlank { kindName(activity.kind) }) }) {
@@ -335,6 +338,9 @@ fun ActivityDetailsScreen(
                     Text(stringResource(R.string.activity_delete_no))
                 }
             }
+        }
+        if (certificates != null) OutlinedButton(onClick = onCertificates, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(certificates)
         }
         if (busy) StatusText(stringResource(R.string.working), isError = false)
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

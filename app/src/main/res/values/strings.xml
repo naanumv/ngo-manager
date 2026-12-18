@@ -605,8 +605,6 @@
     <string name="perm_people_delete_description">Includes adding and changing members. Members who leave are kept, not deleted.</string>
     <string name="perm_letters_title">Write reference letters</string>
     <string name="perm_letters_description">Make numbered reference letters from members\' service records. Includes seeing member details.</string>
-    <string name="perm_certificates_title">Give certificates</string>
-    <string name="perm_certificates_description">Give numbered certificates to anyone in People, cancel one given by mistake, and choose how certificates look and who signs them. A class\'s keepers give their own students certificates without this. Includes seeing member details.</string>
     <string name="member_left_reason">Why did they leave?</string>
     <string name="member_left_reason_missing">Please choose why they left.</string>
     <string name="member_status_former_reason">Former member: %1$s</string>
@@ -4900,7 +4898,25 @@
     <string name="certificate_which_place">Which place</string>
     <string name="certificate_title_field">Title</string>
     <string name="certificate_words_field">The words under the name</string>
-    <string name="certificate_words_help">Filled in from what you chose. Change them as you like.</string>
+    <string name="certificate_words_help">The organisation\'s standard words for this kind. The blanks in curly brackets are filled in for each person. Change the words as you like for these certificates.</string>
+    <string name="certificate_about_field">What it is for</string>
+    <string name="certificate_dates_field">When</string>
+    <string name="certificate_dates_help">For example 2 March 2026, or March to June 2026.</string>
+    <string name="certificate_venue_field">Where</string>
+    <string name="certificate_role_field">Their role</string>
+    <string name="certificate_role_help">For example volunteer, speaker, treasurer.</string>
+    <string name="certificate_reads">It will read: %1$s [name] %2$s</string>
+    <string name="certificate_opening_presented">This certificate is presented to</string>
+    <string name="certificate_template_course">has successfully completed {about}[, held {dates}][, with grade {grade}].</string>
+    <string name="certificate_template_took_part">has taken part in {about}[, held {dates}][ at {venue}].</string>
+    <string name="certificate_template_organised">in appreciation of valuable contribution[ as {role}] to {about}[, held {dates}].</string>
+    <string name="certificate_template_place">has won {place} place in {about}[, held {dates}].</string>
+    <string name="certificate_template_service">in recognition of dedicated service to the organisation[ as {role}][, {dates}].</string>
+    <string name="certificate_template_other">{about}</string>
+    <string name="certificate_standard_words">Standard words of each kind</string>
+    <string name="certificate_blanks_help">Blanks in curly brackets are filled in for each person: {about} what it is for, {dates} when, {venue} where, {role} their role, {place} the place won, {grade} their grade. A part in square brackets is left out when its blank is empty.</string>
+    <string name="certificate_standard_again">Back to the app\'s standard words</string>
+    <string name="certificate_sample_about">the Braille reading workshop</string>
     <string name="certificate_give_now">Give the certificate</string>
     <string name="certificate_title_course">Certificate of Completion</string>
     <string name="certificate_title_took_part">Certificate of Participation</string>
@@ -4908,11 +4924,6 @@
     <string name="certificate_title_place">Certificate of Achievement</string>
     <string name="certificate_title_service">Certificate of Service</string>
     <string name="certificate_title_other">Certificate</string>
-    <string name="certificate_for_course">for completing %1$s</string>
-    <string name="certificate_for_took_part">for taking part in %1$s</string>
-    <string name="certificate_for_organised">for organising and helping with %1$s</string>
-    <string name="certificate_for_place">for winning %1$s place in %2$s</string>
-    <string name="certificate_for_service">for service as %1$s</string>
     <string name="certificate_certify">This is to certify that</string>
     <string name="certificate_given_on">Given on %1$s</string>
     <string name="certificate_number">Certificate No. %1$s</string>
@@ -4932,7 +4943,6 @@
     <string name="certificate_look">How certificates look</string>
     <string name="certificate_look_about">The logo, colours and letterhead are the organisation\'s, from Menu. Each change is saved at once, and everyone working on it sees it. Certificates already given stay as they were.</string>
     <string name="certificate_signers">Who signs</string>
-    <string name="certificate_sample_words">for taking part in the Braille reading workshop</string>
     <string name="class_certificate_give">Give a certificate of completion</string>
     <string name="class_report_test">%1$s: %2$s</string>
     <string name="class_report_sit">What they may sit</string>
@@ -6050,6 +6060,21 @@
     <string name="group_task_giver_places">Positions that give tasks</string>
     <string name="group_task_givers_help">Tasks given here go to the people in it. Whoever gives a task follows it and approves it. The chairs see every task given here.</string>
     <string name="perm_area_tasks">Tasks</string>
+    <string name="perm_area_certificates">Certificates</string>
+    <string name="perm_cert_course_title">Give certificates for courses and classes</string>
+    <string name="perm_cert_course_description">For finishing a course or class. Those who look after a class give its own students these without this.</string>
+    <string name="perm_cert_took_part_title">Give certificates for taking part</string>
+    <string name="perm_cert_took_part_description">For taking part in an activity, event or workshop, given from the activity to those who took part, or to one person.</string>
+    <string name="perm_cert_organised_title">Give certificates of appreciation</string>
+    <string name="perm_cert_organised_description">For organising, volunteering, speaking or helping.</string>
+    <string name="perm_cert_place_title">Give certificates for places won</string>
+    <string name="perm_cert_place_description">For a place won in a competition or quiz.</string>
+    <string name="perm_cert_service_title">Give certificates for service</string>
+    <string name="perm_cert_service_description">For service to the organisation: years served, a position held.</string>
+    <string name="perm_cert_other_title">Give other certificates</string>
+    <string name="perm_cert_other_description">Any other certificate, with words written for it.</string>
+    <string name="perm_cert_setup_title">Set up certificates</string>
+    <string name="perm_cert_setup_description">The standard words of each kind of certificate, how certificates look, and who signs them.</string>
     <string name="perm_tasks_give_title">Give tasks to anyone</string>
     <string name="perm_tasks_give_description">Give tasks to anyone in the organisation, not only in one\'s own committees.</string>
     <string name="perm_tasks_all_title">See and manage all tasks</string>
@@ -6265,6 +6290,14 @@
     <plurals name="class_card_design_use_chosen">
         <item quantity="one">Use it for the chosen class</item>
         <item quantity="other">Use it for the %1$d chosen classes</item>
+    </plurals>
+    <plurals name="activity_certificates_give">
+        <item quantity="one">Give a certificate to the one who took part</item>
+        <item quantity="other">Give certificates to the %1$d who took part</item>
+    </plurals>
+    <plurals name="activity_people_count">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
     </plurals>
     <plurals name="certificates_given">
         <item quantity="one">%1$d certificate</item>

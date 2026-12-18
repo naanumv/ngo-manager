@@ -85,8 +85,14 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   cancelled, with the reason. "How certificates look" (live: layout, logo, signatures, footer, who signs). Menu,
   Certificates, for every member: my certificates, and "Check a certificate" by its number (real, cancelled, or none).
   Clearing tests clears certificates and their numbers. Rules 251, app 713.
-- Later for certificates: a public page to check one from outside the app (needs Firebase Hosting, [SETUP]); giving
-  them from an activity's list of those who took part.
+- [BUILT, features] Certificates by kind and with standard words (owner, 2026-12-18): one permission per kind (courses,
+  taking part, appreciation, places won, service, other) given to a person, position or committee, plus "Set up
+  certificates" (standard words, look, signers); a class's keepers give its students certificates of completion without
+  one. Each kind's standard professional words with blanks ({about}, {dates}, {venue}, {role}, {place}, {grade}; a
+  part in [square brackets] left out when its blank is empty), written live by the organisation or the app's own; each
+  person's blanks filled for them (a student's grade and place); the giver may change the words; "It will read" shown
+  before giving. An activity gives certificates to those who took part (members and people, without one yet).
+- Later for certificates: a public page to check one from outside the app (needs Firebase Hosting, [SETUP]).
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -135,8 +141,9 @@ tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminde
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
 design_* (every one), colour_* (every one), letter_look_from_org, letter_share_pdf, letter_save_word,
 class_card_design_* (every one), class_card_sample_student, class_card_sample_test, class_card_sample_grade, plurals
-class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; every certificate_* and certificates_*, perm_certificates_title,
-perm_certificates_description, tests_piece_member_certificates, class_certificate_give, plurals certificates_given,
+class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; every certificate_* (the templates' blanks in curly brackets, like {about}, stay in English, and parts in square
+brackets stay in square brackets) and certificates_*, perm_area_certificates, every perm_cert_*, plurals
+activity_certificates_give and activity_people_count, tests_piece_member_certificates, class_certificate_give, plurals certificates_given,
 class_certificates_give_all, tests_count_certificates; report_section_changed_meanwhile CHANGED in
 English (now ends "Put them together in yours; they are saved once you do."). Removed (no longer used): letter_look_saved,
 letter_look_heading, letter_look_heading_help, letter_save_again;

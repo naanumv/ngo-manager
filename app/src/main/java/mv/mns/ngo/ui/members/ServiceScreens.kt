@@ -141,12 +141,15 @@ fun ServiceArea(
     val canSetLook = membership.can(Permission.ManageOrganisation.id) || membership.can(Permission.SetUpMembers.id)
     // Certificates (owner, 2026-12-18): given by those with the permission; their design and signers by them or those
     // who run the organisation.
-    val canGive = membership.can(Permission.IssueCertificates.id)
-    val canSetCertificates = canGive || membership.can(Permission.ManageOrganisation.id)
+    // By kind (owner, 2026-12-18): the kinds this person may give, each a permission given to them, their position or
+    // committee; the standard words, look and signers by those who set up certificates.
+    val kinds = mv.mns.ngo.data.Certificates.kindsGiven { membership.can(it) }
+    val canGive = kinds.isNotEmpty()
+    val canSetCertificates = membership.can(Permission.SetUpCertificates.id) || membership.can(Permission.ManageOrganisation.id)
     var given by remember { mutableStateOf<List<mv.mns.ngo.data.Certificate>>(emptyList()) }
     var certificateSettings by remember { mutableStateOf(mv.mns.ngo.data.CertificateSettings()) }
     LaunchedEffect(orgId, person.id) { certificates.watchFor(orgId, person.id).collect { a -> a.getOrNull()?.let { given = it } } }
-    LaunchedEffect(orgId) { if (canSetCertificates) certificates.watchSettings(orgId).collect { a -> a.getOrNull()?.let { certificateSettings = it } } }
+    LaunchedEffect(orgId) { if (canGive || canSetCertificates) certificates.watchSettings(orgId).collect { a -> a.getOrNull()?.let { certificateSettings = it } } }
     var orgLook by remember { mutableStateOf(mv.mns.ngo.data.OrgLook()) }
     var record by remember { mutableStateOf(ServiceRecord()) }
     var holders by remember { mutableStateOf(OfficeHolders()) }
@@ -324,13 +327,15 @@ fun ServiceArea(
             }
         }
         ServicePlace.GiveCertificate -> {
-            mv.mns.ngo.ui.certificates.GiveCertificatePage(person.name, lines.map { lineWords(it) }.filter { it.isNotBlank() }.distinct(), busy, notice,
-                onGive = { kind, title, words ->
+            mv.mns.ngo.ui.certificates.GiveCertificatePage(person.name, kinds, certificateSettings,
+                lines.map { lineWords(it) }.filter { it.isNotBlank() }.distinct(), busy, notice,
+                onGive = { kind, opening, title, words, values ->
                     busy = true
                     notice = null
                     scope.launch {
                         mv.mns.ngo.ui.certificates.giveCertificates(certificates, lookSource, orgId, orgLook,
-                            listOf(mv.mns.ngo.data.CertificateFor(person.id, person.name)), kind, title, { words },
+                            listOf(mv.mns.ngo.data.CertificateFor(person.id, person.name)), kind, opening, title,
+                            { mv.mns.ngo.data.CertificateWords.fill(words, values) },
                             mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders), certificateSettings, actor).fold(
                             onSuccess = { made -> notice = Notice(R.string.certificate_given, isError = false, args = listOf(made.first().number))
                                 place = ServicePlace.CertificateOpen(made.first().id) },
@@ -345,7 +350,7 @@ fun ServiceArea(
             val back = { returnTo = "cert-${shown.id}"; go(ServicePlace.Record) }
             if (c == null) { BackHandler(onBack = back); LaunchedEffect(given) { if (given.isNotEmpty()) back() }; return }
             mv.mns.ngo.ui.certificates.CertificatePage(c, mv.mns.ngo.ui.certificates.keptLook(orgId, c.lookVersion, orgLook, lookSource), orgName,
-                canCancel = canGive, busy = busy, notice = notice,
+                canCancel = membership.can(mv.mns.ngo.data.Certificates.permissionFor(c.kind)), busy = busy, notice = notice,
                 onCancel = { reason ->
                     busy = true
                     scope.launch {
