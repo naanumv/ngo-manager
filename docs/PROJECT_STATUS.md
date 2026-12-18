@@ -65,9 +65,10 @@ while others have it open) shows at once for everyone who may see it, without le
  - Issued documents never change: a letter keeps its design and a kept look version (lookVersions, only ever the look as
    it is now, never changed); a released report card keeps both in each student's own view.
  - The hourly wake-up runs from mns-public (ngo-tick.yml, no permissions); the private bot-tick.yml is gone.
- - Screens already live (database listeners): tasks, meetings, the annual report's sections and finance, classes and
-   their days, tests and results, notices, people. Forms that make a new record (give a task, a new class, a new
-   member) keep a Save or Give button: the record does not exist until then.
+ - Screens already live (database listeners): tasks, meetings, classes and their days, tests and results, notices,
+   people, the annual report's sections and figures as saved. Not yet live while typing: an annual report section's
+   words (who is writing it is shown; the words are saved with Done) and a class's details page (Save). Forms that make
+   a new record (give a task, a new class, a new member) keep a Save or Give button: the record does not exist until then.
 
 ## THE FOUNDATION (owner, 2026-12-07): one centre, many doors - see docs/FOUNDATION.md
  Every platform (Android, iOS, Windows, Telegram bots and Mini Apps, email, AI) on one database and one copy of the
