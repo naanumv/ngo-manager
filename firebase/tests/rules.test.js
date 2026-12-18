@@ -1320,18 +1320,18 @@ describe("finance", () => {
     await assertSucceeds(setA(member, path, entry(member, { status: "waiting" })));
     await assertFails(updA(member, path, { status: "rejected", notApprovedReason: "x", ...stamp(member) }));
     await assertSucceeds(updA(treasurer, path, { status: "rejected", notApprovedReason: "Not ours", ...stamp(treasurer) }));
-    // The recorder cannot turn it back into a waiting entry, but may remove it if it was made by mistake.
+    // The recorder cannot turn it back into a waiting entry, nor remove it: a rejected entry stays on record (round 3).
     await assertFails(setA(member, path, entry(member, { status: "waiting" })));
-    await assertSucceeds(delA(member, path));
+    await assertFails(delA(member, path));
   });
 
   it("budgets are seen by those who see finance and kept by those who manage budgets", async () => {
     await setUp(null);
     const budget = (person) => ({ name: "Awareness Camp 1", kind: "event", lines: [], moves: [], ...stamp(person) });
-    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/budgets/b1`), budget(member)));
+    await assertFails(setA(member, `organizations/${ORG}/budgets/b1`, budget(member), "budget.added"));
     await env.withSecurityRulesDisabled(async (c) =>
       updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.budget"] }));
-    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/budgets/b1`), budget(member)));
+    await assertSucceeds(setA(member, `organizations/${ORG}/budgets/b1`, budget(member), "budget.added"));
     await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/budgets/b1`)));
     await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/budgets/b1`)));
   });
@@ -1386,9 +1386,15 @@ describe("finance", () => {
   it("receipt photos are kept by those who record, small enough for the free plan, and seen by those who see finance", async () => {
     await setUp(null);
     const photo = (size) => ({ data: Bytes.fromUint8Array(new Uint8Array(size)), type: "image/jpeg", ...stamp(member) });
-    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/receipts/e1`), photo(1000)));
-    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/receipts/e2`), photo(950000)));
-    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/receipts/e3`), { ...photo(10), ...stamp(treasurer) }));
+    // With its entry, recorded in the same write with its history entry (round 3), as the app writes it.
+    const withEntry = (person, id, data) => audited(person, `organizations/${ORG}/finance/${id}`, (b, db, auditId) => {
+      b.set(doc(db, `organizations/${ORG}/receipts/${id}`), data);
+      b.set(doc(db, `organizations/${ORG}/finance/${id}`), { type: "out", date: "2026-12-18", account: "main", lines: [{ amount: 100, kind: "@travel" }],
+        amount: 100, status: "approved", approvals: [], approvedBy: [], recordedBy: person.email, receipt: true, auditId, ...stamp(person) });
+    }, null, [], "finance.added");
+    await assertSucceeds(withEntry(member, "e1", photo(1000)));
+    await assertFails(withEntry(member, "e2", photo(950000)));
+    await assertFails(withEntry(treasurer, "e3", { ...photo(10), ...stamp(treasurer) }));
     await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/receipts/e1`)));
     await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/receipts/e1`)));
   });
@@ -1436,10 +1442,12 @@ describe("finance", () => {
     });
     const path = `organizations/${ORG}/budgets/b1`;
     const moves = [{ from: "a", to: "b", amount: 1 }, { from: "t", to: "f", amount: 15000 }];
-    await assertSucceeds(updateDoc(doc(as(treasurer), path), { moves, ...stamp(treasurer) }));
-    await assertFails(updateDoc(doc(as(treasurer), path), { moves: [{ from: "t", to: "f", amount: 15000 }, { from: "x", to: "y", amount: 5 }], ...stamp(treasurer) }));
-    await assertFails(updateDoc(doc(as(treasurer), path), { moves: [...moves, { from: "x", to: "y", amount: 5 }], name: "Other", ...stamp(treasurer) }));
-    await assertFails(updateDoc(doc(as(member), path), { moves: [...moves, { from: "x", to: "y", amount: 5 }], ...stamp(member) }));
+    // Made by an approval, with its history entry (round 3).
+    await assertFails(updateDoc(doc(as(treasurer), path), { moves, ...stamp(treasurer) }));
+    await assertSucceeds(updA(treasurer, path, { moves, ...stamp(treasurer) }, "finance.approved"));
+    await assertFails(updA(treasurer, path, { moves: [{ from: "t", to: "f", amount: 15000 }, { from: "x", to: "y", amount: 5 }], ...stamp(treasurer) }, "finance.approved"));
+    await assertFails(updA(treasurer, path, { moves: [...moves, { from: "x", to: "y", amount: 5 }], name: "Other", ...stamp(treasurer) }, "finance.approved"));
+    await assertFails(updA(member, path, { moves: [...moves, { from: "x", to: "y", amount: 5 }], ...stamp(member) }, "finance.approved"));
   });
 
   it("the finance set-up needs finance.setup", async () => {
@@ -1576,12 +1584,12 @@ describe("security review 2026-12-17: money records", () => {
     await assertSucceeds(setA(member, `organizations/${ORG}/settings/finance`, { accounts: [], ...stamp(member) }));
   });
 
-  it("finding 7: amounts are whole and positive, below the most, at most 10 lines, and the lines add up", async () => {
+  it("finding 7: amounts are whole and positive, below the most, at most 8 lines, and the lines add up", async () => {
     await perms(member, ["finance.view", "finance.record"]);
     await finance({});
     const parts = (amounts) => ({ lines: amounts.map((amount) => ({ amount, kind: "@travel" })), amount: amounts.reduce((a, b) => a + b, 0) });
-    await assertSucceeds(setA(member, E("ok10"), entry(member, parts(Array(10).fill(100)))));
-    await assertFails(setA(member, E("n11"), entry(member, parts(Array(11).fill(100)))));
+    await assertSucceeds(setA(member, E("ok8"), entry(member, parts(Array(8).fill(100)))));
+    await assertFails(setA(member, E("n9"), entry(member, parts(Array(9).fill(100)))));
     await assertFails(setA(member, E("sum"), entry(member, { ...parts([100, 200]), amount: 301 })));
     await assertFails(setA(member, E("zero"), entry(member, parts([0]))));
     await assertFails(setA(member, E("neg"), { ...entry(member), lines: [{ amount: -100, kind: "@travel" }], amount: -100 }));
@@ -1798,6 +1806,162 @@ describe("security review 2026-12-17, round 2: money records", () => {
   });
 });
 
+describe("security review 2026-12-18, round 3: existing records, other paths, papers", () => {
+  const entry = (person, extra = {}) => ({ type: "out", date: "2026-12-18", account: "main", lines: [{ amount: extra.amount ?? 15000, kind: "@travel", purpose: "" }],
+    amount: 15000, status: "approved", approvals: [], approvedBy: [], recordedBy: person.email, ...stamp(person), ...extra });
+  const perms = (who, permissions) => env.withSecurityRulesDisabled(async (c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${who.email}`), { permissions }));
+  const finance = (settings) => env.withSecurityRulesDisabled(async (c) =>
+    setDoc(doc(c.firestore(), `organizations/${ORG}/settings/finance`), { accounts: [], ...settings }));
+  const seed = (path, data) => env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), data));
+  const read = async (path) => { let d = null; await env.withSecurityRulesDisabled(async (c) => { d = (await getDoc(doc(c.firestore(), path))).data(); }); return d; };
+  const E = (id) => `organizations/${ORG}/finance/${id}`;
+  const R = `organizations/${ORG}/requests/r1`;
+  const write = (person, records, action, ...steps) => {
+    const db = as(person);
+    const b = writeBatch(db);
+    const auditId = doc(collection(db, `organizations/${ORG}/auditLog`)).id;
+    steps.forEach((step) => step(b, db, auditId));
+    b.set(doc(db, `organizations/${ORG}/auditLog/${auditId}`), history(person, records, action));
+    return b.commit();
+  };
+  const lines = (n, each) => ({ lines: Array.from({ length: n }, () => ({ amount: each, kind: "@travel" })), amount: n * each });
+  // Records as the published app (0.1.246) wrote them: no history id, no editors, no list of payments.
+  const old = (person, extra = {}) => { const e = entry(person, extra); delete e.updatedAt; return { ...e, updatedBy: "old-app", updatedAt: new Date() }; };
+
+  it("records already in the database keep working: approving, cancelling, paying an old request, correcting", async () => {
+    await perms(member, ["finance.view", "finance.record"]);
+    await perms(treasurer, ["finance.view", "finance.record", "finance.approve"]);
+    await finance({ approve: { out: { on: true, needed: 1 } }, notOwn: true });
+    // An old request that counted 30,000 the old way: no list of payments.
+    await seed(R, { kind: "request", about: "Banner", lines: [{ amount: 50000, kind: "@supplies" }], amount: 50000, by: member.email,
+      status: "approved", approvals: [owner.email], approvedBy: ["Owner"], covered: 30000, updatedBy: "old-app", updatedAt: new Date() });
+    await seed(E("oldPaid"), old(member, { request: "r1", ...lines(1, 30000) }));
+    await seed(E("oldWaiting"), old(member, { status: "waiting", ...lines(12, 1000) }));
+    await seed(E("oldApproved"), old(member));
+    // An old waiting entry with 12 lines is approved as it is.
+    await assertSucceeds(updA(treasurer, E("oldWaiting"), { approvals: [treasurer.email], approvedBy: ["T"], status: "approved", ...stamp(treasurer) }));
+    // An old approved entry (no editors, no history id) is corrected.
+    await assertSucceeds(write(treasurer, ["finance/fix", "finance/oldApproved"], "finance.corrected",
+      (b, db, id) => b.set(doc(db, E("fix")), { ...entry(treasurer, { replaces: "oldApproved", replaceReason: "Wrong", status: "waiting" }), auditId: id })));
+    // The old request's payment, counted the old way, is cancelled: nothing to give back by list, so "covered" stays
+    // (it never lets more be paid than approved).
+    await assertSucceeds(updA(treasurer, E("oldPaid"), { status: "cancelled", notApprovedReason: "Paid twice", ...stamp(treasurer) }));
+    // A new payment on the old request counts within what is left, and starts its list.
+    await assertSucceeds(write(treasurer, ["finance/new", "requests/r1"], "finance.added",
+      (b, db, id) => b.set(doc(db, E("new")), { ...entry(treasurer, { request: "r1" }), ...lines(1, 20000), auditId: id }),
+      (b, db, id) => b.update(doc(db, R), { covered: 50000, payments: ["new"], auditId: id, ...stamp(treasurer) })));
+    const r = await read(R);
+    if (r.covered !== 50000 || r.payments.join() !== "new") throw new Error("old request not counted right");
+  });
+
+  it("corrections: never approved by a change after approval is switched off, and not after a plain cancellation", async () => {
+    await perms(member, ["finance.view", "finance.record"]);
+    await perms(treasurer, ["finance.view", "finance.approve"]);
+    await finance({ approve: { out: { on: true, needed: 1 } }, notOwn: true });
+    await seed(E("o1"), entry(member, { approvals: [owner.email] }));
+    await assertSucceeds(setA(member, E("c1"), { ...entry(member, { replaces: "o1", replaceReason: "Wrong", status: "waiting" }), ...lines(1, 1500) }));
+    // Approval switched off: the correction's own change cannot make it count (the old one would count too).
+    await finance({ notOwn: true });
+    await assertFails(updA(member, E("c1"), { ...lines(1, 1600), status: "approved", editors: [member.email], ...stamp(member) }));
+    // Still changed while it waits.
+    await assertSucceeds(updA(member, E("c1"), { ...lines(1, 1600), editors: [member.email], ...stamp(member) }));
+    // The old one cancelled plainly: no correction of it can count any more (it would need its link).
+    await finance({ approve: { out: { on: true, needed: 1 } }, notOwn: true });
+    await assertSucceeds(updA(treasurer, E("o1"), { status: "cancelled", notApprovedReason: "Not ours", ...stamp(treasurer) }));
+    await assertFails(updA(treasurer, E("c1"), { approvals: [treasurer.email], approvedBy: ["T"], status: "approved", ...stamp(treasurer) }));
+  });
+
+  it("requests: their counted payments are never set freely; only payments count, never money in or refunds", async () => {
+    await perms(member, ["finance.request"]);
+    await perms(treasurer, ["finance.view", "finance.record"]);
+    await finance({ requestsOn: true, approve: { out: { on: true, needed: 1 }, in: { on: true, needed: 1 }, refund: { on: true, needed: 1 } } });
+    const ask = (extra = {}) => ({ kind: "request", date: "2026-12-18", about: "Banner", lines: [{ amount: 50000, kind: "@supplies" }], amount: 50000,
+      by: member.email, byName: "Member", status: "waiting", approvals: [], approvedBy: [], ...stamp(member), ...extra });
+    await assertFails(setA(member, R, ask({ covered: 50000 })));
+    await assertFails(setA(member, R, ask({ payments: ["x"] })));
+    await assertFails(setA(member, R, ask({ released: "x" })));
+    await assertSucceeds(setA(member, R, ask()));
+    await assertFails(updA(member, R, { covered: 10000, ...stamp(member) }, "request.changed"));
+    // Approved, then a refund or money in claims to count against it.
+    await seed(R, { ...ask(), status: "approved", covered: 0, payments: [], updatedAt: new Date() });
+    for (const type of ["refund", "in"]) {
+      await assertFails(write(treasurer, [`finance/${type}`, "requests/r1"], "finance.added",
+        (b, db, id) => b.set(doc(db, E(type)), { ...entry(treasurer, { request: "r1", type }), ...lines(1, 1000), auditId: id }),
+        (b, db, id) => b.update(doc(db, R), { covered: 1000, payments: [type], auditId: id, ...stamp(treasurer) })));
+    }
+  });
+
+  it("cancelled, rejected and approved entries stay on record; an imported payment its request counted is never removed", async () => {
+    await perms(member, ["finance.view", "finance.record"]);
+    await perms(treasurer, ["finance.view", "finance.record", "finance.approve"]);
+    await finance({});
+    for (const status of ["cancelled", "rejected", "approved"]) {
+      await seed(E(status), entry(member, { status }));
+      await assertFails(delA(member, E(status)));
+      await assertFails(delA(treasurer, E(status)));
+    }
+    await seed(E("waiting"), entry(member, { status: "waiting" }));
+    await assertSucceeds(delA(member, E("waiting")));
+    // An imported payment counted on a request.
+    await seed(R, { kind: "request", about: "x", lines: [{ amount: 50000, kind: "@supplies" }], amount: 50000, by: member.email,
+      status: "approved", approvals: [], approvedBy: [], covered: 15000, payments: ["imp"], updatedBy: "seed", updatedAt: new Date() });
+    await seed(E("imp"), entry(treasurer, { imported: true, importId: "b1", request: "r1" }));
+    const tdb = as(treasurer);
+    const undo = writeBatch(tdb);
+    undo.set(doc(tdb, `organizations/${ORG}/auditLog/undo-b1`), history(treasurer, ["import/b1"], "finance.import_undone"));
+    undo.delete(doc(tdb, E("imp")));
+    await assertFails(undo.commit());
+  });
+
+  it("receipt photos, papers and budgets change only with their history; money history must match a real change", async () => {
+    await perms(member, ["finance.view", "finance.record", "finance.budget"]);
+    await finance({});
+    await seed(E("e"), entry(member, { receipt: false }));
+    const photo = { data: Bytes.fromUint8Array(new Uint8Array([1, 2, 3])), type: "image/jpeg", ...stamp(member) };
+    // A photo alone, without its entry's history: refused (it could be swapped silently).
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/receipts/e`), photo));
+    await assertSucceeds(write(member, ["finance/e"], "finance.receipt_added",
+      (b, db, id) => b.set(doc(db, `organizations/${ORG}/receipts/e`), photo),
+      (b, db, id) => b.update(doc(db, E("e")), { receipt: true, auditId: id, ...stamp(member) })));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/receipts/e`)));
+    // A paper: with its history entry only.
+    const paper = { kind: "bill", type: "image/jpeg", name: "bill.jpg", size: 3, pieces: 1, entry: "e", request: "", requestBy: "",
+      addedByName: "Member", addedOn: "2026-12-18", ...stamp(member) };
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/documents/d1`), paper));
+    await assertSucceeds(write(member, ["documents/d1"], "finance.document_added",
+      (b, db, id) => b.set(doc(db, `organizations/${ORG}/documents/d1`), { ...paper, auditId: id })));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/documents/d1`)));
+    await assertSucceeds(audited(member, `organizations/${ORG}/documents/d1`, (b, db) => b.delete(doc(db, `organizations/${ORG}/documents/d1`)),
+      "d1-removed", [], "finance.document_removed"));
+    // A budget: with its history entry only.
+    const budget = { name: "Camp", lines: [], moves: [], ...stamp(member) };
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/budgets/b1`), budget));
+    await assertSucceeds(setA(member, `organizations/${ORG}/budgets/b1`, budget, "budget.added"));
+    // History that says money changed, when it did not: refused. Other history is still written as before.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/auditLog/fake`), history(member, ["finance/e"], "finance.approved")));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/auditLog/fake2`), history(member, [], "finance.cancelled")));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/auditLog/plain`), history(member, [], "member.viewed")));
+  });
+
+  it("the largest entries still pass: an 8-line payment counted on its request, corrected at the same amount", async () => {
+    await perms(treasurer, ["finance.view", "finance.record", "finance.approve"]);
+    await finance({ approve: { out: { on: true, needed: 1 } }, notOwn: true });
+    await seed(R, { kind: "request", about: "Camp", lines: [{ amount: 50000, kind: "@supplies" }], amount: 50000, by: member.email,
+      status: "approved", approvals: [owner.email], approvedBy: ["Owner"], covered: 0, payments: [], updatedBy: "seed", updatedAt: new Date() });
+    await assertSucceeds(write(treasurer, ["finance/p1", "requests/r1"], "finance.added",
+      (b, db, id) => b.set(doc(db, E("p1")), { ...entry(treasurer, { request: "r1" }), ...lines(8, 5000), auditId: id }),
+      (b, db, id) => b.update(doc(db, R), { covered: 40000, payments: ["p1"], auditId: id, ...stamp(treasurer) })));
+    // Corrected at once with the same amount (another account, say): "covered" stays, the list changes.
+    await assertSucceeds(write(treasurer, ["finance/p2", "finance/p1", "requests/r1"], "finance.corrected",
+      (b, db, id) => b.set(doc(db, E("p2")), { ...entry(treasurer, { request: "r1", replaces: "p1", replaceReason: "Wrong account", account: "bank" }), ...lines(8, 5000), auditId: id }),
+      (b, db, id) => b.update(doc(db, E("p1")), { status: "cancelled", notApprovedReason: "Wrong account", replacedBy: "p2", auditId: id, ...stamp(treasurer) }),
+      (b, db, id) => b.update(doc(db, R), { payments: ["p2"], released: "p1", auditId: id, ...stamp(treasurer) })));
+    const r = await read(R);
+    if (r.covered !== 40000 || r.payments.join() !== "p2") throw new Error("same-amount correction not counted right");
+  });
+});
+
 describe("who may sign in", () => {
   const key = "abc123";
   const arrayUnionOf = (org) => ({ orgs: [org], by: org });
@@ -1952,11 +2116,11 @@ describe("finance papers", () => {
   });
 
   it("those who record add a payment's paper with its file in one step; those who see finance read it; nobody changes it", async () => {
-    const db = as(treasurer);
-    const b = writeBatch(db);
-    b.set(doc(db, `organizations/${ORG}/documents/d1`), paper(treasurer));
-    b.set(doc(db, `organizations/${ORG}/documents/d1/pieces/0`), piece(treasurer));
-    await assertSucceeds(b.commit());
+    // With its history entry (round 3), as the app writes it.
+    await assertSucceeds(audited(treasurer, `organizations/${ORG}/documents/d1`, (b, db, auditId) => {
+      b.set(doc(db, `organizations/${ORG}/documents/d1`), { ...paper(treasurer), auditId });
+      b.set(doc(db, `organizations/${ORG}/documents/d1/pieces/0`), piece(treasurer));
+    }, null, [], "finance.document_added"));
     await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/documents/d1/pieces/0`)));
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/documents/d1`)));
     await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/documents/d1`), { kind: "slip", ...stamp(treasurer) }));
@@ -1971,19 +2135,21 @@ describe("finance papers", () => {
   it("whoever asked adds and sees the papers of their own request, and takes them off only while it waits", async () => {
     const mine = paper(member, { kind: "quotation", entry: "", request: "r1", requestBy: member.email });
     const db = as(member);
-    const b = writeBatch(db);
-    b.set(doc(db, `organizations/${ORG}/documents/q1`), mine);
-    b.set(doc(db, `organizations/${ORG}/documents/q1/pieces/0`), piece(member));
-    await assertSucceeds(b.commit());
+    await assertSucceeds(audited(member, `organizations/${ORG}/documents/q1`, (b, d, auditId) => {
+      b.set(doc(d, `organizations/${ORG}/documents/q1`), { ...mine, auditId });
+      b.set(doc(d, `organizations/${ORG}/documents/q1/pieces/0`), piece(member));
+    }, null, [], "finance.document_added"));
     await assertSucceeds(getDocs(query(collection(db, `organizations/${ORG}/documents`), where("requestBy", "==", member.email), where("request", "==", "r1"))));
     await assertSucceeds(getDoc(doc(db, `organizations/${ORG}/documents/q1/pieces/0`)));
     // In another's name: refused.
     await assertFails(setDoc(doc(db, `organizations/${ORG}/documents/q2`), paper(member, { entry: "", request: "r1", requestBy: owner.email })));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/requests/r1`), { status: "approved" }));
-    await assertFails(deleteDoc(doc(db, `organizations/${ORG}/documents/q1`)));
-    // Those who record still may.
+    await assertFails(audited(member, `organizations/${ORG}/documents/q1`, (b, d) => b.delete(doc(d, `organizations/${ORG}/documents/q1`)),
+      "q1-removed", [], "finance.document_removed"));
+    // Those who record still may, with its history entry.
     await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1/pieces/0`)));
-    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1`)));
+    await assertSucceeds(audited(treasurer, `organizations/${ORG}/documents/q1`, (b, d) => b.delete(doc(d, `organizations/${ORG}/documents/q1`)),
+      "q1-removed", [], "finance.document_removed"));
   });
 });
 

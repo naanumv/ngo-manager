@@ -609,7 +609,7 @@ object FinanceMath {
      * At most this many lines in an entry or a request: the database rules check and add them up one by one, and more
      * go past their limit of steps for one write (security review 2026-12-17).
      */
-    const val MOST_PARTS = 10
+    const val MOST_PARTS = 8
 
     /** [entry] with [email]'s approval: approved once enough have approved. */
     fun approvedBy(settings: FinanceSettings, entry: FinanceEntry, email: String, name: String): FinanceEntry {
