@@ -457,7 +457,10 @@ fun FinanceArea(
                 // Those who record remove what is not approved yet; approvers an approved one only while trying the
                 // app (a wrong one would otherwise stay in the books): on a waiting one they approve, send back or
                 // reject. In real use an approved entry is cancelled with a reason and kept (owner, 2026-11-08).
-                canRemove = (canRecord && entry.status != FinanceEntry.APPROVED) || (canApprove && entry.status == FinanceEntry.APPROVED && testing),
+                // Only what was never decided (waiting, or sent back) is removed in real use; approved, cancelled and
+                // rejected entries stay on record (security review 2026-12-18; the database rules say the same).
+                canRemove = if (testing) canRecord || canApprove
+                    else canRecord && (entry.status == FinanceEntry.WAITING || entry.status == FinanceEntry.NOT_APPROVED),
                 onCancelEntry = if (FinanceMath.mayCancel(s, entry, canApprove, canRecord) && !testing) ({ go(Place.CancelEntry(entry.id)) }) else null,
                 onApprove = { run(R.string.finance_approved_done, { source.approve(orgId, entry.id, s, myName, actor, about) }) {} },
                 onNotApprove = { go(Place.NotApprove(entry.id)) },

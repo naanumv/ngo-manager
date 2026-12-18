@@ -2082,7 +2082,12 @@ service cloud.firestore {
         // record is written in this same write naming this entry (auditId), or removed in it ("<id>-removed"). The
         // undoing of an import names the import, by those who may undo it. Other history is written as before.
         function moneyAction(a) {
-          return a.matches('^(finance|request|budget)[.].*');
+          return a in ['finance.added', 'finance.changed', 'finance.corrected', 'finance.approved', 'finance.approval',
+            'finance.not_approved', 'finance.rejected', 'finance.cancelled', 'finance.removed', 'finance.imported',
+            'finance.import_undone', 'finance.receipt_added', 'finance.linked', 'finance.contact_renamed', 'finance.setup',
+            'finance.account.removed', 'finance.document_added', 'finance.document_removed', 'finance.budgets.imported',
+            'request.added', 'request.changed', 'request.approved', 'request.approval', 'request.not_approved',
+            'request.closed', 'request.removed', 'budget.added', 'budget.changed', 'budget.moved', 'budget.removed'];
         }
         function matchesChange() {
           let records = request.resource.data.get('records', []);

@@ -92,9 +92,11 @@ class FinanceDocumentsSource(private val db: FirebaseFirestore = FirebaseFiresto
         val doc = documents(orgId).document(d.id)
         val parts = FinanceDocuments.pieces(bytes)
         db.batch().apply {
-            set(doc, write(d.copy(size = bytes.size, pieces = parts.size, addedOn = today)) + stamp(actor))
+            // With its history entry naming it (the database rules require it; security review 2026-12-18).
+            val audit = db.collection("organizations/$orgId/auditLog").document()
+            set(doc, write(d.copy(size = bytes.size, pieces = parts.size, addedOn = today)) + stamp(actor) + ("auditId" to audit.id))
             parts.forEachIndexed { i, p -> set(doc.collection("pieces").document("$i"), mapOf("data" to Blob.fromBytes(p)) + stamp(actor)) }
-            set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "finance.document_added", about, listOf(d.kind)))
+            set(audit, historyEntry(actor, "member", "finance.document_added", about, listOf(d.kind)) + ("records" to listOf("documents/${d.id}")))
         }.commit().await()
         ActionResult.Done
     }
@@ -113,7 +115,8 @@ class FinanceDocumentsSource(private val db: FirebaseFirestore = FirebaseFiresto
         db.batch().apply {
             (0 until d.pieces).forEach { delete(doc.collection("pieces").document("$it")) }
             delete(doc)
-            set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "finance.document_removed", about, listOf(d.kind)))
+            set(db.document("organizations/$orgId/auditLog/${d.id}-removed"),
+                historyEntry(actor, "member", "finance.document_removed", about, listOf(d.kind)) + ("records" to listOf("documents/${d.id}")))
         }.commit().await()
         ActionResult.Done
     }

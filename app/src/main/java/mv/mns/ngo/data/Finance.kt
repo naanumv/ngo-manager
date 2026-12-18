@@ -1005,11 +1005,11 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     moves.groupBy { it.budget }.forEach { (budgetId, theirs) ->
                         val made = theirs.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to now.about, "by" to name,
                             "date" to Conditions.today()) }
-                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray())) + stamp(actor))
+                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray()), "auditId" to audit.id) + stamp(actor))
                     }
                 }
                 tx.set(audit, said(actor, if (after.status == FinanceEntry.APPROVED) "request.approved" else "request.approval", now.about,
-                    listOf("requests/$requestId")))
+                    listOf("requests/$requestId") + (if (after.status == FinanceEntry.APPROVED) moves.map { "budgets/${it.budget}" }.distinct() else emptyList())))
             }
             null
         }.await()
@@ -1054,10 +1054,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Adds or changes a budget (its lines, or a move between lines), said in the history. */
     /** Makes [made] budgets brought in from a file ([BudgetsImport]), in small batches, with one history line. */
     suspend fun importBudgets(orgId: String, made: List<Budget>, actor: Actor): ActionResult = attempt(orgId, actor) {
-        made.chunked(400).forEach { chunk ->
-            db.batch().apply { chunk.forEach { set(budgets(orgId).document(it.id), writeBudget(it) + stamp(actor)) } }.commit().await()
+        // In steps, each with its history entry naming the budgets it makes (the rules want one with every change).
+        made.chunked(399).forEach { chunk ->
+            val audit = auditRef(orgId)
+            db.batch().apply {
+                chunk.forEach { set(budgets(orgId).document(it.id), writeBudget(it) + stamp(actor) + ("auditId" to audit.id)) }
+                set(audit, said(actor, "finance.budgets.imported", chunk.size.toString(), chunk.map { "budgets/${it.id}" }))
+            }.commit().await()
         }
-        history(orgId).set(historyEntry(actor, "member", "finance.budgets.imported", made.size.toString())).await()
         ActionResult.Done
     }
 
@@ -1068,15 +1072,16 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     suspend fun removeBudget(orgId: String, budget: Budget, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
             .delete(budgets(orgId).document(budget.id))
-            .set(history(orgId), historyEntry(actor, "member", "budget.removed", budget.name))
+            .set(auditRef(orgId, "${budget.id}-removed"), said(actor, "budget.removed", budget.name, listOf("budgets/${budget.id}")))
             .commit().await()
         ActionResult.Done
     }
 
     suspend fun saveBudget(orgId: String, budget: Budget, actor: Actor, action: String): ActionResult = attempt(orgId, actor) {
+        val audit = auditRef(orgId)
         db.batch()
-            .set(budgets(orgId).document(budget.id), writeBudget(budget) + stamp(actor))
-            .set(history(orgId), historyEntry(actor, "member", action, budget.name))
+            .set(budgets(orgId).document(budget.id), writeBudget(budget) + stamp(actor) + ("auditId" to audit.id))
+            .set(audit, said(actor, action, budget.name, listOf("budgets/${budget.id}")))
             .commit().await()
         ActionResult.Done
     }
@@ -1208,12 +1213,13 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     now.lineMoves.groupBy { it.budget }.forEach { (budgetId, moves) ->
                         val made = moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to about, "by" to name,
                             "date" to Conditions.today()) }
-                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray())) + stamp(actor))
+                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray()), "auditId" to audit.id) + stamp(actor))
                     }
                 }
                 tx.set(audit, said(actor, if (after.status == FinanceEntry.APPROVED) "finance.approved" else "finance.approval", about,
                     listOf("finance/$entryId") + (if (cancels) listOf("finance/${now.replaces}") else emptyList()) +
-                        (if (givesBack) listOf("requests/${replacedRequest!!.id}") else emptyList())))
+                        (if (givesBack) listOf("requests/${replacedRequest!!.id}") else emptyList()) +
+                        (if (after.status == FinanceEntry.APPROVED) now.lineMoves.map { "budgets/${it.budget}" }.distinct() else emptyList())))
             }
             null
         }.await()
