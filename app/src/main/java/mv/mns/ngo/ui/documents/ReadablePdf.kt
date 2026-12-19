@@ -20,7 +20,7 @@ import java.util.zip.Deflater
  * Android's own PDF maker loses which letter each Thaana glyph is, so readers pull words apart. Here every glyph is
  * drawn where the shaper puts it, and the font in the file says which letter each glyph stands for (where glyphs and
  * letters do not pair one to one, the run carries its words as ActualText). Each line is written in the order pdfium,
- * * the reader in Android and Chrome, needs to give its letters back in reading order (checked line by line with pdfium
+ * the reader in Android and Chrome, needs to give its letters back in reading order (checked line by line with pdfium
  * itself on the sample report cards, 2026-12-19). Other readers that sort letters by where they sit (poppler on computers) still read English well,
  * but not Dhivehi. The document says its language, and a right-to-left document says so. The page looks the same: it
  * is drawn by the same painter (DocumentPdf), on [ReadablePdf.Page.canvas], which records what is drawn instead of
