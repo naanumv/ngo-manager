@@ -63,6 +63,17 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   and the same in Dhivehi on the right; footer: an orange line over "To create equal access in all aspects of life"
   in italic. Fonts: Faruma (Dhivehi), Calibri; Mistral and Calibri are Microsoft's, so the app uses close free fonts.
   (Seen: the May 2026 proposal's letterhead has the phone as "755375", a digit missing; the September one is right.)
+- [AGREED, owner 2026-12-20] One designer for every document (certificates, report cards, letters, service and
+  reference letters, letterheads), for everyone, not only blind users: any layout, drawings, colours and fonts.
+  Start from a ready design or from what the organisation already has (picture, PDF, Word file) brought in as the
+  base, then adjust. Sighted people drag and resize on the page; the same parts are a list for screen readers
+  (each part: what it is, where, size, colour, with buttons to move and resize), so both work fully. A Word file's
+  header and footer come in as separate parts (text stays text, the logo a picture, positions and fonts kept); a
+  picture or PDF stays one picture, things can be placed over it but not changed inside it.
+  BVISM's default to match its letterhead as closely as possible: same orange lines, spacing and alignment between
+  logo, names, contact lines and lines, measured from its sent proposal (A4, Word 2021; e.g. the English name at
+  54 pt from the left, 43–57 pt from the top; contact lines at 71–78 pt), the nearest free fonts to Mistral and
+  Calibri, Faruma for Dhivehi if its licence allows.
 - [DESIGN, owner 2026-12-20] Every way of working supported: (1) writing letters and proposals in the app, official and
   everyday formats, in any app language, as Word or PDF with the letterhead; (2) bringing in a letterhead the
   organisation already has (a picture, a PDF or the Word file one person keeps today) and using it as it is; (3) "put
