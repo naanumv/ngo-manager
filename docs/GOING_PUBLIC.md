@@ -35,7 +35,15 @@ phone he set the secret NGO_KEYSTORE_BASE64 from the key in the repository, lock
 once Actions run again. The owner saved a copy of the key file on his phone, to keep on his Google Drive before the
 history cleanup. Security log (2026-12-19, `action:repo.access`, last 90 days, which covers ngo-manager's whole life
 since 2026-10-18): one event only, naanumv/my-first-work changed from public to private on 2026-10-08. ngo-manager
-has no visibility change: it was never public. Still to do: the history backup, then the steps below.
+has no visibility change: it was never public. History backup: a full bundle on the owner's phone (Termux), not locked by
+choice. 2026-12-19, with the owner's approval: the history rewritten (git filter-repo, all 820 commits, every branch):
+the signing key file and docs/reference (the 2025 cashbooks and financial report, with members' names) removed; the
+receipt example's name and account number, the notice tests' phone numbers and the owner's name in tests replaced by
+made-up ones (BVISM's own published number and the public policy kept, as the owner said). Checked from a fresh clone:
+none left, gitleaks finds only the public Firebase key; 742 app and 262 rules tests pass. Branches diag2 and
+diag-labels deleted, all 622 old workflow runs and their files deleted (owner, from Termux). Repository made public
+2026-12-19. First build from the secret (run 50521324507): certificate SHA-256 9ecbaa45...efdb, the published app's.
+Still to do: the owner installs that build over the published app.
 
 1. **Backups.**
    - The signing key: the owner checks his own copy of the password with the workflow "Check the signing key and its
