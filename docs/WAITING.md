@@ -42,6 +42,9 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   those who set up certificates; there too "Give a certificate" with only the kinds that person may give (permissions
   by kind already exist and the database checks them; a class's keepers give only their own students' course
   certificates, from the class results).
+- [AGREED, owner 2026-12-20] Each kind of certificate its own design (layout, colours, border/style), like each
+  class's report cards; the organisation's logo, letterhead and name stay the same on all (Menu, Organisation's look).
+  A kind not designed yet uses the organisation's colours and the classic layout.
 - [DESIGN] Preview a certificate before giving it (one student from the class results, or all): the page as it will
   print, with the person's name, not only "It will read: …".
 - [DESIGN] Member card design, per organisation (owner: not fixed by the app): those who set up members choose which
