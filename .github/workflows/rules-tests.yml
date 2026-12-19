@@ -19,6 +19,11 @@ concurrency:
   group: rules-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+
+# Read-only: these only read the code (2026-12-19, before the repository may become public).
+permissions:
+  contents: read
+
 jobs:
   rules:
     runs-on: ubuntu-latest
