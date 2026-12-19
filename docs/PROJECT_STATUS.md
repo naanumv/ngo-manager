@@ -3503,3 +3503,14 @@ the total less the mistakes (RecitationSheet, saved by field path in test.sheets
 chosen in the class's set-up: they see only its recitation tests (role EXAMINER; rules examines(): read those tests,
 the students and their ranges; change only sheets and marks). Marks reach students when the test is saved and released
 as its part says. Marking on the Quran text itself: later, if teachers ask (buttons are faster with a screen reader).
+
+## Readable PDFs, fees, response status (2026-12-19, branch features)
+- Documents: on Android 12 and newer the app makes its own PDFs (ui/documents/ReadablePdf.kt) with fonts carried in the
+  app (Noto Sans and Serif, Noto Sans Thaana): each glyph says its letter and each line is written in the order pdfium
+  (Android's and Chrome's PDF reader) needs, so screen readers read Dhivehi and English correctly. Checked with pdfium
+  on sample report cards. Readers that sort letters by position (poppler) still read Dhivehi out of order.
+- Fees (feature "fees"; permissions fees.record, fees.setup): fees per kind of member and period, payments (optionally
+  into Finance), fee cards, those behind; members see "My fees". settings/fees, feePayments/{id}.
+- Notices: each response's status (received, being handled, done) and handler, seen by its sender.
+- Still on the waiting list: notice types and who posts which per committee, notices to filtered members, messages,
+  scheduled quizzes, events headcount and attendance, publishing the annual report, library, timeline and letters.
