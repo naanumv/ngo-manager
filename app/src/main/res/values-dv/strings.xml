@@ -6250,4 +6250,101 @@
     <string name="tasks_overview_review">ފާސްކުރުމުގެ އިންތިޒާރުގައި</string>
     <string name="tasks_overview_time">އިތުރު ވަގުތަށް އެދިފައި</string>
     <string name="tasks_overview_people">މީހުން</string>
+    <string name="tasks_for_anyone">ޖަމްޢިއްޔާގެ ކޮންމެ މީހަކަށްވެސް</string>
+    <string name="tasks_who">ކާކަށް</string>
+    <string name="tasks_how">ކުރާނެ ގޮތް</string>
+    <string name="tasks_how_each">ކޮންމެ މީހަކު ވަކިން</string>
+    <string name="tasks_how_together">އެންމެން އެކުގައި، އެއްފަހަރު</string>
+    <string name="tasks_title">މަސައްކަތް</string>
+    <string name="tasks_title_needed">މަސައްކަތަކީ ކޮބައިކަން ލިޔުއްވާ.</string>
+    <string name="tasks_who_needed">މަސައްކަތް ހަވާލުކުރާނެ މީހަކު ޚިޔާރުކުރޭ.</string>
+    <string name="tasks_details">ތަފްޞީލު</string>
+    <string name="tasks_details_help">ކުރަންވީ ކަންތައްތަކާއި، ބޭނުންވާ ލިންކުތައް.</string>
+    <string name="tasks_due_label">މުއްދަތު ހަމަވާ ތާރީޚު</string>
+    <string name="tasks_priority">އިސްކަންދޭ މިންވަރު</string>
+    <string name="tasks_priority_normal">އާދައިގެ</string>
+    <string name="tasks_priority_high">ބޮޑު އިސްކަމެއް</string>
+    <string name="tasks_priority_urgent">ވަގުތުން</string>
+    <string name="tasks_due">މުއްދަތު: %1$s</string>
+    <string name="tasks_due_late">މުއްދަތު: %1$s، މުއްދަތު ފަހަނައަޅައި ގޮސްފައި</string>
+    <string name="tasks_from">ހަވާލުކުރީ: %1$s</string>
+    <string name="tasks_for">ހަވާލުކުރެވުނީ: %1$s އަށް</string>
+    <string name="tasks_own">ތިބާގެ އަމިއްލަ މަސައްކަތެއް</string>
+    <string name="tasks_given_on">ހަވާލުކުރީ: %1$s ގައި</string>
+    <string name="tasks_in_committee">%1$s ގައި</string>
+    <string name="tasks_for_each">%1$s އަށް، ކޮންމެ މީހަކު ވަކިން</string>
+    <string name="tasks_for_together">%1$s އަށް، އެންމެން އެކުގައި</string>
+    <string name="tasks_done_of">%2$d ން %1$d ނިމިއްޖެ</string>
+    <string name="tasks_person_status">%1$s: %2$s</string>
+    <string name="tasks_mine_none">މިވަގުތު ކުރަންޖެހޭ އެއްވެސް ކަމެއް ނެތް.</string>
+    <string name="tasks_committees">ތިބާގެ ކޮމިޓީތަކުގެ މަސައްކަތްތައް</string>
+    <string name="tasks_everyones">އެންމެންގެ މަސައްކަތްތައް</string>
+    <string name="tasks_my_record">ތިބާގެ ރެކޯޑު: ވަގުތަށް ނިންމާފައިވަނީ %2$d ން %1$d މަސައްކަތް.</string>
+    <string name="tasks_finished">ނިންމާފައިވާ އަދި ކެންސަލްކޮށްފައިވާ މަސައްކަތްތައް</string>
+    <string name="tasks_finished_none">އަދި އެއްވެސް މަސައްކަތެއް ނެތް.</string>
+    <string name="tasks_back">އަނބުރާ މަސައްކަތްތަކަށް</string>
+    <string name="tasks_back_to_task">އަނބުރާ މި މަސައްކަތަށް</string>
+    <string name="tasks_gone">މި މަސައްކަތް މިހާރު މިތާކު ނެތް.</string>
+    <string name="tasks_status_assigned">އާ، އަދި ޖަވާބެއް ނުދޭ</string>
+    <string name="tasks_status_accepted">ޤަބޫލުކޮށްފައި</string>
+    <string name="tasks_status_declined">ދޫކޮށްލާފައި</string>
+    <string name="tasks_status_working">މަސައްކަތް ކުރިއަށްދަނީ</string>
+    <string name="tasks_status_stuck">ހުއްޓިފައި</string>
+    <string name="tasks_status_more_time">އިތުރު ވަގުތަށް އެދިފައި</string>
+    <string name="tasks_status_submitted">ނިންމައި ފޮނުވާފައި، ފާސްކުރުމުގެ އިންތިޒާރުގައި</string>
+    <string name="tasks_status_done">ނިމި ފާސްވެފައި</string>
+    <string name="tasks_status_returned">އަނބުރާ ފޮނުވާފައި</string>
+    <string name="tasks_status_cancelled">ކެންސަލްކޮށްފައި</string>
+    <string name="tasks_your_part">ތިބާގެ ބައި</string>
+    <string name="tasks_asked_until">%1$s އާ ހަމައަށް އެދިފައި</string>
+    <string name="tasks_waiting_detail">ޤަބޫލުކުރަންވީ އާ މަސައްކަތްތަކާއި، ބަލައި ޗެކްކުރަންވީ ތިބާ ހަވާލުކުރި މަސައްކަތްތައް.</string>
+    <plurals name="tasks_gave">
+        <item quantity="one">އަހަރެން ހަވާލުކުރި މަސައްކަތްތައް (%d)</item>
+        <item quantity="other">އަހަރެން ހަވާލުކުރި މަސައްކަތްތައް (%d)</item>
+    </plurals>
+    <plurals name="tasks_late">
+        <item quantity="one">%d މުއްދަތު ހަމަވެފައި</item>
+        <item quantity="other">%d މުއްދަތު ހަމަވެފައި</item>
+    </plurals>
+    <plurals name="tasks_mine">
+        <item quantity="one">މަގޭ މަސައްކަތްތައް (%d)</item>
+        <item quantity="other">މަގޭ މަސައްކަތްތައް (%d)</item>
+    </plurals>
+    <plurals name="tasks_to_answer">
+        <item quantity="one">ޖަވާބުދޭންވީ އާ މަސައްކަތްތައް (%d)</item>
+        <item quantity="other">ޖަވާބުދޭންވީ އާ މަސައްކަތްތައް (%d)</item>
+    </plurals>
+    <plurals name="tasks_to_check">
+        <item quantity="one">ހަވާލުކުރި ފަރާތުގެ ހައިސިއްޔަތުން ޗެކްކުރަން (%d)</item>
+        <item quantity="other">ހަވާލުކުރި ފަރާތުގެ ހައިސިއްޔަތުން ޗެކްކުރަން (%d)</item>
+    </plurals>
+    <plurals name="tasks_waiting">
+        <item quantity="one">ތިބާގެ ސަމާލުކަން ބޭނުންވާ %d މަސައްކަތް</item>
+        <item quantity="other">ތިބާގެ ސަމާލުކަން ބޭނުންވާ %d މަސައްކަތް</item>
+    </plurals>
+    <plurals name="class_card_design_use_all">
+        <item quantity="one">ތިބާ ބަލަހައްޓާ އަނެއް ކުލާހަށް މިއިން ޑިޒައިން ބޭނުންކުރޭ</item>
+        <item quantity="other">ތިބާ ބަލަހައްޓާ އެހެން ހުރިހާ %1$d ކުލާހަށް މިއިން ޑިޒައިން ބޭނުންކުރޭ</item>
+    </plurals>
+    <plurals name="class_card_design_use_chosen">
+        <item quantity="one">ޚިޔާރުކުރި ކުލާހަށް މިއިން ޑިޒައިން ބޭނުންކުރޭ</item>
+        <item quantity="other">ޚިޔާރުކުރި %1$d ކުލާހަށް މިއިން ޑިޒައިން ބޭނުންކުރޭ</item>
+    </plurals>
+    <plurals name="activity_certificates_give">
+        <item quantity="one">ބައިވެރިވި ފަރާތަށް ސެޓްފިކެޓް ދީ</item>
+        <item quantity="other">ބައިވެރިވި %1$d ފަރާތަށް ސެޓްފިކެޓް ދީ</item>
+    </plurals>
+    <plurals name="certificates_given">
+        <item quantity="one">%1$d ސެޓްފިކެޓް</item>
+        <item quantity="other">%1$d ސެޓްފިކެޓް</item>
+    </plurals>
+    <plurals name="class_certificates_give_all">
+        <item quantity="one">ސެޓްފިކެޓް ނުލިބޭ ދަރިވަރަށް ނިންމި ކަމުގެ ސެޓްފިކެޓެއް ދީ</item>
+        <item quantity="other">ސެޓްފިކެޓް ނުލިބޭ %1$d ދަރިވަރުންނަށް ނިންމި ކަމުގެ ސެޓްފިކެޓް ދީ</item>
+    </plurals>
+    <plurals name="tests_count_certificates">
+        <item quantity="one">%1$d ސެޓްފިކެޓް</item>
+        <item quantity="other">%1$d ސެޓްފިކެޓް</item>
+    </plurals>
+    <string name="platform_section_waiting">ތިބާގެ ޖަވާބެއްގެ އިންތިޒާރުގައި</string>
 </resources>
