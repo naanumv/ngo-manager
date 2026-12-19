@@ -1,0 +1,43 @@
+name: Check the signing key and its backup
+
+# Answers two questions with yes or no, never showing a key or a password (owner and auditor, 2026-12-19):
+#  1. Does the key in the secret NGO_KEYSTORE_BASE64, unlocked by NGO_KEYSTORE_PASSWORD, sign as the published app?
+#  2. Is the owner's own copy of the password right? He puts it, for this check only, in the secret
+#     NGO_PASSWORD_CHECK; the two secrets are compared here, then he deletes NGO_PASSWORD_CHECK.
+# Run by hand: Actions > Check the signing key and its backup > Run workflow.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        env:
+          KEY: ${{ secrets.NGO_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.NGO_KEYSTORE_PASSWORD }}
+          CHECK: ${{ secrets.NGO_PASSWORD_CHECK }}
+        run: |
+          # The published app's certificate (NGO-Manager-0.1.246.apk), the only one phones accept updates from.
+          WANT="9E:CB:AA:45:CF:83:1E:45:68:94:F1:C9:CB:A9:F2:14:07:26:C0:0C:3C:CB:75:46:59:80:23:D6:D5:CA:EF:DB"
+          if [ -z "$KEY" ]; then
+            echo "::warning title=Key secret::NGO_KEYSTORE_BASE64 is not set yet."
+          else
+            printf '%s' "$KEY" | base64 -d > key.p12
+            if keytool -list -v -keystore key.p12 -storetype PKCS12 -alias ngo -storepass:env PASSWORD 2>/dev/null | grep -q "SHA256: $WANT"; then
+              echo "::notice title=Key secret::Yes: the key in the secret is the app's own key, and the password unlocks it."
+            else
+              echo "::error title=Key secret::No: the key in the secret is not the app's own key, or the password does not unlock it."
+            fi
+            rm -f key.p12
+          fi
+          if [ -z "$CHECK" ]; then
+            echo "::warning title=Your password copy::NGO_PASSWORD_CHECK is not set, so your copy was not checked."
+          elif [ "$CHECK" = "$PASSWORD" ]; then
+            echo "::notice title=Your password copy::Yes: your copy of the password is right. Now delete NGO_PASSWORD_CHECK."
+          else
+            echo "::error title=Your password copy::No: your copy is different from the password the builds use. Delete NGO_PASSWORD_CHECK."
+          fi
