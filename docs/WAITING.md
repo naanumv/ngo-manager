@@ -34,6 +34,22 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   documents. Check the "out of" mark reads right to left.
 - Names typed in English (parts, tests, the class) stay as the teacher typed them.
 
+## Found while testing build 250 (owner, 2026-12-20): for the next build
+- [FIX] Dhivehi report card: attendance shows "%96" (sign on the wrong side); a number with its sign stays one piece.
+  The PDF's text itself reads right (checked).
+- [FIX] "How certificates look" opens only from a member's record (bottom of their service page): hard to find. Also
+  from Menu, Certificates, for those who set up certificates.
+- [DESIGN] Preview a certificate before giving it (one student from the class results, or all): the page as it will
+  print, with the person's name, not only "It will read: …".
+- [DESIGN] Member card design, per organisation (owner: not fixed by the app): those who set up members choose which
+  member-form details show (photo, ID card number, phone, kind, position…), a card title, "valid until" (and for how
+  long), issue date, a line on the back. Sensitive details (ID card number) start off: the card is shared as a picture.
+- [DESIGN] Checking certificates from outside: today only signed-in members can check a number. Proposed: a public
+  check page (number in, "real, given to <name> for <what> on <date>" or "cancelled" out, nothing else), as
+  universities do, so employers and schools can check; needs a public address (agree how first).
+- [DESIGN] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
+  screen; owner finds it crowded).
+
 ## 1. Safety and weak points
 Built: a request is never paid twice (228); approved money is never deleted in real use, only cancelled (228);
 notifications retried by Android's background work; money imported by anyone but finance set-up waits for approval
