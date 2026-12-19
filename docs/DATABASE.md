@@ -18,6 +18,8 @@ The organisation's file holds its name, its modules and its first owner.
 |---|---|
 | `accounts/{email}` | People with access to the app: their position and permissions |
 | `selfLinks/{email}` | A person's own link from their account to their member record |
+| `feePayments/{id}` | Fee payments (Fees): recorded with their history; read by those who record fees, and each member their own |
+| `settings/fees` | The fees and the currency, set by those who set up fees |
 | `people/{person}` | The members register; `private/{part}` inside each holds the private parts |
 | `unique/{key}` | Answers that must be unique (for example an ID card number), so two records cannot share one |
 | `changeRequests/{id}` | Changes to member records waiting for approval |

@@ -4151,3 +4151,73 @@ describe("the organisation's look and letter designs (2026-12-18)", () => {
   });
 });
 
+
+describe("fees (2026-12-19)", () => {
+  const PAY = (id) => `organizations/${ORG}/feePayments/${id}`;
+  const SETTINGS = `organizations/${ORG}/settings/fees`;
+  const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+  const payment = (person, extra = {}) => ({ person: "p1", personName: "Aishath Ali", fee: "f1", from: "2027-01-01", periods: 3,
+    amount: 30000, date: "2027-01-05", recordedBy: person.email, recordedByName: "Treasurer", note: "", financeEntry: "",
+    cancelled: false, cancelReason: "", ...stamp(person), ...extra });
+  const settings = (person, extra = {}) => ({ currency: "MVR", fees: [{ id: "f1", name: "Membership", amount: 10000, period: "monthly",
+    startsOn: "2027-01-01", kinds: [], stoppedOn: "" }], ...stamp(person), ...extra });
+  // The platform gives the organisation Fees first; the member p1 is linked to member@ (their own fee card).
+  beforeEach(() => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "finance", "fees"] });
+    await setDoc(doc(db, `organizations/${ORG}/selfLinks/${member.email}`), { member: "p1", updatedBy: "seed", updatedAt: new Date() });
+  }));
+
+  it("nobody records fees until the platform gives the organisation Fees", async () => {
+    await give(treasurer.email, ["fees.record"]);
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "finance"] }));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer), "fees.recorded"));
+  });
+
+  it("fees are set by those who set them up, each change with its history", async () => {
+    await give(treasurer.email, ["fees.record"]);
+    await assertFails(setA(treasurer, SETTINGS, settings(treasurer), "fees.setup"));
+    await give(treasurer.email, ["fees.setup", "fees.record"]);
+    await assertFails(setDoc(doc(as(treasurer), SETTINGS), settings(treasurer)));
+    await assertFails(setA(treasurer, SETTINGS, settings(treasurer, { other: 1 }), "fees.setup"));
+    await assertSucceeds(setA(treasurer, SETTINGS, settings(treasurer), "fees.setup"));
+  });
+
+  it("payments are recorded with their history, by those who record fees, as themselves, sound and not cancelled", async () => {
+    await assertFails(setA(member, PAY("a1"), payment(member), "fees.recorded"));
+    await give(treasurer.email, ["fees.record"]);
+    await assertFails(setDoc(doc(as(treasurer), PAY("a1")), payment(treasurer)));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer), "finance.added"));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer, { recordedBy: owner.email }), "fees.recorded"));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer, { amount: 0 }), "fees.recorded"));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer, { periods: 121 }), "fees.recorded"));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer, { from: "1 January" }), "fees.recorded"));
+    await assertFails(setA(treasurer, PAY("a1"), payment(treasurer, { cancelled: true, cancelReason: "x" }), "fees.recorded"));
+    await assertSucceeds(setA(treasurer, PAY("a1"), payment(treasurer), "fees.recorded"));
+  });
+
+  it("a payment is only ever cancelled, once, with why; never changed or removed", async () => {
+    await give(treasurer.email, ["fees.record"]);
+    await assertSucceeds(setA(treasurer, PAY("a1"), payment(treasurer), "fees.recorded"));
+    await assertFails(updA(treasurer, PAY("a1"), { amount: 1, ...stamp(treasurer) }, "fees.cancelled"));
+    await assertFails(updA(treasurer, PAY("a1"), { cancelled: true, cancelReason: "", ...stamp(treasurer) }, "fees.cancelled"));
+    await assertFails(updA(treasurer, PAY("a1"), { cancelled: true, cancelReason: "Recorded twice", ...stamp(treasurer) }, "fees.recorded"));
+    await assertSucceeds(updA(treasurer, PAY("a1"), { cancelled: true, cancelReason: "Recorded twice", ...stamp(treasurer) }, "fees.cancelled"));
+    await assertFails(updA(treasurer, PAY("a1"), { cancelled: true, cancelReason: "Again", ...stamp(treasurer) }, "fees.cancelled"));
+    await assertFails(deleteDoc(doc(as(treasurer), PAY("a1"))));
+  });
+
+  it("each member reads their own payments only; those who record fees read all", async () => {
+    await give(treasurer.email, ["fees.record"]);
+    await assertSucceeds(setA(treasurer, PAY("a1"), payment(treasurer), "fees.recorded"));
+    await assertSucceeds(setA(treasurer, PAY("a2"), payment(treasurer, { person: "p2", personName: "Ahmed" }), "fees.recorded"));
+    await give(member.email, []);
+    await assertSucceeds(getDoc(doc(as(member), PAY("a1"))));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/feePayments`), where("person", "==", "p1"))));
+    await assertFails(getDoc(doc(as(member), PAY("a2"))));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/feePayments`)));
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/feePayments`)));
+    await assertFails(getDoc(doc(as(stranger), PAY("a1"))));
+  });
+});

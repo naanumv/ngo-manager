@@ -99,7 +99,7 @@ service cloud.firestore {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
       // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks'])
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks', 'fees'])
         || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
         || (features != null && area in features);
     }
@@ -1404,6 +1404,12 @@ service cloud.firestore {
                   && request.resource.data.pairs is list && request.resource.data.pairs.size() <= 5000)
               || (name == 'activities' && can(org, 'activities.setup'))
               || (name == 'activityNames' && can(org, 'activities.edit'))
+              // Fees (owner, 2026-12-19): the fees and the currency, by those who set them up, each change with its history.
+              || (name == 'fees' && can(org, 'fees.setup')
+                  && request.resource.data.keys().hasOnly(['currency', 'fees', 'auditId', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.currency is string && request.resource.data.currency.size() <= 10
+                  && request.resource.data.fees is list && request.resource.data.fees.size() <= 30
+                  && audited(org, 'settings/fees', ['fees.setup']))
               // Finance: accounts, kinds and approval rules.
               || (name == 'finance' && can(org, 'finance.setup')
                   && (audited(org, 'settings/finance', ['finance.setup', 'finance.account.removed']) || clearingTests(org)))
@@ -1673,6 +1679,34 @@ service cloud.firestore {
       //    settings/finance ("approve" by type: on, from an amount, how many approvals); an entry
       //    that needs it can only be saved as waiting, and only people with finance.approve add
       //    their approval, never to what they recorded when the rule says so. --
+      // -- Fee payments (owner, 2026-12-19). Money records: each written with its history entry. Recorded by those who
+      //    record fees, who see them all; each member sees their own (their fee card). Never removed: a mistaken one is
+      //    cancelled once, with why, and stays as it was otherwise.
+      match /feePayments/{payment} {
+        function validPayment() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['person', 'personName', 'fee', 'from', 'periods', 'amount', 'date', 'recordedBy', 'recordedByName',
+                                   'note', 'financeEntry', 'cancelled', 'cancelReason', 'auditId', 'updatedBy', 'updatedAt'])
+            && d.person is string && d.person.size() > 0 && d.personName is string && d.personName.size() <= 200
+            && d.fee is string && d.fee.size() > 0 && d.fee.size() <= 40
+            && d.from is string && d.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && d.periods is int && d.periods >= 1 && d.periods <= 120
+            && d.amount is int && d.amount > 0 && d.amount < 10000000000
+            && d.note is string && d.note.size() <= 500 && d.financeEntry is string && d.recordedByName is string;
+        }
+        allow read: if can(org, 'fees.record') || (featureOn(org, 'fees.record') && isSelf(org, resource.data.person));
+        allow create: if can(org, 'fees.record') && stamped() && validPayment()
+          && request.resource.data.recordedBy == myEmail()
+          && request.resource.data.cancelled == false && request.resource.data.cancelReason == ''
+          && audited(org, 'feePayments/' + payment, ['fees.recorded']);
+        allow update: if can(org, 'fees.record') && stamped() && resource.data.cancelled == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled', 'cancelReason', 'auditId', 'updatedBy', 'updatedAt'])
+          && request.resource.data.cancelled == true
+          && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() > 0 && request.resource.data.cancelReason.size() <= 500
+          && audited(org, 'feePayments/' + payment, ['fees.cancelled']);
+      }
+
       match /finance/{entry} {
         // Not set up yet: no approval needed, and the one who recorded may not approve.
         function finance() {
@@ -2621,7 +2655,7 @@ service cloud.firestore {
             'finance.account.removed', 'finance.document_added', 'finance.document_removed', 'finance.budgets.imported',
             'request.added', 'request.changed', 'request.approved', 'request.approval', 'request.not_approved',
             'request.closed', 'request.removed', 'budget.added', 'budget.changed', 'budget.moved', 'budget.removed',
-            'finance.summary_published', 'finance.summary_withdrawn'];
+            'finance.summary_published', 'finance.summary_withdrawn', 'fees.setup', 'fees.recorded', 'fees.cancelled'];
         }
         // Who may use the app is bound the same way (self-audit 2026-12-18): a history entry saying access was given,
         // changed or taken away comes only with that change.

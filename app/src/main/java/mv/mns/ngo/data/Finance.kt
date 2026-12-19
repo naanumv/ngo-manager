@@ -1091,6 +1091,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * step; the history says what was done. Only an entry not approved yet is changed; the change says who made it
      * ([FinanceEntry.changedBy]) and waits for approval again when the rules say so ([FinanceMath.statusFor]).
      */
+    /** An id for a new entry, to be saved with [save]'s fixedId. */
+    fun newEntryId(orgId: String): String = entries(orgId).document().id
+
     suspend fun save(orgId: String, entry: FinanceEntry, newContact: Contact?, actor: Actor, about: String,
                      /** A new receipt photo (JPEG), or null to keep or take off what [entry] says. */
                      receipt: ByteArray? = null,
@@ -1100,9 +1103,11 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                       * A correction ([FinanceEntry.replaces]) counted at once: the entry it corrects is cancelled in the
                       * same step, with the correction's reason. Otherwise the correction waits, and its approval cancels it.
                       */
-                     cancelsReplaced: Boolean = false): ActionResult = attempt(orgId, actor) {
+                     cancelsReplaced: Boolean = false,
+                     /** A new entry's id chosen beforehand ([newEntryId]), so a record made with it (a fee payment) can name it. */
+                     fixedId: String? = null): ActionResult = attempt(orgId, actor) {
         val isNew = entry.id.isEmpty()
-        val ref = if (isNew) entries(orgId).document() else entries(orgId).document(entry.id)
+        val ref = if (isNew) (fixedId?.let { entries(orgId).document(it) } ?: entries(orgId).document()) else entries(orgId).document(entry.id)
         // Everyone who changes it is kept (they may then not approve it); a new one has none.
         val saved = if (isNew) entry.copy(editors = emptyList()) else entry.copy(editors = (entry.editors + actor.email).distinct())
         val audit = auditRef(orgId)

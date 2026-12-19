@@ -185,6 +185,10 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 // One's member card (owner, 2026-12-18): read aloud, shown or shared where membership is asked for.
                 MemberCardSection(memberCardOf(membership.name.orEmpty(), person, values, shownForm),
                     mv.mns.ngo.ui.documents.rememberOrgLook(orgId)) { notice = it }
+                // One's fee card (owner, 2026-12-19), where the organisation takes fees.
+                if (membership.has(mv.mns.ngo.data.Feature.Fees))
+                    mv.mns.ngo.ui.fees.MyFeesSection(orgId, memberId, shownForm.categories?.let { f -> values[f.id] as? String }.orEmpty(),
+                        person.joinedOn, person.leftOn)
                 DetailsList(shownForm, values)
                 if (waiting.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.my_details_waiting_heading))

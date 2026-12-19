@@ -69,6 +69,9 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     /** Tasks (owner, 2026-12-18): give tasks to anyone, not only in one's committees; see and manage every task. */
     GiveTasks("tasks.give", PermissionArea.Tasks, R.string.perm_tasks_give_title, R.string.perm_tasks_give_description),
     ManageTasks("tasks.all", PermissionArea.Tasks, R.string.perm_tasks_all_title, R.string.perm_tasks_all_description),
+    /** Fees (owner, 2026-12-19): record payments and see everyone's fee cards; set the fees (which includes recording). */
+    RecordFees("fees.record", PermissionArea.Fees, R.string.perm_fees_record_title, R.string.perm_fees_record_description),
+    SetUpFees("fees.setup", PermissionArea.Fees, R.string.perm_fees_setup_title, R.string.perm_fees_setup_description),
     // Certificates by kind (owner, 2026-12-18), each given to a person, a position or a committee: those for classes to
     // the education committee, those for places won to the quiz committee... A class's keepers give its students
     // certificates of completion without any of these. Ids are "certificates." and the kind (Certificates.KINDS).
@@ -108,6 +111,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         PostNotices -> listOf(SeeNoticeResponses)
         ManagePolicies -> listOf(SeePolicyDrafts)
         ManageTasks -> listOf(GiveTasks)
+        SetUpFees -> listOf(RecordFees)
+        RecordFees -> listOf(ListPeople)
         else -> emptyList()
     }
 
@@ -139,6 +144,7 @@ enum class PermissionArea(val title: Int) {
     Policies(R.string.perm_area_policies),
     Classes(R.string.perm_area_classes),
     Tasks(R.string.perm_area_tasks),
+    Fees(R.string.perm_area_fees),
     Certificates(R.string.perm_area_certificates),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)

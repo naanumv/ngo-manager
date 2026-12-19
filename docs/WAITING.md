@@ -50,9 +50,15 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   member number where the organisation keeps one, since when, current or former), said as one line to screen readers,
   shared as a picture. Members: "Check a member card" by number (exactly) or name, each said in one line; a former
   member said so. QR not added yet (only an extra; needs a scanning library).
-- [AGREED 2026-12-19] Fees, for any organisation (owner: never only BVISM's way): fees set by the organisation, the same for
-  everyone or different per kind of member (student, ...), for any period (weekly, monthly, yearly, once); payments
-  recorded; the fee card (paid up to, what is due) only where the organisation takes fees. Next session.
+- [BUILT, features, 2026-12-19] Fees, for any organisation (owner: never only BVISM's way). The platform gives "Fees";
+  permissions "Record fee payments" (also lists members) and "Set up fees" (includes recording). Fees: a name, an amount
+  for each week, month or year, or once, a start date, for everyone or for chosen kinds of member (the member form's
+  kind question, shown in the members list); stopped, never removed (what was owed before stays owed). Fees area: who
+  is behind and by how much (or everyone), each member's card with their payments, Record a payment (works out the
+  periods and the amount; optionally the same money into Finance as membership income, by Finance's own approval
+  rules), a mistaken payment cancelled with why. Members see "My fees" in My details. Database rules and tests (5),
+  screen tests (4), the period arithmetic (6 tests). Texts wait for the translator.
+  Still to do: fee payments in clearing test entries; a reminder to those behind (with Notices); receipts as PDF.
 - [BUILT, features] Money levels: "See finance summaries" (a permission, given to a person, position or committee;
   included in See finance), so the levels are nothing, summaries, or everything. Those who approve money or set up
   finance publish a year's or an event's totals from its report, after seeing exactly what readers will read (event
