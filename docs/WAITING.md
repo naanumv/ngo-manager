@@ -53,6 +53,23 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - [DESIGN] Checking certificates from outside: today only signed-in members can check a number. Proposed: a public
   check page (number in, "real, given to <name> for <what> on <date>" or "cancelled" out, nothing else), as
   universities do, so employers and schools can check; needs a public address (agree how first).
+- [DESIGN, owner 2026-12-20] Letterheads designed by each organisation, as fully as they want (never one fixed shape):
+  where the logo stands (left, right, centre), the name in each language and its font, an optional line above all
+  (BVISM: the Bismillah), the contact lines in each language on their own side, the line under it (colour, thickness),
+  the footer (a motto over a line); a different letterhead per kind of document where wanted, the same by default.
+  BVISM's real one, from its sent proposals (Word 2021; checked 2026-12-20): Bismillah centred at the top; on the left
+  the Dhivehi name over "Blind and Visually Impaired Society of Maldives" in a script font (Mistral); the round BVISM
+  seal on the right; under it, "Office: M. Alunthila, Phone: (+960) 7553755, … E-Mail: bvism2010@gmail.com" on the left
+  and the same in Dhivehi on the right; footer: an orange line over "To create equal access in all aspects of life"
+  in italic. Fonts: Faruma (Dhivehi), Calibri; Mistral and Calibri are Microsoft's, so the app uses close free fonts.
+  (Seen: the May 2026 proposal's letterhead has the phone as "755375", a digit missing; the September one is right.)
+- [DESIGN, owner 2026-12-20] Every way of working supported: (1) writing letters and proposals in the app, official and
+  everyday formats, in any app language, as Word or PDF with the letterhead; (2) bringing in a letterhead the
+  organisation already has (a picture, a PDF or the Word file one person keeps today) and using it as it is; (3) "put
+  our letterhead on this": a Word or PDF document someone wrote comes back with the letterhead, as a PDF (what is done
+  by hand today: the document is sent to the one person who has the letterhead file).
+- [DESIGN, owner 2026-12-20] Home's tools: room for more tools over time (a library, a document reader like LAILA's,
+  letter writing), each switched on per organisation, as the Manage tools are now.
 - [DESIGN] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 
