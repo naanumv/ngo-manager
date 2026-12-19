@@ -116,6 +116,13 @@ data class Group(
      * attendance from the whole members register, and everyone who uses the app sees them.
      */
     val allMembers: Boolean = false,
+    /**
+     * In a group of all members, only the members whose answers meet these (owner, 2026-12-20: a General Assembly of
+     * General members, not Volunteer members; any organisation, any rule: a category, an island, an age). Empty: every
+     * member, as before. Worked out from the answers each time, so the group keeps itself right as members join,
+     * leave or change category; only questions shown in the members list are used, which everyone who lists members sees.
+     */
+    val memberConditions: List<Condition> = emptyList(),
     /** How many must be present for its meetings' decisions to count. */
     val quorum: Quorum = Quorum(),
     /**
@@ -225,6 +232,13 @@ data class Group(
         places.filter { Places.emailOf(it) != null && Places.positionOf(it) in orgPositions }.distinct()
     /** The emails of people added to the group who use the app (holders of its organisation positions are found by position). */
     val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
+
+    /**
+     * Whether this group of all members takes [person] by its [memberConditions] (their answers in the members list;
+     * [form] the member form). While the form is not known yet, a group with conditions takes nobody, never everyone.
+     */
+    fun takesMember(person: Person, form: MemberForm?, today: String = Conditions.today()): Boolean = allMembers && (memberConditions.isEmpty() ||
+        (form != null && memberConditions.all { c -> form.field(c.field)?.let { Conditions.matches(it, c, person.listValues[it.id], today) } ?: true }))
 
     /** Everything this group can give in the app: to everyone in it, through its positions, and its organisation positions' own. */
     fun reach(orgPositionsAll: List<Position>): List<String> = Permission.withIncluded(permissions + positions.flatMap { it.permissions } +
@@ -504,6 +518,10 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn, "termName" to g.termName,
             "terms" to g.terms.map { mapOf("id" to it.id, "name" to it.name, "from" to it.from, "to" to it.to, "served" to it.served) },
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
+            "memberConditions" to if (g.allMembers) g.memberConditions.map { c ->
+                mapOf("field" to c.field, "values" to c.values, "text" to c.text, "from" to c.from, "to" to c.to,
+                    "age" to c.age, "presence" to c.presence, "notContains" to c.notContains)
+            } else emptyList<Map<String, Any>>(),
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
             "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
@@ -583,6 +601,10 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 followsParentTerms = d["followsParentTerms"] == true,
                 orgPositions = strings(d["orgPositions"]),
                 allMembers = d["allMembers"] == true,
+                memberConditions = maps(d["memberConditions"]).mapNotNull { c ->
+                    Condition(c["field"] as? String ?: return@mapNotNull null, strings(c["values"]), c["text"] as? String ?: "",
+                        c["from"] as? String ?: "", c["to"] as? String ?: "", c["age"] == true, c["presence"] as? String ?: "", c["notContains"] == true)
+                },
                 quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),
                 termStartedOn = d["termStartedOn"] as? String ?: "",
                 termName = d["termName"] as? String ?: "",

@@ -156,6 +156,10 @@ internal fun rememberAttendance(membership: Membership, viewerEmail: String, nam
     var meetings by remember(orgId) { mutableStateOf<Map<String, List<Meeting>>>(emptyMap()) }
     LaunchedEffect(orgId) { GroupsSource().watchList(orgId).collect { answer -> groups = answer.getOrNull() ?: groups ?: emptyList() } }
     LaunchedEffect(orgId) { OfficeHoldersSource().watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
+    // To read a group of all members' rule (which members it takes), only when one has a rule.
+    var form by remember(orgId) { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
+    val needsForm = groups.orEmpty().any { it.allMembers && it.memberConditions.isNotEmpty() }
+    LaunchedEffect(orgId, needsForm) { if (needsForm) mv.mns.ngo.data.PeopleSource().watchForm(orgId).collect { a -> a.getOrNull()?.let { form = it } } }
     val all = groups
     val me = AccessEntry(viewerEmail, true, membership.owner, membership.permissions, position = membership.position)
     val shown = all.orEmpty().filter { g ->
@@ -171,7 +175,7 @@ internal fun rememberAttendance(membership: Membership, viewerEmail: String, nam
     }
     if (all == null || ids.any { it !in meetings }) return null
     return shown.map { (g, keys) ->
-        val stints = Attendance.stintsOf(g, holders, null) + listOfNotNull(person?.takeIf { g.allMembers }?.let { Attendance.memberStint(it) })
+        val stints = Attendance.stintsOf(g, holders, null) + listOfNotNull(person?.takeIf { g.takesMember(it, form) }?.let { Attendance.memberStint(it) })
         GroupAttendance(g.id, g.name, name, keys, stints, meetings[g.id].orEmpty())
     }
 }

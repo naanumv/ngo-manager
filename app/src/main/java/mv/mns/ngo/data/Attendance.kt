@@ -113,9 +113,10 @@ object Attendance {
     /**
      * Everyone who was ever in [group], with when: its people now (since they joined it), those who left it (from and
      * to), those holding its organisation positions now and before, and in a group of all members the members
-     * register (from joining to leaving; [register] null when this person may not list it).
+     * register (from joining to leaving; [register] null when this person may not list it), only those its rule takes
+     * ([form]: the member form, to read the rule).
      */
-    fun stintsOf(group: Group, holders: OfficeHolders, register: List<Person>?): List<Stint> = buildList {
+    fun stintsOf(group: Group, holders: OfficeHolders, register: List<Person>?, form: MemberForm? = null): List<Stint> = buildList {
         group.people.forEach { add(Stint(it.key, it.name, it.since)) }
         group.past.forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, it.from, it.to)) }
         holders.now.filter { it.positionId in group.orgPositions }
@@ -123,7 +124,7 @@ object Attendance {
         holders.past.filter { it.positionId in group.orgPositions }
             .forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, it.from, it.to)) }
         // A former member whose leaving day is not known counts only where a meeting names them.
-        if (group.allMembers) register.orEmpty().forEach { p -> memberStint(p)?.let { add(it) } }
+        if (group.allMembers) register.orEmpty().filter { group.takesMember(it, form) }.forEach { p -> memberStint(p)?.let { add(it) } }
     }
 
     /**

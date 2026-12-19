@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.ui.people.Findable
 import mv.mns.ngo.ui.people.PersonFindPage
 import mv.mns.ngo.data.Group
@@ -168,9 +169,24 @@ fun GroupPage(
     /** Whether the organisation has Policies (then who keeps the group's rules is set here). */
     rulesOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
-    positionPast: List<PastPerson> = emptyList()
+    positionPast: List<PastPerson> = emptyList(),
+    /** The member form and the members register, for choosing which members a group of all members takes (null: not offered). */
+    memberForm: mv.mns.ngo.data.MemberForm? = null,
+    register: List<mv.mns.ngo.data.Person> = emptyList()
 ) {
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
+    // Choosing which members a group of all members takes, by their answers, as the members list is filtered.
+    var choosingMembers by remember { mutableStateOf(false) }
+    if (choosingMembers && memberForm != null) {
+        val today = Conditions.today()
+        mv.mns.ngo.ui.members.MemberFilterPage(stringResource(R.string.group_which_members), memberForm, memberForm.listFields,
+            mv.mns.ngo.data.MemberFilter(conditions = draft.memberConditions),
+            count = { f -> register.count { p -> p.current && f.copy(who = mv.mns.ngo.data.MemberFilter.CURRENT).matches(memberForm, p, p.listValues, today) } },
+            choicesFor = { field -> (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to field.shownChoice(it) } },
+            onDone = { f -> draft = draft.copy(memberConditions = f.conditions); choosingMembers = false },
+            onCancel = { choosingMembers = false })
+        return
+    }
     // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before Save.
     val startDraft = remember { draft }
     var leaving by rememberSaveable { mutableStateOf(false) }
@@ -328,6 +344,21 @@ fun GroupPage(
                     Section {
                         CheckRow(stringResource(R.string.group_all_members_title), stringResource(R.string.group_all_members_help), draft.allMembers, edit) {
                             draft = draft.copy(allMembers = it)
+                        }
+                        // Which members (owner, 2026-12-20): every member, or those whose answers match (General members, say).
+                        if (draft.allMembers && memberForm != null) {
+                            val rule = if (draft.memberConditions.isEmpty()) stringResource(R.string.group_which_members_all)
+                                else mv.mns.ngo.ui.members.filterSummary(mv.mns.ngo.data.MemberFilter(conditions = draft.memberConditions), memberForm)
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.group_which_members_now, rule), style = MaterialTheme.typography.bodyLarge)
+                                OutlinedButton(onClick = { choosingMembers = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                    Text(stringResource(R.string.group_which_members_choose))
+                                }
+                                if (draft.memberConditions.isNotEmpty()) OutlinedButton(onClick = { draft = draft.copy(memberConditions = emptyList()) },
+                                    enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                    Text(stringResource(R.string.group_which_members_every))
+                                }
+                            }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         DropDownChoice(stringResource(R.string.group_quorum), listOf("" to stringResource(R.string.group_quorum_none),

@@ -728,6 +728,11 @@
     <string name="group_temporary_help">For a piece of work; it is closed when the work is done.</string>
     <string name="group_all_members_title">All members are in this group</string>
     <string name="group_all_members_help">For example a General Assembly: its meetings take attendance from the whole members register.</string>
+    <string name="group_which_members">Which members</string>
+    <string name="group_which_members_all">every current member</string>
+    <string name="group_which_members_now">Who is in it: %1$s. Its attendance, quorum and votes count only them; it keeps itself right as members join, leave or change their answers.</string>
+    <string name="group_which_members_choose">Choose which members, by their answers</string>
+    <string name="group_which_members_every">Every member again</string>
     <string name="group_quorum">Quorum</string>
     <string name="group_quorum_none">No quorum</string>
     <string name="group_quorum_percent">A share of the members (%)</string>

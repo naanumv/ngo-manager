@@ -135,7 +135,7 @@ fun GroupsArea(
     fun whoIsIn(g: Group): List<Pair<String, String?>> =
         byPosition(g).map { h -> h.name to (positions.firstOrNull { it.id == h.positionId }?.name ?: h.position) } +
             g.people.sortedBy { it.name.lowercase() }.map { p -> p.name to g.positions.firstOrNull { it.id == p.position }?.name }
-    fun countOf(g: Group) = if (g.allMembers) register.count { it.current } else whoIsIn(g).size
+    fun countOf(g: Group) = if (g.allMembers) register.count { it.current && g.takesMember(it, memberForm) } else whoIsIn(g).size
 
     val group = all.firstOrNull { it.id == open }
     // A group not found (from Home, a meeting of a group since removed): the list is shown.
@@ -172,7 +172,7 @@ fun GroupsArea(
                 orgId = orgId,
                 group = group,
                 // A group of all members takes attendance from the members register (for those who may list it).
-                people = if (group.allMembers) register.filter { it.current }.sortedBy { it.name.lowercase() }
+                people = if (group.allMembers) register.filter { it.current && group.takesMember(it, memberForm) }.sortedBy { it.name.lowercase() }
                         .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
                     else group.people.map { it.key to it.name } +
                         holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
@@ -180,13 +180,14 @@ fun GroupsArea(
                 // Who uses the app among those who can be marked present, so those present can vote.
                 emails = (group.people.mapNotNull { p -> p.email?.let { p.key to it } } +
                     holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.email } +
-                    if (group.allMembers) links.entries.map { (email, member) -> GroupPerson.keyFor(member, null, "") to email } else emptyList()).toMap(),
+                    if (group.allMembers) links.entries.filter { (_, member) -> register.firstOrNull { it.id == member }?.let { group.takesMember(it, memberForm) } != false }
+                        .map { (email, member) -> GroupPerson.keyFor(member, null, "") to email } else emptyList()).toMap(),
                 actor = actor,
                 startMeeting = startMeeting,
                 planLink = startPlanLink?.takeIf { it.first == group.id }?.second,
                 canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
                 otherGroups = all.filter { it.id != group.id && !it.closed },
-                stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }),
+                stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }, memberForm),
                 myKeys = mv.mns.ngo.data.Attendance.myKeys(group, holders, actor.email, myMember),
                 seesAllAttendance = mv.mns.ngo.ui.meetings.seesAllAttendance(rights, membership),
                 tasks = if (!tasksOn) null else mv.mns.ngo.ui.meetings.MeetingTasks(committeeTasks, mv.mns.ngo.data.TaskMath.givesIn(group, me),
@@ -257,6 +258,8 @@ fun GroupsArea(
             limit = { parent -> if (topAllowed) null else parent?.let { p -> all.firstOrNull { it.id == p }?.reach(positions) }
                 ?.let { it + group?.reach(positions).orEmpty() } },
             people = candidates,
+            memberForm = memberForm.takeIf { canListMembers },
+            register = register,
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
             busy = busy,
             notice = notice,
