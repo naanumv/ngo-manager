@@ -89,8 +89,12 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   (asked when an organisation joins) stay with the platform admins, as now.
 - [SAFETY/AGREED, owner 2026-12-20] Who a General Assembly is: today a group of "all members" takes attendance and
   quorum from the whole register, so members of a category without voting rights (BVISM's coming Volunteer members)
-  would count toward quorum. Each category says whether its members sit in the General Assembly and vote; the
-  General Assembly's attendance, quorum and votes count only those categories. Categories already exist (Setting up
+  would count toward quorum. Universal way (owner: any case, any organisation): any meeting group may fill itself
+  from the members register by a rule (all members; or members whose answers match, such as chosen categories,
+  an island, an age), kept right by itself as people join, leave or change category; "all members" is that rule
+  with nothing chosen, so organisations with one kind of member (most, BVISM today) see no change. Each category
+  also says what its members have (sit in the General Assembly, vote, can be elected); by default every category
+  has everything, as now. Adding people to a committee by hand is not the way: someone must keep it right forever. Categories already exist (Setting up
   members, "General member, Volunteer member"); People's groups (Volunteers, Donors) are people kept who are not
   members at all: say both apart clearly in the app.
 - [DESIGN] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
