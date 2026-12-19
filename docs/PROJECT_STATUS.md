@@ -3514,3 +3514,6 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Notices: each response's status (received, being handled, done) and handler, seen by its sender.
 - Still on the waiting list: notice types and who posts which per committee, notices to filtered members, messages,
   scheduled quizzes, events headcount and attendance, publishing the annual report, library, timeline and letters.
+- 2026-12-20: Dhivehi round 12 finished (all 611 texts since build 247, checked against the English). Features merged
+  into main: build 250 (signed from the secret, certificate 9ecbaa45...efdb) and the database rules installed. Waiting
+  for the owner's test before publishing.
