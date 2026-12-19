@@ -137,16 +137,24 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
 
         /** One run of text: its glyphs where the shaper puts them, and its words in reading order for screen readers. */
         private fun run(text: String, start: Int, end: Int, contextStart: Int, contextEnd: Int, x: Float, y: Float, isRtl: Boolean, paint: Paint) {
-            if (end <= start) return
-            val words = text.substring(start, end)
+            // Marks that draw nothing (the isolates keeping "96%" together, DocumentPdf.numbersKept) come at a run's ends:
+            // they are left out, so the run's glyphs pair with its letters. They take no room, so the run starts where it did.
+            fun mark(k: Int) = Character.getType(text[k]) == Character.FORMAT.toInt()
+            var from = start; var to = end
+            while (from < to && mark(from)) from++
+            while (to > from && mark(to - 1)) to--
+            if (to <= from) return
+            if (from != start || to != end) return run(text, from, to, contextStart, contextEnd, x, y, isRtl, paint)
+            fun drawn(k: Int) = !mark(k)
+            val words = (start until end).filter(::drawn).map { text[it] }.joinToString("")
             val glyphs = TextRunShaper.shapeTextRun(text, start, end - start, contextStart, contextEnd - contextStart, x, y, isRtl, paint)
             val size = paint.textSize * scaleNow()
             // Which glyph each letter is drawn with, asked of the shaper letter by letter in the run's own context (so a
             // fili's form beside its letter is the same): each glyph then says which letter it stands for, exactly. A run
             // whose glyphs do not pair one to one with its letters (a ligature such as "fi") carries its words instead.
             val own = HashMap<Pair<Font, Int>, Char>()
-            var paired = glyphs.glyphCount() == end - start
-            for (k in start until end) {
+            var paired = glyphs.glyphCount() == words.length
+            for (k in (start until end).filter(::drawn)) {
                 if (!paired) break
                 val one = TextRunShaper.shapeTextRun(text, k, 1, contextStart, contextEnd - contextStart, 0f, 0f, isRtl, paint)
                 if (one.glyphCount() != 1) paired = false else own[one.getFont(0) to one.getGlyphId(0)] = text[k]
@@ -156,9 +164,10 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
             if (paired) {
                 val loose = (0 until glyphs.glyphCount()).filter { (glyphs.getFont(it) to glyphs.getGlyphId(it)) !in own }
                 if (loose.size == 1) {
-                    val alone = (start until end).map { k -> TextRunShaper.shapeTextRun(text, k, 1, contextStart, contextEnd - contextStart, 0f, 0f, isRtl, paint) }
-                    val drawn = (0 until glyphs.glyphCount()).map { glyphs.getFont(it) to glyphs.getGlyphId(it) }.toSet()
-                    val left = (start until end).filter { k -> (alone[k - start].getFont(0) to alone[k - start].getGlyphId(0)) !in drawn }
+                    val letters = (start until end).filter(::drawn)
+                    val alone = letters.associateWith { k -> TextRunShaper.shapeTextRun(text, k, 1, contextStart, contextEnd - contextStart, 0f, 0f, isRtl, paint) }
+                    val shown = (0 until glyphs.glyphCount()).map { glyphs.getFont(it) to glyphs.getGlyphId(it) }.toSet()
+                    val left = letters.filter { k -> alone.getValue(k).let { it.getFont(0) to it.getGlyphId(0) } !in shown }
                     if (left.size == 1) own[glyphs.getFont(loose[0]) to glyphs.getGlyphId(loose[0])] = text[left[0]]
                 }
                 paired = (0 until glyphs.glyphCount()).all { (glyphs.getFont(it) to glyphs.getGlyphId(it)) in own }

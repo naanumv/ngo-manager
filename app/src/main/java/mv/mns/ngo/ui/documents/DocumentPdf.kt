@@ -31,6 +31,15 @@ object DocumentPdf {
     const val MARGIN = 48f
     private const val FOOTER_ROOM = 34f
 
+    private val NUMBER_WITH_SIGN = Regex("\\d[\\d.,]*\\s?[%\u066A\u2030]")
+
+    /**
+     * In a right-to-left line Android lays a sign after a number ("96%") out as a right-to-left piece of its own, so it
+     * stood on the number's left ("%96", owner, 2026-12-20). The number and its sign are kept one left-to-right piece
+     * (Unicode's isolate marks, which draw nothing; the readable PDF leaves them out of the text).
+     */
+    internal fun numbersKept(text: String): String = NUMBER_WITH_SIGN.replace(text) { "\u2066${it.value}\u2069" }
+
     /** One row of a [Writer.table]: its cells, [bold] (a heading or total row), [indent] (a row under the one before). */
     data class Row(val cells: List<String>, val bold: Boolean = false, val indent: Boolean = false)
 
@@ -80,9 +89,11 @@ object DocumentPdf {
         // The document's direction, not each line's first letter, decides where a line starts (owner, 2026-12-19: in a
         // Dhivehi report "Attendance" or a name typed in English stood on the left): a Dhivehi document is right to left
         // throughout, English words inside it in their place.
-        fun layout(text: String, p: TextPaint, width: Float, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout =
-            StaticLayout.Builder.obtain(text, 0, text.length, p, width.toInt().coerceAtLeast(1)).setAlignment(align)
+        fun layout(text: String, p: TextPaint, width: Float, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout {
+            val shown = if (rtl) numbersKept(text) else text
+            return StaticLayout.Builder.obtain(shown, 0, shown.length, p, width.toInt().coerceAtLeast(1)).setAlignment(align)
                 .setTextDirection(if (rtl) android.text.TextDirectionHeuristics.RTL else android.text.TextDirectionHeuristics.LTR).build()
+        }
 
         internal fun startPage() {
             if (canvas != null) finishPage()

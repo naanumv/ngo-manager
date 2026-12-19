@@ -92,4 +92,16 @@ class ReadablePdfTest {
             dir.resolve("report-card-english.pdf").writeBytes(mv.mns.ngo.ui.classes.ReportCardPdf.make(en, look, DocDesign()))
         }
     }
+
+    @Test
+    fun aNumberAndItsSign_stayOnePiece_inRightToLeftLines() {
+        // Android drew "96%" as "%96" in a Dhivehi line (owner, 2026-12-20).
+        assertTrue(DocumentPdf.numbersKept("ހާޒިރީ: 96%") == "ހާޒިރީ: \u206696%\u2069")
+        assertTrue(DocumentPdf.numbersKept("85.5 % and 3‰") == "\u206685.5 %\u2069 and \u20663‰\u2069")
+        assertTrue(DocumentPdf.numbersKept("20 ން 20") == "20 ން 20")
+        // The marks draw nothing and are left out of what screen readers read: the line reads as written.
+        val pdf = DocumentPdf.make(OrgLook(), DocDesign(), "ބީވިސަމް", rtl = true) { text("ހާޒިރީ: 96%") }
+        val s = streams(pdf)
+        assertTrue(!s.contains("<2066>") && !s.contains("<2069>") && !s.contains("2066 ") && s.contains("beginbfchar"))
+    }
 }
