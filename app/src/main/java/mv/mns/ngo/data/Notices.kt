@@ -163,6 +163,22 @@ data class ResponseFile(val id: String, val name: String, val type: String, val 
     val isPdf: Boolean get() = type == FinanceDocuments.PDF
 }
 
+/**
+ * Where a response stands (owner, 2026-12-18: applications and requests are followed up, like at an office): [status]
+ * [RECEIVED], [HANDLING] or [DONE]; who handles it ([handlerName]; set when someone takes it), and who said so last
+ * ([byName], [at] in milliseconds). Kept apart from the response (responses/{email}/handling/status), so the person who
+ * sent it never changes it, and sees it.
+ */
+data class ResponseHandling(val status: String = RECEIVED, val handler: String = "", val handlerName: String = "",
+                            val byName: String = "", val at: Long = 0) {
+    companion object {
+        const val RECEIVED = "received"
+        const val HANDLING = "handling"
+        const val DONE = "done"
+        val ALL = listOf(RECEIVED, HANDLING, DONE)
+    }
+}
+
 /** Who has read a notice, and when ("2026-11-12"). */
 /** [at]: the moment, in milliseconds (0 for reads kept before it was), shown to the minute. */
 data class NoticeRead(val email: String, val name: String, val on: String, val at: Long = 0)
@@ -354,6 +370,26 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     /** How many have responded to notice [id], live (everyone may read the number). */
     fun watchCount(orgId: String, id: String): Flow<Result<Int>> = count(orgId, id).watch { (it.getLong("n") ?: 0L).toInt() }
+
+    private fun handling(orgId: String, id: String, email: String) = responses(orgId, id).document(email).collection("handling").document("status")
+
+    /** Where [email]'s response to notice [id] stands, live (received, when nobody has said yet). */
+    fun watchHandling(orgId: String, id: String, email: String): Flow<Result<ResponseHandling>> = handling(orgId, id, email).watch { d ->
+        if (!d.exists()) ResponseHandling() else ResponseHandling(d.getString("status") ?: ResponseHandling.RECEIVED,
+            d.getString("handler").orEmpty(), d.getString("handlerName").orEmpty(), d.getString("byName").orEmpty(),
+            d.getTimestamp("at")?.toDate()?.time ?: 0)
+    }
+
+    /**
+     * Says where [email]'s response stands: [status], handled by [handler] ("" nobody yet), said by [actor]. Those who
+     * see the responses do it (the database rules agree).
+     */
+    suspend fun setHandling(orgId: String, id: String, email: String, status: String, handler: String, handlerName: String,
+                            actor: Actor, myName: String): ActionResult = attempt(orgId, actor) {
+        handling(orgId, id, email).set(mapOf("status" to status, "handler" to handler, "handlerName" to handlerName,
+            "by" to actor.email, "byName" to myName, "at" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    }
 
     /** [email]'s own response to notice [id], or null. */
     fun watchMyResponse(orgId: String, id: String, email: String): Flow<Result<NoticeResponse?>> =

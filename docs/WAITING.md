@@ -140,7 +140,12 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   sheet from Google Forms, Microsoft Forms, Excel or a list, names matched to members, unknown ones asked).
 - Notice types, a short list: Announcement, Form (asking, applying, survey, poll), Quiz. Who may post which type set per
   committee (e.g. the education committee posts class openings only; the quiz committee posts quizzes and results).
-  Posts to chosen members by simple filters. Form answers get a status (received, being handled, done) and a handler.
+  Posts to chosen members by simple filters.
+- [BUILT, features, 2026-12-19] Form answers get a status (received, being handled, done) and a handler: on a response,
+  "Where it stands" with Status and "I will handle it" (marking it handled when nobody handles it yet makes you the
+  handler); the list says each one's status and the counts; the person who sent it sees where it stands. Kept apart
+  from the response (responses/{email}/handling/status), so the sender cannot change it. Rules and tests; texts wait
+  for the translator.
 - Quizzes: a question bank written ahead, posted on a schedule (e.g. one a day for 30 days), results released by the quiz
   committee; reuses the class question builder behind the scenes only.
 - Annual report "Publish to members": a link on the board, read or listened to in the app, Word download (Faruma).

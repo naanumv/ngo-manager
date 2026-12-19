@@ -199,7 +199,10 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
                           everyone: List<NoticeResponse>?, canPost: Boolean, showAll: Boolean, onShowAll: () -> Unit,
                           onRespond: () -> Unit, onExport: () -> Unit, onOpenResponse: (NoticeResponse) -> Unit = {},
                           /** False for someone who sees it without being among those asked (a group's monitor). */
-                          canRespond: Boolean = true): List<ClassicRow> = buildList {
+                          canRespond: Boolean = true,
+                          /** Where one's own response stands, and everyone's (by email), as far as known. */
+                          myHandling: mv.mns.ngo.data.ResponseHandling? = null,
+                          handlings: Map<String, mv.mns.ngo.data.ResponseHandling> = emptyMap()): List<ClassicRow> = buildList {
     add(ClassicRow.Heading("h-respond", stringResource(R.string.notice_respond_heading)))
     val open = r.open(today, count ?: 0)
     add(ClassicRow.Line("respond-about", listOfNotNull(
@@ -211,6 +214,7 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
         !mineLoaded -> add(ClassicRow.Line("mine-loading", stringResource(R.string.working)))
         mine != null -> {
             add(ClassicRow.Line("mine", stringResource(R.string.notice_respond_sent_on, Dates.shown(mine.changedOn.ifBlank { mine.on }))))
+            myHandling?.let { add(ClassicRow.Line("mine-status", handlingSaid(it), tone = handlingTone(it))) }
             responseLines(mine, r).forEachIndexed { i, line -> add(ClassicRow.Line("mine-$i", line)) }
             if (r.changeable(today)) add(ClassicRow.Action("respond", stringResource(R.string.notice_respond_change), onClick = onRespond))
         }
@@ -223,12 +227,20 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
         add(ClassicRow.Heading("h-responses", if (all == null) stringResource(R.string.notice_responses_loading)
             else pluralStringResource(R.plurals.notice_responses_heading, all.size, all.size)))
         if (!all.isNullOrEmpty()) {
+            // How many wait, are being handled, and are done, when anyone has followed them up.
+            if (handlings.values.any { it.status != mv.mns.ngo.data.ResponseHandling.RECEIVED }) {
+                val by = all.groupingBy { (handlings[it.email] ?: mv.mns.ngo.data.ResponseHandling()).status }.eachCount()
+                add(ClassicRow.Line("responses-standing", stringResource(R.string.notice_handling_counts,
+                    by[mv.mns.ngo.data.ResponseHandling.RECEIVED] ?: 0, by[mv.mns.ngo.data.ResponseHandling.HANDLING] ?: 0,
+                    by[mv.mns.ngo.data.ResponseHandling.DONE] ?: 0)))
+            }
             add(ClassicRow.Action("responses-show", stringResource(if (showAll) R.string.notice_responses_hide else R.string.notice_responses_show), onClick = onShowAll))
             if (showAll) all.forEach { one ->
                 // Name and day only (independent review, 2026-11-17: every answer in one item was too long to hear);
                 // the response opens with all of it.
                 add(ClassicRow.Item("resp-${one.email}", one.name.ifBlank { one.email },
-                    stringResource(R.string.notice_respond_sent_on, Dates.shown(one.changedOn.ifBlank { one.on })),
+                    stringResource(R.string.notice_respond_sent_on, Dates.shown(one.changedOn.ifBlank { one.on })) +
+                        (handlings[one.email]?.let { " " + handlingSaid(it) } ?: ""),
                     stringResource(R.string.org_open), onClick = { onOpenResponse(one) }))
             }
             add(ClassicRow.Action("responses-export", stringResource(R.string.notice_responses_export), onClick = onExport))
@@ -413,13 +425,24 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
 internal fun ResponsePage(one: NoticeResponse, r: Responding, files: List<mv.mns.ngo.data.ResponseFile>?, onOpenFile: (mv.mns.ngo.data.ResponseFile) -> Unit,
                           onBack: () -> Unit, focusId: String? = null,
                           /** Adds them to one of the classes they asked to join (its id); null when not offered here. */
-                          onAddToClass: ((String) -> Unit)? = null, busy: Boolean = false, said: mv.mns.ngo.ui.Notice? = null) {
+                          onAddToClass: ((String) -> Unit)? = null, busy: Boolean = false, said: mv.mns.ngo.ui.Notice? = null,
+                          /** Where it stands, and saying so (null: not offered here). [myEmail]: to offer taking it. */
+                          handling: mv.mns.ngo.data.ResponseHandling? = null, myEmail: String = "",
+                          onStatus: ((String) -> Unit)? = null, onTake: (() -> Unit)? = null) {
     BackHandler(onBack = onBack)
     val rows = buildList {
         add(ClassicRow.Line("who", listOf(one.email, stringResource(R.string.notice_respond_sent_on, Dates.shown(one.on)),
             one.changedOn.ifBlank { null }?.let { stringResource(R.string.notice_response_changed_on, Dates.shown(it)) }).filterNotNull().joinToString(" ")))
         said?.let { add(ClassicRow.Line("said", it.spoken(), it.isError, live = true)) }
         responseLines(one, r).forEachIndexed { i, line -> add(ClassicRow.Line("l-$i", line)) }
+        if (handling != null) {
+            add(ClassicRow.Heading("h-status", stringResource(R.string.notice_handling_heading)))
+            add(ClassicRow.Line("status", handlingSaid(handling), tone = handlingTone(handling)))
+            if (onStatus != null) add(ClassicRow.Choice("status-choice", stringResource(R.string.notice_handling_status),
+                mv.mns.ngo.data.ResponseHandling.ALL.map { it to stringResource(handlingWord(it)) }, handling.status) { if (!busy) onStatus(it) })
+            if (onTake != null && !handling.handler.equals(myEmail, ignoreCase = true))
+                add(ClassicRow.Action("take", stringResource(R.string.notice_handling_take), enabled = !busy) { onTake() })
+        }
         if (onAddToClass != null) askedClasses(one, r).forEach { (id, name) ->
             add(ClassicRow.Action("add-class-$id", stringResource(R.string.notice_response_add_to_class, name), ClassicRow.FILLED, enabled = !busy) { onAddToClass(id) })
         }
@@ -434,6 +457,23 @@ internal fun ResponsePage(one: NoticeResponse, r: Responding, files: List<mv.mns
         add(ClassicRow.Action("back", stringResource(R.string.notice_response_back), onClick = onBack))
     }
     mv.mns.ngo.ui.ClassicPage(top = { NoticeHeading(one.name.ifBlank { one.email }) }, rows = rows, focusId = focusId)
+}
+
+private fun handlingWord(status: String) = when (status) {
+    mv.mns.ngo.data.ResponseHandling.HANDLING -> R.string.notice_handling_handling
+    mv.mns.ngo.data.ResponseHandling.DONE -> R.string.notice_handling_done
+    else -> R.string.notice_handling_received
+}
+
+private fun handlingTone(h: mv.mns.ngo.data.ResponseHandling) =
+    if (h.status == mv.mns.ngo.data.ResponseHandling.DONE) ClassicRow.GOOD else ClassicRow.PLAIN
+
+/** "Being handled by Mariyam." / "Done." / "Received." */
+@Composable
+internal fun handlingSaid(h: mv.mns.ngo.data.ResponseHandling): String = when {
+    h.status == mv.mns.ngo.data.ResponseHandling.HANDLING && h.handlerName.isNotBlank() -> stringResource(R.string.notice_handling_by, h.handlerName)
+    h.status == mv.mns.ngo.data.ResponseHandling.DONE && h.handlerName.isNotBlank() -> stringResource(R.string.notice_handling_done_by, h.handlerName)
+    else -> stringResource(handlingWord(h.status)) + "."
 }
 
 /** A response file as the finance paper page shows it (seen, read aloud, shared), without a finance kind. */

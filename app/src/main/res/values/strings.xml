@@ -6451,4 +6451,15 @@
     <string name="fees_stopped_on">Stopped on %1$s.</string>
     <string name="fees_save">Save the fee</string>
     <string name="fees_my_heading">My fees</string>
+    <!-- Where a notice's response stands (owner, 2026-12-18) -->
+    <string name="notice_handling_heading">Where it stands</string>
+    <string name="notice_handling_status">Status</string>
+    <string name="notice_handling_received">Received</string>
+    <string name="notice_handling_handling">Being handled</string>
+    <string name="notice_handling_done">Done</string>
+    <string name="notice_handling_by">Being handled by %1$s.</string>
+    <string name="notice_handling_done_by">Done, handled by %1$s.</string>
+    <string name="notice_handling_take">I will handle it</string>
+    <string name="notice_handling_saved">Saved. The person who sent it sees where it stands.</string>
+    <string name="notice_handling_counts">Received: %1$d. Being handled: %2$d. Done: %3$d.</string>
 </resources>

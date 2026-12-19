@@ -132,6 +132,15 @@ service cloud.firestore {
         || ((r.get('joinsClasses', []).size() > 0 || r.get('joinsClass', '') != '') && can(org, 'classes.manage')));
     }
 
+    // Where a notice's response stands, as said by someone who sees the responses (see the notices' responses).
+    function validHandling() {
+      let h = request.resource.data;
+      return h.keys().hasOnly(['status', 'handler', 'handlerName', 'by', 'byName', 'at'])
+        && h.status in ['received', 'handling', 'done'] && h.handler is string && h.handler.size() <= 200
+        && h.handlerName is string && h.handlerName.size() <= 200 && h.by == myEmail()
+        && h.byName is string && h.byName.size() <= 200 && h.at == request.time;
+    }
+
     function stamped() {
       return request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
@@ -932,6 +941,12 @@ service cloud.firestore {
           match /responses/{reader} {
             allow read: if (member(org) && reader == myEmail()) || managesHome()
                 || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+            match /handling/{name} {
+              allow read: if (member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+              allow create, update: if name == 'status' && validHandling()
+                && (managesHome() || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
+            }
             allow create: if reader == myEmail() && groupResponding() != null && validGroupResponse() && stillOpen(groupResponding())
               && getAfter(groupCountPath()).data.n == (exists(groupCountPath()) ? get(groupCountPath()).data.n : 0) + 1
               && (groupResponding().most == 0 || getAfter(groupCountPath()).data.n <= groupResponding().most);
@@ -2183,6 +2198,12 @@ service cloud.firestore {
         }
         match /responses/{reader} {
           allow read: if (member(org) && reader == myEmail()) || seesResponses();
+          // Where a response stands (received, being handled, done) and who handles it: said by those who see the
+          // responses, read by them and by the one who sent it (owner, 2026-12-18).
+          match /handling/{name} {
+            allow read: if (member(org) && reader == myEmail()) || seesResponses();
+            allow create, update: if name == 'status' && seesResponses() && validHandling();
+          }
           allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
             && validResponse() && stillOpen(responding())
             && getAfter(countPath()).data.n == (exists(countPath()) ? get(countPath()).data.n : 0) + 1

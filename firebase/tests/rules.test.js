@@ -4221,3 +4221,31 @@ describe("fees (2026-12-19)", () => {
     await assertFails(getDoc(doc(as(stranger), PAY("a1"))));
   });
 });
+
+describe("where a notice's response stands (2026-12-19)", () => {
+  const path = `organizations/${ORG}/notices/n1`;
+  const H = `${path}/responses/${member.email}/handling/status`;
+  const handling = (by, extra = {}) => ({ status: "handling", handler: by.email, handlerName: "Treasurer", by: by.email, byName: "Treasurer",
+    at: serverTimestamp(), ...extra });
+  beforeEach(() => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "notices"] });
+    await setDoc(doc(db, path), { title: "Class opening", text: "Apply", pinned: false, until: "", postedOn: "2026-12-19",
+      postedBy: owner.email, postedByName: "Owner", changedOn: "", responding: { fromRecord: [], questions: [], closesOn: "", most: 0 },
+      updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `${path}/responses/${member.email}`), { name: "Member", record: [], values: {}, on: "2026-12-19", changedOn: "", at: new Date() });
+  }));
+
+  it("those who see the responses say where one stands; the sender reads it and cannot change it", async () => {
+    await assertFails(setDoc(doc(as(treasurer), H), handling(treasurer)));
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["notices.responses"] }));
+    await assertFails(setDoc(doc(as(treasurer), H), handling(treasurer, { status: "lost" })));
+    await assertFails(setDoc(doc(as(treasurer), H), handling(treasurer, { by: owner.email })));
+    await assertFails(setDoc(doc(as(treasurer), H), handling(treasurer, { extra: 1 })));
+    await assertSucceeds(setDoc(doc(as(treasurer), H), handling(treasurer)));
+    await assertSucceeds(setDoc(doc(as(treasurer), H), handling(treasurer, { status: "done" })));
+    await assertSucceeds(getDoc(doc(as(member), H)));
+    await assertFails(setDoc(doc(as(member), H), handling(member, { status: "done" })));
+    await assertFails(getDoc(doc(as(stranger), H)));
+  });
+});

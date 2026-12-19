@@ -402,6 +402,16 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         LaunchedEffect(n.id) { source.watchMyResponse(orgId, n.id, actor.email).collect { answer -> answer.onSuccess { mine = it; mineLoaded = true } } }
         if (seesResponses) LaunchedEffect(n.id) { source.watchResponses(orgId, n.id).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
     }
+    // Where responses stand: one's own, and everyone's for those who see them (each kept apart from the response).
+    var myHandling by remember(n.id) { mutableStateOf<mv.mns.ngo.data.ResponseHandling?>(null) }
+    var handlings by remember(n.id) { mutableStateOf<Map<String, mv.mns.ngo.data.ResponseHandling>>(emptyMap()) }
+    if (asking != null && mine != null) LaunchedEffect(n.id) {
+        source.watchHandling(orgId, n.id, actor.email).collect { answer -> answer.getOrNull()?.let { myHandling = it } }
+    }
+    val responders = everyone.orEmpty().map { it.email }
+    if (asking != null && seesResponses) LaunchedEffect(n.id, responders) {
+        responders.forEach { email -> launch { source.watchHandling(orgId, n.id, email).collect { answer -> answer.getOrNull()?.let { handlings = handlings + (email to it) } } } }
+    }
     var exportNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
     var tapNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
     var confirming by rememberSaveable(n.id) { mutableStateOf(false) }
@@ -435,7 +445,35 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                         }
                         adding = false
                     }
-                }) else null, busy = adding, said = said)
+                }) else null, busy = adding, said = said,
+                handling = handlings[one.email] ?: mv.mns.ngo.data.ResponseHandling(), myEmail = actor.email,
+                onStatus = { status ->
+                    val h = handlings[one.email] ?: mv.mns.ngo.data.ResponseHandling()
+                    // Marking it handled by nobody yet makes the one marking it its handler.
+                    val takes = status != mv.mns.ngo.data.ResponseHandling.RECEIVED && h.handler.isEmpty()
+                    adding = true; said = null
+                    addScope.launch {
+                        said = when (val r = source.setHandling(orgId, n.id, one.email, status, if (takes) actor.email else h.handler,
+                            if (takes) myName else h.handlerName, actor, myName)) {
+                            mv.mns.ngo.data.ActionResult.Done -> Notice(R.string.notice_handling_saved, isError = false)
+                            is mv.mns.ngo.data.ActionResult.Problem -> Notice(r.message, args = r.args)
+                        }
+                        adding = false
+                    }
+                },
+                onTake = {
+                    val h = handlings[one.email] ?: mv.mns.ngo.data.ResponseHandling()
+                    adding = true; said = null
+                    addScope.launch {
+                        said = when (val r = source.setHandling(orgId, n.id, one.email,
+                            if (h.status == mv.mns.ngo.data.ResponseHandling.RECEIVED) mv.mns.ngo.data.ResponseHandling.HANDLING else h.status,
+                            actor.email, myName, actor, myName)) {
+                            mv.mns.ngo.data.ActionResult.Done -> Notice(R.string.notice_handling_saved, isError = false)
+                            is mv.mns.ngo.data.ActionResult.Problem -> Notice(r.message, args = r.args)
+                        }
+                        adding = false
+                    }
+                })
         }
         return
     }
@@ -468,6 +506,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, seesResponses, showAll, onShowAll = { showAll = !showAll },
                 onRespond = onRespond,
                 onOpenResponse = { responseOpen = it.email; backFrom = null }, canRespond = n.group == null || via != null,
+                myHandling = myHandling, handlings = handlings,
                 onExport = { export() }))
         }
         if (seesReads) {
