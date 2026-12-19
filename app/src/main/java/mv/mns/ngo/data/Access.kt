@@ -51,6 +51,14 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     ViewReports("reports.view", PermissionArea.Reports, R.string.perm_reports_view_title, R.string.perm_reports_view_description),
     EditReports("reports.edit", PermissionArea.Reports, R.string.perm_reports_edit_title, R.string.perm_reports_edit_description),
     PostNotices("notices.post", PermissionArea.Notices, R.string.perm_notices_post_title, R.string.perm_notices_post_description),
+    /**
+     * Posting on the board one kind of notice only (owner, 2026-12-19: as committees choose theirs; class openings only
+     * by those who run classes, say), each given to a person, a position or a committee. Ids are "notices." and the
+     * kind ([NoticeKinds]). They manage their own notices only; "Post notices" posts and manages every kind.
+     */
+    PostAnnouncements("notices.announcement", PermissionArea.Notices, R.string.perm_notices_announcement_title, R.string.perm_notices_announcement_description),
+    PostForms("notices.form", PermissionArea.Notices, R.string.perm_notices_form_title, R.string.perm_notices_form_description),
+    PostClassOpenings("notices.classes", PermissionArea.Notices, R.string.perm_notices_classes_title, R.string.perm_notices_classes_description),
     /** Everyone's responses to the organisation's notices, without posting (owner, 2026-12-07); included in posting. */
     SeeNoticeResponses("notices.responses", PermissionArea.Notices, R.string.perm_notices_responses_title, R.string.perm_notices_responses_description),
     ManagePolicies("policies.manage", PermissionArea.Policies, R.string.perm_policies_manage_title, R.string.perm_policies_manage_description),
@@ -108,7 +116,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         EditReports -> listOf(ViewReports)
         ManageAccess -> listOf(ViewAccess)
         ManageClasses -> listOf(ViewClasses)
-        PostNotices -> listOf(SeeNoticeResponses)
+        PostNotices -> listOf(SeeNoticeResponses, PostAnnouncements, PostForms, PostClassOpenings)
         ManagePolicies -> listOf(SeePolicyDrafts)
         ManageTasks -> listOf(GiveTasks)
         SetUpFees -> listOf(RecordFees)

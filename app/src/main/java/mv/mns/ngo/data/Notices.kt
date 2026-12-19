@@ -119,6 +119,10 @@ object NoticeKinds {
         else -> FORM
     }
 
+    /** The kinds [m] posts on the organisation's board: every kind with "Post notices", else those given one by one. */
+    fun onBoard(m: Membership): List<String> =
+        if (m.can(Permission.PostNotices.id)) ALL else ALL.filter { m.can("notices.$it") }
+
     /** The kinds [g] posts (every kind when it has not chosen, and on the board). */
     fun allowed(g: Group?): List<String> = g?.noticeKinds?.filter { it in ALL }?.ifEmpty { null } ?: ALL
 }
@@ -248,7 +252,9 @@ object NoticeText {
  * notices" on the organisation's board. Mirrors the database rules.
  */
 class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: List<Group> = emptyList(),
-                   val all: List<Group> = mine, val group: Group? = null) {
+                   val all: List<Group> = mine, val group: Group? = null,
+                   /** The kinds posted on the board ([NoticeKinds.onBoard]): every kind with "Post notices". */
+                   val boardKinds: List<String> = if (canPostEveryone) NoticeKinds.ALL else emptyList()) {
     private fun groupOf(id: String?): Group? = all.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id }
 
     /**
@@ -259,7 +265,7 @@ class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: 
         (groupOf(n.group)?.let { g -> g.noticesChangedByAll && !g.closed && g.includes(me) } ?: false)
 
     /** Whether a new notice may be posted here. */
-    val canPostHere: Boolean get() = group?.postsNotices(me) ?: canPostEveryone
+    val canPostHere: Boolean get() = group?.postsNotices(me) ?: boardKinds.isNotEmpty()
 
     /**
      * A group's quiet post follows the same settings as its notices (owner, 2026-12-13: quietly or not is only about the
@@ -271,7 +277,10 @@ class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: 
 
     /** Whether [n] may be changed or taken down, and its readers and responses seen: its poster (still allowed) or a chair. */
     fun manages(n: BoardNotice): Boolean {
-        val g = groupOf(n.group) ?: return (n.group == null || n.postedBy.equals(me.email, ignoreCase = true)) && canPostEveryone
+        // On the board: "Post notices" manages every notice; one given a kind manages their own of that kind.
+        val g = groupOf(n.group) ?: return (n.group == null && (canPostEveryone ||
+            (n.postedBy.equals(me.email, ignoreCase = true) && NoticeKinds.of(n.responding) in boardKinds))) ||
+            (n.postedBy.equals(me.email, ignoreCase = true) && canPostEveryone)
         return (n.postedBy.equals(me.email, ignoreCase = true) && (g.postsNotices(me) || canPostEveryone)) || g.holds(g.chairs, me)
     }
 

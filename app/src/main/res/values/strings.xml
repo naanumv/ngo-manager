@@ -6482,4 +6482,10 @@
     <string name="notice_only_groups">Only some committees, teams or groups</string>
     <string name="notice_only_groups_help">Only the people in the groups chosen see it. For a kind of member (all students, say), make a group that fills itself from the members\' answers, in setting up members.</string>
     <string name="notice_only_groups_error">Choose at least one group.</string>
+    <string name="perm_notices_announcement_title">Post announcements</string>
+    <string name="perm_notices_announcement_description">Post announcements on the notice board (notices that ask nothing), and change or take down their own.</string>
+    <string name="perm_notices_form_title">Post forms</string>
+    <string name="perm_notices_form_description">Post forms on the notice board (applying, surveys, polls), see the responses to their own, and follow them up.</string>
+    <string name="perm_notices_classes_title">Post class openings</string>
+    <string name="perm_notices_classes_description">Post class openings on the notice board, where members ask to join classes, and see the requests to their own.</string>
 </resources>

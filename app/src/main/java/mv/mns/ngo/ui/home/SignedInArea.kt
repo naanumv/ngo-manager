@@ -450,7 +450,7 @@ fun SignedInArea(
         key(noticeStart) {
             mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
                 given = mv.mns.ngo.data.NoticeRights(mv.mns.ngo.data.AccessEntry(actor.email, true, current.owner, emptyList(), position = current.position),
-                    current.can(Permission.PostNotices.id), mine = groupsOfMine), startAt = noticeStart, startNotice = sharedNotice,
+                    current.can(Permission.PostNotices.id), mine = groupsOfMine, boardKinds = mv.mns.ngo.data.NoticeKinds.onBoard(current)), startAt = noticeStart, startNotice = sharedNotice,
                 onBack = { sharedNotice = null; if (noticeStart != null) { backFromTool = "notice_$noticeStart"; noticeStart = null; tool = null } else leaveTool() })
         }
     } else if (current != null && tool == TOOL_POLICIES && current.has(mv.mns.ngo.data.Feature.Policies)) {
@@ -477,7 +477,7 @@ fun SignedInArea(
             groupPlace = if (current.has(mv.mns.ngo.data.Feature.Notices)) ({ g, start, back ->
                 mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, g.people.firstOrNull { it.email == actor.email }?.name ?: myName,
                     given = mv.mns.ngo.data.NoticeRights(mv.mns.ngo.data.AccessEntry(actor.email, true, current.owner, emptyList(), position = current.position),
-                        current.can(Permission.PostNotices.id), mine = groupsOfMine, group = g),
+                        current.can(Permission.PostNotices.id), mine = groupsOfMine, group = g, boardKinds = mv.mns.ngo.data.NoticeKinds.onBoard(current)),
                     // Shared to be posted with a notification: the notice's form, filled in; else a quiet post.
                     quietPosts = true, onBack = back, startQuiet = start.takeIf { !sharedLoud },
                     startNotice = start?.takeIf { sharedLoud }?.let { mv.mns.ngo.data.BoardNotice("", it.title, it.text) })

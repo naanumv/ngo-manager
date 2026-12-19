@@ -125,7 +125,7 @@ internal fun SharePlacePage(m: Membership, actor: Actor, shared: SharedContent.S
                         if (only != null && !notices) onPlace(SharePlace.Note(only.id))
                     })
                 }
-                if (notices && m.can(Permission.PostNotices.id))
+                if (notices && mv.mns.ngo.data.NoticeKinds.onBoard(m).isNotEmpty())
                     add(ClassicRow.Action("board", stringResource(R.string.share_on_board)) { onPlace(SharePlace.NoticeBoard) })
                 if (shared.link != null && (plansIn.isNotEmpty() || classes.isNotEmpty())) {
                     add(ClassicRow.Heading("h-link", stringResource(R.string.share_the_link)))

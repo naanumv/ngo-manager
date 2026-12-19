@@ -35,4 +35,16 @@ class NoticeKindsTest {
         assertTrue(NoticeRights(me, canPostEveryone = true, all = listOf(edu)).manages(sent))
         assertFalse(NoticeRights(me.copy(permissions = emptyList()), canPostEveryone = false, all = listOf(edu)).manages(sent))
     }
+
+    @Test
+    fun oneGivenAKindPostsOnTheBoard_andManagesOnlyTheirOwnOfIt() {
+        val me = AccessEntry("teacher@x.mv", true, false, listOf("notices.classes"))
+        val rights = NoticeRights(me, canPostEveryone = false, boardKinds = listOf(NoticeKinds.CLASSES))
+        assertTrue(rights.canPostHere)
+        val opening = Responding(joinsClasses = listOf("c1" to "Arabic"))
+        assertTrue(rights.manages(BoardNotice("n1", "Opening", "Apply", postedBy = "teacher@x.mv", responding = opening)))
+        assertFalse(rights.manages(BoardNotice("n2", "Opening", "Apply", postedBy = "other@x.mv", responding = opening)))
+        assertFalse(rights.manages(BoardNotice("n3", "News", "Hello", postedBy = "teacher@x.mv")))
+        assertFalse(NoticeRights(me, canPostEveryone = false).canPostHere)
+    }
 }

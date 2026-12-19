@@ -4277,3 +4277,31 @@ describe("where a notice's response stands (2026-12-19)", () => {
     await assertFails(getDoc(doc(as(stranger), H)));
   });
 });
+
+describe("posting one kind of notice on the board (2026-12-19)", () => {
+  const P = (id) => `organizations/${ORG}/notices/${id}`;
+  const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+  const notice = (person, extra = {}) => ({ title: "Arabic class opens", text: "Apply", pinned: false, until: "", postedOn: "2026-12-19",
+    postedBy: person.email, postedByName: "Someone", changedOn: "", ...stamp(person), ...extra });
+  const opening = { responding: { fromRecord: [], questions: [], closesOn: "", most: 0, joinsClasses: [{ id: "c1", name: "Arabic" }] } };
+  beforeEach(() => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "notices"] })));
+
+  it("one given class openings posts only those, as themselves, and manages only their own", async () => {
+    await give(member.email, ["notices.classes"]);
+    await assertFails(setDoc(doc(as(member), P("a")), notice(member)));
+    await assertFails(setDoc(doc(as(member), P("a")), notice(member, { responding: { fromRecord: [], questions: [], closesOn: "", most: 0 } })));
+    await assertFails(setDoc(doc(as(member), P("a")), notice(treasurer, opening)));
+    await assertSucceeds(setDoc(doc(as(member), P("a")), notice(member, opening)));
+    await assertSucceeds(updateDoc(doc(as(member), P("a")), { text: "Apply by Friday", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), P("a")), { responding: null, ...stamp(member) }));
+    // They see who read it and the requests to join; not another's notice.
+    await assertSucceeds(getDocs(collection(as(member), `${P("a")}/reads`)));
+    await assertSucceeds(getDocs(collection(as(member), `${P("a")}/responses`)));
+    await assertSucceeds(setDoc(doc(as(owner), P("b")), notice(owner, opening)));
+    await assertFails(updateDoc(doc(as(member), P("b")), { text: "Mine now", ...stamp(member) }));
+    await assertFails(deleteDoc(doc(as(member), P("b"))));
+    await assertFails(getDocs(collection(as(member), `${P("b")}/responses`)));
+    await assertSucceeds(deleteDoc(doc(as(member), P("a"))));
+  });
+});

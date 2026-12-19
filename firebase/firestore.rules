@@ -2180,11 +2180,23 @@ service cloud.firestore {
           return n.title is string && n.title.size() > 0 && n.text is string && n.text.size() > 0
             && n.pinned is bool && n.until is string && n.postedOn is string && stamped();
         }
+        // Posting one kind only (owner, 2026-12-19): an announcement asks nothing, a form asks for responses, a class
+        // opening asks to join classes. "Post notices" posts and manages every kind; one given a kind, only their own.
+        function postsKind(n) {
+          let r = n.get('responding', null);
+          return can(org, r == null ? 'notices.announcement' : (r.get('joinsClasses', []).size() > 0 ? 'notices.classes' : 'notices.form'));
+        }
+        function postedIt() {
+          return get(/databases/$(database)/documents/organizations/$(org)/notices/$(notice)).data.get('postedBy', '') == myEmail();
+        }
         allow read: if member(org) && featureOn(org, 'notices.read');
-        allow create, update: if can(org, 'notices.post') && validNotice();
-        allow delete: if can(org, 'notices.post') || clearingTests(org);
+        allow create: if validNotice() && (can(org, 'notices.post')
+          || (request.resource.data.postedBy == myEmail() && postsKind(request.resource.data)));
+        allow update: if validNotice() && (can(org, 'notices.post')
+          || (resource.data.postedBy == myEmail() && request.resource.data.postedBy == myEmail() && postsKind(request.resource.data)));
+        allow delete: if can(org, 'notices.post') || (resource.data.postedBy == myEmail() && postsKind(resource.data)) || clearingTests(org);
         match /reads/{reader} {
-          allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+          allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail()) || postedIt();
           allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail()
             && request.resource.data.name is string && request.resource.data.on is string && request.resource.data.at == request.time;
           allow update: if false;
@@ -2198,7 +2210,7 @@ service cloud.firestore {
         }
         // Everyone's responses: those who post notices or are given See notice responses, and those it shares them with.
         function seesResponses() {
-          return can(org, 'notices.post') || can(org, 'notices.responses')
+          return can(org, 'notices.post') || can(org, 'notices.responses') || postedIt()
             || (responding() != null && seesSharedResponses(org, responding()));
         }
         function countPath() {

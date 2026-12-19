@@ -91,7 +91,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     // Every group, so who a notice reaches is worked out from the whole ladder (not only this person's groups).
     var allGroups by remember(orgId) { mutableStateOf<List<Group>?>(null) }
     LaunchedEffect(orgId) { mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { answer -> answer.getOrNull()?.let { allGroups = it } } }
-    val rights = allGroups?.let { NoticeRights(given.me, given.canPostEveryone, given.mine, it, given.group) } ?: given
+    val rights = allGroups?.let { NoticeRights(given.me, given.canPostEveryone, given.mine, it, given.group, given.boardKinds) } ?: given
     val group = rights.group
     // The board: the organisation's notices and those of the groups this person is in; a group's page: its own.
     val source = remember(group?.id) { NoticesSource(group = group?.id) }
@@ -234,7 +234,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
             },
             onCancel = { writing = false; notice = null; if (startNotice != null && existing == null) onBack() },
             prefill = startNotice.takeIf { existing == null },
-            earlier = notices.orEmpty(), group = group, groups = rights.all, canPostEveryone = rights.canPostEveryone, classes = classes)
+            earlier = notices.orEmpty(), group = group, groups = rights.all, canPostEveryone = rights.canPostEveryone, classes = classes,
+            boardKinds = rights.boardKinds)
         return
     }
     val shown = notices?.firstOrNull { it.id == open }
@@ -561,6 +562,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                            onCancel: () -> Unit, earlier: List<BoardNotice> = emptyList(),
                            /** The group posting it (null: the board), every group (to choose who sees it), and whether it may go to everyone. */
                            group: Group? = null, groups: List<Group> = emptyList(), canPostEveryone: Boolean = false,
+                           /** The kinds this person posts on the board (owner, 2026-12-19: given kind by kind). */
+                           boardKinds: List<String> = if (canPostEveryone) NoticeKinds.ALL else emptyList(),
                            classes: List<Pair<String, String>> = emptyList(),
                            /** A new notice's title and text to start from (shared into the app). */
                            prefill: BoardNotice? = null) {
@@ -608,7 +611,7 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     val titleFocus = remember { mv.mns.ngo.ui.InputFocus() }
     val textFocus = remember { mv.mns.ngo.ui.InputFocus() }
     // The kinds of notice the committee posts (owner, 2026-12-18); posted to everyone, it is the board's, which posts any.
-    val kinds = if (home == null || audience == NoticeAudience.EVERYONE) NoticeKinds.ALL else NoticeKinds.allowed(home)
+    val kinds = if (home == null || audience == NoticeAudience.EVERYONE) boardKinds else NoticeKinds.allowed(home)
     val kindProblem = if (NoticeKinds.of(draft.made(memberForm)) in kinds) null else R.string.notice_kind_not_allowed
     val respondProblem = draft.problem(memberForm) ?: kindProblem
     val targets = home?.let { h -> if (audience == NoticeAudience.EVERYONE) emptyList() else NoticeAudience.targets(audience, h, groups, chosen) }.orEmpty()

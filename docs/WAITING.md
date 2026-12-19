@@ -144,6 +144,9 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
 - [BUILT, features, 2026-12-19] Notice kinds: Announcement, Form (applying, survey, poll), Class opening; each committee
   ticks the kinds it posts in its notice settings (none chosen: all); the form follows (only class openings: responses
   always asked, classes offered), and the database rules refuse other kinds. Quizzes join when Quizzes are built.
+  On the board too (owner, 2026-12-19): besides "Post notices" (every kind), "Post announcements", "Post forms" and
+  "Post class openings" are given one by one, to a person, a position or a committee; they post that kind only and
+  manage their own (its readers and responses too).
 - [BUILT, features, 2026-12-19] From the board, a new notice goes to everyone or only to chosen committees, teams or
   groups; a kind of member is a group that fills itself from members' answers. Kept with the first group, copied to
   the others; the one who sent it follows and manages it from the board. Rules and tests.

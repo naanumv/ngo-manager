@@ -207,7 +207,8 @@ fun GroupsArea(
         // The group's own notices (owner, 2026-11-17), for whoever sees its work; who may post is the group's choice.
         mv.mns.ngo.ui.notices.NoticesArea(orgId, actor,
             group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: myName ?: actor.email,
-            given = mv.mns.ngo.data.NoticeRights(me, membership.can(Permission.PostNotices.id), mine = all.filter { it.includes(me) }, all = all, group = group),
+            given = mv.mns.ngo.data.NoticeRights(me, membership.can(Permission.PostNotices.id), mine = all.filter { it.includes(me) }, all = all, group = group,
+                boardKinds = mv.mns.ngo.data.NoticeKinds.onBoard(membership)),
             quietPosts = membership.has(Feature.Notes), onBack = { inside = null; groupFocus = FOCUS_NOTICES })
         return
     }
