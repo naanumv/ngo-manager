@@ -37,8 +37,11 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 ## Found while testing build 250 (owner, 2026-12-20): for the next build
 - [FIX] Dhivehi report card: attendance shows "%96" (sign on the wrong side); a number with its sign stays one piece.
   The PDF's text itself reads right (checked).
-- [FIX] "How certificates look" opens only from a member's record (bottom of their service page): hard to find. Also
-  from Menu, Certificates, for those who set up certificates.
+- [FIX] "How certificates look" opens only from a member's record (bottom of their service page): hard to find, and
+  one with "Set up certificates" but no access to members cannot reach it at all. Put it in Menu, Certificates, for
+  those who set up certificates; there too "Give a certificate" with only the kinds that person may give (permissions
+  by kind already exist and the database checks them; a class's keepers give only their own students' course
+  certificates, from the class results).
 - [DESIGN] Preview a certificate before giving it (one student from the class results, or all): the page as it will
   print, with the person's name, not only "It will read: …".
 - [DESIGN] Member card design, per organisation (owner: not fixed by the app): those who set up members choose which
