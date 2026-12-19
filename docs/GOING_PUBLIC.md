@@ -32,7 +32,10 @@ servers and by the secrets, never by its notes being hidden. The notes stay wher
 the app's key (certificate SHA-256 9ecbaa45…efdb), checked on the phone, typed hidden, never in chat. From the same
 phone he set the secret NGO_KEYSTORE_BASE64 from the key in the repository, locked by GitHub CLI before sending
 (the way the auditor asked). NGO_KEYSTORE_PASSWORD (set 2026-10) is unchanged; the check workflow confirms the pair
-once Actions run again. Still to do: an independent copy of the key, the history backup, then the steps below.
+once Actions run again. The owner saved a copy of the key file on his phone, to keep on his Google Drive before the
+history cleanup. Security log (2026-12-19, `action:repo.access`, last 90 days, which covers ngo-manager's whole life
+since 2026-10-18): one event only, naanumv/my-first-work changed from public to private on 2026-10-08. ngo-manager
+has no visibility change: it was never public. Still to do: the history backup, then the steps below.
 
 1. **Backups.**
    - The signing key: the owner checks his own copy of the password with the workflow "Check the signing key and its
