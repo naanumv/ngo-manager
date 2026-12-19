@@ -1,0 +1,95 @@
+package mv.mns.ngo
+
+import mv.mns.ngo.data.DocDesign
+import mv.mns.ngo.data.OrgLook
+import mv.mns.ngo.ui.documents.DocumentFonts
+import mv.mns.ngo.ui.documents.DocumentPdf
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.zip.Inflater
+
+/**
+ * A Dhivehi document's PDF is read by screen readers as written (owner, 2026-12-19): each glyph says which letter it
+ * stands for (as Word's PDFs do), the fonts are in the file, and the document says it reads right to left.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class ReadablePdfTest {
+    @Before
+    fun fonts() = DocumentFonts.init(RuntimeEnvironment.getApplication())
+
+    /** Every stream of the file, unpacked, as text. */
+    private fun streams(pdf: ByteArray): String {
+        val s = String(pdf, Charsets.ISO_8859_1)
+        val out = StringBuilder()
+        Regex("stream\\n").findAll(s).forEach { m ->
+            val start = m.range.last + 1
+            val end = s.indexOf("\nendstream", start)
+            runCatching {
+                val inf = Inflater().apply { setInput(pdf, start, end - start) }
+                val buf = ByteArray(1 shl 20); val n = inf.inflate(buf); out.append(String(buf, 0, n, Charsets.ISO_8859_1))
+            }
+        }
+        return out.toString()
+    }
+
+    @Test
+    fun aDhivehiLineCarriesItsWordsInReadingOrder_withEnglishInsideInItsPlace() {
+        val pdf = DocumentPdf.make(OrgLook(letterhead = "ހިތަދޫ، އައްޑޫ ސިޓީ"), DocDesign(), "ބީވިސަމް", rtl = true) {
+            title("ރިޕޯޓް ކާޑު")
+            text("ދަރިވަރު: Rugiyya Ahmed")
+            table(listOf(2f, 1f, 1f), DocumentPdf.Row(listOf("ބައި", "ބުރަދަން", "ޕޮއިންޓް"), bold = true),
+                listOf(DocumentPdf.Row(listOf("ހާޒިރީ", "20", "19.2"))), null)
+        }
+        // Kept for looking at by hand (opened with a screen reader, checked with other PDF readers).
+        File("build/test-documents").apply { mkdirs() }.resolve("dhivehi-sample.pdf").writeBytes(pdf)
+        val s = String(pdf, Charsets.ISO_8859_1)
+        assertTrue(s.startsWith("%PDF-1.7"))
+        assertTrue(s.contains("/Direction /R2L"))
+        assertTrue(s.contains("/FontFile2"))
+        // Each glyph says which letter it stands for: every Thaana letter and fili of the page, and the English ones.
+        val letters = Regex("<[0-9A-F]{4}> <([0-9A-F]+)>").findAll(streams(pdf)).map { it.groupValues[1].chunked(4).map { h -> h.toInt(16).toChar() }
+            .joinToString("") }.toSet()
+        "ރިޕޯޓްކާޑުދަރިވަރުބައިހާޒިރީRugiyaAhmd".forEach { assertTrue("$it", it.toString() in letters) }
+    }
+
+    @Test
+    fun aLongDocumentRunsOnToMorePages() {
+        val pdf = DocumentPdf.make(OrgLook(), DocDesign(), "BVISM", rtl = false) { repeat(120) { text("A line of the letter, long enough.") } }
+        assertTrue(Regex("/Type /Page ").findAll(String(pdf, Charsets.ISO_8859_1)).count() >= 2)
+    }
+
+    @Test
+    fun reportCardSamples_inDhivehiAndEnglish_forCheckingByHand() {
+        // The owner's own report card (0.1.247), made again this way, in both languages: for him to hear with his screen
+        // reader. Only checked here to be a PDF; listening is the real check.
+        val dv = mv.mns.ngo.ui.classes.ReportCardPdf.Card("ބީވިސަމް", "ރިޕޯޓް ކާޑު", listOf("ދަރިވަރު: Rugiyya Ahmed", "ކުލާސް: arabic class bech 1"),
+            mv.mns.ngo.ui.classes.ReportCardPdf.Row("ބައި", "ބުރަދަން", "ޕޮއިންޓް", bold = true),
+            listOf(mv.mns.ngo.ui.classes.ReportCardPdf.Row("ހާޒިރީ", "20", "19.2"), mv.mns.ngo.ui.classes.ReportCardPdf.Row("ކުލާސް ޓެސްޓު", "20", "20"),
+                mv.mns.ngo.ui.classes.ReportCardPdf.Row("class test", "", "20 ން 20", indent = true),
+                mv.mns.ngo.ui.classes.ReportCardPdf.Row("ފައިނަލް އިމްތިޙާން", "50", "36")),
+            mv.mns.ngo.ui.classes.ReportCardPdf.Row("ޖުމްލަ", "100", "85.2", bold = true), listOf("ގްރޭޑް: A", "ހާޒިރީ: 96%"),
+            "19 ޑިސެމްބަރު 2026 ގައި ދޫކުރެވުނީ", rtl = true)
+        val en = mv.mns.ngo.ui.classes.ReportCardPdf.Card("Blind and Visually Impaired Society of Maldives", "Report card",
+            listOf("Student: Rugiyya Ahmed", "Class: Arabic class batch 1"),
+            mv.mns.ngo.ui.classes.ReportCardPdf.Row("Part", "Weight", "Points", bold = true),
+            listOf(mv.mns.ngo.ui.classes.ReportCardPdf.Row("Attendance", "20", "19.2"), mv.mns.ngo.ui.classes.ReportCardPdf.Row("Class tests", "20", "20"),
+                mv.mns.ngo.ui.classes.ReportCardPdf.Row("Final exam", "50", "36")),
+            mv.mns.ngo.ui.classes.ReportCardPdf.Row("Total", "100", "85.2", bold = true), listOf("Grade: A", "Attendance: 96%"),
+            "Issued on 19 December 2026 by the office, as a certificate of finishing", rtl = false)
+        val look = OrgLook(letterhead = "Hithadhoo, Addu City", footer = "bvism2010@gmail.com")
+        File("build/test-documents").apply { mkdirs() }.let { dir ->
+            dir.resolve("report-card-dhivehi.pdf").writeBytes(mv.mns.ngo.ui.classes.ReportCardPdf.make(dv, look, DocDesign()).also {
+                assertTrue(String(it, Charsets.ISO_8859_1).startsWith("%PDF")) })
+            dir.resolve("report-card-english.pdf").writeBytes(mv.mns.ngo.ui.classes.ReportCardPdf.make(en, look, DocDesign()))
+        }
+    }
+}

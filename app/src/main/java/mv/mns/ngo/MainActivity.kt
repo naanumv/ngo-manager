@@ -45,6 +45,8 @@ class MainActivity : AppCompatActivity() {
         Display.load(this)
         mv.mns.ngo.data.Push.init(this)
         mv.mns.ngo.ui.home.HomeLayout.load(this)
+        // The fonts documents (PDFs) are written in, kept in the app.
+        mv.mns.ngo.ui.documents.DocumentFonts.init(this)
         openTappedOrganisation(intent)
         if (intent?.getBooleanExtra(AppUpdates.EXTRA_OPEN_UPDATES, false) == true) AppUpdates.openRequested.value = true
         mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent) || mv.mns.ngo.ui.home.SharedContent.take(this, intent)

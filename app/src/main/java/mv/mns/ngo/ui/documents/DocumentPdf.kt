@@ -6,8 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -15,6 +15,7 @@ import mv.mns.ngo.data.DocDesign
 import mv.mns.ngo.data.Looks
 import mv.mns.ngo.data.OrgLook
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 
 /**
  * Every document the app makes, as A4 PDF pages in the organisation's look and the document's design (owner, 2026-12-18):
@@ -69,12 +70,11 @@ object DocumentPdf {
         var y = 0f
             internal set
         private val inner = WIDTH - 2 * MARGIN
-        private val face: Typeface = if (look.font == Looks.SERIF) Typeface.SERIF else Typeface.DEFAULT
         /** The colour for headings and table heads on white paper: the main colour where it reads well there, else black. */
         val ink: Int = if (Looks.readableOnPaper(look.main)) look.main else Color.BLACK
 
         fun paint(size: Float, bold: Boolean = false, color: Int = Color.BLACK) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size; this.color = color; typeface = Typeface.create(face, if (bold) Typeface.BOLD else Typeface.NORMAL)
+            textSize = size; this.color = color; typeface = DocumentFonts.typeface(look.font == Looks.SERIF, bold)
         }
 
         // The document's direction, not each line's first letter, decides where a line starts (owner, 2026-12-19: in a
@@ -202,6 +202,15 @@ object DocumentPdf {
      * [rtl]: the document's language runs right to left.
      */
     fun make(look: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit): ByteArray {
+        // A PDF screen readers read in order (Android 12 and later); before that, Android's own PDF maker.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val pdf = ReadablePdf(WIDTH, HEIGHT, Locale.getDefault().language, rtl)
+            draw(object : Pages {
+                override fun start(number: Int): Canvas = pdf.newPage().canvas
+                override fun finish() {}
+            }, look, design, orgName, rtl, body)
+            return pdf.finish()
+        }
         val doc = PdfDocument()
         draw(PdfPages(doc), look, design, orgName, rtl, body)
         return ByteArrayOutputStream().also { doc.writeTo(it); doc.close() }.toByteArray()
