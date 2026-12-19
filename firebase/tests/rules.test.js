@@ -2612,6 +2612,11 @@ describe("certificates (2026-12-18)", () => {
     await assertSucceeds(setDoc(doc(as(member), S), { templates: { tookPart: "for joining {about}." }, ...stamp(member) }, { merge: true }));
     await assertSucceeds(setDoc(doc(as(member), S), { signers: ["pos_p"], ...stamp(member) }, { merge: true }));
     await assertFails(setDoc(doc(as(member), S), { colour: 1, ...stamp(member) }, { merge: true }));
+    // Each kind its own design, in its own colours (owner, 2026-12-20); at most one for each of the six kinds.
+    await assertSucceeds(setDoc(doc(as(member), S), { designs: { place: { layout: "modern", hidden: [], main: 4287268370 } }, ...stamp(member) }, { merge: true }));
+    const seven = Object.fromEntries(["a", "b", "c", "d", "e", "f", "g"].map((k) => [k, { layout: "classic" }]));
+    await assertFails(setDoc(doc(as(member), S), { designs: seven, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), S), { designs: "modern", ...stamp(member) }, { merge: true }));
   });
 
   it("the look a certificate is given with is kept by one who gives that kind, only as the look is now", async () => {
@@ -2670,6 +2675,9 @@ describe("classes", () => {
     await assertSucceeds(setDoc(doc(as(owner), D), { layout: "modern", ...stamp(owner) }, { merge: true }));
     await assertFails(setDoc(doc(as(owner), D), { layout: "fancy", ...stamp(owner) }, { merge: true }));
     await assertFails(setDoc(doc(as(owner), D), { colour: 1, ...stamp(owner) }, { merge: true }));
+    // Its own colours (owner, 2026-12-20), kept as numbers.
+    await assertSucceeds(setDoc(doc(as(owner), D), { main: 4287268370, accent: 4278681472, ...stamp(owner) }, { merge: true }));
+    await assertFails(setDoc(doc(as(owner), D), { main: "gold", ...stamp(owner) }, { merge: true }));
     // Not for a class that does not exist; not by its teacher, its student or anyone outside.
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/cardDesigns/nope`), { layout: "modern", ...stamp(owner) }));
     await assertFails(setDoc(doc(as(treasurer), D), { layout: "simple", ...stamp(treasurer) }, { merge: true }));

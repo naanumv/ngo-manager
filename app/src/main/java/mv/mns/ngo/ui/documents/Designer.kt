@@ -94,7 +94,8 @@ fun layoutWords(layout: String): String = stringResource(when (layout) {
  * the order a reader meets them ("Classic layout: the logo, then the name centred in navy over a double line...").
  */
 @Composable
-fun pageWords(look: OrgLook, design: DocDesign): String {
+fun pageWords(orgLook: OrgLook, design: DocDesign): String {
+    val look = design.on(orgLook)
     val logo = design.shows(Looks.PART_LOGO) && look.logo != null
     return listOf(
         stringResource(R.string.design_preview_said, layoutWords(design.layout)),
@@ -133,10 +134,26 @@ private fun ColourChoice(label: String, colour: Int, enabled: Boolean, onChange:
  * chosen on. Every change shows on the page picture above it.
  */
 @Composable
-fun DesignChoices(design: DocDesign, parts: List<Pair<String, Int>>, enabled: Boolean, onChange: (DocDesign) -> Unit) {
+fun DesignChoices(design: DocDesign, parts: List<Pair<String, Int>>, enabled: Boolean, look: OrgLook? = null,
+                  onColours: ((Int?, Int?) -> Unit)? = null, onChange: (DocDesign) -> Unit) {
     Section {
         DropDownChoice(stringResource(R.string.design_layout), Looks.LAYOUTS.map { it to layoutWords(it) }, design.layout, enabled) {
             onChange(design.copy(layout = it))
+        }
+        // Its own colours, or the organisation's (owner, 2026-12-20): a certificate of achievement in gold, a course's
+        // in the organisation's blue. The logo, font and letterhead stay the organisation's on every document.
+        if (onColours != null && look != null) {
+            val own = design.main != null || design.accent != null
+            DropDownChoice(stringResource(R.string.design_colours_choice), listOf("org" to stringResource(R.string.design_colours_org),
+                "own" to stringResource(R.string.design_colours_own)), if (own) "own" else "org", enabled) { choice ->
+                if (choice == "org") onColours(null, null) else if (!own) onColours(look.main, look.accent)
+            }
+            if (own) {
+                ColourChoice(stringResource(R.string.design_main_colour), design.main ?: look.main, enabled) { onColours(it, design.accent ?: look.accent) }
+                ColourChoice(stringResource(R.string.design_accent_colour), design.accent ?: look.accent, enabled) { onColours(design.main ?: look.main, it) }
+                if (!Looks.readableOnPaper(design.main ?: look.main)) StatusText(stringResource(R.string.design_main_light), isError = false,
+                    Modifier.padding(horizontal = 16.dp))
+            }
         }
         parts.forEach { (part, words) ->
             CheckRow(stringResource(words), null, design.shows(part), enabled) { on -> onChange(design.showing(part, on)) }

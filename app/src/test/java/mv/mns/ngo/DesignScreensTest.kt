@@ -64,12 +64,17 @@ class DesignScreensTest {
         val parts = mutableListOf<Pair<String, Boolean>>()
         val layouts = mutableListOf<String>()
         val usedFor = mutableListOf<List<String>>()
+        val colours = mutableListOf<Pair<Int?, Int?>>()
         val others = listOf(SchoolClass("c2", "Quran class"), SchoolClass("c3", "Sign language"))
         compose.setContent { NgoTheme { CardDesignPage(c, DocDesign(Looks.MODERN), OrgLook(), "BVISM", others, null, busy = false,
-            onLayout = { layouts += it }, onPart = { p, on -> parts += p to on }, onUseFor = { usedFor += it.map { o -> o.id } }, onBack = {}) } }
+            onLayout = { layouts += it }, onPart = { p, on -> parts += p to on }, onColours = { m, a -> colours += m to a },
+            onUseFor = { usedFor += it.map { o -> o.id } }, onBack = {}) } }
         tap("Show the grade")
         assertEquals(listOf(Looks.PART_GRADE to false), parts)
         assertTrue(layouts.isEmpty())
+        // Its own colours (owner, 2026-12-20): chosen, starting from the organisation's.
+        compose.chooseFromDropDown("Colours", "Its own colours")
+        assertEquals(listOf<Pair<Int?, Int?>>(Looks.NAVY to Looks.TEAL), colours)
         compose.onNode(hasText("Save") and hasClickAction()).assertDoesNotExist()
         tap("Use it for all 2 other classes you look after")
         assertEquals(listOf(listOf("c2", "c3")), usedFor)
@@ -82,7 +87,7 @@ class DesignScreensTest {
     @Test
     fun withNoOtherClass_itSaysSo() {
         compose.setContent { NgoTheme { CardDesignPage(c, DocDesign(), OrgLook(), "BVISM", emptyList(), null, busy = false,
-            onLayout = {}, onPart = { _, _ -> }, onUseFor = {}, onBack = {}) } }
+            onLayout = {}, onPart = { _, _ -> }, onColours = { _, _ -> }, onUseFor = {}, onBack = {}) } }
         compose.onNode(hasText("You don't look after any other class.")).also { runCatching { it.performScrollTo() } }.assertExists()
     }
 }

@@ -329,6 +329,8 @@ fun ServiceArea(
         ServicePlace.GiveCertificate -> {
             mv.mns.ngo.ui.certificates.GiveCertificatePage(person.name, kinds, certificateSettings,
                 lines.map { lineWords(it) }.filter { it.isNotBlank() }.distinct(), busy, notice,
+                preview = mv.mns.ngo.ui.certificates.CertificatePreview(orgLook, orgName, person.name,
+                    mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders)),
                 onGive = { kind, opening, title, words, values ->
                     busy = true
                     notice = null

@@ -41,17 +41,24 @@ data class OrgLook(
  * shows, each on unless turned off ([Looks.PART_LOGO], [Looks.PART_FOOTER] and the document's own, such as a report
  * card's attendance).
  */
-data class DocDesign(val layout: String = Looks.CLASSIC, val hidden: Set<String> = emptySet()) {
+data class DocDesign(val layout: String = Looks.CLASSIC, val hidden: Set<String> = emptySet(),
+                     /** Its own colours (owner, 2026-12-20: each kind of certificate in its own colours), or null: the organisation's. */
+                     val main: Int? = null, val accent: Int? = null) {
     fun shows(part: String) = part !in hidden
     fun showing(part: String, on: Boolean) = copy(hidden = if (on) hidden - part else hidden + part)
 
-    fun stored(): Map<String, Any> = mapOf("layout" to layout, "hidden" to hidden.sorted())
+    /** The organisation's look in this design's own colours where it has them (logo, font and letterhead stay). */
+    fun on(look: OrgLook): OrgLook = if (main == null && accent == null) look else look.copy(main = main ?: look.main, accent = accent ?: look.accent)
+
+    fun stored(): Map<String, Any> = mapOf("layout" to layout, "hidden" to hidden.sorted()) +
+        listOfNotNull(main?.let { "main" to (it.toLong() and 0xFFFFFFFF) }, accent?.let { "accent" to (it.toLong() and 0xFFFFFFFF) })
 
     companion object {
         fun read(value: Any?): DocDesign {
             val m = value as? Map<*, *> ?: return DocDesign()
             return DocDesign((m["layout"] as? String)?.takeIf { it in Looks.LAYOUTS } ?: Looks.CLASSIC,
-                (m["hidden"] as? List<*>).orEmpty().filterIsInstance<String>().toSet())
+                (m["hidden"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+                (m["main"] as? Number)?.toLong()?.toInt(), (m["accent"] as? Number)?.toLong()?.toInt())
         }
     }
 }
@@ -210,6 +217,11 @@ class CardDesignSource(private val db: FirebaseFirestore = FirebaseFirestore.get
 
     suspend fun part(orgId: String, classId: String, part: String, shown: Boolean, actor: Actor): ActionResult =
         write(orgId, listOf(classId), mapOf("hidden" to if (shown) FieldValue.arrayRemove(part) else FieldValue.arrayUnion(part)), actor)
+
+    /** The design's own colours, or null for the organisation's again. */
+    suspend fun colours(orgId: String, classId: String, main: Int?, accent: Int?, actor: Actor): ActionResult =
+        write(orgId, listOf(classId), mapOf("main" to (main?.let { it.toLong() and 0xFFFFFFFF } ?: FieldValue.delete()),
+            "accent" to (accent?.let { it.toLong() and 0xFFFFFFFF } ?: FieldValue.delete())), actor)
 
     /** [design] used for each of [classIds] too, whole. */
     suspend fun useFor(orgId: String, classIds: List<String>, design: DocDesign, actor: Actor): ActionResult =

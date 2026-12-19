@@ -393,7 +393,8 @@ class AccessScreensTest {
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, waiting = emptyList()) } }
         assertEquals(false, "Waiting for you" in compose.classicRows())
-        assertEquals(true, "Nothing needs you now." in compose.classicRows())
+        // Today is left out too when nothing needs this person (owner, 2026-12-20).
+        assertEquals(false, compose.classicHeading("Today"))
     }
 
     @Test

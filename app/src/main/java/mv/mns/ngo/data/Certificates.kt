@@ -41,7 +41,11 @@ data class Certificate(
  * uses the app's), in settings/certificates, changed live by those who set up certificates.
  */
 data class CertificateSettings(val design: DocDesign = DocDesign(Looks.CLASSIC), val signers: List<String> = emptyList(),
-                               val templates: Map<String, String> = emptyMap())
+                               val templates: Map<String, String> = emptyMap(),
+                               /** A kind's own design (owner, 2026-12-20: each kind its own layout and colours); a kind not here uses [design]. */
+                               val designs: Map<String, DocDesign> = emptyMap()) {
+    fun designFor(kind: String): DocDesign = designs[kind] ?: design
+}
 
 /**
  * A certificate's words from its kind's template (owner, 2026-12-18: like decisions, standard professional words
@@ -124,12 +128,14 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
         CertificateSettings(if (s.exists()) DocDesign.read(s.get("design")) else DocDesign(Looks.CLASSIC),
             (s.get("signers") as? List<*>).orEmpty().filterIsInstance<String>(),
             (s.get("templates") as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }
-                .toMap().filterKeys { it in Certificates.KINDS })
+                .toMap().filterKeys { it in Certificates.KINDS },
+            (s.get("designs") as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.takeIf { it in Certificates.KINDS }?.let { it to DocDesign.read(v) } }.toMap())
     }
 
     /**
      * Changes only what is in [changes] ("design", "signers", "templates" with one kind's words, or FieldValue.delete()
-     * for the standard words again), at once: a live page (owner, 2026-12-18).
+     * for the standard words again; "designs" with one kind's own design, or a kind's FieldValue.delete() for the shared
+     * one again), at once: a live page (owner, 2026-12-18).
      */
     suspend fun changeSettings(orgId: String, changes: Map<String, Any>, actor: Actor): ActionResult = try {
         settings(orgId).set(changes + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),

@@ -195,7 +195,7 @@ internal fun CertificatePage(c: Certificate, look: OrgLook, orgName: String, can
 internal fun GiveCertificatePage(names: String, kinds: List<String>, settings: CertificateSettings, about: List<String>, busy: Boolean, notice: Notice?,
                                  onGive: (kind: String, opening: String, title: String, words: String, values: Map<String, String>) -> Unit,
                                  onBack: () -> Unit, startKind: String = kinds.first(), start: Map<String, String> = emptyMap(),
-                                 first: Map<String, String> = emptyMap()) {
+                                 first: Map<String, String> = emptyMap(), preview: CertificatePreview? = null) {
     var kind by rememberSaveable { mutableStateOf(startKind.takeIf { it in kinds } ?: kinds.first()) }
     var what by rememberSaveable { mutableStateOf(start[CertificateWords.ABOUT].orEmpty()) }
     var dates by rememberSaveable { mutableStateOf(start[CertificateWords.DATES].orEmpty()) }
@@ -238,6 +238,19 @@ internal fun GiveCertificatePage(names: String, kinds: List<String>, settings: C
         // As it will read, for the first person (each person's own grade or place filled in for them).
         val opening = openingOf(kind)
         StatusText(stringResource(R.string.certificate_reads, opening, reads), isError = false, paragraph, live = false)
+        // And as it will print, before it is given (owner, 2026-12-20): a given certificate is numbered and never changed.
+        preview?.let { p ->
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            // Its number comes when it is given: the year and "…" until then.
+            val today = mv.mns.ngo.data.Conditions.today()
+            val sample = Certificate("preview", today.take(4) + "/…", kind, opening, personName = p.firstName,
+                title = title, words = reads, issuedOn = today, signers = p.signers, design = settings.designFor(kind))
+            val body = certificateBody(sample)
+            mv.mns.ngo.ui.SectionTitle(stringResource(R.string.certificate_preview))
+            mv.mns.ngo.ui.documents.PagePreview(listOf(sample, p.look), mv.mns.ngo.ui.documents.pageWords(p.look, sample.design)) {
+                DocumentPdf.firstPage(p.look, sample.design, p.orgName, rtl, body = body)
+            }
+        }
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
         Button(onClick = { onGive(kind, opening, title, words, values) }, enabled = !busy && title.isNotBlank() && reads.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.certificate_give_now)) }
@@ -253,20 +266,47 @@ internal fun GiveCertificatePage(names: String, kinds: List<String>, settings: C
 internal fun CertificateLookPage(settings: CertificateSettings, positions: List<Position>, holders: OfficeHolders, look: OrgLook, orgName: String,
                                  notice: Notice?, onChange: (Map<String, Any>) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    val sampleWords = CertificateWords.fill(wordsOf(settings, Certificates.TOOK_PART), mapOf(CertificateWords.ABOUT to stringResource(R.string.certificate_sample_about),
-        CertificateWords.DATES to Dates.shown(mv.mns.ngo.data.Conditions.today())))
-    val sample = Certificate("sample", java.time.LocalDate.now().year.toString() + "/1", Certificates.TOOK_PART, openingOf(Certificates.TOOK_PART),
-        personName = stringResource(R.string.design_sample_signer), title = titleOf(Certificates.TOOK_PART), words = sampleWords,
-        issuedOn = mv.mns.ngo.data.Conditions.today(), signers = signersNow(settings, positions, holders), design = settings.design)
+    // Which design is being changed (owner, 2026-12-20: each kind of certificate its own layout and colours): the shared
+    // one, used by every kind without its own, or one kind's.
+    val shared = "shared"
+    var forKind by rememberSaveable { mutableStateOf(shared) }
+    val kind = forKind.takeIf { it != shared }
+    val design = if (kind == null) settings.design else settings.designFor(kind)
+    val sampleKind = kind ?: Certificates.TOOK_PART
+    val sampleWords = CertificateWords.fill(wordsOf(settings, sampleKind), mapOf(CertificateWords.ABOUT to stringResource(R.string.certificate_sample_about),
+        CertificateWords.DATES to Dates.shown(mv.mns.ngo.data.Conditions.today()), CertificateWords.PLACE to "1", CertificateWords.GRADE to "A"))
+    val sample = Certificate("sample", java.time.LocalDate.now().year.toString() + "/1", sampleKind, openingOf(sampleKind),
+        personName = stringResource(R.string.design_sample_signer), title = titleOf(sampleKind), words = sampleWords,
+        issuedOn = mv.mns.ngo.data.Conditions.today(), signers = signersNow(settings, positions, holders), design = design)
+    // Saved merged into what is kept, so colours taken off are taken off the kept design too.
+    fun save(d: DocDesign) {
+        val whole: Map<String, Any> = d.stored() + listOfNotNull(("main" to com.google.firebase.firestore.FieldValue.delete()).takeIf { d.main == null },
+            ("accent" to com.google.firebase.firestore.FieldValue.delete()).takeIf { d.accent == null })
+        onChange(if (kind == null) mapOf("design" to whole) else mapOf("designs" to mapOf(kind to whole)))
+    }
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val body = certificateBody(sample)
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { Heading(stringResource(R.string.certificate_look)) }) {
-        mv.mns.ngo.ui.documents.PagePreview(listOf(sample, look), mv.mns.ngo.ui.documents.pageWords(look, settings.design)) {
-            DocumentPdf.firstPage(look, settings.design, orgName, rtl, body = body)
+        Section {
+            DropDownChoice(stringResource(R.string.certificate_design_for), listOf(shared to stringResource(R.string.certificate_design_shared)) +
+                Certificates.KINDS.map { it to kindWords(it) }, forKind) { forKind = it }
+        }
+        mv.mns.ngo.ui.documents.PagePreview(listOf(sample, look), mv.mns.ngo.ui.documents.pageWords(look, design)) {
+            DocumentPdf.firstPage(look, design, orgName, rtl, body = body)
         }
         Text(stringResource(R.string.certificate_look_about), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
-        mv.mns.ngo.ui.documents.DesignChoices(settings.design, CERTIFICATE_PARTS, true) { onChange(mapOf("design" to it.stored())) }
+        val ownDesign = kind != null && kind in settings.designs
+        if (kind != null) {
+            StatusText(stringResource(if (ownDesign) R.string.certificate_kind_own else R.string.certificate_kind_shared, kindWords(kind)), isError = false, paragraph)
+            OutlinedButton(onClick = {
+                onChange(mapOf("designs" to mapOf(kind to if (ownDesign) com.google.firebase.firestore.FieldValue.delete() else settings.design.stored())))
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(if (ownDesign) R.string.certificate_kind_use_shared else R.string.certificate_kind_make_own))
+            }
+        }
+        if (kind == null || ownDesign) mv.mns.ngo.ui.documents.DesignChoices(design, CERTIFICATE_PARTS, true, look,
+            onColours = { main, accent -> save(design.copy(main = main, accent = accent)) }) { save(it) }
         // Each kind's standard words, written live (owner, 2026-12-18: professional words to start, changed when wanted).
         mv.mns.ngo.ui.SectionTitle(stringResource(R.string.certificate_standard_words))
         Text(stringResource(R.string.certificate_blanks_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
@@ -300,7 +340,7 @@ internal suspend fun giveCertificates(source: CertificatesSource, lookSource: mv
                                       fromKind: String = "", fromId: String = "", fromName: String = ""): Result<List<Certificate>> {
     val forClass = fromId.takeIf { fromKind == Certificates.FROM_CLASS }
     val version = lookSource.keep(orgId, look, actor, forClass = forClass, forCertificate = kind.takeIf { forClass == null }).orEmpty()
-    return source.issue(orgId, people, kind, opening, title, words, mv.mns.ngo.data.Conditions.today(), signers, settings.design, version, actor,
+    return source.issue(orgId, people, kind, opening, title, words, mv.mns.ngo.data.Conditions.today(), signers, settings.designFor(kind), version, actor,
         fromKind, fromId, fromName)
 }
 
@@ -322,6 +362,27 @@ fun CertificatesArea(membership: Membership, actor: Actor, myKey: String?, onBac
     var open by remember { mutableStateOf<Certificate?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var checkingPage by rememberSaveable { mutableStateOf(false) }
+    // Setting up certificates from the Menu (owner, 2026-12-20: it was only at the bottom of a member's record, out of
+    // reach of one who sets up certificates without seeing members).
+    val canSetUp = membership.can(mv.mns.ngo.data.Permission.SetUpCertificates.id) || membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id)
+    val gives = Certificates.kindsGiven(membership::can)
+    var designing by rememberSaveable { mutableStateOf(false) }
+    if (designing && canSetUp) {
+        var settings by remember(orgId) { mutableStateOf(CertificateSettings()) }
+        var positions by remember(orgId) { mutableStateOf<List<Position>>(emptyList()) }
+        var holders by remember(orgId) { mutableStateOf(OfficeHolders()) }
+        var notice by remember { mutableStateOf<Notice?>(null) }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        LaunchedEffect(orgId) { source.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
+        LaunchedEffect(orgId) { mv.mns.ngo.data.PositionsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { positions = it } } }
+        LaunchedEffect(orgId) { mv.mns.ngo.data.OfficeHoldersSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { holders = it } } }
+        CertificateLookPage(settings, positions, holders, orgLook, membership.name.orEmpty(), notice,
+            onChange = { changes ->
+                scope.launch { notice = (source.changeSettings(orgId, changes, actor) as? mv.mns.ngo.data.ActionResult.Problem)?.let { Notice(it.message) } }
+            },
+            onBack = { designing = false; returnTo = "look" })
+        return
+    }
     open?.let { c ->
         val look = keptLook(orgId, c.lookVersion, orgLook, lookSource)
         CertificatePage(c, look, membership.name.orEmpty(), canCancel = false, busy = false, notice = null, onCancel = {},
@@ -335,6 +396,15 @@ fun CertificatesArea(membership: Membership, actor: Actor, myKey: String?, onBac
     BackHandler(onBack = onBack)
     val rows = buildList {
         add(ClassicRow.Action("check", stringResource(R.string.certificate_check)) { checkingPage = true })
+        if (canSetUp) add(ClassicRow.Action("look", stringResource(R.string.certificate_look)) { designing = true })
+        // Each kind is given where it belongs, so a certificate says what it was for: said here to those who give.
+        if (gives.isNotEmpty()) {
+            add(ClassicRow.Heading("h-giving", stringResource(R.string.certificates_giving)))
+            if (Certificates.COURSE in gives) add(ClassicRow.Line("give-course", stringResource(R.string.certificates_give_course)))
+            if (gives.any { it in listOf(Certificates.TOOK_PART, Certificates.ORGANISED, Certificates.PLACE) })
+                add(ClassicRow.Line("give-activity", stringResource(R.string.certificates_give_activity)))
+            if (gives.any { it in listOf(Certificates.SERVICE, Certificates.OTHER) }) add(ClassicRow.Line("give-member", stringResource(R.string.certificates_give_member)))
+        }
         add(ClassicRow.Heading("h-mine", stringResource(R.string.certificates_mine)))
         if (mine.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.certificates_mine_none)))
         mine.forEach { c -> add(ClassicRow.Item("c-${c.id}", c.title, certificateLine(c, withName = false), stringResource(R.string.org_open)) { open = c }) }
@@ -397,6 +467,9 @@ internal fun keptLook(orgId: String, version: String, now: OrgLook, lookSource: 
 
 /** What giving a certificate needs: how certificates look, and who signs them now. */
 internal class CertificateGiving(val settings: CertificateSettings, val signers: List<Pair<String, String>>)
+
+/** What the page before giving needs to show the certificate as it will print: for the first person given it. */
+internal class CertificatePreview(val look: OrgLook, val orgName: String, val firstName: String, val signers: List<Pair<String, String>>)
 
 /** Certificates' settings and their signers' names, live, for giving certificates outside a member's record (a class). */
 @Composable

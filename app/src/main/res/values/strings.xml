@@ -359,6 +359,9 @@
     <string name="design_look_about">The logo, colours, letterhead and footer of every document the organisation makes: letters, report cards and certificates. Each change is saved at once, and everyone working on it sees it.</string>
     <string name="design_live">Each change is saved at once, and everyone working on it sees it.</string>
     <string name="design_colours">Colours and font</string>
+    <string name="design_colours_choice">Colours</string>
+    <string name="design_colours_org">The organisation\'s colours</string>
+    <string name="design_colours_own">Its own colours</string>
     <string name="design_main_colour">Main colour</string>
     <string name="design_accent_colour">Accent colour</string>
     <string name="design_font">Font</string>
@@ -3474,7 +3477,6 @@
         <item quantity="one">%d new notice.</item>
         <item quantity="other">%d new notices.</item>
     </plurals>
-    <string name="today_nothing">Nothing needs you now.</string>
     <string name="notice_post">Post a notice</string>
     <string name="post_with_notification">With a notification to everyone it reaches</string>
     <string name="post_quietly">Quietly, without a notification</string>
@@ -4940,6 +4942,17 @@
     <string name="certificate_cancelled">The certificate is cancelled.</string>
     <string name="certificate_back">Back</string>
     <string name="certificate_look">How certificates look</string>
+    <string name="certificate_design_for">Design for</string>
+    <string name="certificate_preview">How it will look</string>
+    <string name="certificates_giving">Giving certificates</string>
+    <string name="certificates_give_course">For finishing a course: from the class\'s results, to each student or to all.</string>
+    <string name="certificates_give_activity">For taking part, organising or winning a place: from the activity, to those in it.</string>
+    <string name="certificates_give_member">For service, or any kind for one person: from the person\'s record, under their service.</string>
+    <string name="certificate_design_shared">Every kind (the shared design)</string>
+    <string name="certificate_kind_shared">Certificates for \"%1$s\" use the shared design.</string>
+    <string name="certificate_kind_own">Certificates for \"%1$s\" have their own design.</string>
+    <string name="certificate_kind_make_own">Give them their own design</string>
+    <string name="certificate_kind_use_shared">Use the shared design again</string>
     <string name="certificate_look_about">The logo, colours and letterhead are the organisation\'s, from Menu. Each change is saved at once, and everyone working on it sees it. Certificates already given stay as they were.</string>
     <string name="certificate_signers">Who signs</string>
     <string name="class_certificate_give">Give a certificate of completion</string>

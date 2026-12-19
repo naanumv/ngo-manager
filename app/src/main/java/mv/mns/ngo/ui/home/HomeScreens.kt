@@ -247,7 +247,8 @@ fun OrganisationHomeScreen(
 
 /**
  * Home's "Today": "The Executive committee is meeting now. The Education committee meets at 20:00. 2 money entries to
- * approve. 3 new notices." Null while what waits is still being worked out; "Nothing needs you now." when nothing does.
+ * approve. 3 new notices." Null while what waits is still being worked out, and when nothing does: the section is left
+ * out then (owner, 2026-12-20: "Nothing needs you now" only filled the screen).
  */
 @Composable
 private fun todaySummary(meetingNow: List<String>, meetsToday: List<Pair<String, String>>, waiting: List<HomeWaiting>?, newNotices: Int): String? {
@@ -256,7 +257,7 @@ private fun todaySummary(meetingNow: List<String>, meetsToday: List<Pair<String,
         meetsToday.map { (group, time) -> if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time) } +
         waiting.map { it.title.trimEnd('.') + "." } +
         listOfNotNull(newNotices.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.today_notices, it, it) })
-    return if (parts.isEmpty()) stringResource(R.string.today_nothing) else parts.joinToString(" ")
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
 }
 
 /**

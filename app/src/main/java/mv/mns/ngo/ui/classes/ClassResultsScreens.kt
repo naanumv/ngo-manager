@@ -93,6 +93,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         val giving = mv.mns.ngo.ui.certificates.rememberCertificateGiving(orgId)
         val names = people.singleOrNull()?.name ?: pluralStringResource(R.plurals.class_students_count, people.size, people.size)
         mv.mns.ngo.ui.certificates.GiveCertificatePage(names, listOf(mv.mns.ngo.data.Certificates.COURSE), giving.settings, listOf(c.name), busy, notice,
+            preview = mv.mns.ngo.ui.certificates.CertificatePreview(docs.look, LocalOrgName.current, people.first().name, giving.signers),
             onGive = { kind, opening, title, words, values ->
                 busy = true; notice = null
                 scope.launch {

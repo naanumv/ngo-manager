@@ -178,6 +178,7 @@ fun ActivitiesArea(
             val what = a.title.ifBlank { kindName(a.kind) }
             mv.mns.ngo.ui.certificates.GiveCertificatePage(takers.singleOrNull()?.second ?: androidx.compose.ui.res.pluralStringResource(
                 R.plurals.activity_people_count, takers.size, takers.size), certificateKinds, giving.settings, listOf(what), busy, notice,
+                preview = takers.firstOrNull()?.let { mv.mns.ngo.ui.certificates.CertificatePreview(orgLook, membership.name.orEmpty(), it.second, giving.signers) },
                 onGive = { kind, opening, title, words, values ->
                     busy = true; notice = null
                     scope.launch {

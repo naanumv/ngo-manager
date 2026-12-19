@@ -1468,8 +1468,9 @@ service cloud.firestore {
               // Certificates' standard words, design and signers (owner, 2026-12-18): those who set up certificates, or
               // run the organisation.
               || (name == 'certificates' && (can(org, 'certificates.setup') || can(org, 'org.manage'))
-                  && request.resource.data.keys().hasOnly(['design', 'signers', 'templates', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.keys().hasOnly(['design', 'designs', 'signers', 'templates', 'updatedBy', 'updatedAt'])
                   && request.resource.data.get('design', {}) is map && request.resource.data.get('signers', []) is list
+                  && request.resource.data.get('designs', {}) is map && request.resource.data.get('designs', {}).size() <= 6
                   && request.resource.data.get('signers', []).size() <= 6
                   && request.resource.data.get('templates', {}) is map && request.resource.data.get('templates', {}).size() <= 6)
               // Certificates' numbers: only ever forward, by as many as are given together (a class's at most 200). Any
@@ -1492,9 +1493,10 @@ service cloud.firestore {
       match /cardDesigns/{cls} {
         allow read: if member(org) && featureOn(org, 'classes.view');
         allow create, update: if keepsClass(org, cls) && exists(/databases/$(database)/documents/organizations/$(org)/classes/$(cls))
-          && request.resource.data.keys().hasOnly(['layout', 'hidden', 'updatedBy', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['layout', 'hidden', 'main', 'accent', 'updatedBy', 'updatedAt'])
           && (!('layout' in request.resource.data) || request.resource.data.layout in ['classic', 'modern', 'simple'])
           && (!('hidden' in request.resource.data) || (request.resource.data.hidden is list && request.resource.data.hidden.size() <= 10))
+          && request.resource.data.get('main', 0) is int && request.resource.data.get('accent', 0) is int
           && stamped();
         allow delete: if keepsClass(org, cls) || clearingTests(org);
       }

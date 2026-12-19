@@ -241,7 +241,8 @@ object DocumentPdf {
         return count
     }
 
-    private fun draw(pages: Pages, look: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit) {
+    private fun draw(pages: Pages, orgLook: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit) {
+        val look = design.on(orgLook)
         val logo: Bitmap? = if (design.shows(Looks.PART_LOGO)) look.logo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } else null
         val writer = Writer(pages, look, design, rtl) { w -> if (w.pageNo == 1) heading(w, look, design, orgName, logo) }
         writer.startPage()

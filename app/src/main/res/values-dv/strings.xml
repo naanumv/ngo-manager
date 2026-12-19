@@ -5858,7 +5858,6 @@
         <item quantity="one">%d އާ ނޯޓިސް.</item>
         <item quantity="other">%d އާ ނޯޓިސް.</item>
     </plurals>
-    <string name="today_nothing">މިވަގުތު ތިބާ ކުރަންޖެހޭ އެއްވެސް ކަމެއް ނެތް.</string>
     <string name="reports_saved_as_written">ތިބާ ލިޔަމުންދާ ވަރަކަށް ބަސްތައް ރައްކާކުރެވޭނެ، އަދި ރިޕޯޓުގައި މަސައްކަތްކުރާ އެންމެންނަށް ފެންނާނެ.</string>
     <string name="class_card_design_open">ރިޕޯޓް ކާޑު ޑިޒައިން: %1$s</string>
     <string name="class_card_design_heading">%1$s: ރިޕޯޓް ކާޑު ޑިޒައިން</string>

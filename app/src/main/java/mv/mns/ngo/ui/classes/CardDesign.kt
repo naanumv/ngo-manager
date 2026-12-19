@@ -74,12 +74,12 @@ private val CARD_PART_WORDS = mapOf(
  * on a sample card of this class, and used for every other class this person looks after or for those chosen. Live:
  * each choice is saved at once and seen by everyone working on it; there is nothing to save.
  *
- * [onLayout] and [onPart] save one choice; [onUseFor] copies the design to the classes given.
+ * [onLayout], [onPart] and [onColours] save one choice; [onUseFor] copies the design to the classes given.
  */
 @Composable
 internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, orgName: String, kept: List<SchoolClass>, notice: Notice?,
-                            busy: Boolean, onLayout: (String) -> Unit, onPart: (String, Boolean) -> Unit, onUseFor: (List<SchoolClass>) -> Unit,
-                            onBack: () -> Unit) {
+                            busy: Boolean, onLayout: (String) -> Unit, onPart: (String, Boolean) -> Unit, onColours: (Int?, Int?) -> Unit,
+                            onUseFor: (List<SchoolClass>) -> Unit, onBack: () -> Unit) {
     var choosing by rememberSaveable(c.id) { mutableStateOf(false) }
     var chosen by rememberSaveable(c.id) { mutableStateOf(listOf<String>()) }
     androidx.activity.compose.BackHandler(enabled = !busy, onBack = { if (choosing) choosing = false else onBack() })
@@ -113,7 +113,7 @@ internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, or
             ReportCardPdf.firstPage(sample, look, design)
         }
         Text(stringResource(R.string.class_card_design_about), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
-        mv.mns.ngo.ui.documents.DesignChoices(design, Looks.CARD_PARTS.map { it to CARD_PART_WORDS.getValue(it) }, !busy) { changed ->
+        mv.mns.ngo.ui.documents.DesignChoices(design, Looks.CARD_PARTS.map { it to CARD_PART_WORDS.getValue(it) }, !busy, look, onColours) { changed ->
             // Only what changed is saved, so two people choosing together never undo each other.
             if (changed.layout != design.layout) onLayout(changed.layout)
             (changed.hidden - design.hidden).forEach { onPart(it, false) }

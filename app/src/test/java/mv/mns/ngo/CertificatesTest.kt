@@ -123,4 +123,44 @@ class CertificatesTest {
         compose.onNode(hasText("Share as PDF") and hasClickAction()).assertExists()
         compose.onNode(hasText("Cancel this certificate")).assertDoesNotExist()
     }
+
+    @Test
+    fun eachKindMayHaveItsOwnDesign_andColours_otherKindsUseTheShared() {
+        // Owner, 2026-12-20: different kinds of certificate in different layouts and colours.
+        val gold = 0xFF8A6A12.toInt()
+        val settings = CertificateSettings(DocDesign(mv.mns.ngo.data.Looks.CLASSIC),
+            designs = mapOf(Certificates.PLACE to DocDesign(mv.mns.ngo.data.Looks.MODERN, main = gold)))
+        assertEquals(mv.mns.ngo.data.Looks.MODERN, settings.designFor(Certificates.PLACE).layout)
+        assertEquals(mv.mns.ngo.data.Looks.CLASSIC, settings.designFor(Certificates.COURSE).layout)
+        // Its own colours over the organisation's look; the logo, font and letterhead stay the organisation's.
+        val look = OrgLook(letterhead = "Hithadhoo")
+        assertEquals(gold, settings.designFor(Certificates.PLACE).on(look).main)
+        assertEquals(look.accent, settings.designFor(Certificates.PLACE).on(look).accent)
+        assertEquals("Hithadhoo", settings.designFor(Certificates.PLACE).on(look).letterhead)
+        assertEquals(look, settings.designFor(Certificates.COURSE).on(look))
+        // Kept and read back as written.
+        val d = DocDesign(mv.mns.ngo.data.Looks.SIMPLE, setOf("logo"), main = gold, accent = null)
+        assertEquals(d, DocDesign.read(d.stored()))
+        assertEquals(DocDesign(), DocDesign.read(DocDesign().stored()))
+    }
+
+    @Test
+    fun designingOneKind_savesOnlyThatKindsDesign() {
+        val saved = mutableListOf<Map<String, Any>>()
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.certificates.CertificateLookPage(CertificateSettings(), emptyList(), mv.mns.ngo.data.OfficeHolders(),
+            OrgLook(), "BVISM", null, onChange = { saved += it }, onBack = {}) } }
+        compose.chooseFromDropDown("Design for", "Won a place")
+        compose.onNodeWithText("Certificates for \"Won a place\" use the shared design.").assertExists()
+        tap("Give them their own design")
+        assertEquals(setOf("designs"), saved.last().keys)
+        assertEquals(setOf(Certificates.PLACE), (saved.last()["designs"] as Map<*, *>).keys)
+    }
+
+    @Test
+    fun beforeGiving_theCertificateIsShownAsItWillPrint() {
+        compose.setContent { NgoTheme { GiveCertificatePage("Aishath Ali", listOf(Certificates.COURSE), CertificateSettings(), listOf("Braille class"),
+            busy = false, notice = null, onGive = { _, _, _, _, _ -> }, onBack = {}, start = mapOf("about" to "the Braille class"),
+            preview = mv.mns.ngo.ui.certificates.CertificatePreview(OrgLook(), "BVISM", "Aishath Ali", emptyList())) } }
+        compose.onNodeWithText("How it will look").also { runCatching { it.performScrollTo() } }.assertExists()
+    }
 }
