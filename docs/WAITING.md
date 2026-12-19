@@ -22,7 +22,11 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   so the text comes out broken and backwards (the English PDF reads fine). A PDF made on the phone cannot fix this.
   Fix: every document (report cards, letters, certificates) also "Save as a Word file", which reads perfectly; the
   app's own page of the document is read correctly already.
-- [TO DO] The organisation's name in Dhivehi (the look: "Name in Dhivehi"), used on Dhivehi documents.
+- [TO DO, universal] Words people type, in every language the app has (owner, 2026-12-19: never only Dhivehi, never
+  only Maldives): the organisation's name, class parts and tests, certificate words and the like get a version per app
+  language, as the membership form's questions already do; a document uses its language's version, else the one typed
+  first. Nothing written for Dhivehi alone: when a language is added to the app (Hindi, say), these places ask for it
+  too, filled by those who set each part up. Same for each language's own font and date words on its documents.
 - [TO DO] An official Dhivehi font for documents (Faruma, as Maldivian official papers use) if its licence allows it in
   the app; otherwise the system's Noto Sans Thaana stays. Dates in Dhivehi words ("19 ޑިސެމްބަރު 2026") on Dhivehi
   documents. Check the "out of" mark reads right to left.
