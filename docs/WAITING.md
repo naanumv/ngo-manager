@@ -18,10 +18,12 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 ## MUST be in the January build: Dhivehi documents (owner, 2026-12-19, checked on 247's report cards)
 - [FIXED, features] Lines in a Dhivehi document started where their first letter said: English part names, the
   student's name and the class stood on the left. Now the document's direction decides: right to left throughout.
-- [TO DO] Screen readers cannot read Thaana in the PDFs: Android's PDF maker stores the shaped letters in drawing order,
-  so the text comes out broken and backwards (the English PDF reads fine). A PDF made on the phone cannot fix this.
-  Fix: every document (report cards, letters, certificates) also "Save as a Word file", which reads perfectly; the
-  app's own page of the document is read correctly already.
+- [FIXED, features, 2026-12-19; owner to check by ear] Screen readers could not read Thaana in the PDFs (Android's PDF
+  maker loses which letter each glyph is). The app now makes its own PDFs on Android 12 and newer
+  (ui/documents/ReadablePdf.kt): fonts carried in the app (Noto Sans and Serif, Noto Sans Thaana), each glyph says its
+  letter, and every line is written in the order Android's PDF reader needs; checked with that reader on Dhivehi and
+  English sample report cards (sent to the owner). Readers on computers (poppler) still read Dhivehi out of order.
+  Still to decide after the owner listens: "Save as a Word file" as an extra.
 - [TO DO, universal] Words people type, in every language the app has (owner, 2026-12-19: never only Dhivehi, never
   only Maldives): the organisation's name, class parts and tests, certificate words and the like get a version per app
   language, as the membership form's questions already do; a document uses its language's version, else the one typed
