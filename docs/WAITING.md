@@ -81,6 +81,18 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   by hand today: the document is sent to the one person who has the letterhead file).
 - [DESIGN, owner 2026-12-20] Home's tools: room for more tools over time (a library, a document reader like LAILA's,
   letter writing), each switched on per organisation, as the Manage tools are now.
+- [AGREED, owner 2026-12-20] Organisation profile: the organisation's name at the top of Home opens it (as one's own
+  name opens My profile). Logo, full name in each language, mission, vision, founded, registration number, address
+  and contacts, members by category ("General members 100, Volunteer members 50") and the other groups People keeps
+  ("Volunteers 9", not members), and achievements (each a title, date and a line; those who manage the organisation
+  add them). Edited by those who manage the organisation; seen by every member. The platform's own questions
+  (asked when an organisation joins) stay with the platform admins, as now.
+- [SAFETY/AGREED, owner 2026-12-20] Who a General Assembly is: today a group of "all members" takes attendance and
+  quorum from the whole register, so members of a category without voting rights (BVISM's coming Volunteer members)
+  would count toward quorum. Each category says whether its members sit in the General Assembly and vote; the
+  General Assembly's attendance, quorum and votes count only those categories. Categories already exist (Setting up
+  members, "General member, Volunteer member"); People's groups (Volunteers, Donors) are people kept who are not
+  members at all: say both apart clearly in the app.
 - [DESIGN] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 
