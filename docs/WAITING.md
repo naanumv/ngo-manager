@@ -44,7 +44,9 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   member number where the organisation keeps one, since when, current or former), said as one line to screen readers,
   shared as a picture. Members: "Check a member card" by number (exactly) or name, each said in one line; a former
   member said so. QR not added yet (only an extra; needs a scanning library).
-- Fee card, apart from the member card, only where the organisation takes fees (nothing appears otherwise).
+- [AGREED 2026-12-19] Fees, for any organisation (owner: never only BVISM's way): fees set by the organisation, the same for
+  everyone or different per kind of member (student, ...), for any period (weekly, monthly, yearly, once); payments
+  recorded; the fee card (paid up to, what is due) only where the organisation takes fees. Next session.
 - [BUILT, features] Money levels: "See finance summaries" (a permission, given to a person, position or committee;
   included in See finance), so the levels are nothing, summaries, or everything. Those who approve money or set up
   finance publish a year's or an event's totals from its report, after seeing exactly what readers will read (event
