@@ -8,3 +8,8 @@ captures/
 node_modules/
 firebase/tests/results.xml
 firebase/tests/*-debug.log
+
+# The app's signing key never lives in this repository (docs/GOING_PUBLIC.md).
+signing/
+*.jks
+*.keystore
