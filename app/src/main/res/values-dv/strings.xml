@@ -6470,4 +6470,10 @@
     <string name="perm_notices_announcement_title">އިޢުލާނު ޖެހުން</string>
     <string name="perm_notices_form_title">ފޯމު ޖެހުން</string>
     <string name="perm_notices_classes_title">ކުލާސްތަކަށް ވަނުމުގެ ފުރުޞަތު ހުޅުވާލުން</string>
+    <string name="fees_show">ދައްކާ</string>
+    <string name="group_notice_kinds">ޖަހާ ނޯޓިސްގެ ބާވަތްތައް</string>
+    <string name="notice_respond_ask_always">މި ކޮމިޓީގެ ނޯޓިސްތަކުގައި އަބަދުވެސް ޖަވާބަކަށް އެދޭނެ.</string>
+    <string name="perm_notices_announcement_description">ނޯޓިސް ބޯޑުގައި އިޢުލާނު ޖެހުން (އެއްވެސް ކަމަކަށް ނޭދޭ ނޯޓިސްތައް)، އަދި އަމިއްލަ އިޢުލާނުތައް ބަދަލުކުރުމާއި ނެގުން.</string>
+    <string name="perm_notices_form_description">ނޯޓިސް ބޯޑުގައި ފޯމު ޖެހުން (އެދޭ ފޯމު، ސަރވޭ، ވޯޓު)، އަދި އެ ފޯމުތަކަށް އަންނަ ޖަވާބުތައް ބެލުމާއި އެކަންކަން ކުރިއަށް ގެންދިއުން.</string>
+    <string name="perm_notices_classes_description">މެންބަރުން ކުލާސްތަކަށް ވަނުމަށް އެދޭ ގޮތަށް ނޯޓިސް ބޯޑުގައި ކުލާސްތަކުގެ ފުރުޞަތު ހުޅުވާލުން، އަދި އަމިއްލަ ކުލާސްތަކަށް އަންނަ އެދުންތައް ބެލުން.</string>
 </resources>
