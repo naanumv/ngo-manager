@@ -15,6 +15,19 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   are agreed first, explained.
 - "Build" means build now, with everything waiting that is safe to include.
 
+## MUST be in the January build: Dhivehi documents (owner, 2026-12-19, checked on 247's report cards)
+- [FIXED, features] Lines in a Dhivehi document started where their first letter said: English part names, the
+  student's name and the class stood on the left. Now the document's direction decides: right to left throughout.
+- [TO DO] Screen readers cannot read Thaana in the PDFs: Android's PDF maker stores the shaped letters in drawing order,
+  so the text comes out broken and backwards (the English PDF reads fine). A PDF made on the phone cannot fix this.
+  Fix: every document (report cards, letters, certificates) also "Save as a Word file", which reads perfectly; the
+  app's own page of the document is read correctly already.
+- [TO DO] The organisation's name in Dhivehi (the look: "Name in Dhivehi"), used on Dhivehi documents.
+- [TO DO] An official Dhivehi font for documents (Faruma, as Maldivian official papers use) if its licence allows it in
+  the app; otherwise the system's Noto Sans Thaana stays. Dates in Dhivehi words ("19 ޑިސެމްބަރު 2026") on Dhivehi
+  documents. Check the "out of" mark reads right to left.
+- Names typed in English (parts, tests, the class) stay as the teacher typed them.
+
 ## 1. Safety and weak points
 Built: a request is never paid twice (228); approved money is never deleted in real use, only cancelled (228);
 notifications retried by Android's background work; money imported by anyone but finance set-up waits for approval

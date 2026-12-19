@@ -77,8 +77,12 @@ object DocumentPdf {
             textSize = size; this.color = color; typeface = Typeface.create(face, if (bold) Typeface.BOLD else Typeface.NORMAL)
         }
 
+        // The document's direction, not each line's first letter, decides where a line starts (owner, 2026-12-19: in a
+        // Dhivehi report "Attendance" or a name typed in English stood on the left): a Dhivehi document is right to left
+        // throughout, English words inside it in their place.
         fun layout(text: String, p: TextPaint, width: Float, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout =
-            StaticLayout.Builder.obtain(text, 0, text.length, p, width.toInt().coerceAtLeast(1)).setAlignment(align).build()
+            StaticLayout.Builder.obtain(text, 0, text.length, p, width.toInt().coerceAtLeast(1)).setAlignment(align)
+                .setTextDirection(if (rtl) android.text.TextDirectionHeuristics.RTL else android.text.TextDirectionHeuristics.LTR).build()
 
         internal fun startPage() {
             if (canvas != null) finishPage()
