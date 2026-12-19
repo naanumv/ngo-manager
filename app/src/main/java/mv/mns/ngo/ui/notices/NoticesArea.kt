@@ -38,6 +38,7 @@ import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.NoticeAudience
 import mv.mns.ngo.data.NoticeInput
+import mv.mns.ngo.data.NoticeKinds
 import mv.mns.ngo.data.NoticeRights
 import mv.mns.ngo.data.NoticeRead
 import mv.mns.ngo.data.NoticeText
@@ -97,8 +98,11 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     val boardGroups = rights.mine.filter { it.includes(rights.me) }.map { it.id }
     var notices by remember(orgId, group?.id) { mutableStateOf<List<BoardNotice>?>(null) }
     var failed by remember(orgId, group?.id) { mutableStateOf(false) }
-    LaunchedEffect(orgId, group?.id, boardGroups) {
-        (if (group != null) source.watch(orgId) else source.watchBoard(orgId, boardGroups))
+    // Those who post on the board also follow the notices they sent to chosen groups only.
+    val sentIn = if (group == null && rights.canPostEveryone) allGroups.orEmpty().map { it.id } else emptyList()
+    LaunchedEffect(orgId, group?.id, boardGroups, sentIn) {
+        (if (group != null) source.watch(orgId)
+            else source.watchBoard(orgId, boardGroups, rights.me.email.takeIf { sentIn.isNotEmpty() }, sentIn))
             .collect { answer -> answer.onSuccess { notices = it; failed = false }.onFailure { failed = true } }
     }
     // The member form, for details a notice fills in from each responder's record and for asking them.
@@ -603,9 +607,18 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     // The first field with a problem takes the focus on saving (independent review, 2026-11-17).
     val titleFocus = remember { mv.mns.ngo.ui.InputFocus() }
     val textFocus = remember { mv.mns.ngo.ui.InputFocus() }
-    val respondProblem = draft.problem(memberForm)
+    // The kinds of notice the committee posts (owner, 2026-12-18); posted to everyone, it is the board's, which posts any.
+    val kinds = if (home == null || audience == NoticeAudience.EVERYONE) NoticeKinds.ALL else NoticeKinds.allowed(home)
+    val kindProblem = if (NoticeKinds.of(draft.made(memberForm)) in kinds) null else R.string.notice_kind_not_allowed
+    val respondProblem = draft.problem(memberForm) ?: kindProblem
     val targets = home?.let { h -> if (audience == NoticeAudience.EVERYONE) emptyList() else NoticeAudience.targets(audience, h, groups, chosen) }.orEmpty()
     val audienceProblem = if (home != null && audience == NoticeAudience.CHOSEN && targets.size < 2) R.string.notice_audience_choose_error else null
+    // From the board, a new notice may go to chosen groups only instead of everyone (owner, 2026-12-18: simple filters;
+    // a kind of member is a group that fills itself from the members' answers, made in setting up members).
+    val boardChooses = home == null && existing == null && canPostEveryone && groups.any { !it.closed }
+    var onlyGroups by rememberSaveable { mutableStateOf(false) }
+    var boardChosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val boardProblem = if (boardChooses && onlyGroups && boardChosen.isEmpty()) R.string.notice_only_groups_error else null
     Page(top = { NoticeHeading(stringResource(if (existing == null) R.string.notice_post else R.string.notice_change)) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -638,6 +651,20 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                 if (checked && audienceProblem != null) StatusText(stringResource(audienceProblem), isError = true)
             }
         }
+        if (boardChooses) Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.notice_audience), listOf(
+                    "all" to stringResource(R.string.notice_audience_everyone), "some" to stringResource(R.string.notice_only_groups)),
+                    if (onlyGroups) "some" else "all", enabled = !busy) { onlyGroups = it == "some" }
+                if (onlyGroups) {
+                    mv.mns.ngo.ui.MultiDropDownChoice(stringResource(R.string.notice_audience_groups),
+                        Group.inLadderOrder(groups).map { it.first }.filter { !it.closed }.map { it.id to it.name },
+                        boardChosen.toSet(), enabled = !busy) { picked -> boardChosen = picked.toList() }
+                    StatusText(stringResource(R.string.notice_only_groups_help), isError = false)
+                    if (checked && boardProblem != null) StatusText(stringResource(boardProblem), isError = true)
+                }
+            }
+        }
         // More choices, said as a button that opens and closes (expanded or collapsed for screen readers).
         val moreWords = stringResource(R.string.notice_more_choices)
         val moreState = stringResource(if (more) R.string.notice_more_open else R.string.notice_more_closed)
@@ -655,10 +682,15 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                     if (draft.on && draft.closesOn.isBlank()) draft.closesOn = until
                 }
             }
-            RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
-                onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it },
-                earlier = earlier.filter { it.responding != null && it.id != existing?.id }, classes = classes,
-                committees = groups.filter { !it.closed && !it.allMembers }.map { it.id to it.name })
+            if (NoticeKinds.FORM in kinds || NoticeKinds.CLASSES in kinds || draft.on)
+                RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let {
+                        if (it == R.string.notice_kind_not_allowed) stringResource(it, kinds.map { k -> kindWords(k) }.joinToString(", ")) else stringResource(it)
+                    } else null,
+                    onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it },
+                    earlier = earlier.filter { it.responding != null && it.id != existing?.id },
+                    classes = if (NoticeKinds.CLASSES in kinds) classes else emptyList(),
+                    committees = groups.filter { !it.closed && !it.allMembers }.map { it.id to it.name },
+                    mustAsk = NoticeKinds.ANNOUNCEMENT !in kinds)
         }
         // A problem in a part that is closed opens it, so it is seen.
         LaunchedEffect(checked, respondProblem) { if (checked && respondProblem != null) more = true }
@@ -669,14 +701,21 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                 titleProblem != null -> titleFocus.request()
                 textProblem != null -> textFocus.request()
             }
-            if (titleProblem == null && textProblem == null && respondProblem == null && audienceProblem == null) {
+            if (titleProblem == null && textProblem == null && respondProblem == null && audienceProblem == null && boardProblem == null) {
                 // A change keeps what was asked before unless changed here, so responses already sent still fit.
                 val made = BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
                     existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), postedAt = existing?.postedAt ?: 0L, pinned = pinned,
                     until = until, responding = draft.made(memberForm),
                     groupName = home?.name ?: existing?.groupName.orEmpty())
-                onSave(if (home == null || audience == NoticeAudience.EVERYONE) made
-                    else made.copy(group = home.id, audience = audience, targets = targets))
+                onSave(when {
+                    // Only to chosen groups, from the board: kept with the first of them, copied to the others.
+                    boardChooses && onlyGroups -> {
+                        val picked = Group.inLadderOrder(groups).map { it.first.id }.filter { it in boardChosen }
+                        made.copy(group = picked.first(), audience = NoticeAudience.CHOSEN, targets = picked, groupName = "")
+                    }
+                    home == null || audience == NoticeAudience.EVERYONE -> made
+                    else -> made.copy(group = home.id, audience = audience, targets = targets)
+                })
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.notice_post_now else R.string.notice_save))
@@ -686,6 +725,14 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         }
     }
 }
+
+/** "Announcements", "Forms", "Class openings". */
+@Composable
+private fun kindWords(kind: String): String = stringResource(when (kind) {
+    NoticeKinds.FORM -> R.string.notice_kind_form
+    NoticeKinds.CLASSES -> R.string.notice_kind_classes
+    else -> R.string.notice_kind_announcement
+})
 
 /** "Only this group", "This group and the groups above it"... */
 @Composable

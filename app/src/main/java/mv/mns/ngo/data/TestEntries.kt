@@ -30,6 +30,10 @@ enum class TestPart(val id: String) {
     FINANCE("finance"),
     ANNUAL_REPORTS("reports"),
     CLASSES("classes"),
+    /** Tasks given and their timelines (owner, 2026-12-19: every module that keeps records). */
+    TASKS("tasks"),
+    /** Fee payments (the fees themselves are a set-up, and stay). */
+    FEES("fees"),
     /** Committees and teams: who served before, and whole groups made for testing (chosen one by one). */
     GROUPS("groups"),
     PAST_HOLDERS("pastHolders");
@@ -80,6 +84,10 @@ enum class TestPiece(val part: TestPart, val id: String) {
     CLASSES(TestPart.CLASSES, "classes"),
     /** The academic calendar, its draft, and the lots drawn for places. */
     CALENDAR(TestPart.CLASSES, "classes.calendar"),
+    /** Every task with its timeline. */
+    TASKS(TestPart.TASKS, "tasks"),
+    /** Every fee payment (each one's Finance entry is cleared with Finance's entries). */
+    FEE_PAYMENTS(TestPart.FEES, "fees.payments"),
     /** Not removed: each group's "served before" list, all of it or the people chosen (see [TestChoices]). */
     GROUP_PAST(TestPart.GROUPS, "groups.past"),
     /** Whole groups made for testing, with all their work: only those chosen, never one with groups under it. */
@@ -207,6 +215,8 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             } + ids("$o/policyComments") + ids("$o/groups").flatMap { g -> ids("${g.path}/policyComments") }
             TestPiece.CALENDAR -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/calendar") + ids("$o/calendarDraft") + ids("$o/classDraws")
             TestPiece.ACTIVITIES -> ids("$o/activities")
+            TestPiece.TASKS -> if (!has(orgId, Feature.Tasks)) emptyList() else ids("$o/tasks").flatMap { t -> ids("${t.path}/log") + t }
+            TestPiece.FEE_PAYMENTS -> if (!has(orgId, Feature.Fees)) emptyList() else ids("$o/feePayments")
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
                 meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") } + meetings + ids("${g.path}/busy")
@@ -233,7 +243,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     private suspend fun noticesIn(path: String): List<DocumentReference> = ids(path).flatMap { n ->
         val responses = ids("${n.path}/responses")
         ids("${n.path}/reads") + responses.flatMap { r ->
-            ids("${r.path}/tally") + ids("${r.path}/files").flatMap { f -> ids("${f.path}/pieces") + f } + r
+            ids("${r.path}/tally") + ids("${r.path}/handling") + ids("${r.path}/files").flatMap { f -> ids("${f.path}/pieces") + f } + r
         } + ids("${n.path}/count") + n
     }
 
@@ -297,6 +307,8 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.MEMBER_LETTERS to size("$o/letters"),
             TestPiece.MEMBER_CERTIFICATES to size("$o/certificates"),
             TestPiece.ACTIVITIES to size("$o/activities"),
+            TestPiece.TASKS to if (has(orgId, Feature.Tasks)) size("$o/tasks") else 0,
+            TestPiece.FEE_PAYMENTS to if (has(orgId, Feature.Fees)) size("$o/feePayments") else 0,
             TestPiece.MEETINGS_HELD to groups.sumOf { size("${it.path}/meetings") },
             TestPiece.MEETING_NOTICES to groups.sumOf { size("${it.path}/notices") },
             TestPiece.FINANCE_ENTRIES to size("$o/finance"),

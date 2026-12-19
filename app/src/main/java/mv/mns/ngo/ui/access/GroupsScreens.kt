@@ -556,6 +556,20 @@ fun GroupPage(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         CheckRow(stringResource(R.string.group_notices_changed_by_all), stringResource(R.string.group_notices_changed_by_all_help),
                             draft.noticesChangedByAll, edit) { draft = draft.copy(noticesChangedByAll = it) }
+                        // The kinds of notice it posts (owner, 2026-12-18): at least one stays ticked.
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text(stringResource(R.string.group_notice_kinds), style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
+                        val kinds = mv.mns.ngo.data.NoticeKinds.allowed(draft)
+                        listOf(mv.mns.ngo.data.NoticeKinds.ANNOUNCEMENT to R.string.notice_kind_announcement,
+                            mv.mns.ngo.data.NoticeKinds.FORM to R.string.notice_kind_form,
+                            mv.mns.ngo.data.NoticeKinds.CLASSES to R.string.notice_kind_classes).forEach { (kind, words) ->
+                            CheckRow(stringResource(words), null, kind in kinds, edit && !(kinds.size == 1 && kind in kinds)) { on ->
+                                val picked = if (on) kinds + kind else kinds - kind
+                                draft = draft.copy(noticeKinds = if (picked.size == mv.mns.ngo.data.NoticeKinds.ALL.size) emptyList()
+                                    else mv.mns.ngo.data.NoticeKinds.ALL.filter { it in picked })
+                            }
+                        }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         CheckRow(stringResource(R.string.group_imports_posts), stringResource(R.string.group_imports_posts_help), draft.importsPosts, edit) {
                             draft = draft.copy(importsPosts = it)

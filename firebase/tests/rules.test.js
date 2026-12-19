@@ -2385,6 +2385,30 @@ describe("group notices", () => {
     await assertFails(updateDoc(doc(as(member), main), { text: "Mine now", ...stamp(member) }));
   });
 
+  it("those who post on the board send a notice to chosen groups only, and follow it; others cannot (owner, 2026-12-18)", async () => {
+    const sent = (extra = {}) => notice(owner, { groupName: "", audience: "chosen", targets: ["edu"], ...extra });
+    // The owner is not in the education committee, yet posts on the board: to it alone.
+    await assertSucceeds(setDoc(doc(as(owner), main), sent()));
+    await assertSucceeds(getDocs(query(collection(as(owner), `organizations/${ORG}/groups/edu/board`), where("postedBy", "==", owner.email))));
+    await assertSucceeds(updateDoc(doc(as(owner), main), { text: "Changed", ...stamp(owner) }));
+    // Not as the group's own notice, and not by someone without board posting.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/edu/board/n2`), sent({ audience: "group" })));
+    await assertSucceeds(getDoc(doc(as(member), main)));
+    await assertFails(getDoc(doc(as(formerMember), main)));
+  });
+
+  it("a committee posts only the kinds of notice it is set to (owner, 2026-12-18)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { noticeKinds: ["classes"] }));
+    const asking = (extra) => ({ fromRecord: [], questions: [], closesOn: "", most: 0, ...extra });
+    await assertFails(setDoc(doc(as(treasurer), main), notice(treasurer)));
+    await assertFails(setDoc(doc(as(treasurer), main), notice(treasurer, { responding: asking({}) })));
+    await assertSucceeds(setDoc(doc(as(treasurer), main), notice(treasurer, { responding: asking({ joinsClasses: [{ id: "c1", name: "Arabic" }] }) })));
+    // Nor changed into another kind.
+    await assertFails(updateDoc(doc(as(treasurer), main), { responding: null, ...stamp(treasurer) }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { noticeKinds: [] }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), main), { responding: null, ...stamp(treasurer) }));
+  });
+
   it("when the group lets everyone change its notices, anyone in it changes one, but takes none down (owner, 2026-12-13)", async () => {
     await assertSucceeds(setDoc(doc(as(treasurer), main), notice(treasurer)));
     await assertFails(updateDoc(doc(as(member), main), { text: "Better wording", ...stamp(member) }));
@@ -4206,6 +4230,10 @@ describe("fees (2026-12-19)", () => {
     await assertSucceeds(updA(treasurer, PAY("a1"), { cancelled: true, cancelReason: "Recorded twice", ...stamp(treasurer) }, "fees.cancelled"));
     await assertFails(updA(treasurer, PAY("a1"), { cancelled: true, cancelReason: "Again", ...stamp(treasurer) }, "fees.cancelled"));
     await assertFails(deleteDoc(doc(as(treasurer), PAY("a1"))));
+    // Only the owner, clearing test entries before real use (never once real use has started).
+    await assertFails(deleteDoc(doc(as(owner), PAY("a1"))));
+    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), `organizations/${ORG}/settings/live`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), PAY("a1"))));
   });
 
   it("each member reads their own payments only; those who record fees read all", async () => {

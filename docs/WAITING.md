@@ -58,7 +58,10 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   periods and the amount; optionally the same money into Finance as membership income, by Finance's own approval
   rules), a mistaken payment cancelled with why. Members see "My fees" in My details. Database rules and tests (5),
   screen tests (4), the period arithmetic (6 tests). Texts wait for the translator.
-  Still to do: fee payments in clearing test entries; a reminder to those behind (with Notices); receipts as PDF.
+  Still to do: a reminder to those behind (with Notices); receipts as PDF.
+- [BUILT, features, 2026-12-19] Clearing test entries now also clears tasks (with their timelines), fee payments, and
+  responses' status. Checked against every collection the rules know: members' own private notes are theirs (nobody
+  else may read or remove them); set-ups (designs, connections, fees) stay, as other set-ups do.
 - [BUILT, features] Money levels: "See finance summaries" (a permission, given to a person, position or committee;
   included in See finance), so the levels are nothing, summaries, or everything. Those who approve money or set up
   finance publish a year's or an event's totals from its report, after seeing exactly what readers will read (event
@@ -138,9 +141,12 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
 - Document reader (from LAILA) inside the app.
 - Events: "I'm going" as a headcount only; attendance only by the organiser (ticking names, or bringing in a sign-in
   sheet from Google Forms, Microsoft Forms, Excel or a list, names matched to members, unknown ones asked).
-- Notice types, a short list: Announcement, Form (asking, applying, survey, poll), Quiz. Who may post which type set per
-  committee (e.g. the education committee posts class openings only; the quiz committee posts quizzes and results).
-  Posts to chosen members by simple filters.
+- [BUILT, features, 2026-12-19] Notice kinds: Announcement, Form (applying, survey, poll), Class opening; each committee
+  ticks the kinds it posts in its notice settings (none chosen: all); the form follows (only class openings: responses
+  always asked, classes offered), and the database rules refuse other kinds. Quizzes join when Quizzes are built.
+- [BUILT, features, 2026-12-19] From the board, a new notice goes to everyone or only to chosen committees, teams or
+  groups; a kind of member is a group that fills itself from members' answers. Kept with the first group, copied to
+  the others; the one who sent it follows and manages it from the board. Rules and tests.
 - [BUILT, features, 2026-12-19] Form answers get a status (received, being handled, done) and a handler: on a response,
   "Where it stands" with Status and "I will handle it" (marking it handled when nobody handles it yet makes you the
   handler); the list says each one's status and the counts; the person who sent it sees where it stands. Kept apart

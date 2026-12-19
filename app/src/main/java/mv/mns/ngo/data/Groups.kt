@@ -166,6 +166,8 @@ data class Group(
      * committee works on a proposal together); taking one down stays with them. Each notice says who changed it last.
      */
     val noticesChangedByAll: Boolean = false,
+    /** The kinds of notice it posts ([NoticeKinds]); empty: every kind. */
+    val noticeKinds: List<String> = emptyList(),
     /** Who keeps its rules and procedures: its chairs ([NoticeAudience.CHAIRS]) or the places chosen ([NoticeAudience.PLACES]). */
     val ruleKeepers: String = NoticeAudience.CHAIRS,
     val ruleKeeperPlaces: List<String> = emptyList(),
@@ -507,7 +509,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
             "approval" to g.approval,
             "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy, "importsPosts" to g.importsPosts,
-            "noticesChangedByAll" to g.noticesChangedByAll,
+            "noticesChangedByAll" to g.noticesChangedByAll, "noticeKinds" to g.noticeKinds,
             // Kept flat for the database rules: who posts its notices (as for chairs below), and its chairs, who
             // change or take down any of them.
             "postersAll" to (g.noticePosters == NoticeAudience.EVERYONE_IN),
@@ -603,6 +605,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 noticesSeenBy = (d["noticesSeenBy"] as? String)?.takeIf { it in NoticeAudience.ALL } ?: NoticeAudience.GROUP,
                 importsPosts = d["importsPosts"] == true,
                 noticesChangedByAll = d["noticesChangedByAll"] == true,
+                noticeKinds = strings(d["noticeKinds"]).filter { it in NoticeKinds.ALL },
                 ruleKeepers = if (d["ruleKeepers"] == NoticeAudience.PLACES) NoticeAudience.PLACES else NoticeAudience.CHAIRS,
                 ruleKeeperPlaces = strings(d["ruleKeeperPlaces"]),
                 taskGivers = (d["taskGivers"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }

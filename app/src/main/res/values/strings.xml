@@ -6462,4 +6462,24 @@
     <string name="notice_handling_take">I will handle it</string>
     <string name="notice_handling_saved">Saved. The person who sent it sees where it stands.</string>
     <string name="notice_handling_counts">Received: %1$d. Being handled: %2$d. Done: %3$d.</string>
+    <string name="tests_tasks">Tasks</string>
+    <string name="tests_fees">Fee payments</string>
+    <plurals name="tests_count_tasks">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
+    <plurals name="tests_count_fee_payments">
+        <item quantity="one">%d fee payment</item>
+        <item quantity="other">%d fee payments</item>
+    </plurals>
+    <!-- Kinds of notice each committee posts (owner, 2026-12-18) -->
+    <string name="group_notice_kinds">Kinds of notice it posts</string>
+    <string name="notice_kind_announcement">Announcements</string>
+    <string name="notice_kind_form">Forms (applying, surveys, polls)</string>
+    <string name="notice_kind_classes">Class openings</string>
+    <string name="notice_kind_not_allowed">This committee posts only: %1$s.</string>
+    <string name="notice_respond_ask_always">This committee\'s notices always ask for responses.</string>
+    <string name="notice_only_groups">Only some committees, teams or groups</string>
+    <string name="notice_only_groups_help">Only the people in the groups chosen see it. For a kind of member (all students, say), make a group that fills itself from the members\' answers, in setting up members.</string>
+    <string name="notice_only_groups_error">Choose at least one group.</string>
 </resources>

@@ -874,8 +874,18 @@ service cloud.firestore {
           function mainPath(from) {
             return /databases/$(database)/documents/organizations/$(org)/groups/$(from)/board/$(notice);
           }
+          // The kinds of notice the group posts (owner, 2026-12-18; none chosen: every kind): an announcement asks
+          // nothing, a form asks for responses, a class opening asks to join classes.
+          function kindAllowed() {
+            let kinds = groupAt(group).get('noticeKinds', []);
+            let r = request.resource.data.get('responding', null);
+            return kinds.size() == 0
+              || (r == null ? 'announcement' in kinds : (r.get('joinsClasses', []).size() > 0 ? 'classes' in kinds : 'form' in kinds));
+          }
+          // Those who post on the organisation's board also send a notice to chosen groups only (owner, 2026-12-18),
+          // kept with the first of them; they manage the ones they sent.
           function managesOwn(n) {
-            return n.from == group && ((n.postedBy == myEmail() && postsNoticesIn(group)) || chairsIn(group));
+            return n.from == group && ((n.postedBy == myEmail() && (postsNoticesIn(group) || can(org, 'notices.post'))) || chairsIn(group));
           }
           // A copy for this group, written in the same step as the notice it copies, which still reaches this group.
           function writesCopy() {
@@ -885,9 +895,11 @@ service cloud.firestore {
               && getAfter(mainPath(from)).data.updatedBy == request.auth.uid
               && group in getAfter(mainPath(from)).data.targets;
           }
-          allow read: if featureOn(org, 'notices.read') && seesWork();
-          allow create: if (request.resource.data.from == group && validGroupNotice() && postsNoticesIn(group)
-              && request.resource.data.postedBy == myEmail()) || writesCopy();
+          allow read: if featureOn(org, 'notices.read')
+            && (seesWork() || (resource.data.postedBy == myEmail() && can(org, 'notices.post')));
+          allow create: if (request.resource.data.from == group && validGroupNotice() && request.resource.data.postedBy == myEmail()
+              && ((postsNoticesIn(group) && kindAllowed()) || (can(org, 'notices.post') && request.resource.data.audience == 'chosen')))
+            || writesCopy();
           // Everyone in the group, when it lets everyone change its notices (owner, 2026-12-13); not who posted it.
           function changesAsMember(n) {
             return n.from == group && groupAt(group).get('noticesChangedByAll', false) == true
@@ -895,6 +907,7 @@ service cloud.firestore {
               && request.resource.data.postedBy == n.postedBy;
           }
           allow update: if (request.resource.data.from == group && validGroupNotice()
+              && (kindAllowed() || (resource.data.postedBy == myEmail() && can(org, 'notices.post')))
               && (managesOwn(resource.data) || changesAsMember(resource.data))) || writesCopy();
           allow delete: if clearingTests(org) || managesOwn(resource.data)
             // A copy goes in the same step as its notice, or when the notice no longer reaches this group.
@@ -946,6 +959,7 @@ service cloud.firestore {
                 || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
               allow create, update: if name == 'status' && validHandling()
                 && (managesHome() || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
+              allow delete: if managesHome() || clearingTests(org);
             }
             allow create: if reader == myEmail() && groupResponding() != null && validGroupResponse() && stillOpen(groupResponding())
               && getAfter(groupCountPath()).data.n == (exists(groupCountPath()) ? get(groupCountPath()).data.n : 0) + 1
@@ -1720,6 +1734,8 @@ service cloud.firestore {
           && request.resource.data.cancelled == true
           && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() > 0 && request.resource.data.cancelReason.size() <= 500
           && audited(org, 'feePayments/' + payment, ['fees.cancelled']);
+        // Only test entries, cleared by the owner before real use (the history keeps that they were cleared).
+        allow delete: if clearingTests(org);
       }
 
       match /finance/{entry} {
@@ -2203,6 +2219,7 @@ service cloud.firestore {
           match /handling/{name} {
             allow read: if (member(org) && reader == myEmail()) || seesResponses();
             allow create, update: if name == 'status' && seesResponses() && validHandling();
+            allow delete: if can(org, 'notices.post') || clearingTests(org);
           }
           allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
             && validResponse() && stillOpen(responding())

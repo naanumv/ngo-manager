@@ -102,6 +102,28 @@ object NoticeAudience {
 }
 
 /**
+ * The kinds of notice (owner, 2026-12-18: a short list), each committee posting only those it is set to (the education
+ * committee only class openings, say): an announcement (asks nothing), a form (asks for responses: applying, a survey,
+ * a poll) or a class opening (a form whose responses ask to join classes). The kind is what the notice asks, so it is
+ * never chosen apart from it. The organisation's own board posts every kind.
+ */
+object NoticeKinds {
+    const val ANNOUNCEMENT = "announcement"
+    const val FORM = "form"
+    const val CLASSES = "classes"
+    val ALL = listOf(ANNOUNCEMENT, FORM, CLASSES)
+
+    fun of(r: Responding?): String = when {
+        r == null -> ANNOUNCEMENT
+        r.joinsClasses.isNotEmpty() -> CLASSES
+        else -> FORM
+    }
+
+    /** The kinds [g] posts (every kind when it has not chosen, and on the board). */
+    fun allowed(g: Group?): List<String> = g?.noticeKinds?.filter { it in ALL }?.ifEmpty { null } ?: ALL
+}
+
+/**
  * Asking people to respond to a notice (owner, 2026-11-12: a form that fills in what the member record already says).
  * [fromRecord]: the member form's fields filled in from each responder's own record, as it is when they respond;
  * [questions]: asked for this notice only; [closesOn]: the last day to respond ("" none); [most]: how many responses
@@ -249,8 +271,8 @@ class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: 
 
     /** Whether [n] may be changed or taken down, and its readers and responses seen: its poster (still allowed) or a chair. */
     fun manages(n: BoardNotice): Boolean {
-        val g = groupOf(n.group) ?: return n.group == null && canPostEveryone
-        return (n.postedBy.equals(me.email, ignoreCase = true) && g.postsNotices(me)) || g.holds(g.chairs, me)
+        val g = groupOf(n.group) ?: return (n.group == null || n.postedBy.equals(me.email, ignoreCase = true)) && canPostEveryone
+        return (n.postedBy.equals(me.email, ignoreCase = true) && (g.postsNotices(me) || canPostEveryone)) || g.holds(g.chairs, me)
     }
 
     /**
@@ -341,10 +363,13 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * What one person sees on the board, live: the organisation's notices and those of each of [groups] (the groups
      * they are in), each once (a group's copies share its id). A group that cannot be read is left out, not the board.
      */
-    fun watchBoard(orgId: String, groups: List<String>): Flow<Result<List<BoardNotice>>> {
+    fun watchBoard(orgId: String, groups: List<String>,
+                   /** Someone who posts on the board, and every group: the notices they sent to chosen groups only. */
+                   sentBy: String? = null, sentIn: List<String> = emptyList()): Flow<Result<List<BoardNotice>>> {
         val board = NoticesSource(db).watch(orgId)
-        if (groups.isEmpty()) return board
-        val ofGroups = groups.distinct().map { g -> NoticesSource(db, g).watch(orgId) }
+        val sent = if (sentBy == null) emptyList() else sentIn.filter { it !in groups }.distinct().map { g -> NoticesSource(db, g).watchSentBy(orgId, sentBy) }
+        if (groups.isEmpty() && sent.isEmpty()) return board
+        val ofGroups = groups.distinct().map { g -> NoticesSource(db, g).watch(orgId) } + sent
         return combine(listOf(board) + ofGroups) { answers ->
             answers[0].map { onBoard -> (onBoard + answers.drop(1).flatMap { it.getOrNull().orEmpty() }).distinctBy { it.id }.sortedWith(ORDER) }
         }
@@ -358,6 +383,13 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         notices(orgId).orderBy("postedOn", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(200).watch { s ->
         s.documents.map { read(it.id, it.getData(com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE).orEmpty()) }.sortedWith(ORDER)
     }
+
+    /** The notices [email] posted here (a group's board they sent to from the organisation's board), live. */
+    fun watchSentBy(orgId: String, email: String): Flow<Result<List<BoardNotice>>> =
+        notices(orgId).whereEqualTo("postedBy", email).watch { s ->
+            s.documents.map { read(it.id, it.getData(com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE).orEmpty()) }
+                .filter { it.group == group }
+        }
 
     /** Whether [email] has read notice [id], live (for Home's new notices). */
     fun watchRead(orgId: String, id: String, email: String): Flow<Result<Boolean>> = reads(orgId, id).document(email).watch { it.exists() }

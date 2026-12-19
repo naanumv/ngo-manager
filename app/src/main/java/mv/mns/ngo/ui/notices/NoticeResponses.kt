@@ -116,10 +116,14 @@ internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, b
                                /** Classes this person looks after, which those who respond may ask to join (id to name). */
                                classes: List<Pair<String, String>> = emptyList(),
                                /** Committees and teams the responses may also be shared with (id to name). */
-                               committees: List<Pair<String, String>> = emptyList()) {
+                               committees: List<Pair<String, String>> = emptyList(),
+                               /** The committee posts only forms or class openings: responses are always asked. */
+                               mustAsk: Boolean = false) {
     SectionTitle(stringResource(R.string.notice_respond_heading))
     Section {
-        mv.mns.ngo.ui.CheckRow(stringResource(R.string.notice_respond_ask), stringResource(R.string.notice_respond_ask_help), draft.on, !busy) {
+        if (mustAsk) LaunchedEffect(Unit) { draft.on = true }
+        mv.mns.ngo.ui.CheckRow(stringResource(R.string.notice_respond_ask),
+            stringResource(if (mustAsk) R.string.notice_respond_ask_always else R.string.notice_respond_ask_help), draft.on, !busy && !mustAsk) {
             draft.on = it
         }
         if (draft.on) {
