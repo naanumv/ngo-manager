@@ -28,6 +28,12 @@ servers and by the secrets, never by its notes being hidden. The notes stay wher
 
 ## The steps
 
+**Progress (2026-12-19):** the owner checked his signing password on his own phone (Termux, GitHub CLI): it opens
+the app's key (certificate SHA-256 9ecbaa45…efdb), checked on the phone, typed hidden, never in chat. From the same
+phone he set the secret NGO_KEYSTORE_BASE64 from the key in the repository, locked by GitHub CLI before sending
+(the way the auditor asked). NGO_KEYSTORE_PASSWORD (set 2026-10) is unchanged; the check workflow confirms the pair
+once Actions run again. Still to do: an independent copy of the key, the history backup, then the steps below.
+
 1. **Backups.**
    - The signing key: the owner checks his own copy of the password with the workflow "Check the signing key and its
      backup" (he puts his copy in the secret NGO_PASSWORD_CHECK for that run only; the workflow says only yes or
