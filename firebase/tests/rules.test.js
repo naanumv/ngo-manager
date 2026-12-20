@@ -4382,3 +4382,17 @@ describe("signatures (2026-12-20)", () => {
     await assertSucceeds(setDoc(doc(as(member), S), mine(member, { image: Bytes.fromUint8Array(new Uint8Array(10).fill(1)) })));
   });
 });
+
+describe("the annual report's design (2026-12-20)", () => {
+  it("is kept by those who make the report, read by members", async () => {
+    const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+    const D = `organizations/${ORG}/settings/reportDesign`;
+    const design = { layout: "classic", hidden: [], elements: [{ id: "f", kind: "box", x: 25, y: 25, w: 545, h: 792, pages: "every" }] };
+    await assertFails(setDoc(doc(as(member), D), { design, ...stamp(member) }));
+    await give(member.email, ["reports.edit"]);
+    await assertSucceeds(setDoc(doc(as(member), D), { design, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), D), { design, other: 1, ...stamp(member) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), D)));
+  });
+});
