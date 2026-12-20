@@ -284,7 +284,13 @@ fun ServiceArea(
                     scope.launch {
                         // The look it is issued with, kept as it is now, so the letter shows the same later.
                         val version = lookSource.keep(orgId, orgLook, actor).orEmpty()
-                        letters.issue(orgId, person, about, text, Conditions.today(), actor, look.design, version).fold(
+                        // Each signing position's holder, with their approved signature kept as it is now (one holder only).
+                        val signers = look.signers.mapNotNull { id -> positions.firstOrNull { it.id == id } }.map { p ->
+                            val holding = holders.now.filter { it.positionId == p.id }
+                            mv.mns.ngo.data.Signer(holding.joinToString(", ") { it.name }, p.name,
+                                holding.singleOrNull()?.email?.takeIf { it.isNotBlank() }?.let { mv.mns.ngo.data.SignaturesSource().keep(orgId, it, actor) }.orEmpty())
+                        }
+                        letters.issue(orgId, person, about, text, Conditions.today(), actor, look.design, version, signers).fold(
                             onSuccess = { letter -> notice = Notice(R.string.letter_issued, isError = false, args = listOf(letter.number)); place = ServicePlace.Issued(letter.id) },
                             onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) }
                         )
@@ -307,10 +313,11 @@ fun ServiceArea(
             val ref = stringResource(R.string.letter_ref, letter.number)
             val date = stringResource(R.string.letter_date, Dates.shown(letter.issuedOn))
             val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-            val body = letterBody(letter, look.closing, signatures, ref, date)
+            val images = mv.mns.ngo.ui.certificates.rememberSignatureImages(orgId, letter.signers.map { it.version })
+            val body = letterBody(letter, look.closing, signatures, ref, date, images)
             Page(top = { Heading(ref) }) {
                 notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
-                mv.mns.ngo.ui.documents.PagePreview(listOf(letter.id, shownLook, signatures), mv.mns.ngo.ui.documents.pageWords(shownLook, letter.design)) {
+                mv.mns.ngo.ui.documents.PagePreview(listOf(letter.id, shownLook, signatures, images.map { it?.size }), mv.mns.ngo.ui.documents.pageWords(shownLook, letter.design)) {
                     mv.mns.ngo.ui.documents.DocumentPdf.firstPage(shownLook, letter.design, orgName, rtl, body = body)
                 }
                 Button(onClick = {
@@ -630,11 +637,16 @@ internal fun letterDocument(letterhead: String, closing: String, letter: Letter,
  * letter's paragraphs and closing words, and the places to sign where its design shows them. The same for its picture
  * and its PDF.
  */
-internal fun letterBody(letter: Letter, closing: String, signatures: List<Pair<String, String>>, ref: String, date: String):
+internal fun letterBody(letter: Letter, closing: String, signatures: List<Pair<String, String>>, ref: String, date: String,
+                        images: List<ByteArray?> = emptyList()):
     mv.mns.ngo.ui.documents.DocumentPdf.Writer.() -> Unit = {
     text(ref, 10.5f, after = 1f)
     text(date, 10.5f, after = 14f)
     (letter.text.split(Regex("\\n\\s*\\n")) + closing.split(Regex("\\n\\s*\\n"))).filter { it.isNotBlank() }
         .forEach { text(it.trim(), 11.5f, after = 9f) }
-    if (letter.design.shows(mv.mns.ngo.data.Looks.PART_SIGNATURES)) signatures(signatures.map { (position, name) -> name to position })
+    // Signed as issued (its signers kept with it); a letter issued before that, by today's holders without signatures.
+    if (letter.design.shows(mv.mns.ngo.data.Looks.PART_SIGNATURES)) {
+        if (letter.signers.isNotEmpty()) signatures(letter.signers.map { it.name to it.position }, images)
+        else signatures(signatures.map { (position, name) -> name to position })
+    }
 }

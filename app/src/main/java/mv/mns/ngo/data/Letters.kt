@@ -21,7 +21,9 @@ data class LetterSettings(
 /** A letter issued about a member: its number, what it was about, and its words as issued. */
 data class Letter(val id: String, val number: String, val memberId: String, val memberName: String, val about: String, val text: String, val issuedOn: String,
                   /** As issued: its design and the version of the organisation's look ("" for letters issued before designs). */
-                  val design: DocDesign = DocDesign(), val lookVersion: String = "")
+                  val design: DocDesign = DocDesign(), val lookVersion: String = "",
+                  /** Who signs it, as issued (owner, 2026-12-20): name, position and their signature then; empty for older letters. */
+                  val signers: List<Signer> = emptyList())
 
 /**
  * Reference letters (organizations/{org}/letters/{letter}): made from a member's service record,
@@ -55,7 +57,8 @@ class LettersSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         letters(orgId).whereEqualTo("memberId", memberId).watch { snapshot ->
             snapshot.documents.map { d ->
                 Letter(d.id, d.getString("number").orEmpty(), memberId, d.getString("memberName").orEmpty(), d.getString("about").orEmpty(),
-                    d.getString("text").orEmpty(), d.getString("issuedOn").orEmpty(), DocDesign.read(d.get("design")), d.getString("lookVersion").orEmpty())
+                    d.getString("text").orEmpty(), d.getString("issuedOn").orEmpty(), DocDesign.read(d.get("design")), d.getString("lookVersion").orEmpty(),
+                    (d.get("signers") as? List<*>).orEmpty().mapNotNull { signerOf(it) })
             }.sortedByDescending { it.issuedOn + it.number.padStart(12, '0') }
         }
 
@@ -64,7 +67,7 @@ class LettersSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * keeps the letter as issued, and writes the history, all at once. Returns the letter, or why not.
      */
     suspend fun issue(orgId: String, member: Person, about: String, text: String, today: String, actor: Actor,
-                      design: DocDesign = DocDesign(), lookVersion: String = ""): Result<Letter> = runCatching {
+                      design: DocDesign = DocDesign(), lookVersion: String = "", signers: List<Signer> = emptyList()): Result<Letter> = runCatching {
         val ref = letters(orgId).document()
         db.runTransaction { tx ->
             val next = tx.get(counter(orgId)).getLong("next") ?: 1L
@@ -72,9 +75,10 @@ class LettersSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             tx.set(counter(orgId), mapOf("next" to next + 1, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             tx.set(ref, mapOf("number" to number, "memberId" to member.id, "memberName" to member.name, "about" to about, "text" to text,
                 "issuedOn" to today, "design" to design.stored(), "lookVersion" to lookVersion,
+                "signers" to signers.take(6).map { mapOf("name" to it.name, "position" to it.position, "signature" to it.version) },
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             tx.set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "letter.issued", member.name, listOf(number)))
-            Letter(ref.id, number, member.id, member.name, about, text, today, design, lookVersion)
+            Letter(ref.id, number, member.id, member.name, about, text, today, design, lookVersion, signers.take(6))
         }.await()
     }
 }
