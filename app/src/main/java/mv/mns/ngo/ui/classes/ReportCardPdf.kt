@@ -30,7 +30,9 @@ object ReportCardPdf {
         val rtl: Boolean,
         /** Who released it (name and their position and committee) and their signature (owner, 2026-12-20). */
         val signer: Pair<String, String>? = null,
-        val signature: ByteArray? = null
+        val signature: ByteArray? = null,
+        /** "%1$s out of %2$s" in the card's language, for the words copied: points, then the most. */
+        val outOf: String = "%1\$s / %2\$s"
     )
 
     /**
@@ -51,21 +53,25 @@ object ReportCardPdf {
      * indented), the total, grade and attendance, the date and who released it. The table's own words, so in the app's language.
      */
     fun text(card: Card): String = buildString {
-        appendLine(card.title + " - " + card.organisation)
+        // Every line a sentence, ending with a full stop, so a screen reader or a phone's voice reads it smoothly, with a
+        // pause after each (owner, 2026-12-20); no signs of lists, which voices read out or stumble on.
+        fun sentence(words: String) = appendLine(words.trim().trimEnd('.', ':') + ".")
+        fun outOf(points: String, weight: String) = if (weight.isBlank()) points else card.outOf.format(points, weight)
+        sentence(card.title + ", " + card.organisation)
         appendLine()
-        card.about.forEach { appendLine(it) }
+        card.about.forEach { sentence(it) }
         appendLine()
         card.rows.forEach { r ->
-            val line = listOf(r.name, listOfNotNull(r.points.ifBlank { null }, r.weight.ifBlank { null }?.let { "/ $it" }).joinToString(" "))
-                .filter { it.isNotBlank() }.joinToString(": ")
-            appendLine((if (r.indent) "   - " else "- ") + line)
+            val words = listOf(r.name, outOf(r.points, r.weight)).filter { it.isNotBlank() }.joinToString(": ")
+            if (r.indent) append("    ")
+            sentence(words)
         }
         appendLine()
-        appendLine(listOf(card.total.name, card.total.points + (card.total.weight.ifBlank { null }?.let { " / $it" } ?: "")).joinToString(": "))
-        card.after.forEach { appendLine(it) }
+        sentence(card.total.name + ": " + outOf(card.total.points, card.total.weight))
+        card.after.forEach { sentence(it) }
         appendLine()
-        appendLine(card.footer)
-        card.signer?.let { (name, position) -> appendLine(listOf(name, position).filter { it.isNotBlank() }.joinToString(", ")) }
+        sentence(card.footer)
+        card.signer?.let { (name, position) -> sentence(listOf(name, position).filter { it.isNotBlank() }.joinToString(", ")) }
     }.trimEnd()
 
     internal fun body(card: Card): DocumentPdf.Writer.() -> Unit = {

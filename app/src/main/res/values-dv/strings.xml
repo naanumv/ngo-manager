@@ -4788,7 +4788,6 @@
     <string name="class_card_total">ޖުމްލަ</string>
     <string name="class_card_total_so_far">މިހާތަނަށް ޖުމްލަ</string>
     <string name="class_card_grade">ގްރޭޑް: %1$s</string>
-    <string name="class_card_attendance">ހާޒިރީ: %1$d%%</string>
     <string name="class_card_issued">%1$s ގައި %2$s އިން ދޫކުރެވުނު.</string>
     <string name="class_card_file">ރިޕޯޓް ކާޑު - %1$s - %2$s.pdf</string>
     <string name="class_card_share">ރިޕޯޓް ކާޑު ހިއްސާކުރޭ (PDF)</string>

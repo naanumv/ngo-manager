@@ -164,6 +164,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     }
     BackHandler(onBack = onBack)
     val mayRelease = role == ClassRole.MANAGER || (role == ClassRole.TEACHER && !c.reportsNeedApproval)
+    val mySignatureAnswer by androidx.compose.runtime.produceState<Result<mv.mns.ngo.data.PersonSignature?>?>(null, orgId, actor.email) {
+        mv.mns.ngo.data.SignaturesSource().watchMine(orgId, actor.email).collect { value = it }
+    }
+    val mySignature = mySignatureAnswer?.getOrNull()
     val sheet = resultsTable(c, table)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
@@ -175,6 +179,9 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             c.reportsNeedApproval -> stringResource(R.string.class_reports_waiting_approval)
             else -> stringResource(R.string.class_reports_not_released)
         }, tone = if (c.reportsReleased) ClassicRow.GOOD else ClassicRow.PLAIN))
+        // Released now, the cards would carry no signature (owner, 2026-12-20): said before releasing, while it waits.
+        if (mayRelease && !c.reportsReleased && mySignature?.approved == false)
+            add(ClassicRow.Line("signature-waiting", stringResource(R.string.class_release_signature_waiting), tone = ClassicRow.WARN))
         if (mayRelease && c.students.isNotEmpty()) add(ClassicRow.Action("release",
             stringResource(if (c.reportsReleased) R.string.class_reports_take_back else R.string.class_reports_release),
             if (c.reportsReleased) ClassicRow.OUTLINED else ClassicRow.FILLED, enabled = !busy) {
@@ -651,10 +658,13 @@ internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Doub
         // may sit is for the class during the term, not for the report card (owner, 2026-12-06).
         after = listOfNotNull(grade.ifBlank { null }?.takeIf { complete && design.shows(mv.mns.ngo.data.Looks.PART_GRADE) }
                 ?.let { stringResource(R.string.class_card_grade, it) },
-            attendance?.takeIf { design.shows(mv.mns.ngo.data.Looks.PART_ATTENDANCE) }?.let { stringResource(R.string.class_card_attendance, it) }),
+            // The share of classes attended, apart from the attendance marks a part may give (owner, 2026-12-20: "Attendance"
+            // twice looked like a mistake).
+            attendance?.takeIf { design.shows(mv.mns.ngo.data.Looks.PART_ATTENDANCE) }?.let { stringResource(R.string.class_card_attended, it) }),
         footer = stringResource(R.string.class_card_issued, Dates.shown(on), LocalOrgName.current.ifBlank { c.name }),
         rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl,
-        signer = signer?.let { it.name to it.position }, signature = signature
+        signer = signer?.let { it.name to it.position }, signature = signature,
+        outOf = stringResource(R.string.class_mark_out_of, "%1\$s", "%2\$s")
     )
 }
 

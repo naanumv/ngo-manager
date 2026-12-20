@@ -5024,7 +5024,6 @@
     <string name="class_card_total">Total</string>
     <string name="class_card_total_so_far">Total so far</string>
     <string name="class_card_grade">Grade: %1$s</string>
-    <string name="class_card_attendance">Attendance: %1$d%%</string>
     <string name="class_card_issued">Issued on %1$s by %2$s.</string>
     <string name="class_card_file">Report card - %1$s - %2$s.pdf</string>
     <string name="class_card_share">Share the report card (PDF)</string>
@@ -6729,4 +6728,6 @@
     <string name="notify_signature_waiting_text">%1$s added a signature. Approve it before it can sign documents.</string>
     <string name="notify_signature_approved">Your signature was approved</string>
     <string name="notify_signature_approved_text">It can now be used on the documents you sign.</string>
+    <string name="class_card_attended">Classes attended: %1$d%%</string>
+    <string name="class_release_signature_waiting">Your signature is still waiting for approval. Report cards released now will have your name but no signature. Once it is approved, take them back and release them again.</string>
 </resources>

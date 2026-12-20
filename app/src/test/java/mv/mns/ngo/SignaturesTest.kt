@@ -65,21 +65,22 @@ class SignaturesTest {
         val card = ReportCardPdf.Card("BVISM", "Report card", listOf("Student: Rugiyya Ahmed", "Class: Arabic class"),
             ReportCardPdf.Row("Part", "Weight", "Points", bold = true),
             listOf(ReportCardPdf.Row("Final exam", "50", "36"), ReportCardPdf.Row("Test 1", "", "18 out of 20", indent = true)),
-            ReportCardPdf.Row("Total", "100", "85.2", bold = true), listOf("Grade: A", "Attendance: 96%"), "Issued on 20 December 2026",
-            rtl = false, signer = "Mohamed Nahil" to "Class manager, Education committee")
-        assertEquals("""Report card - BVISM
+            ReportCardPdf.Row("Total", "100", "85.2", bold = true), listOf("Grade: A", "Classes attended: 96%"), "Issued on 20 December 2026.",
+            rtl = false, signer = "Mohamed Nahil" to "Class manager, Education committee", outOf = "%1\$s out of %2\$s")
+        // Each line a sentence with a full stop, so a voice pauses after each (owner, 2026-12-20); no list signs.
+        assertEquals("""Report card, BVISM.
 
-Student: Rugiyya Ahmed
-Class: Arabic class
+Student: Rugiyya Ahmed.
+Class: Arabic class.
 
-- Final exam: 36 / 50
-   - Test 1: 18 out of 20
+Final exam: 36 out of 50.
+    Test 1: 18 out of 20.
 
-Total: 85.2 / 100
-Grade: A
-Attendance: 96%
+Total: 85.2 out of 100.
+Grade: A.
+Classes attended: 96%.
 
-Issued on 20 December 2026
-Mohamed Nahil, Class manager, Education committee""", ReportCardPdf.text(card))
+Issued on 20 December 2026.
+Mohamed Nahil, Class manager, Education committee.""", ReportCardPdf.text(card))
     }
 }
