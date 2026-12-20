@@ -6654,4 +6654,9 @@
     <string name="font_handwriting">އަތުލިޔުން</string>
     <string name="font_casual">އާދައިގެ އަތުލިޔުން</string>
     <string name="font_mono">ޓައިޕްރައިޓަރު</string>
+    <!-- Round 15 (2026-12-20): drawing on the page -->
+    <string name="elements_add_drawing">ޞަފްޙާގައި ކުރަހާ</string>
+    <string name="elements_drawing_said">ކުރެހުމެއް</string>
+    <string name="elements_drawing_use">މި ކުރެހުން ބޭނުންކުރޭ</string>
+    <string name="elements_drawing_pad">ކުރަހާ ސަރަޙައްދު، ޞަފްޙާގެ ބައްޓަމަށް، އަދި އޭގެ ދަށުގައި ޞަފްޙާ އޮންނާނެ. އިނގިލިން ކުރަހާލާ. ޓޯކްބެކް ޖައްސާފައިވާނަމަ، ދެ ފަހަރު ފިތާލުމަށްފަހު ދޫނުކޮށް ހިފަހައްޓައިގެން ހުރެ، އިނގިލި ނުނަގައި ކޮންމެ ރޮނގެއް ކުރަހާލާ.</string>
 </resources>
