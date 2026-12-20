@@ -12,6 +12,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import mv.mns.ngo.data.DocDesign
+import mv.mns.ngo.data.Letterhead
 import mv.mns.ngo.data.Looks
 import mv.mns.ngo.data.OrgLook
 import java.io.ByteArrayOutputStream
@@ -195,7 +196,13 @@ object DocumentPdf {
         internal fun finishPage() {
             val canvas = canvas ?: return
             val bottom = HEIGHT - MARGIN + 10f
-            if (design.shows(Looks.PART_FOOTER) && look.footer.isNotBlank()) {
+            // The organisation's own letterhead's motto, over a line of its colour, at the foot of every page.
+            if (look.head.own && look.head.motto.isNotBlank()) {
+                canvas.drawRect(MARGIN + 20f, bottom - 30f, WIDTH - MARGIN - 20f, bottom - 30f + look.head.lineWidth * 0.9f,
+                    Paint().apply { color = look.head.line })
+                val motto = layout(look.head.motto.trim(), paint(10f, color = Color.DKGRAY).apply { textSkewX = -0.2f }, inner - 40f, Layout.Alignment.ALIGN_CENTER)
+                canvas.save(); canvas.translate(MARGIN + 20f, bottom - 26f); motto.draw(canvas); canvas.restore()
+            } else if (design.shows(Looks.PART_FOOTER) && look.footer.isNotBlank()) {
                 canvas.drawLine(MARGIN, bottom - 18f, WIDTH - MARGIN, bottom - 18f, Paint().apply { color = look.accent; strokeWidth = 0.8f })
                 val l = layout(look.footer.lines().filter { it.isNotBlank() }.joinToString("  ·  ") { it.trim() }, paint(8.5f, color = Color.DKGRAY),
                     inner - 40f, Layout.Alignment.ALIGN_CENTER)
@@ -244,11 +251,83 @@ object DocumentPdf {
     private fun draw(pages: Pages, orgLook: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit) {
         val look = design.on(orgLook)
         val logo: Bitmap? = if (design.shows(Looks.PART_LOGO)) look.logo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } else null
-        val writer = Writer(pages, look, design, rtl) { w -> if (w.pageNo == 1) heading(w, look, design, orgName, logo) }
+        val writer = Writer(pages, look, design, rtl) { w ->
+            if (w.pageNo == 1) when {
+                look.head.own -> ownLetterhead(w, look, orgName, logo, rtl)
+                look.head.asPicture -> pictureLetterhead(w, look.head.picture!!)
+                else -> heading(w, look, design, orgName, logo)
+            }
+        }
         writer.startPage()
         writer.body()
         writer.finishPage()
         logo?.recycle()
+    }
+
+    /**
+     * The organisation's own letterhead (owner, 2026-12-20; BVISM's measured from its proposals: a line above all centred,
+     * the names on one side and the logo on the other, the address lines on each side under them, then a coloured line).
+     * Drawn higher than the body's margin, as printed letterheads are.
+     */
+    private fun ownLetterhead(w: Writer, look: OrgLook, orgName: String, logo: Bitmap?, rtl: Boolean) {
+        val canvas = w.canvas!!
+        val head = look.head
+        val left = if (rtl) Layout.Alignment.ALIGN_OPPOSITE else Layout.Alignment.ALIGN_NORMAL
+        val right = if (rtl) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_OPPOSITE
+        val centre = Layout.Alignment.ALIGN_CENTER
+        val inner = WIDTH - 2 * MARGIN
+        var top = 20f
+        if (head.top.isNotBlank()) {
+            val l = w.layout(head.top.trim(), w.paint(12f), inner, centre)
+            w.draw(l, MARGIN, top); top += l.height + 4f
+        }
+        val logoHeight = 64f
+        val logoWidth = logo?.let { logoHeight * it.width / it.height.coerceAtLeast(1) } ?: 0f
+        val names = head.names.lines().map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(orgName) }
+        fun namesAt(x: Float, width: Float, align: Layout.Alignment, from: Float): Float {
+            var y = from
+            names.forEachIndexed { i, name ->
+                val l = w.layout(name, w.paint(if (i == 0) 15f else 13.5f, bold = i == 0, color = w.ink), width, align)
+                w.draw(l, x, y); y += l.height + 1f
+            }
+            return y
+        }
+        val below: Float = if (head.logoSide == Letterhead.CENTRE) {
+            var y = top
+            if (logo != null) {
+                canvas.drawBitmap(logo, null, RectF((WIDTH - logoWidth) / 2f, y, (WIDTH + logoWidth) / 2f, y + logoHeight), Paint(Paint.FILTER_BITMAP_FLAG))
+                y += logoHeight + 4f
+            }
+            namesAt(MARGIN, inner, centre, y)
+        } else {
+            val logoLeft = head.logoSide == Letterhead.LEFT
+            if (logo != null) {
+                val x = if (logoLeft) MARGIN else WIDTH - MARGIN - logoWidth
+                canvas.drawBitmap(logo, null, RectF(x, top, x + logoWidth, top + logoHeight), Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+            val textWidth = inner - if (logo != null) logoWidth + 14f else 0f
+            val textX = if (logoLeft && logo != null) MARGIN + logoWidth + 14f else MARGIN
+            maxOf(namesAt(textX, textWidth, if (logoLeft) right else left, top + 4f), top + if (logo != null) logoHeight else 0f)
+        }
+        // The lines under the names, each block on its own side (an address in two languages, say).
+        var y = below + 6f
+        val blockWidth = inner / 2f - 6f
+        val l1 = head.left.trim().takeIf { it.isNotEmpty() }?.let { w.layout(it, w.paint(8f, color = Color.DKGRAY), blockWidth, left) }
+        val l2 = head.right.trim().takeIf { it.isNotEmpty() }?.let { w.layout(it, w.paint(8f, color = Color.DKGRAY), blockWidth, right) }
+        l1?.let { w.draw(it, MARGIN, y) }
+        l2?.let { w.draw(it, WIDTH - MARGIN - blockWidth, y) }
+        y += maxOf(l1?.height ?: 0, l2?.height ?: 0) + 6f
+        canvas.drawRect(MARGIN, y, WIDTH - MARGIN, y + head.lineWidth * 0.9f, Paint().apply { color = head.line })
+        w.gap(y + head.lineWidth + 18f - w.y)
+    }
+
+    /** A picture of the organisation's letterhead across the top of the first page, as it is. */
+    private fun pictureLetterhead(w: Writer, picture: ByteArray) {
+        val bitmap = BitmapFactory.decodeByteArray(picture, 0, picture.size) ?: return
+        val height = WIDTH.toFloat() * bitmap.height / bitmap.width.coerceAtLeast(1)
+        w.canvas!!.drawBitmap(bitmap, null, RectF(0f, 0f, WIDTH.toFloat(), height), Paint(Paint.FILTER_BITMAP_FLAG))
+        bitmap.recycle()
+        w.gap(maxOf(height + 14f - w.y, 0f))
     }
 
     /** The first page's heading, as the design's layout lays it out. */

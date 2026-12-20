@@ -312,8 +312,11 @@ service cloud.firestore {
 
       // The organisation's look: a logo of at most 150 KB, two colours, a font, the letterhead and footer words.
       function validLook(d, more) {
-        return d.keys().hasOnly(['logo', 'main', 'accent', 'font', 'letterhead', 'footer', 'updatedBy', 'updatedAt'].concat(more))
+        return d.keys().hasOnly(['logo', 'main', 'accent', 'font', 'letterhead', 'footer', 'head', 'headPicture', 'updatedBy', 'updatedAt'].concat(more))
           && (!('logo' in d) || (d.logo is bytes && d.logo.size() <= 153600))
+          // The organisation's own letterhead (2026-12-20): its parts, and a picture of the one it has.
+          && (!('head' in d) || (d.head is map && d.head.size() <= 12))
+          && (!('headPicture' in d) || (d.headPicture is bytes && d.headPicture.size() <= 307200))
           && d.main is int && d.accent is int && d.font in ['sans', 'serif']
           && d.letterhead is string && d.letterhead.size() <= 500 && d.footer is string && d.footer.size() <= 300 && stamped();
       }
@@ -1593,7 +1596,9 @@ service cloud.firestore {
           && validLook(request.resource.data, ['cls', 'kind'])
           && request.resource.data.main == lookNow().main && request.resource.data.accent == lookNow().accent
           && request.resource.data.font == lookNow().font && request.resource.data.letterhead == lookNow().letterhead
-          && request.resource.data.footer == lookNow().footer && request.resource.data.get('logo', null) == lookNow().get('logo', null);
+          && request.resource.data.footer == lookNow().footer && request.resource.data.get('logo', null) == lookNow().get('logo', null)
+          && request.resource.data.get('head', null) == lookNow().get('head', null)
+          && request.resource.data.get('headPicture', null) == lookNow().get('headPicture', null);
         allow update: if false;
         allow delete: if clearingTests(org);
       }

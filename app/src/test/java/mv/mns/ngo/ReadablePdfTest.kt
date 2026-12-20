@@ -104,4 +104,26 @@ class ReadablePdfTest {
         val s = streams(pdf)
         assertTrue(!s.contains("<2066>") && !s.contains("<2069>") && !s.contains("2066 ") && s.contains("beginbfchar"))
     }
+
+    @Test
+    fun anOrganisationsOwnLetterhead_isDrawnOnTheFirstPage_withItsMottoOnEvery() {
+        // Owner, 2026-12-20: laid out as BVISM's proposals have it (names on the left, the seal on the right, the address
+        // in two languages under them, an orange line; the motto over a line at the foot). A sample to look at by hand.
+        val seal = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888).also {
+            android.graphics.Canvas(it).drawCircle(60f, 60f, 56f, android.graphics.Paint().apply { color = android.graphics.Color.rgb(200, 30, 40) })
+        }
+        val png = java.io.ByteArrayOutputStream().also { seal.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val head = mv.mns.ngo.data.Letterhead(mv.mns.ngo.data.Letterhead.OWN, names = "ބްލައިންޑް އެންޑް ވިޝުއަލީ އިމްޕެއާޑް ސޮސައިޓީ އޮފް މޯލްޑިވްސް\nBlind and Visually Impaired Society of Maldives",
+            left = "Office: M. Alunthila, Phone: (+960) 7553755\nE-Mail: bvism2010@gmail.com", right = "އިދާރާ: މ. އަލުންތިލަ، ފޯން: 7553755",
+            motto = "To create equal access in all aspects of life", kept = true)
+        val look = OrgLook(logo = png, head = head)
+        val pdf = DocumentPdf.make(look, DocDesign(), "BVISM", rtl = false) { repeat(70) { text("A line of the letter, long enough to go on.") } }
+        File("build/test-documents").apply { mkdirs() }.resolve("letterhead-own.pdf").writeBytes(pdf)
+        val s = streams(pdf)
+        assertTrue(Regex("/Type /Page ").findAll(String(pdf, Charsets.ISO_8859_1)).count() >= 2)
+        // Kept and read back whole; a look kept with it has another id than without it.
+        assertTrue(mv.mns.ngo.data.Letterhead.read(head.stored(), null) == head.copy(picture = null))
+        assertTrue(mv.mns.ngo.data.LookSource.idOf(look) != mv.mns.ngo.data.LookSource.idOf(look.copy(head = mv.mns.ngo.data.Letterhead())))
+        assertTrue(s.isNotEmpty())
+    }
 }

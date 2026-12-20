@@ -77,6 +77,7 @@ fun colourWords(colour: Int): String = when (Looks.COLOURS.firstOrNull { it.seco
     "royal" -> stringResource(R.string.colour_royal)
     "purple" -> stringResource(R.string.colour_purple)
     "gold" -> stringResource(R.string.colour_gold)
+    "orange" -> stringResource(R.string.colour_orange)
     "charcoal" -> stringResource(R.string.colour_charcoal)
     "black" -> stringResource(R.string.colour_black)
     else -> Looks.code(colour)
@@ -239,6 +240,7 @@ fun LookPage(look: OrgLook, orgName: String, notice: Notice?, onChange: (Map<Str
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.design_logo_remove)) }
         TextInput(letterhead, typeLetterhead, stringResource(R.string.design_letterhead), kind = InputKind.Lines,
             help = stringResource(R.string.design_letterhead_help))
+        LetterheadChoices(look, onChange)
         TextInput(footer, typeFooter, stringResource(R.string.design_footer), kind = InputKind.Lines,
             help = stringResource(R.string.design_footer_help))
         OutlinedButton(onClick = { onChange(mapOf("main" to Looks.NAVY, "accent" to Looks.TEAL, "font" to Looks.SANS)) },
@@ -248,6 +250,88 @@ fun LookPage(look: OrgLook, orgName: String, notice: Notice?, onChange: (Map<Str
         }
     }
 }
+
+/**
+ * The organisation's own letterhead (owner, 2026-12-20), on every document instead of a layout's heading: laid out here
+ * part by part (each a field or a choice, the same for those who see the page and those who listen to it, the page
+ * picture above showing each change), or a picture of the one it already has. Every change saves the whole letterhead,
+ * so what is kept is always whole.
+ */
+@Composable
+private fun LetterheadChoices(look: OrgLook, onChange: (Map<String, Any?>) -> Unit) {
+    val head = look.head
+    fun save(h: mv.mns.ngo.data.Letterhead) = onChange(mapOf("head" to h.stored()))
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var problem by remember { mutableStateOf<Int?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val made = withContext(Dispatchers.Default) { letterheadPictureFrom(context, uri) }
+            if (made == null) problem = R.string.letterhead_picture_failed
+            else { problem = null; onChange(mapOf("headPicture" to made, "head" to head.copy(kind = mv.mns.ngo.data.Letterhead.PICTURE).stored())) }
+        }
+    }
+    SectionTitle(stringResource(R.string.letterhead_heading))
+    Text(stringResource(R.string.letterhead_about), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+    Section {
+        DropDownChoice(stringResource(R.string.letterhead_kind), listOf("" to stringResource(R.string.letterhead_kind_layout),
+            mv.mns.ngo.data.Letterhead.OWN to stringResource(R.string.letterhead_kind_own),
+            mv.mns.ngo.data.Letterhead.PICTURE to stringResource(R.string.letterhead_kind_picture)), head.kind, true) { kind ->
+            save(head.copy(kind = kind))
+        }
+    }
+    when (head.kind) {
+        mv.mns.ngo.data.Letterhead.OWN -> {
+            val (top, typeTop) = liveText(head.top) { save(head.copy(top = it.take(200))) }
+            val (names, typeNames) = liveText(head.names) { save(head.copy(names = it.take(300))) }
+            val (left, typeLeft) = liveText(head.left) { save(head.copy(left = it.take(300))) }
+            val (right, typeRight) = liveText(head.right) { save(head.copy(right = it.take(300))) }
+            val (motto, typeMotto) = liveText(head.motto) { save(head.copy(motto = it.take(200))) }
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    TextInput(top, typeTop, stringResource(R.string.letterhead_top), help = stringResource(R.string.letterhead_top_help))
+                    TextInput(names, typeNames, stringResource(R.string.letterhead_names), kind = InputKind.Lines, help = stringResource(R.string.letterhead_names_help))
+                    DropDownChoice(stringResource(R.string.letterhead_logo_side), listOf(mv.mns.ngo.data.Letterhead.LEFT to stringResource(R.string.letterhead_side_left),
+                        mv.mns.ngo.data.Letterhead.RIGHT to stringResource(R.string.letterhead_side_right),
+                        mv.mns.ngo.data.Letterhead.CENTRE to stringResource(R.string.letterhead_side_centre)), head.logoSide, true) { save(head.copy(logoSide = it)) }
+                    TextInput(left, typeLeft, stringResource(R.string.letterhead_left), kind = InputKind.Lines, help = stringResource(R.string.letterhead_left_help))
+                    TextInput(right, typeRight, stringResource(R.string.letterhead_right), kind = InputKind.Lines, help = stringResource(R.string.letterhead_right_help))
+                }
+            }
+            Section {
+                ColourChoice(stringResource(R.string.letterhead_line_colour), head.line, true) { save(head.copy(line = it)) }
+                DropDownChoice(stringResource(R.string.letterhead_line_width), listOf("1" to stringResource(R.string.letterhead_line_thin),
+                    "2" to stringResource(R.string.letterhead_line_medium), "4" to stringResource(R.string.letterhead_line_thick)),
+                    head.lineWidth.toString().takeIf { it in listOf("1", "2", "4") } ?: "2", true) { save(head.copy(lineWidth = it.toInt())) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    TextInput(motto, typeMotto, stringResource(R.string.letterhead_motto), help = stringResource(R.string.letterhead_motto_help))
+                }
+            }
+        }
+        mv.mns.ngo.data.Letterhead.PICTURE -> {
+            Text(stringResource(if (head.picture == null) R.string.letterhead_picture_none else R.string.letterhead_picture_kept),
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(if (head.picture == null) R.string.letterhead_picture_choose else R.string.letterhead_picture_change))
+            }
+        }
+    }
+    problem?.let { StatusText(stringResource(it), isError = true, Modifier.padding(horizontal = 4.dp)) }
+}
+
+/** A picture of a letterhead, made about 1240 points wide and small enough to keep (a JPEG, at most 300 KB). */
+internal fun letterheadPictureFrom(context: Context, uri: Uri): ByteArray? = runCatching {
+    val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
+    val scale = 1240f / decoded.width
+    val sized = if (scale < 1f) Bitmap.createScaledBitmap(decoded, 1240, (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+    // Letterheads are mostly white: a JPEG on white keeps it small; quality steps down until it fits.
+    val white = Bitmap.createBitmap(sized.width, sized.height, Bitmap.Config.ARGB_8888).also {
+        android.graphics.Canvas(it).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(sized, 0f, 0f, null) }
+    }
+    listOf(88, 78, 68, 55).map { q -> ByteArrayOutputStream().also { white.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray() }
+        .firstOrNull { it.size <= mv.mns.ngo.data.Letterhead.PICTURE_LIMIT }
+}.getOrNull()
 
 /** The organisation's look, live (opened from the Menu by those who run the organisation). */
 @Composable

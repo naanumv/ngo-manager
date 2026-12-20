@@ -29,11 +29,58 @@ data class OrgLook(
     val letterhead: String = "",
     val footer: String = "",
     /** Which kept version this is, when read from one (lookVersions): the look an issued letter was issued with. */
-    val version: String = ""
+    val version: String = "",
+    /** The organisation's own letterhead (owner, 2026-12-20), used on every document instead of a layout's heading. */
+    val head: Letterhead = Letterhead()
 ) {
     override fun equals(other: Any?): Boolean = other is OrgLook && main == other.main && accent == other.accent && font == other.font &&
-        letterhead == other.letterhead && footer == other.footer && (logo?.contentEquals(other.logo ?: ByteArray(0)) ?: (other.logo == null))
-    override fun hashCode(): Int = listOf(main, accent, font, letterhead, footer, logo?.contentHashCode()).hashCode()
+        letterhead == other.letterhead && footer == other.footer && (logo?.contentEquals(other.logo ?: ByteArray(0)) ?: (other.logo == null)) &&
+        head == other.head
+    override fun hashCode(): Int = listOf(main, accent, font, letterhead, footer, logo?.contentHashCode(), head).hashCode()
+}
+
+/**
+ * A letterhead the organisation lays out itself (owner, 2026-12-20: "different NGOs, different letterheads and footers,
+ * adjustable as much as they want"), or a picture of the one it already has ([kind]). Its own: an optional line above
+ * everything ([top], such as the Bismillah), the logo on the [logoSide], the organisation's names ([names], one per
+ * line, the first larger), a block of lines on the left ([left], an address in English, say) and on the right ([right],
+ * the same in Dhivehi), then a line in [line] colour, [lineWidth] 1 to 4; and at the foot of each page a [motto] over a
+ * line of the same colour. A picture: [picture] across the top of the first page, as it is.
+ */
+data class Letterhead(val kind: String = "", val top: String = "", val logoSide: String = RIGHT, val names: String = "",
+                      val left: String = "", val right: String = "", val line: Int = Looks.ORANGE, val lineWidth: Int = 2,
+                      val motto: String = "", val picture: ByteArray? = null,
+                      /** Whether the look holds one at all (read from it): a kept version then copies it, as the rules ask. */
+                      val kept: Boolean = false) {
+    val own: Boolean get() = kind == OWN
+    val asPicture: Boolean get() = kind == PICTURE && picture != null
+
+    /** As kept (the picture apart, as bytes). */
+    fun stored(): Map<String, Any> = mapOf("kind" to kind, "top" to top, "logoSide" to logoSide, "names" to names, "left" to left,
+        "right" to right, "line" to (line.toLong() and 0xFFFFFFFF), "lineWidth" to lineWidth, "motto" to motto)
+
+    override fun equals(other: Any?): Boolean = other is Letterhead && kind == other.kind && top == other.top && logoSide == other.logoSide &&
+        names == other.names && left == other.left && right == other.right && line == other.line && lineWidth == other.lineWidth &&
+        motto == other.motto && (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null))
+    override fun hashCode(): Int = listOf(kind, top, logoSide, names, left, right, line, lineWidth, motto, picture?.contentHashCode()).hashCode()
+
+    companion object {
+        const val OWN = "own"
+        const val PICTURE = "picture"
+        const val LEFT = "left"
+        const val RIGHT = "right"
+        const val CENTRE = "centre"
+        /** The biggest letterhead picture kept (the app makes it a JPEG about 200 KB); the database rules take no more. */
+        const val PICTURE_LIMIT = 307_200
+
+        fun read(value: Any?, picture: ByteArray?): Letterhead {
+            val m = value as? Map<*, *> ?: return Letterhead(picture = picture, kept = picture != null)
+            fun text(key: String) = m[key] as? String ?: ""
+            return Letterhead(text("kind"), text("top"), text("logoSide").takeIf { it in listOf(LEFT, RIGHT, CENTRE) } ?: RIGHT, text("names"),
+                text("left"), text("right"), (m["line"] as? Number)?.toLong()?.toInt() ?: Looks.ORANGE,
+                ((m["lineWidth"] as? Number)?.toInt() ?: 2).coerceIn(1, 4), text("motto"), picture, kept = true)
+        }
+    }
 }
 
 /**
@@ -87,11 +134,12 @@ object Looks {
 
     const val NAVY = 0xFF143047.toInt()
     const val TEAL = 0xFF087F80.toInt()
+    const val ORANGE = 0xFFE36C0A.toInt()
 
     /** Colours offered by name (the app's words for each are in [mv.mns.ngo.ui.documents]); any other by its code. */
     val COLOURS: List<Pair<String, Int>> = listOf(
         "navy" to NAVY, "teal" to TEAL, "maroon" to 0xFF7A1F2B.toInt(), "forest" to 0xFF22613A.toInt(),
-        "royal" to 0xFF1F4FA8.toInt(), "purple" to 0xFF5B2C83.toInt(), "gold" to 0xFF8A6A12.toInt(), "charcoal" to 0xFF333333.toInt(),
+        "royal" to 0xFF1F4FA8.toInt(), "purple" to 0xFF5B2C83.toInt(), "gold" to 0xFF8A6A12.toInt(), "orange" to ORANGE, "charcoal" to 0xFF333333.toInt(),
         "black" to 0xFF000000.toInt())
 
     /** "#087F80" for [colour]; and a typed code back to a colour (null when not a colour). */
@@ -138,7 +186,7 @@ class LookSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
     suspend fun change(orgId: String, changes: Map<String, Any?>, actor: Actor): ActionResult = try {
         val fields = changes.mapValues { (key, value) ->
             when {
-                key == "logo" -> (value as? ByteArray)?.let { Blob.fromBytes(it) } ?: FieldValue.delete()
+                key == "logo" || key == "headPicture" -> (value as? ByteArray)?.let { Blob.fromBytes(it) } ?: FieldValue.delete()
                 value is Int -> value.toLong() and 0xFFFFFFFF
                 value is String -> value.trim().take(if (key == "letterhead") 500 else 300)
                 else -> value
@@ -169,6 +217,8 @@ class LookSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
                 put("font", look.font)
                 put("letterhead", look.letterhead)
                 put("footer", look.footer)
+                if (look.head.kept) put("head", look.head.stored())
+                look.head.picture?.let { put("headPicture", Blob.fromBytes(it)) }
                 // A class's report cards released by its teachers: the rules let them keep the look for that class.
                 forClass?.let { put("cls", it) }
                 // A certificate's look kept by one who gives that kind of certificate (the rules ask about that kind).
@@ -187,13 +237,19 @@ class LookSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
             accent = d.getLong("accent")?.toInt() ?: Looks.TEAL,
             font = d.getString("font")?.takeIf { it == Looks.SERIF } ?: Looks.SANS,
             letterhead = d.getString("letterhead").orEmpty(),
-            footer = d.getString("footer").orEmpty())
+            footer = d.getString("footer").orEmpty(),
+            head = Letterhead.read(d.get("head"), d.getBlob("headPicture")?.toBytes()))
 
         /** A look's version id, from its contents: the same look always has the same id. */
         fun idOf(look: OrgLook): String {
             val digest = java.security.MessageDigest.getInstance("SHA-256")
             digest.update(listOf(look.main, look.accent, look.font, look.letterhead, look.footer).joinToString("\u0000").toByteArray())
             look.logo?.let { digest.update(it) }
+            // The letterhead only when the organisation has one, so looks kept before it have the same id as before.
+            if (look.head.kept) {
+                digest.update(look.head.stored().toSortedMap().toString().toByteArray())
+                look.head.picture?.let { digest.update(it) }
+            }
             return "v" + digest.digest().joinToString("") { "%02x".format(it) }.take(24)
         }
     }

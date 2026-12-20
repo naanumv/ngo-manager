@@ -4172,6 +4172,13 @@ describe("the organisation's look and letter designs (2026-12-18)", () => {
     await assertFails(updateDoc(doc(as(member), V), { footer: "changed", ...stamp(member) }));
     await assertFails(setDoc(doc(as(stranger), `organizations/${ORG}/lookVersions/v2`), look(stranger, { logo })));
     await assertSucceeds(getDoc(doc(as(member), V)));
+    // Its own letterhead (2026-12-20): its parts and a picture; a kept version copies them exactly.
+    const head = { kind: "own", top: "", logoSide: "right", names: "BVISM", left: "M. Alunthila", right: "", line: 4293094410, lineWidth: 2, motto: "To create equal access" };
+    await assertSucceeds(setDoc(doc(as(treasurer), L), look(treasurer, { logo, head })));
+    await assertFails(setDoc(doc(as(treasurer), L), look(treasurer, { logo, head, headPicture: Bytes.fromUint8Array(new Uint8Array(307201)) })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v3`), look(member, { logo })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v3`), look(member, { logo, head: { ...head, names: "Other" } })));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v3`), look(member, { logo, head })));
   });
 
   it("letters' design is kept by those who set up members; an issued letter keeps its design", async () => {
