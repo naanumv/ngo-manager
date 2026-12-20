@@ -394,6 +394,18 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
         s.documents.map { readReport(it.id, it.data.orEmpty()) }.sortedByDescending { it.year }
     }
 
+    private fun designDoc(orgId: String) = db.document("organizations/$orgId/settings/reportDesign")
+
+    /** How the official report's pages look (owner, 2026-12-20): its own colours and what its designer put on its pages. */
+    fun watchDesign(orgId: String): Flow<Result<DocDesign>> = designDoc(orgId).watch { d -> DocDesign.read(d.get("design")) }
+
+    suspend fun saveDesign(orgId: String, design: DocDesign, actor: Actor): ActionResult = try {
+        designDoc(orgId).set(mapOf("design" to design.stored(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
     suspend fun saveFormat(orgId: String, format: ReportFormat, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
             .set(formatDoc(orgId), mapOf("sections" to format.sections.map(::writeSection), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))

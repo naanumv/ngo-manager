@@ -1447,6 +1447,9 @@ service cloud.firestore {
                   && (audited(org, 'settings/finance', ['finance.setup', 'finance.account.removed']) || clearingTests(org)))
               // The annual report's format: those who make the report.
               || (name == 'reportFormat' && can(org, 'reports.edit'))
+              // How the official annual report's pages look (2026-12-20), by those who make the report.
+              || (name == 'reportDesign' && can(org, 'reports.edit')
+                  && request.resource.data.keys().hasOnly(['design', 'updatedBy', 'updatedAt']) && request.resource.data.design is map)
               // Who holds a position, by member: kept by access managers (see OfficeHoldersSource).
               || (name == 'officeHolders' && can(org, 'access.manage'))
               // The organisation's profile (owner, 2026-12-20): its words by those who run it; its member counts (only numbers)
@@ -1498,7 +1501,7 @@ service cloud.firestore {
                   && request.resource.data.next <= (resource == null ? 1 : resource.data.next) + 200)
               // Every setting with its own permission above is left out here, so org.manage never reaches it (security
               // review 2026-12-17, finding 6: finance and the report format were missing).
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters', 'certificates', 'certificateCounter', 'profile'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters', 'certificates', 'certificateCounter', 'profile', 'reportDesign'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if (name in ['letterCounter', 'certificateCounter'] && clearingTests(org)) || (name == 'wipe' && isOwner(org));

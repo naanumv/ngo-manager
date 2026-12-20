@@ -20,12 +20,9 @@ object AnnualReportPdf {
              words: Words, rtl: Boolean): ByteArray {
         // Made twice: the first time finds where each section starts, the second writes those pages in the contents.
         val starts = HashMap<Int, Int>()
+        val ink = design.on(look).main.takeIf { mv.mns.ngo.data.Looks.readableOnPaper(it) } ?: android.graphics.Color.BLACK
         fun body(pages: Map<Int, Int>?): DocumentPdf.Writer.() -> Unit = {
-            val ink = look.main.takeIf { mv.mns.ngo.data.Looks.readableOnPaper(it) } ?: android.graphics.Color.BLACK
-            gap(150f)
-            text(title, 26f, bold = true, align = Layout.Alignment.ALIGN_CENTER, color = ink, after = 18f)
-            text(orgName, 16f, bold = true, align = Layout.Alignment.ALIGN_CENTER, after = 10f)
-            cover.filter { it.isNotBlank() }.forEach { text(it, 13f, align = Layout.Alignment.ALIGN_CENTER, after = 6f) }
+            coverBody(title, orgName, cover, ink)()
             startPage()
             text(words.contents, 18f, bold = true, color = ink, after = 10f)
             table(listOf(0.82f, 0.18f), DocumentPdf.Row(listOf(words.section, words.page)),
@@ -41,6 +38,14 @@ object AnnualReportPdf {
         }
         DocumentPdf.make(look, design, orgName, rtl, body(null))
         return DocumentPdf.make(look, design, orgName, rtl, body(starts.toMap()))
+    }
+
+    /** The cover's words: the title, the organisation and its details, centred down the page. Also the designer's page. */
+    fun coverBody(title: String, orgName: String, cover: List<String>, ink: Int): DocumentPdf.Writer.() -> Unit = {
+        gap(150f)
+        text(title, 26f, bold = true, align = Layout.Alignment.ALIGN_CENTER, color = ink, after = 18f)
+        text(orgName, 16f, bold = true, align = Layout.Alignment.ALIGN_CENTER, after = 10f)
+        cover.filter { it.isNotBlank() }.forEach { text(it, 13f, align = Layout.Alignment.ALIGN_CENTER, after = 6f) }
     }
 
     /**

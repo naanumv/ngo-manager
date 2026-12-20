@@ -119,7 +119,7 @@ data class DocDesign(val layout: String = Looks.CLASSIC, val hidden: Set<String>
 }
 
 /**
- * One thing a designer put on a document's first page (owner, 2026-12-20: "draw something, write something, anywhere,
+ * One thing a designer put on a document's pages (the first, every one, or every one after the first) (owner, 2026-12-20: "draw something, write something, anywhere,
  * any font, as other design tools do"): words in a box ([TEXT]), a line, a box or a circle ([LINE], [BOX], [CIRCLE]) or
  * a picture ([PICTURE]). [x], [y], [w] and [h] are in points from the page's top left (an A4 page is 595 by 842). Words have
  * a [font] (one of [Looks.FONTS]), a [size], [bold], [italic], a [colour] and an [align]ment; shapes a line [colour] and
@@ -133,12 +133,17 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
                           * A drawing's strokes ([DRAWING]), each its points as 0 to 1 across and down its box, so it moves and
                           * sizes with the box.
                           */
-                         val strokes: List<List<Pair<Float, Float>>> = emptyList()) {
+                         val strokes: List<List<Pair<Float, Float>>> = emptyList(),
+                         /** On which pages (owner, 2026-12-20: designing after the first page too): [FIRST], [EVERY] or [AFTER_FIRST]. */
+                         val pages: String = FIRST) {
+    /** Whether it is drawn on page [number] (counted from 1). */
+    fun on(number: Int): Boolean = when (pages) { EVERY -> true; AFTER_FIRST -> number > 1; else -> number == 1 }
+
     override fun equals(other: Any?): Boolean = other is DesignElement && id == other.id && kind == other.kind && x == other.x && y == other.y &&
         w == other.w && h == other.h && text == other.text && font == other.font && size == other.size && bold == other.bold &&
         italic == other.italic && colour == other.colour && align == other.align && thickness == other.thickness && fill == other.fill &&
-        (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null)) && strokes == other.strokes
-    override fun hashCode(): Int = listOf(id, kind, x, y, w, h, text, font, size, bold, italic, colour, align, thickness, fill, picture?.contentHashCode(), strokes).hashCode()
+        (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null)) && strokes == other.strokes && pages == other.pages
+    override fun hashCode(): Int = listOf(id, kind, x, y, w, h, text, font, size, bold, italic, colour, align, thickness, fill, picture?.contentHashCode(), strokes, pages).hashCode()
 
     /** Kept inside the page: never outside it, never smaller than a few points. */
     fun placed(): DesignElement {
@@ -153,6 +158,9 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
         const val CIRCLE = "circle"
         const val PICTURE = "picture"
         const val DRAWING = "drawing"
+        const val FIRST = "first"
+        const val EVERY = "every"
+        const val AFTER_FIRST = "after"
         val KINDS = listOf(TEXT, LINE, BOX, CIRCLE, PICTURE, DRAWING)
         /** A drawing keeps at most this many points in all, enough for a sketch or a signature-like flourish. */
         const val MOST_POINTS = 1500
@@ -170,7 +178,7 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
         fun storedAll(list: List<DesignElement>): List<Map<String, Any>> = list.take(MOST).map { e ->
             mapOf("id" to e.id, "kind" to e.kind, "x" to e.x.toDouble(), "y" to e.y.toDouble(), "w" to e.w.toDouble(), "h" to e.h.toDouble(),
                 "text" to e.text.take(1000), "font" to e.font, "size" to e.size.toDouble(), "bold" to e.bold, "italic" to e.italic,
-                "colour" to (e.colour.toLong() and 0xFFFFFFFF), "align" to e.align, "thickness" to e.thickness.toDouble()) +
+                "colour" to (e.colour.toLong() and 0xFFFFFFFF), "align" to e.align, "thickness" to e.thickness.toDouble(), "pages" to e.pages) +
                 listOfNotNull(e.fill?.let { "fill" to (it.toLong() and 0xFFFFFFFF) },
                     e.picture?.let { "picture" to com.google.firebase.firestore.Blob.fromBytes(it) },
                     // Each stroke as one list of numbers, across then down, three decimals (the database keeps no lists in lists).
@@ -187,7 +195,8 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
                 (m["picture"] as? com.google.firebase.firestore.Blob)?.toBytes() ?: (m["picture"] as? ByteArray),
                 (m["strokes"] as? List<*>).orEmpty().filterIsInstance<String>().map { st ->
                     st.split(' ').mapNotNull { p -> p.split(',').takeIf { it.size == 2 }?.let { (a, b) -> a.toFloatOrNull()?.let { x -> b.toFloatOrNull()?.let { y -> x to y } } } }
-                }.filter { it.size > 1 })
+                }.filter { it.size > 1 },
+                (m["pages"] as? String)?.takeIf { it in listOf(FIRST, EVERY, AFTER_FIRST) } ?: FIRST)
         }.take(MOST)
     }
 }

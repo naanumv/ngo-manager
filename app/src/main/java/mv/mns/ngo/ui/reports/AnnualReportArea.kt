@@ -85,6 +85,8 @@ private sealed interface Place {
     data class Format(val year: String? = null) : Place
     data class FormatSection(val year: String?, val id: String?) : Place
     data class Paste(val year: String?) : Place
+    /** How the official report's pages look: colours, and words, pictures and drawings on the cover or every page. */
+    data object Design : Place
 }
 
 @Composable
@@ -100,6 +102,8 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     val canEdit = membership.can(Permission.EditReports.id)
     var reports by remember { mutableStateOf<List<AnnualReport>?>(null) }
     var format by remember { mutableStateOf<ReportFormat?>(null) }
+    var reportDesign by remember { mutableStateOf(mv.mns.ngo.data.DocDesign()) }
+    LaunchedEffect(orgId) { source.watchDesign(orgId).collect { a -> a.getOrNull()?.let { reportDesign = it } } }
     var problem by remember { mutableStateOf<Int?>(null) }
     var place by remember { mutableStateOf<Place>(Place.Years) }
     var returnTo by remember { mutableStateOf<String?>(null) }
@@ -321,7 +325,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val r = list.firstOrNull { it.year == shown.year }
             if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             BackHandler { go(Place.Report(r.year)) }
-            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), onBack = { go(Place.Report(r.year)) })
+            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign, onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
             val back = { if (shown.year != null) go(Place.Report(shown.year)) else go(Place.Years) }
@@ -331,7 +335,17 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 onMove = { id, by -> returnTo = id; saveSections(shown.year, ReportFormat(sectionsFor(shown.year)).move(id, by).sections) {} },
                 onPaste = { go(Place.Paste(shown.year)) },
                 onSaveStarter = { saveSections(null, orgFormat.sections) {} },
+                onDesign = if (shown.year == null) ({ go(Place.Design) }) else null,
                 onBack = back)
+        }
+        is Place.Design -> {
+            BackHandler { go(Place.Format(null)) }
+            val look = mv.mns.ngo.ui.documents.rememberOrgLook(orgId)
+            val ink = reportDesign.on(look).main.takeIf { mv.mns.ngo.data.Looks.readableOnPaper(it) } ?: android.graphics.Color.BLACK
+            val coverTitle = stringResource(R.string.reports_pdf_title, java.time.LocalDate.now().year.minus(1).toString())
+            ReportDesignPage(reportDesign, look, membership.name.orEmpty(), AnnualReportPdf.coverBody(coverTitle, membership.name.orEmpty(), emptyList(), ink),
+                onChange = { d -> reportDesign = d; scope.launch { (source.saveDesign(orgId, d, actor) as? ActionResult.Problem)?.let { notice = Notice(it.message) } } },
+                onBack = { go(Place.Format(null)) })
         }
         is Place.FormatSection -> {
             val existing = shown.id?.let { id -> sectionsFor(shown.year).firstOrNull { it.id == id } }
@@ -600,7 +614,7 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
 
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
-private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, onBack: () -> Unit) {
+private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, onBack: () -> Unit) {
     val context = LocalContext.current
     val title = stringResource(R.string.reports_file_title, orgName, r.year).trim()
     val parts = r.sections.mapIndexed { i, s -> "${i + 1}. ${s.title}" to r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) } }
@@ -618,7 +632,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
     val cover = listOfNotNull(registration.ifBlank { null }?.let { stringResource(R.string.reports_pdf_registration, it) })
     val pdfWords = AnnualReportPdf.Words(stringResource(R.string.reports_pdf_contents), stringResource(R.string.reports_pdf_section),
         stringResource(R.string.reports_pdf_page))
-    fun pdf(): ByteArray? = runCatching { AnnualReportPdf.make(look, mv.mns.ngo.data.DocDesign(), orgName, coverTitle, cover, parts, pdfWords, rtl) }.getOrNull()
+    fun pdf(): ByteArray? = runCatching { AnnualReportPdf.make(look, design, orgName, coverTitle, cover, parts, pdfWords, rtl) }.getOrNull()
     var pdfBytes by remember { mutableStateOf<ByteArray?>(null) }
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val bytes = pdfBytes
@@ -710,7 +724,8 @@ private fun blocks(words: String): String {
 /** The format: its sections in order, each opening to change; add one; start from pasted headings. */
 @Composable
 private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Boolean, busy: Boolean, notice: Notice?, returnTo: String?,
-                       onSection: (String?) -> Unit, onMove: (String, Int) -> Unit, onPaste: () -> Unit, onSaveStarter: () -> Unit, onBack: () -> Unit) {
+                       onSection: (String?) -> Unit, onMove: (String, Int) -> Unit, onPaste: () -> Unit, onSaveStarter: () -> Unit,
+                       onDesign: (() -> Unit)? = null, onBack: () -> Unit) {
     val change = stringResource(R.string.access_change)
     val rows = buildList {
         when {
@@ -725,6 +740,7 @@ private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Bool
             add(ClassicRow.Action("add", stringResource(R.string.reports_format_add), ClassicRow.FILLED, enabled = !busy) { onSection(null) })
         }
         add(ClassicRow.Action("paste", stringResource(R.string.reports_format_paste), enabled = !busy, onClick = onPaste))
+        onDesign?.let { add(ClassicRow.Action("design", stringResource(R.string.reports_design), enabled = !busy, onClick = it)) }
         add(ClassicRow.Heading("h-sections", pluralStringResource(R.plurals.reports_sections_count, sections.size, sections.size)))
         sections.forEachIndexed { i, s ->
             add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", reportKindName(s.kind), if (saved) change else null, onClick = if (saved) ({ onSection(s.id) }) else null))
@@ -1250,5 +1266,23 @@ internal fun presenceWords(others: List<mv.mns.ngo.data.ReportPresence>): String
         one != null -> stringResource(R.string.report_presence_sorting, one.name)
         else -> stringResource(R.string.report_presence_many, others.dropLast(1).joinToString(", ") { it.name },
             others.last().name)
+    }
+}
+
+/**
+ * How the official annual report's pages look (owner, 2026-12-20): its own colours or the organisation's, and words,
+ * pictures, drawings and shapes on its cover, on every page, or on every page after the cover. Saved at each change.
+ */
+@Composable
+private fun ReportDesignPage(design: mv.mns.ngo.data.DocDesign, look: mv.mns.ngo.data.OrgLook, orgName: String,
+                             cover: mv.mns.ngo.ui.documents.DocumentPdf.Writer.() -> Unit, onChange: (mv.mns.ngo.data.DocDesign) -> Unit, onBack: () -> Unit) {
+    mv.mns.ngo.ui.Page(top = { ReportHeading(stringResource(R.string.reports_design)) }) {
+        Text(stringResource(R.string.reports_design_about), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        mv.mns.ngo.ui.documents.DesignChoices(design, emptyList(), true, look,
+            onColours = { main, accent -> onChange(design.copy(main = main, accent = accent)) }) { onChange(it) }
+        mv.mns.ngo.ui.documents.ElementsEditor(design, look, orgName, true, cover) { onChange(design.copy(elements = it)) }
+        androidx.compose.material3.OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.reports_back))
+        }
     }
 }

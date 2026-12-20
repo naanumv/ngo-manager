@@ -449,7 +449,7 @@
     <string name="signatures_take_off">Take off the signature of %1$s</string>
     <string name="signatures_approved">The signature is approved.</string>
     <string name="elements_heading">Design on the page</string>
-    <string name="elements_about">Add words in any font, lines, boxes, circles and pictures anywhere on the first page. Tap a part on the page to choose it, drag it to move it, and drag its corner to size it; or use the list of parts below.</string>
+    <string name="elements_about">Add words in any font, lines, boxes, circles, pictures and drawings anywhere on the page, on the first page or on every page. Tap a part on the page to choose it, drag it to move it, and drag its corner to size it; or use the list of parts below.</string>
     <string name="elements_page_said">The page, with %1$d parts added. Each is in the list below, with buttons to move and size it.</string>
     <string name="elements_said">%1$d. %2$s. %3$d from the left, %4$d from the top, %5$d wide, %6$d high.</string>
     <string name="elements_words_said">Words: %1$s, %2$s, %3$d points</string>
@@ -493,6 +493,12 @@
     <string name="elements_less">%1$s, 5 less</string>
     <string name="elements_more">%1$s, 5 more</string>
     <string name="elements_done">Done</string>
+    <string name="elements_pages">On which pages</string>
+    <string name="elements_pages_first">The first page</string>
+    <string name="elements_pages_every">Every page</string>
+    <string name="elements_pages_after">Every page after the first</string>
+    <string name="elements_pages_every_said">On every page.</string>
+    <string name="elements_pages_after_said">On every page after the first.</string>
     <string name="font_sans">Plain</string>
     <string name="font_serif">Classic</string>
     <string name="font_script">Formal script</string>
@@ -2631,6 +2637,8 @@
     <string name="reports_saved">Saved.</string>
     <string name="reports_save_word">Save as a Word file</string>
     <string name="reports_save_pdf">Save the official report as a PDF</string>
+    <string name="reports_design">Design the report\'s pages</string>
+    <string name="reports_design_about">How the official report looks when saved or shared as a PDF: its layout and colours, and words, pictures, drawings and shapes on its cover or on every page. The sections and their order stay as set up.</string>
     <string name="reports_share_pdf">Share the official report as a PDF</string>
     <string name="reports_pdf_title">Annual report %1$s</string>
     <string name="reports_pdf_registration">Registration number %1$s</string>

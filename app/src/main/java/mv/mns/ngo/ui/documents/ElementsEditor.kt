@@ -207,7 +207,12 @@ internal fun elementWords(e: DesignElement, number: Int): String {
         DesignElement.DRAWING -> stringResource(R.string.elements_drawing_said)
         else -> stringResource(R.string.elements_picture_said)
     }
-    return stringResource(R.string.elements_said, number, what, e.x.roundToInt(), e.y.roundToInt(), e.w.roundToInt(), e.h.roundToInt())
+    val said = stringResource(R.string.elements_said, number, what, e.x.roundToInt(), e.y.roundToInt(), e.w.roundToInt(), e.h.roundToInt())
+    return when (e.pages) {
+        DesignElement.EVERY -> said + " " + stringResource(R.string.elements_pages_every_said)
+        DesignElement.AFTER_FIRST -> said + " " + stringResource(R.string.elements_pages_after_said)
+        else -> said
+    }
 }
 
 @Composable
@@ -255,6 +260,12 @@ private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignEle
                 e.fill?.let { f -> ColourChoice(stringResource(R.string.elements_fill_colour), f, enabled) { onChange(e.copy(fill = it)) } }
             }
         }
+    }
+    // On which pages: a frame or a watermark on every page, a page heading on all but the cover.
+    Section {
+        DropDownChoice(stringResource(R.string.elements_pages), listOf(DesignElement.FIRST to stringResource(R.string.elements_pages_first),
+            DesignElement.EVERY to stringResource(R.string.elements_pages_every), DesignElement.AFTER_FIRST to stringResource(R.string.elements_pages_after)),
+            e.pages, enabled) { onChange(e.copy(pages = it)) }
     }
     // Where it is and how big, in points, a little at a time.
     Section {

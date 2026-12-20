@@ -35,4 +35,19 @@ class AnnualReportPdfTest {
         // Cover, contents, then each section on its own page (the activities run to two).
         assertTrue(Regex("/Type /Page[^s]").findAll(String(pdf, Charsets.ISO_8859_1)).count() >= 7)
     }
+
+    @Test
+    fun designedParts_goOnTheirPages_aFrameOnEvery_aSealOnTheCover_aHeadingAfterIt() {
+        val frame = mv.mns.ngo.data.DesignElement("f", mv.mns.ngo.data.DesignElement.BOX, 25f, 25f, 545f, 792f, thickness = 2f, pages = mv.mns.ngo.data.DesignElement.EVERY)
+        val seal = mv.mns.ngo.data.DesignElement("s", mv.mns.ngo.data.DesignElement.CIRCLE, 247f, 520f, 100f, 100f, fill = 0xFFFFF4D6.toInt())
+        val heading = mv.mns.ngo.data.DesignElement("h", mv.mns.ngo.data.DesignElement.TEXT, 300f, 40f, 250f, 20f, text = "Annual report 2025",
+            size = 9f, align = mv.mns.ngo.data.DesignElement.END, pages = mv.mns.ngo.data.DesignElement.AFTER_FIRST)
+        assertTrue(frame.on(1) && frame.on(5) && seal.on(1) && !seal.on(2) && !heading.on(1) && heading.on(3))
+        val all = listOf(frame, seal, heading)
+        org.junit.Assert.assertEquals(all, mv.mns.ngo.data.DesignElement.readAll(mv.mns.ngo.data.DesignElement.storedAll(all)))
+        val pdf = AnnualReportPdf.make(OrgLook(), DocDesign(elements = all), "BVISM", "Annual report 2025", emptyList(),
+            listOf("1. About" to "Words.", "2. Finance" to "Giver | Amount\nDhiraagu | 30,000"), AnnualReportPdf.Words("Contents", "Section", "Page"), rtl = false)
+        File("build/test-documents").apply { mkdirs() }.resolve("annual-report-designed.pdf").writeBytes(pdf)
+        assertTrue(Regex("/Type /Page[^s]").findAll(String(pdf, Charsets.ISO_8859_1)).count() == 4)
+    }
 }

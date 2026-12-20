@@ -204,10 +204,10 @@ object DocumentPdf {
         }
 
         /**
-         * What the designer put on the first page (owner, 2026-12-20), over everything else: words in their font, size,
+         * What the designer put on this page (owner, 2026-12-20: the first, every one, or every one after it), over everything else: words in their font, size,
          * colour and place; lines, boxes and circles; pictures, kept in their shape inside their box.
          */
-        private fun drawElements(canvas: Canvas) = (look.head.elements + design.elements).forEach { e ->
+        private fun drawElements(canvas: Canvas) = (look.head.elements + design.elements).filter { it.on(pageNo) }.forEach { e ->
             val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = e.colour; strokeWidth = e.thickness; style = Paint.Style.STROKE }
             val fill = e.fill?.let { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = it; style = Paint.Style.FILL } }
             val box = RectF(e.x, e.y, e.x + e.w, e.y + e.h)
@@ -245,7 +245,7 @@ object DocumentPdf {
         /** The footer and number of this page, then the page is done. */
         internal fun finishPage() {
             val canvas = canvas ?: return
-            if (pageNo == 1) drawElements(canvas)
+            drawElements(canvas)
             val bottom = HEIGHT - MARGIN + 10f
             // The organisation's own letterhead's motto, over a line of its colour, at the foot of every page.
             if (look.head.own && look.head.motto.isNotBlank()) {
