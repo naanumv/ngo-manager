@@ -430,6 +430,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     "categoryField" to after.categoryField,
                     "numberField" to after.numberField,
                     "listOrder" to after.listOrder,
+                    "card" to after.card.stored(),
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
@@ -585,7 +586,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>(),
             categoryField = doc.getString("categoryField"),
             numberField = doc.getString("numberField"),
-            listOrder = (doc.get("listOrder") as? List<*>).orEmpty().filterIsInstance<String>())
+            listOrder = (doc.get("listOrder") as? List<*>).orEmpty().filterIsInstance<String>(),
+            card = MemberCardDesign.read(doc.get("card")))
     }
 
     /**

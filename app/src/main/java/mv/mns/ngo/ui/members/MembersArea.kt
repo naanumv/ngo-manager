@@ -46,6 +46,7 @@ private sealed interface Place {
     data class Details(val person: Person) : Place
     data class Edit(val person: Person?) : Place
     data object SetUp : Place
+    data object CardDesign : Place
     data class Field(val field: FormField?) : Place
     data object Import : Place
     data object Requests : Place
@@ -580,6 +581,14 @@ fun MembersArea(
             )
             SameInGroupsAsked()
         }
+        Place.CardDesign -> {
+            MemberCardDesignPage(membership.name.orEmpty(), form, mv.mns.ngo.ui.documents.rememberOrgLook(orgId), busy, notice,
+                onSave = { card ->
+                    val after = form.copy(card = card)
+                    run(R.string.member_card_saved, { source.saveForm(orgId, form, after, actor) }) { form = after; go(Place.SetUp) }
+                },
+                onBack = { go(Place.SetUp) })
+        }
         Place.SetUp -> {
             BackHandler(enabled = !busy) { go(Place.List) }
             MembersSetupScreen(
@@ -633,6 +642,7 @@ fun MembersArea(
                     val after = form.withField(field).copy(categoryField = field.id)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
+                onCardDesign = { go(Place.CardDesign) },
                 onCategoryField = { id ->
                     val after = form.copy(categoryField = id)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }

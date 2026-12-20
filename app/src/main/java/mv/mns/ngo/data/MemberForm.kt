@@ -179,7 +179,9 @@ data class MemberForm(
      * The order of the answers each row of the members list shows (field ids), chosen apart from
      * the order of the questions on the form; questions not in it follow in the form's order.
      */
-    val listOrder: List<String> = emptyList()
+    val listOrder: List<String> = emptyList(),
+    /** How the member card looks (owner, 2026-12-20: each organisation decides what its card shows). */
+    val card: MemberCardDesign = MemberCardDesign()
 ) {
     /** The category question, while it is a choice question in use. */
     val categories: FormField? get() = categoryField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Choice }
@@ -299,6 +301,7 @@ data class MemberForm(
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
             if (before.categoryField != after.categoryField) add("@category")
             if (before.numberField != after.numberField) add("@reportfields")
+            if (before.card != after.card) add("@card")
             if (before.listFields.map { it.id } != after.listFields.map { it.id } &&
                 before.listFields.map { it.id }.toSet() == after.listFields.map { it.id }.toSet()) add("@listorder")
         }
@@ -534,6 +537,38 @@ data class FixedCondition(val id: String, val label: String, val options: List<P
         fun matches(answer: Any?, wanted: String?): Boolean = when (answer) {
             is Collection<*> -> answer.any { it == wanted }
             else -> FormField.answerText(answer) == wanted
+        }
+    }
+}
+
+/**
+ * What the member card shows besides the organisation, the member's name, number, since when and whether they are a
+ * member now (owner, 2026-12-20: "why can't the one who sets up members design it"): a [title] ("Membership card"; ""
+ * the app's), the answers of chosen questions ([fields], in the form's order; none at first, since the card is shared
+ * as a picture), the member's [photo], until when it is valid ([validUntil]: "" not said, [END_OF_YEAR], or a date
+ * "2027-06-30") and a line on it ([back]: "If found, please return to…").
+ */
+data class MemberCardDesign(val title: String = "", val fields: List<String> = emptyList(), val photo: Boolean = false,
+                            val validUntil: String = "", val back: String = "") {
+    fun stored(): Map<String, Any> = mapOf("title" to title.trim().take(60), "fields" to fields.take(MOST_FIELDS), "photo" to photo,
+        "validUntil" to validUntil, "back" to back.trim().take(200))
+
+    /** The day it is valid until, "2026-12-31", from [today]; null when not said. */
+    fun validOn(today: String): String? = when {
+        validUntil.isEmpty() -> null
+        validUntil == END_OF_YEAR -> today.take(4) + "-12-31"
+        else -> validUntil
+    }
+
+    companion object {
+        const val END_OF_YEAR = "@year"
+        /** At most this many answers on a card, so each is large enough to read. */
+        const val MOST_FIELDS = 4
+
+        fun read(value: Any?): MemberCardDesign {
+            val m = value as? Map<*, *> ?: return MemberCardDesign()
+            return MemberCardDesign(m["title"] as? String ?: "", (m["fields"] as? List<*>).orEmpty().filterIsInstance<String>().take(MOST_FIELDS),
+                m["photo"] == true, m["validUntil"] as? String ?: "", m["back"] as? String ?: "")
         }
     }
 }

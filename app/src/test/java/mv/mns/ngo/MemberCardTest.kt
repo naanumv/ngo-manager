@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
@@ -69,5 +70,41 @@ class MemberCardTest {
         compose.type("Member number or name", "999")
         compose.onNode(hasText("Check") and hasClickAction()).performClick()
         compose.onNodeWithText("Nobody in the members list has the number or name 999.").assertExists()
+    }
+
+    @Test
+    fun theOrganisationsDesign_addsItsTitle_chosenAnswers_validUntil_andALine() {
+        // Owner, 2026-12-20: each organisation decides what its card shows.
+        val card = MemberCardWords("BVISM", "Aishath Ali", "214", null, "Current member", title = "Membership card",
+            details = listOf("Island" to "Hithadhoo"), validUntil = "31 Dec 2026", back = "If found, please return to the office.")
+        assertEquals("Membership card, Aishath Ali, member 214, Island: Hithadhoo, valid until 31 Dec 2026, Current member, If found, please return to the office.",
+            card.spoken({ "member $it" }, { it }, { "valid until $it" }))
+        // Drawn with all of it, the same size.
+        val picture = memberCardPicture(card, OrgLook(), "Member No. 214", null, "Valid until 31 Dec 2026")
+        assertEquals(1012, picture.width)
+    }
+
+    @Test
+    fun theDesignIsKeptWithTheForm_validUntilTheEndOfEachYear_orADate() {
+        val d = mv.mns.ngo.data.MemberCardDesign("Membership card", listOf("no"), photo = true, validUntil = mv.mns.ngo.data.MemberCardDesign.END_OF_YEAR, back = "Return to the office")
+        assertEquals(d, mv.mns.ngo.data.MemberCardDesign.read(d.stored()))
+        assertEquals("2026-12-31", d.validOn("2026-12-20"))
+        assertEquals("2027-06-30", d.copy(validUntil = "2027-06-30").validOn("2026-12-20"))
+        assertEquals(null, mv.mns.ngo.data.MemberCardDesign().validOn("2026-12-20"))
+        // Changing it is said in the history.
+        assertEquals(listOf("@card"), MemberForm.changes(form, form.copy(card = d)))
+    }
+
+    @Test
+    fun designingTheCard_noAnswerIsShownUntilChosen_aPrivateOneSaysSo() {
+        val island = FormField("is", "Island", FieldType.Text, inList = true)
+        val idCard = FormField("id", "ID card number", FieldType.Text)
+        var saved: mv.mns.ngo.data.MemberCardDesign? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.members.MemberCardDesignPage("BVISM", MemberForm(listOf(number, island, idCard), numberField = "no"),
+            OrgLook(), busy = false, notice = null, onSave = { saved = it }, onBack = {}) } }
+        compose.onNodeWithText("A private detail: everyone the card is shared with will see it.", substring = true).assertExists()
+        compose.onNode(hasText("Island") and hasClickAction()).also { runCatching { it.performScrollTo() } }.performClick()
+        compose.onNode(hasText("Save the card") and hasClickAction()).also { runCatching { it.performScrollTo() } }.performClick()
+        assertEquals(listOf("is"), saved?.fields)
     }
 }

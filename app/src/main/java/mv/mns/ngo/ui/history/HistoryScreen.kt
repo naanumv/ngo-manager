@@ -131,6 +131,7 @@ private fun detailName(detail: String): String = when {
     detail == "@area" -> stringResource(R.string.history_detail_area)
     detail == "@reach" -> stringResource(R.string.history_detail_reach)
     detail == "@category" -> stringResource(R.string.history_detail_category)
+    detail == "@card" -> stringResource(R.string.history_detail_card)
     detail == "@reportfields" -> stringResource(R.string.history_detail_report_fields)
     detail == "@listorder" -> stringResource(R.string.history_detail_list_order)
     detail.startsWith("@request:") -> stringResource(R.string.history_detail_request, detail.removePrefix("@request:"))

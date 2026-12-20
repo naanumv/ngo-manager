@@ -183,7 +183,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                     Text(stringResource(if (photo != null) R.string.my_photo_change else R.string.my_photo_add))
                 }
                 // One's member card (owner, 2026-12-18): read aloud, shown or shared where membership is asked for.
-                MemberCardSection(memberCardOf(membership.name.orEmpty(), person, values, shownForm),
+                MemberCardSection(memberCardOf(membership.name.orEmpty(), person, values, shownForm, photo),
                     mv.mns.ngo.ui.documents.rememberOrgLook(orgId)) { notice = it }
                 // One's fee card (owner, 2026-12-19), where the organisation takes fees.
                 if (membership.has(mv.mns.ngo.data.Feature.Fees))

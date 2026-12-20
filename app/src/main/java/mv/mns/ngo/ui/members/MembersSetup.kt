@@ -86,6 +86,8 @@ fun MembersSetupScreen(
     onListOrder: (List<String>) -> Unit = {},
     /** The question the annual report takes each member's number from (null: none). */
     onNumberField: (String?) -> Unit = {},
+    /** Opens the member card's design (owner, 2026-12-20). */
+    onCardDesign: (() -> Unit)? = null,
     /** Members' photos (owner, 2026-12-18): on or off, whether a new one needs approval, and the organisation's rules. */
     onPhotos: (Boolean) -> Unit = {},
     onPhotoApproval: (Boolean) -> Unit = {},
@@ -153,6 +155,11 @@ fun MembersSetupScreen(
                     enabled = !busy
                 ) { onCategoryField(it.ifEmpty { null }) }
             }
+        }
+
+        // The member card: what it shows, decided by the organisation (owner, 2026-12-20).
+        if (onCardDesign != null) OutlinedButton(onClick = onCardDesign, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.member_card_design_open))
         }
 
         // For the annual report: which of the organisation's own questions holds the member number.
