@@ -119,7 +119,7 @@ private fun SignaturePad(enabled: Boolean, onDone: (ByteArray?) -> Unit, onCance
     val described = stringResource(R.string.signature_pad)
     Section {
         androidx.compose.ui.viewinterop.AndroidView(
-            factory = { context -> SignatureView(context, described) { strokes.add(it) } },
+            factory = { context -> mv.mns.ngo.ui.documents.FingerDrawView(context, described) { strokes.add(it) } },
             update = { view -> view.enabledNow = enabled; view.strokes = strokes.toList() },
             modifier = Modifier.fillMaxWidth().height(200.dp).border(1.dp, Color.Gray).onSizeChanged { size = it })
     }
@@ -128,52 +128,6 @@ private fun SignaturePad(enabled: Boolean, onDone: (ByteArray?) -> Unit, onCance
     Button(onClick = { onDone(signatureFromStrokes(strokes.toList(), size)) }, enabled = enabled && strokes.isNotEmpty(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.signature_use)) }
     OutlinedButton(onClick = onCancel, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
-}
-
-/** Android's own view for signing: it draws the strokes, and ticks as each starts and ends. */
-private class SignatureView(context: Context, private val described: String, private val onStroke: (List<Offset>) -> Unit) : android.view.View(context) {
-    var enabledNow = true
-    var strokes: List<List<Offset>> = emptyList()
-        set(value) { field = value; invalidate() }
-    private var current = mutableListOf<Offset>()
-    private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.BLACK; strokeWidth = 5f; style = android.graphics.Paint.Style.STROKE
-        strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
-    }
-
-    init {
-        setBackgroundColor(android.graphics.Color.WHITE)
-        contentDescription = described
-        isFocusable = true
-    }
-
-    @android.annotation.SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        if (!enabledNow) return false
-        when (event.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
-                current = mutableListOf(Offset(event.x, event.y))
-                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-            }
-            android.view.MotionEvent.ACTION_MOVE -> { current.add(Offset(event.x, event.y)); invalidate() }
-            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                if (current.size > 1) onStroke(current.toList())
-                current = mutableListOf()
-                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                parent?.requestDisallowInterceptTouchEvent(false)
-            }
-        }
-        return true
-    }
-
-    override fun onDraw(canvas: android.graphics.Canvas) {
-        super.onDraw(canvas)
-        (strokes + listOf(current)).filter { it.size > 1 }.forEach { line ->
-            val path = android.graphics.Path().apply { moveTo(line.first().x, line.first().y); line.drop(1).forEach { lineTo(it.x, it.y) } }
-            canvas.drawPath(path, ink)
-        }
-    }
 }
 
 /** The strokes drawn, as a small PNG cut to the signature, see-through around it. */

@@ -128,12 +128,17 @@ data class DocDesign(val layout: String = Looks.CLASSIC, val hidden: Set<String>
 data class DesignElement(val id: String, val kind: String, val x: Float, val y: Float, val w: Float, val h: Float,
                          val text: String = "", val font: String = Looks.SANS, val size: Float = 14f, val bold: Boolean = false,
                          val italic: Boolean = false, val colour: Int = 0xFF000000.toInt(), val align: String = START,
-                         val thickness: Float = 1.5f, val fill: Int? = null, val picture: ByteArray? = null) {
+                         val thickness: Float = 1.5f, val fill: Int? = null, val picture: ByteArray? = null,
+                         /**
+                          * A drawing's strokes ([DRAWING]), each its points as 0 to 1 across and down its box, so it moves and
+                          * sizes with the box.
+                          */
+                         val strokes: List<List<Pair<Float, Float>>> = emptyList()) {
     override fun equals(other: Any?): Boolean = other is DesignElement && id == other.id && kind == other.kind && x == other.x && y == other.y &&
         w == other.w && h == other.h && text == other.text && font == other.font && size == other.size && bold == other.bold &&
         italic == other.italic && colour == other.colour && align == other.align && thickness == other.thickness && fill == other.fill &&
-        (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null))
-    override fun hashCode(): Int = listOf(id, kind, x, y, w, h, text, font, size, bold, italic, colour, align, thickness, fill, picture?.contentHashCode()).hashCode()
+        (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null)) && strokes == other.strokes
+    override fun hashCode(): Int = listOf(id, kind, x, y, w, h, text, font, size, bold, italic, colour, align, thickness, fill, picture?.contentHashCode(), strokes).hashCode()
 
     /** Kept inside the page: never outside it, never smaller than a few points. */
     fun placed(): DesignElement {
@@ -147,7 +152,10 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
         const val BOX = "box"
         const val CIRCLE = "circle"
         const val PICTURE = "picture"
-        val KINDS = listOf(TEXT, LINE, BOX, CIRCLE, PICTURE)
+        const val DRAWING = "drawing"
+        val KINDS = listOf(TEXT, LINE, BOX, CIRCLE, PICTURE, DRAWING)
+        /** A drawing keeps at most this many points in all, enough for a sketch or a signature-like flourish. */
+        const val MOST_POINTS = 1500
         const val START = "start"
         const val CENTRE = "centre"
         const val END = "end"
@@ -164,7 +172,9 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
                 "text" to e.text.take(1000), "font" to e.font, "size" to e.size.toDouble(), "bold" to e.bold, "italic" to e.italic,
                 "colour" to (e.colour.toLong() and 0xFFFFFFFF), "align" to e.align, "thickness" to e.thickness.toDouble()) +
                 listOfNotNull(e.fill?.let { "fill" to (it.toLong() and 0xFFFFFFFF) },
-                    e.picture?.let { "picture" to com.google.firebase.firestore.Blob.fromBytes(it) })
+                    e.picture?.let { "picture" to com.google.firebase.firestore.Blob.fromBytes(it) },
+                    // Each stroke as one list of numbers, across then down, three decimals (the database keeps no lists in lists).
+                    e.strokes.takeIf { it.isNotEmpty() }?.let { "strokes" to it.map { st -> st.joinToString(" ") { (a, b) -> "%.3f,%.3f".format(java.util.Locale.ROOT, a, b) } } })
         }
 
         fun readAll(value: Any?): List<DesignElement> = (value as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { m ->
@@ -174,7 +184,10 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
                 (m["font"] as? String)?.takeIf { it in Looks.FONTS } ?: Looks.SANS, f("size", 14f), m["bold"] == true, m["italic"] == true,
                 (m["colour"] as? Number)?.toLong()?.toInt() ?: 0xFF000000.toInt(), (m["align"] as? String)?.takeIf { it in listOf(START, CENTRE, END) } ?: START,
                 f("thickness", 1.5f), (m["fill"] as? Number)?.toLong()?.toInt(),
-                (m["picture"] as? com.google.firebase.firestore.Blob)?.toBytes() ?: (m["picture"] as? ByteArray))
+                (m["picture"] as? com.google.firebase.firestore.Blob)?.toBytes() ?: (m["picture"] as? ByteArray),
+                (m["strokes"] as? List<*>).orEmpty().filterIsInstance<String>().map { st ->
+                    st.split(' ').mapNotNull { p -> p.split(',').takeIf { it.size == 2 }?.let { (a, b) -> a.toFloatOrNull()?.let { x -> b.toFloatOrNull()?.let { y -> x to y } } } }
+                }.filter { it.size > 1 })
         }.take(MOST)
     }
 }

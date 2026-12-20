@@ -465,6 +465,10 @@
     <string name="elements_add_box">Add a box</string>
     <string name="elements_add_circle">Add a circle</string>
     <string name="elements_add_picture">Add a picture</string>
+    <string name="elements_add_drawing">Draw on the page</string>
+    <string name="elements_drawing_said">A drawing</string>
+    <string name="elements_drawing_use">Use this drawing</string>
+    <string name="elements_drawing_pad">Drawing area, the shape of the page, with the page under it. Draw with your finger. With TalkBack on, double tap and hold, then draw each stroke without lifting your finger.</string>
     <string name="elements_change_heading">Change this part</string>
     <string name="elements_words_field">Words</string>
     <string name="elements_font">Font</string>

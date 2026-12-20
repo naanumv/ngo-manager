@@ -81,5 +81,19 @@ class ElementsDesignerTest {
         tap("Take it off")
         assertEquals(emptyList<DesignElement>(), saved.last())
     }
-}
 
+    @Test
+    fun aDrawing_isKeptInItsBox_movesAndSizesWithIt_andIsDrawn() {
+        // Drawn on a page picture 297.5 wide (half the page): a stroke from (50, 100) to (150, 50) in picture points.
+        val d = mv.mns.ngo.ui.documents.drawingOf(listOf(listOf(androidx.compose.ui.geometry.Offset(50f, 100f), androidx.compose.ui.geometry.Offset(150f, 50f))),
+            androidx.compose.ui.unit.IntSize(297, 420))!!
+        assertEquals(DesignElement.DRAWING, d.kind)
+        assertEquals(100f, d.x, 1f); assertEquals(100f, d.y, 1f); assertEquals(200f, d.w, 2f); assertEquals(100f, d.h, 2f)
+        assertEquals(listOf(listOf(0f to 1f, 1f to 0f)), d.strokes.map { st -> st.map { (a, b) -> Math.round(a).toFloat() to Math.round(b).toFloat() } })
+        val back = DesignElement.readAll(DesignElement.storedAll(listOf(d))).single()
+        assertEquals(d.strokes.flatten().size, back.strokes.flatten().size)
+        val pdf = DocumentPdf.make(OrgLook(), DocDesign(elements = listOf(d.copy(thickness = 3f))), "BVISM", rtl = false) { text("") }
+        File("build/test-documents").apply { mkdirs() }.resolve("designed-drawing.pdf").writeBytes(pdf)
+        assertTrue(String(pdf, Charsets.ISO_8859_1).startsWith("%PDF"))
+    }
+}

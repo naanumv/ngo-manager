@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -79,6 +80,13 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
     var editing by remember { mutableStateOf<String?>(null) }
     fun save(list: List<DesignElement>) { elements = list.map { it.placed() }; onElements(elements) }
     fun change(e: DesignElement) = save(elements.map { if (it.id == e.id) e else it })
+    // Drawing with a finger on the page itself, the page picture under it; becomes one part, moved and sized like the rest.
+    var drawingNew by remember { mutableStateOf(false) }
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    if (drawingNew) {
+        DrawingPad(picture, enabled, onDone = { e -> e?.let { save(elements + it); chosen = it.id }; drawingNew = false })
+        return
+    }
     editing?.let { id -> elements.firstOrNull { it.id == id } }?.let { e ->
         ElementPage(e, enabled, onChange = { change(it) }, onRemove = { save(elements.filter { it.id != e.id }); editing = null; chosen = null },
             onDone = { editing = null })
@@ -88,7 +96,6 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
     Text(stringResource(R.string.elements_about), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
     // The page, live: drawn again after each change, a drag shown as an outline until it ends.
     val shown = design.copy(elements = elements)
-    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(shown, look, orgName, rtl) {
         picture = withContext(Dispatchers.Default) { runCatching { DocumentPdf.firstPage(look, shown, orgName, rtl, scale = 1.2f, body = body).asImageBitmap() }.getOrNull() }
     }
@@ -174,6 +181,9 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_circle)) }
             OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = enabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_picture)) }
+            OutlinedButton(onClick = { drawingNew = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.elements_add_drawing))
+            }
         }
     }
 }
@@ -194,6 +204,7 @@ internal fun elementWords(e: DesignElement, number: Int): String {
         DesignElement.LINE -> stringResource(R.string.elements_line_said)
         DesignElement.BOX -> stringResource(R.string.elements_box_said)
         DesignElement.CIRCLE -> stringResource(R.string.elements_circle_said)
+        DesignElement.DRAWING -> stringResource(R.string.elements_drawing_said)
         else -> stringResource(R.string.elements_picture_said)
     }
     return stringResource(R.string.elements_said, number, what, e.x.roundToInt(), e.y.roundToInt(), e.w.roundToInt(), e.h.roundToInt())
@@ -234,7 +245,7 @@ private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignEle
             }
             if (e.kind != DesignElement.PICTURE) ColourChoice(stringResource(if (e.kind == DesignElement.TEXT) R.string.elements_colour else R.string.elements_line_colour),
                 e.colour, enabled) { onChange(e.copy(colour = it)) }
-            if (e.kind in listOf(DesignElement.LINE, DesignElement.BOX, DesignElement.CIRCLE)) {
+            if (e.kind in listOf(DesignElement.LINE, DesignElement.BOX, DesignElement.CIRCLE, DesignElement.DRAWING)) {
                 val widths = listOf("0.5", "1", "1.5", "2", "3", "4", "6")
                 DropDownChoice(stringResource(R.string.elements_thickness), widths.map { it to it },
                     widths.firstOrNull { it.toFloat() == e.thickness } ?: "1.5", enabled) { onChange(e.copy(thickness = it.toFloat())) }
@@ -257,6 +268,46 @@ private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignEle
     }
     OutlinedButton(onClick = onRemove, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_remove)) }
     Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_done)) }
+}
+
+/**
+ * Drawing on the page with a finger: the page as it is under the strokes, in its own shape. "Use this drawing" makes the
+ * strokes one part, its box around them, its points kept across and down that box (fewer when very many).
+ */
+@Composable
+private fun DrawingPad(page: ImageBitmap?, enabled: Boolean, onDone: (DesignElement?) -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = { onDone(null) })
+    val strokes = remember { androidx.compose.runtime.mutableStateListOf<List<Offset>>() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val described = stringResource(R.string.elements_drawing_pad)
+    mv.mns.ngo.ui.members.Heading(stringResource(R.string.elements_add_drawing))
+    Section {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { context -> FingerDrawView(context, described) { strokes.add(it) } },
+            update = { v -> v.enabledNow = enabled; v.strokes = strokes.toList(); v.background = page?.asAndroidBitmap() },
+            modifier = Modifier.fillMaxWidth().aspectRatio(DesignElement.PAGE_W / DesignElement.PAGE_H).onSizeChanged { size = it })
+    }
+    OutlinedButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text(stringResource(R.string.signature_clear))
+    }
+    Button(onClick = { onDone(drawingOf(strokes.toList(), size)) }, enabled = strokes.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text(stringResource(R.string.elements_drawing_use))
+    }
+    OutlinedButton(onClick = { onDone(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+}
+
+/** Strokes drawn on a page picture of [size] as a drawing part: its box around them on the page, points across and down it. */
+internal fun drawingOf(strokes: List<List<Offset>>, size: IntSize): DesignElement? {
+    if (strokes.isEmpty() || size.width == 0) return null
+    val scale = size.width / DesignElement.PAGE_W
+    var page = strokes.map { st -> st.map { Offset(it.x / scale, it.y / scale) } }
+    // Fewer points when very many, every other one, until they fit.
+    while (page.sumOf { it.size } > DesignElement.MOST_POINTS) page = page.map { st -> st.filterIndexed { i, _ -> i % 2 == 0 || i == st.lastIndex } }
+    val all = page.flatten()
+    val left = all.minOf { it.x }; val top = all.minOf { it.y }
+    val w = (all.maxOf { it.x } - left).coerceAtLeast(4f); val h = (all.maxOf { it.y } - top).coerceAtLeast(4f)
+    return DesignElement(DesignElement.newId(), DesignElement.DRAWING, left, top, w, h, thickness = 2f,
+        strokes = page.map { st -> st.map { ((it.x - left) / w) to ((it.y - top) / h) } }).placed()
 }
 
 /** A number in points with "5 less" and "5 more" beside it, said with its label: "From the left: 150". */

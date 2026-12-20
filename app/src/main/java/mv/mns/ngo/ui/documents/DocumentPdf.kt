@@ -228,6 +228,11 @@ object DocumentPdf {
                 DesignElement.LINE -> canvas.drawLine(e.x, e.y, e.x + e.w, e.y + e.h, line)
                 DesignElement.BOX -> { fill?.let { canvas.drawRect(box, it) }; canvas.drawRect(box, line) }
                 DesignElement.CIRCLE -> { fill?.let { canvas.drawOval(box, it) }; canvas.drawOval(box, line) }
+                // A drawing: each stroke as short lines, so the readable PDF and the page picture draw it the same.
+                DesignElement.DRAWING -> e.strokes.forEach { st ->
+                    val round = Paint(line).apply { strokeCap = Paint.Cap.ROUND }
+                    st.zipWithNext().forEach { (a, b) -> canvas.drawLine(e.x + a.first * e.w, e.y + a.second * e.h, e.x + b.first * e.w, e.y + b.second * e.h, round) }
+                }
                 DesignElement.PICTURE -> e.picture?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { b ->
                     val scale = minOf(e.w / b.width, e.h / b.height)
                     val w = b.width * scale; val h = b.height * scale
