@@ -310,7 +310,9 @@ fun AccessArea(
                         place = Place.Positions
                     }
                 },
-                onCancel = close
+                onCancel = close,
+                // Worked out as the save does it (Roles.updates).
+                changesFor = { p -> mv.mns.ngo.data.PermissionChange.forPeople(p, positions, everyone, groups, actor.email) }
             )
         }
     }

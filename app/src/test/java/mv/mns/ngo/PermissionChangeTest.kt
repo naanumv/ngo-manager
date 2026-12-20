@@ -38,6 +38,27 @@ class PermissionChangeTest {
     }
 
     @Test
+    fun aPositionChange_countsWhatEachPersonAlreadyHasFromElsewhere() {
+        val treasurer = Position("p1", "Treasurer", listOf(Permission.ViewFinance.id))
+        // Ali already sees the history personally; Mariyam does not; the owner and the person saving are not changed.
+        val ali = AccessEntry("ali@bvism.mv", true, false, Permission.withIncluded(listOf(Permission.ViewFinance.id, Permission.ViewHistory.id)),
+            position = "p1", extras = listOf(Permission.ViewHistory.id))
+        val mariyam = AccessEntry("mariyam@bvism.mv", true, false, Permission.withIncluded(listOf(Permission.ViewFinance.id)), position = "p1", extras = emptyList())
+        val owner = AccessEntry("owner@bvism.mv", true, true, emptyList(), position = "p1")
+        val me = mariyam.copy(email = "me@bvism.mv")
+        val people = listOf(ali, mariyam, owner, me)
+        val withHistory = treasurer.copy(permissions = Permission.withIncluded(listOf(Permission.ViewFinance.id, Permission.ViewHistory.id)))
+        val changes = PermissionChange.forPeople(withHistory, listOf(treasurer), people, emptyList(), "me@bvism.mv").toMap()
+        assertEquals(setOf("mariyam@bvism.mv"), changes.keys)
+        assertEquals(Permission.withIncluded(listOf(Permission.ViewHistory.id)).toSet().minus(Permission.withIncluded(listOf(Permission.ViewFinance.id)).toSet()).size,
+            changes.getValue("mariyam@bvism.mv").given)
+        // Taking finance away from the position: Ali keeps history, loses finance.
+        val taken = PermissionChange.forPeople(treasurer.copy(permissions = emptyList()), listOf(treasurer), people, emptyList(), "me@bvism.mv").toMap()
+        assertTrue(taken.getValue("ali@bvism.mv").taken > 0)
+        assertEquals(0, taken.getValue("ali@bvism.mv").given)
+    }
+
+    @Test
     fun aPersonsAccessSaysWhereItComesFrom() {
         val treasurer = Position("p1", "Treasurer", listOf(Permission.ViewFinance.id))
         val entry = AccessEntry("ali@bvism.mv", true, false, Permission.withIncluded(listOf(Permission.ViewFinance.id, Permission.ViewHistory.id)),

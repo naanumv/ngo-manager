@@ -635,6 +635,14 @@ object FinanceMath {
         linesOf(entries.filter { except.isEmpty() || it.id != except }) { it.budget == budget.id && (lineId == null || it.budgetLine == lineId) }
 
     /**
+     * Payments waiting for approval on [budget], or on its [lineId] when given, leaving out [except]: committed but not
+     * yet spent, said apart from what is spent (reviewer, 2026-12-21: pending commitments clearly distinguished).
+     */
+    fun waitingExcept(budget: Budget, lineId: String?, entries: List<FinanceEntry>, except: String): Long =
+        entries.filter { (except.isEmpty() || it.id != except) && it.status == FinanceEntry.WAITING && it.type == FinanceEntry.OUT }
+            .sumOf { e -> e.lines.filter { it.budget == budget.id && (lineId == null || it.budgetLine == lineId) }.sumOf { it.amount } }
+
+    /**
      * How far [entry] takes the budgets it pays from over their whole plans, counting approved
      * spending but not [entry] as it was before (0: within them). Only payments go over.
      */

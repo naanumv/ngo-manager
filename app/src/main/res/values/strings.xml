@@ -6794,4 +6794,16 @@
     <string name="elements_backward">Send backward</string>
     <string name="elements_points_help">In points: the page is 595 wide and 842 high.</string>
     <string name="elements_points_error">Type a number from 0 to %1$d.</string>
+    <string name="finance_budget_preview">%1$s: planned %2$s, spent %3$s (approved), this payment %4$s.</string>
+    <string name="finance_budget_waiting_left">Also waiting for approval in %1$s: %2$s. If those are approved too, %3$s would be left.</string>
+    <string name="finance_budget_waiting_over">Also waiting for approval in %1$s: %2$s. If those are approved too, it would be %3$s over its plan.</string>
+    <plurals name="access_person_gains">
+        <item quantity="one">%1$s gets %2$d more permission.</item>
+        <item quantity="other">%1$s gets %2$d more permissions.</item>
+    </plurals>
+    <plurals name="access_person_loses">
+        <item quantity="one">%1$s loses %2$d permission.</item>
+        <item quantity="other">%1$s loses %2$d permissions.</item>
+    </plurals>
+    <string name="access_people_no_change">What they can do does not change: they have these permissions from elsewhere too.</string>
 </resources>

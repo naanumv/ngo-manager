@@ -202,6 +202,19 @@ object PermissionChange {
         val now = Permission.withIncluded(after).toSet()
         return Counts((now - was).size, (was - now).size)
     }
+
+    /**
+     * What saving [changed] (a position) changes for each person reached, counting everything else they have: other
+     * groups, committees and their own permissions (reviewer, 2026-12-21: "the actual effective access changes for
+     * affected users"). Worked out by [Roles.updates], the same as the save itself, so the two never differ. Only those
+     * whose access changes, by email.
+     */
+    fun forPeople(changed: Position, positions: List<Position>, everyone: List<AccessEntry>, groups: List<Group>, actorEmail: String): List<Pair<String, Counts>> {
+        val after = positions.map { if (it.id == changed.id) changed else it }
+        return Roles.updates(everyone, positions, after, groups, groups, actorEmail).map { now ->
+            now.email to of(everyone.first { it.email == now.email }.permissions, now.permissions)
+        }.filter { !it.second.none }
+    }
 }
 
 /** Checks for the "add a person" form. Returns a text resource, or null when fine. */

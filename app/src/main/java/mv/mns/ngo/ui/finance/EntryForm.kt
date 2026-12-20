@@ -358,9 +358,21 @@ internal fun EntryForm(
                             if (coming.isNotEmpty()) StatusText(stringResource(R.string.finance_covered, coming.map { m ->
                                 stringResource(R.string.finance_move_words, Money.shown(m.amount), b.lines.firstOrNull { it.id == m.from }?.name.orEmpty(), what)
                             }.joinToString(", ")), isError = false, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                            // The budget before this payment: planned, spent (approved) and this payment, then what is left.
+                            val spent = FinanceMath.spentExcept(b, lineId, all, start.id)
+                            StatusText(stringResource(R.string.finance_budget_preview, what, Money.shown(planned), Money.shown(spent), Money.shown(here)),
+                                isError = false, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), live = false)
                             StatusText(if (left >= 0) stringResource(R.string.finance_left_after, what, Money.shown(left))
                                 else stringResource(R.string.finance_over_after, what, Money.shown(-left)), isError = left < 0,
                                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                            // Other payments waiting for approval there: not spent yet, said apart, with what would be left if they are approved too.
+                            val waiting = FinanceMath.waitingExcept(b, lineId, all, start.id)
+                            if (waiting > 0) {
+                                val afterAll = left - waiting
+                                StatusText(if (afterAll >= 0) stringResource(R.string.finance_budget_waiting_left, what, Money.shown(waiting), Money.shown(afterAll))
+                                    else stringResource(R.string.finance_budget_waiting_over, what, Money.shown(waiting), Money.shown(-afterAll)),
+                                    isError = false, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), live = false)
+                            }
                             // A line short while the budget as a whole is not: offer to cover it from the other lines (a virement, approved with the payment).
                             if (lineId != null && left < 0 && over == 0L && !busy) {
                                 OutlinedButton(onClick = { picking = PICK_COVER + index }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {

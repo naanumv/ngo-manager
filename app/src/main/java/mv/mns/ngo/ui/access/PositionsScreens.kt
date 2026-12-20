@@ -120,7 +120,9 @@ fun PositionEditScreen(
     notice: Notice?,
     onSave: (Position) -> Unit,
     onRemove: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** For the position as it would be saved: each person in it whose access would change, and how. */
+    changesFor: (Position) -> List<Pair<String, mv.mns.ngo.data.PermissionChange.Counts>> = { emptyList() }
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var chosen by rememberSaveable { mutableStateOf(existing?.permissions.orEmpty()) }
@@ -175,6 +177,16 @@ fun PositionEditScreen(
             // Said plainly: saving changes what these people can do, straight away.
             Text(pluralStringResource(R.plurals.position_reaches, peopleInIt, peopleInIt), style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 4.dp))
+            // What each of them would really gain or lose, counting what they have from elsewhere.
+            if (Permission.withIncluded(chosen).toSet() != Permission.withIncluded(existing.permissions).toSet()) {
+                val people = changesFor(existing.copy(permissions = Permission.withIncluded(chosen)))
+                val res = androidx.compose.ui.platform.LocalContext.current.resources
+                val words = if (people.isEmpty()) stringResource(R.string.access_people_no_change)
+                    else people.joinToString(" ") { (email, c) -> listOfNotNull(
+                        res.getQuantityString(R.plurals.access_person_gains, c.given, email, c.given).takeIf { c.given > 0 },
+                        res.getQuantityString(R.plurals.access_person_loses, c.taken, email, c.taken).takeIf { c.taken > 0 }).joinToString(" ") }
+                StatusText(words, isError = false, Modifier.padding(horizontal = 4.dp), live = false)
+            }
         }
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))

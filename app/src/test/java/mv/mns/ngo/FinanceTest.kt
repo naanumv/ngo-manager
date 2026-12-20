@@ -492,6 +492,11 @@ class FinanceTest {
         val pay = FinanceEntry("p1", FinanceEntry.OUT, "2026-02-01", "main", listOf(EntryLine(400000, "@admin", "Running costs 2026", "b2", "")))
         assertEquals(400000L, FinanceMath.spentExcept(running, null, listOf(pay), ""))
         assertEquals(0L, FinanceMath.spentExcept(running, null, listOf(pay), "p1"))
+        // A payment waiting for approval is not spent yet; it is counted apart, as a commitment (reviewer, 2026-12-21).
+        val asked = pay.copy(id = "p3", status = FinanceEntry.WAITING)
+        assertEquals(400000L, FinanceMath.spentExcept(running, null, listOf(pay, asked), ""))
+        assertEquals(400000L, FinanceMath.waitingExcept(running, null, listOf(pay, asked), ""))
+        assertEquals(0L, FinanceMath.waitingExcept(running, null, listOf(pay, asked), "p3"))
         // A payment taking the budget past its whole plan is over by the difference; within it, by nothing.
         val big = FinanceEntry("p2", FinanceEntry.OUT, "2026-03-01", "main", listOf(EntryLine(5_700_000, "@admin", "", "b2", "")))
         assertEquals(100_000L, FinanceMath.overBudget(big, listOf(running), listOf(pay, big)))
