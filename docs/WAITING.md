@@ -53,7 +53,7 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - [DESIGN] Checking certificates from outside: today only signed-in members can check a number. Proposed: a public
   check page (number in, "real, given to <name> for <what> on <date>" or "cancelled" out, nothing else), as
   universities do, so employers and schools can check; needs a public address (agree how first).
-- [BUILT in part, features: own letterhead by parts, or a picture; a script font for names still to come] Letterheads designed by each organisation, as fully as they want (never one fixed shape):
+- [BUILT in part, features: own letterhead by parts, or a picture; fonts and handwriting with the full designer, below] Letterheads designed by each organisation, as fully as they want (never one fixed shape):
   where the logo stands (left, right, centre), the name in each language and its font, an optional line above all
   (BVISM: the Bismillah), the contact lines in each language on their own side, the line under it (colour, thickness),
   the footer (a motto over a line); a different letterhead per kind of document where wanted, the same by default.
@@ -87,16 +87,22 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   ("Volunteers 9", not members), and achievements (each a title, date and a line; those who manage the organisation
   add them). Edited by those who manage the organisation; seen by every member. The platform's own questions
   (asked when an organisation joins) stay with the platform admins, as now.
-- [BUILT, features: the rule by answers; category rights (vote, be elected) still to come] Who a General Assembly is: today a group of "all members" takes attendance and
-  quorum from the whole register, so members of a category without voting rights (BVISM's coming Volunteer members)
-  would count toward quorum. Universal way (owner: any case, any organisation): any meeting group may fill itself
-  from the members register by a rule (all members; or members whose answers match, such as chosen categories,
-  an island, an age), kept right by itself as people join, leave or change category; "all members" is that rule
-  with nothing chosen, so organisations with one kind of member (most, BVISM today) see no change. Each category
-  also says what its members have (sit in the General Assembly, vote, can be elected); by default every category
-  has everything, as now. Adding people to a committee by hand is not the way: someone must keep it right forever. Categories already exist (Setting up
-  members, "General member, Volunteer member"); People's groups (Volunteers, Donors) are people kept who are not
-  members at all: say both apart clearly in the app.
+- [BUILT, features] Who a General Assembly is (owner, 2026-12-20, as agreed): a committee or team of "all members" may
+  take only the members whose answers match (a category or any other question, as the members filter does); it keeps
+  itself right as members join, leave or change answers, and its attendance, quorum and so its votes (only those marked
+  present vote) count only them. No separate voting rights per category: not needed, never to be built.
+- [NOTE, owner 2026-12-20] Render still runs the bot of 16 December; the updates of 17 and 18 December (security review,
+  website forms, task notifications) need a deploy once Render wakes services again.
+- [FIX, owner 2026-12-20] Notice board: opening the organisation's notice board shows "Everything" (group notices too) by
+  default; it should open on the organisation's own board. The other choices (each committee, everything) stay.
+- [FIX, owner 2026-12-20] Report cards: where a class's cards are released by those who run it, sharing a card must wait
+  for the release (today it can be shared before).
+- [DESIGN, owner 2026-12-20] Signatures: a person holding a position (by access or in a committee or team) adds their
+  signature from My profile, approved like a photo; documents made by those allowed to make them carry the signer's
+  signature, name and position: certificates' signers, letters' signers, and report cards (the one who released them,
+  their position and committee).
+- [DESIGN, owner 2026-12-20] The designer for every document (cards, certificates, reports, letters, letterheads) as
+  full as other design tools: any font and handwriting style, text formatting, drawing and shapes, anywhere on the page.
 - [BUILT, features] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 
