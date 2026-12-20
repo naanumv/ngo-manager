@@ -149,9 +149,11 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
             reportRows(c, p, r, sessions, tests) +
             // Shared only once the report cards are released (owner, 2026-12-20: otherwise releasing them means nothing).
-            (if (mayShareCard(c)) ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) {
-                notice = shareCard(context, card, docs.look, design, cardFile) }
-            else ClassicRow.Line("card", stringResource(R.string.class_reports_not_released))) +
+            (if (mayShareCard(c)) listOf(ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) {
+                notice = shareCard(context, card, docs.look, design, cardFile) },
+                // As words for a message (owner, 2026-12-20), readable, in the app's language.
+                ClassicRow.Action("card-text", stringResource(R.string.class_card_copy)) { notice = copyCard(context, card) })
+            else listOf(ClassicRow.Line("card", stringResource(R.string.class_reports_not_released)))) +
             (if (!givesCertificates) emptyList() else certificatesOf(p).map { cert ->
                 ClassicRow.Item("cert-${cert.id}", cert.title, mv.mns.ngo.ui.certificates.certificateLine(cert, withName = false),
                     stringResource(R.string.org_open)) { openCertificate = cert.id }
@@ -328,6 +330,15 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                          /** For one who also looks after or teaches the class: its page for them. */
                          onKeep: (() -> Unit)? = null) {
     val context = LocalContext.current
+    // Saving one's report card on the phone: the PDF made, then written where the person chooses.
+    var savingCard by remember { mutableStateOf<ByteArray?>(null) }
+    var cardSaved by remember { mutableStateOf<Int?>(null) }
+    val saveCard = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes = savingCard
+        if (uri != null && bytes != null) cardSaved = if (runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) } }.isSuccess)
+            R.string.class_my_report_saved else R.string.export_failed
+        savingCard = null
+    }
     var record by remember(c.id) { mutableStateOf<MyClassRecord?>(null) }
     var myKey by remember(c.id) { mutableStateOf<String?>(null) }
     var failed by remember(c.id) { mutableStateOf(false) }
@@ -517,11 +528,16 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                         signature = mv.mns.ngo.ui.certificates.rememberSignatureImages(orgId, listOf(report.signer?.version.orEmpty())).firstOrNull())
                     val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
                     add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, look, design, cardFile) })
+                    cardSaved?.let { add(ClassicRow.Line("card-saved", stringResource(it))) }
+                    // Kept on one's own phone too (owner, 2026-12-20).
+                    add(ClassicRow.Action("save", stringResource(R.string.class_my_report_save)) {
+                        runCatching { ReportCardPdf.make(card, look, design) }.onSuccess { savingCard = it; saveCard.launch("$cardFile.pdf") }
+                    })
                 }
             }
             add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = leave))
         }
-        ClassicPage(top = { ClassHeading(title) }, rows = rows)
+        ClassicPage(top = { ClassHeading(title) }, rows = rows, focusId = "card-saved".takeIf { cardSaved != null })
         return
     }
     val open = stringResource(R.string.org_open)
@@ -643,6 +659,12 @@ internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Doub
 }
 
 /** Shares [card] as a PDF in the organisation's [look] and the card's [design], named after the student and class. */
+/** The card as readable words on the clipboard, ready to paste into a message. */
+private fun copyCard(context: Context, card: ReportCardPdf.Card): Notice = runCatching {
+    context.getSystemService(android.content.ClipboardManager::class.java)!!
+        .setPrimaryClip(android.content.ClipData.newPlainText(card.title, ReportCardPdf.text(card)))
+}.fold({ Notice(R.string.class_card_copied, isError = false) }, { Notice(R.string.export_failed) })
+
 private fun shareCard(context: Context, card: ReportCardPdf.Card, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, fileName: String): Notice? =
     runCatching { ReportCardPdf.make(card, look, design) }.fold({ mv.mns.ngo.ui.ShareFile.share(context, it, fileName, "application/pdf") },
         { Notice(R.string.export_failed) })

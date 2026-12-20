@@ -5011,6 +5011,10 @@
     <string name="class_card_issued">Issued on %1$s by %2$s.</string>
     <string name="class_card_file">Report card - %1$s - %2$s.pdf</string>
     <string name="class_card_share">Share the report card (PDF)</string>
+    <string name="class_card_copy">Copy the report card as text</string>
+    <string name="class_card_copied">The report card is copied. Paste it into a message.</string>
+    <string name="class_my_report_save">Save my report card on this phone</string>
+    <string name="class_my_report_saved">Your report card is saved.</string>
     <string name="class_card_design_open">Report card design: %1$s</string>
     <string name="class_card_design_heading">%1$s: report card design</string>
     <string name="class_card_design_about">How this class\'s report cards look. The logo, colours and letterhead are the organisation\'s, from Menu. Each change is saved at once, and everyone working on it sees it. Cards already released stay as they were.</string>

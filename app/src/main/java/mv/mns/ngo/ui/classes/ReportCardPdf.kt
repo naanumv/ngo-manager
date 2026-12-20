@@ -45,6 +45,29 @@ object ReportCardPdf {
     fun firstPage(card: Card, look: OrgLook, design: DocDesign, scale: Float = 1.8f) =
         DocumentPdf.firstPage(look, design, card.organisation, card.rtl, scale, body(card))
 
+    /**
+     * The card as words to paste into a message (owner, 2026-12-20: a teacher sends each student theirs as text, readable,
+     * not raw): its title and organisation, who and which class, each part's points out of its weight (a test under its part
+     * indented), the total, grade and attendance, the date and who released it. The table's own words, so in the app's language.
+     */
+    fun text(card: Card): String = buildString {
+        appendLine(card.title + " - " + card.organisation)
+        appendLine()
+        card.about.forEach { appendLine(it) }
+        appendLine()
+        card.rows.forEach { r ->
+            val line = listOf(r.name, listOfNotNull(r.points.ifBlank { null }, r.weight.ifBlank { null }?.let { "/ $it" }).joinToString(" "))
+                .filter { it.isNotBlank() }.joinToString(": ")
+            appendLine((if (r.indent) "   - " else "- ") + line)
+        }
+        appendLine()
+        appendLine(listOf(card.total.name, card.total.points + (card.total.weight.ifBlank { null }?.let { " / $it" } ?: "")).joinToString(": "))
+        card.after.forEach { appendLine(it) }
+        appendLine()
+        appendLine(card.footer)
+        card.signer?.let { (name, position) -> appendLine(listOf(name, position).filter { it.isNotBlank() }.joinToString(", ")) }
+    }.trimEnd()
+
     internal fun body(card: Card): DocumentPdf.Writer.() -> Unit = {
         title(card.title)
         card.about.forEach { text(it, 12f, after = 3f) }
