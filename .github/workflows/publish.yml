@@ -22,6 +22,10 @@ on:
         description: 'Important update (reminds people every day)'
         type: boolean
         default: false
+      branch:
+        description: 'Test only: the branch whose build to share (empty = main)'
+        type: string
+        default: ''
       test_only:
         description: 'Test only: share the build as a download link. No phone is told about it.'
         type: boolean
@@ -53,6 +57,7 @@ jobs:
           IMPORTANT: ${{ inputs.important }}
           PUBLISHED_BY: ${{ inputs.by }}
           TEST_ONLY: ${{ inputs.test_only }}
+          BRANCH: ${{ inputs.branch }}
         run: python3 .github/scripts/publish_update.py
 
       - name: Tell the admin how publishing ended

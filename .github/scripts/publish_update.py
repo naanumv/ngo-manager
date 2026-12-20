@@ -10,7 +10,7 @@ With TEST_ONLY set (owner, 2026-12-20: to test a build even while the bot sleeps
 download (a pre-release named ngo-test-N, its link in the run's summary). update.json is not touched, so no phone is told.
 
 Environment: APP_TOKEN (reads this repository's builds), PUBLIC_TOKEN (writes the public repository),
-PUBLIC_REPO, BUILD, NOTES, NOTES_DV, IMPORTANT, PUBLISHED_BY, TEST_ONLY, GITHUB_REPOSITORY, GITHUB_RUN_ID.
+PUBLIC_REPO, BUILD, NOTES, NOTES_DV, IMPORTANT, PUBLISHED_BY, TEST_ONLY, BRANCH, GITHUB_REPOSITORY, GITHUB_RUN_ID.
 """
 
 import base64
@@ -44,7 +44,11 @@ def main():
         fail("The MNS_PUBLIC_TOKEN secret is not set in this repository.")
 
     # 1. The build to publish: only builds of main reach people.
-    code, out, err = gh(["run", "list", "--repo", APP_REPO, "--workflow", "build-apk.yml", "--branch", "main", "--status", "success",
+    # Only builds of main reach users; a test download may come from another branch (the redesign, 2026-12-20).
+    branch = os.environ.get("BRANCH", "").strip() or "main"
+    if branch != "main" and os.environ.get("TEST_ONLY") != "true":
+        fail("Only builds of main can be published to users; other branches only as a test download.")
+    code, out, err = gh(["run", "list", "--repo", APP_REPO, "--workflow", "build-apk.yml", "--branch", branch, "--status", "success",
                          "--limit", "50", "--json", "databaseId,number"], app_token)
     if code != 0:
         fail(f"Could not list the builds: {err}")
