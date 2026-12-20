@@ -5,6 +5,14 @@ Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, w
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
 BRANCH features (from security-review, 2026-12-18; tested locally, not built on GitHub until the January minutes):
+- 2026-12-20, round 17 texts with the translator (build after they come back): updates install inside the app again
+  (owner, 2026-12-20, reversing 2026-12-07: "check for the updates and download and install directly from the app", as
+  a friend's app does; updates no longer wait for the sleeping bot). AppUpdates.update downloads update.json's url
+  (https only), checks size and SHA-256 and NGO Manager's certificate (9ECBAA45...), hands it to PackageInstaller
+  (AppUpdates.InstallReceiver shows Android's confirmation); REQUEST_INSTALL_PACKAGES, asked once through Android's
+  "Install unknown apps" screen, updating starting by itself on return. "Get it in Telegram" stays. What's new in
+  both languages: publish.yml input notes_dv -> update.json notesDv, shown in the app's language (English when empty).
+  Google Play forbids self-updating: a Play version must leave the installer and permission out.
 - 2026-12-20 (round 13 texts with the translator): a number keeps its sign in Dhivehi documents ("96%", not "%96":
   Android laid the sign out as a right-to-left piece; DocumentPdf.numbersKept, invisible marks left out of the text);
   Today left out of Home when nothing waits; certificates: a design and colours per kind (any document design may have
