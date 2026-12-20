@@ -359,27 +359,9 @@ fun SignedInArea(
         mv.mns.ngo.ui.meetings.MyAttendanceArea(current, actor.email, person.name?.ifBlank { null } ?: actor.email, mine, onBack = { myAttendance = false })
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
-        MenuScreen(person, onSignOut = onSignOut, onPasswordLink = onPasswordLink, onBack = { menu = false; backFromMenu = true }, membership = current,
-            // My details belongs to Members: only while the organisation has it.
-            onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
-            onMyAttendance = if (current?.has(mv.mns.ngo.data.Feature.Meetings) == true) ({ myAttendance = true }) else null,
-            // Those who see members' details find skills in Members; everyone else here, when the organisation allows it.
-            onSkills = if (current != null && skillsForAll && !current.can(Permission.ViewPeople.id) && !current.can(Permission.EditPeople.id))
-                ({ skillSearch = true }) else null,
-            onSettings = { settings = true },
-            onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null,
-            onLook = if (current?.can(Permission.ManageOrganisation.id) == true) ({ lookPage = true }) else null,
-            // Every member: their own certificates, and checking one by its number (owner, 2026-12-18).
-            onCertificates = if (current != null) ({ certificatesPage = true }) else null,
-            onSignatures = if (current != null && (current.can(Permission.ManageAccess.id) || current.can(Permission.ManageOrganisation.id)))
-                ({ signaturesPage = true }) else null,
-            // Only the owner, and only until real use has started.
-            onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null,
-            // After real use, the owner may still delete records, optionally (owner, 2026-12-06).
-            onDeleteRecords = if (current?.owner == true && liveSince != null) ({ deletingRecords = true }) else null,
-            notOnHome = if (current == null) emptyList() else toolsFor(current, peopleRoles) { id ->
-                menu = false; backFromTool = null; groupsStart = null; tool = id
-            }.filter { it.id in HomeLayout.hidden })
+        // The organisations list's Menu: settings, the account and signing out (Me has these inside an organisation).
+        MenuScreen(person, onSignOut = onSignOut, onPasswordLink = onPasswordLink, onBack = { menu = false; backFromMenu = true },
+            onSettings = { settings = true })
     } else if (current != null && tool == null && SharedContent.waiting != null) {
         // Text, a document or a link shared into the app: where it goes, among the places this person may write.
         SharePlacePage(current, actor, SharedContent.waiting!!, postsInOf(current, actor, groupsOfMine), groupsOfMine,

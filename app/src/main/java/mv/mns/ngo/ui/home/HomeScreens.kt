@@ -70,6 +70,12 @@ fun MyOrganisationsScreen(
     onMenu: () -> Unit,
     focusMenu: Boolean = false
 ) {
+    // While the organisations are being looked up (right after signing in), only that is said: no heading and Menu
+    // that the organisation's Home replaces a moment later (owner, 2026-12-20: "Menu" flashed while the app opened).
+    if (state is MyOrganisations.Loading) {
+        Page { StatusText(stringResource(R.string.orgs_looking), isError = false) }
+        return
+    }
     // The heading and the menu stay at the top while the page scrolls, like the menu in Gmail or Telegram
     // (owner, 2026-11-12: "the menu button to be visible on the top ... not in the scrollable part").
     Page(top = {
@@ -81,7 +87,7 @@ fun MyOrganisationsScreen(
             PlatformEntry(focusHere = returnTo == PLATFORM, onPlatform)
         }
         when (state) {
-            MyOrganisations.Loading -> StatusText(stringResource(R.string.orgs_looking), isError = false)
+            MyOrganisations.Loading -> Unit
             is MyOrganisations.Problem -> Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatusText(stringResource(state.message), isError = true)
@@ -329,38 +335,18 @@ private fun MenuButton(onClick: () -> Unit, focusHere: Boolean) {
  * The menu: the person's own settings (language) and signing out, in one place instead of at the
  * bottom of every screen. Later settings go here too.
  */
+/**
+ * The Menu of the organisations list (before an organisation is open): settings, the account and signing out. Once an
+ * organisation is open, Me holds all of this and the person's own things (redesign, 2026-12-20).
+ */
 @Composable
 fun MenuScreen(
     person: SignedInPerson,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
-    membership: Membership? = null,
-    /** Opens the person's own member record, when one is linked to their email. */
-    onMyDetails: (() -> Unit)? = null,
-    /** This person's attendance at their groups' meetings (owner, 2026-11-11), while the organisation has Meetings. */
-    onMyAttendance: (() -> Unit)? = null,
-    /** Finding people by skill, where the organisation lets every member search (those who see members use Members). */
-    onSkills: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
-    /** The organisation's features and asking for more, for people who manage the organisation. */
-    onFeatures: (() -> Unit)? = null,
-    /** The organisation's look (logo, colours, letterhead) for its documents, for those who run it (owner, 2026-12-18). */
-    onLook: (() -> Unit)? = null,
-    /** One's own certificates, and checking a certificate by its number. */
-    onCertificates: (() -> Unit)? = null,
-    /** Approving signatures, for those who manage access or run the organisation (owner, 2026-12-20). */
-    onSignatures: (() -> Unit)? = null,
-    /** Clearing what was entered while trying the app: for the owner, until real use has started. */
-    onClearTests: (() -> Unit)? = null,
-    /** After real use: the owner's "Delete records" (optional, see DeleteRecordsScreen). */
-    onDeleteRecords: (() -> Unit)? = null,
     /** Emails a link to set a password (Google only) or change it (owner, 2026-11-10); null: not offered. */
-    onPasswordLink: (suspend () -> AuthResult)? = null,
-    /**
-     * The tools this person took off Home (Settings, Arrange Home): always reachable here, as a phone's apps stay in its
-     * app list when taken off its home screen (owner, 2026-12-18: "if it is removed, where do I see it?").
-     */
-    notOnHome: List<HomeTool> = emptyList()
+    onPasswordLink: (suspend () -> AuthResult)? = null
 ) {
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -368,77 +354,9 @@ fun MenuScreen(
     Page {
         PageHeading(stringResource(R.string.menu_heading))
         SignedInAs(person)
-        // What this person may do in the open organisation, so nobody has to ask.
-        if (membership != null) {
-            SectionTitle(stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed)))
-            val names = membership.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
-            Text(
-                when {
-                    membership.owner -> stringResource(R.string.menu_access_owner)
-                    names.isEmpty() -> stringResource(R.string.menu_access_none)
-                    else -> stringResource(R.string.access_can, names.joinToString(", "))
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-        }
-        if (notOnHome.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.menu_not_on_home))
-            notOnHome.forEach { t ->
-                OutlinedButton(onClick = t.onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(t.title))
-                }
-            }
-            SectionTitle(stringResource(R.string.menu_more_heading))
-        }
         if (onSettings != null) {
             OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.settings_heading))
-            }
-        }
-        if (onMyDetails != null) {
-            OutlinedButton(onClick = onMyDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.my_details_heading))
-            }
-        }
-        if (onMyAttendance != null) {
-            OutlinedButton(onClick = onMyAttendance, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.attendance_mine_heading))
-            }
-        }
-        if (onCertificates != null) {
-            OutlinedButton(onClick = onCertificates, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.certificates_heading))
-            }
-        }
-        if (onSignatures != null) {
-            OutlinedButton(onClick = onSignatures, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.signatures_heading))
-            }
-        }
-        if (onSkills != null) {
-            OutlinedButton(onClick = onSkills, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.skills_find))
-            }
-        }
-        if (onFeatures != null) {
-            OutlinedButton(onClick = onFeatures, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.features_heading))
-            }
-        }
-        if (onLook != null) {
-            OutlinedButton(onClick = onLook, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.design_look_heading))
-            }
-        }
-        if (onClearTests != null) {
-            OutlinedButton(onClick = onClearTests, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.tests_heading))
-            }
-        }
-        if (onDeleteRecords != null) {
-            OutlinedButton(onClick = onDeleteRecords, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.delete_records_heading))
             }
         }
         SectionTitle(stringResource(R.string.menu_account_heading))

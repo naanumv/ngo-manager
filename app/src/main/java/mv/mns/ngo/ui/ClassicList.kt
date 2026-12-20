@@ -583,13 +583,15 @@ private class RowsAdapter : BaseAdapter() {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
+            // Each tile as tall as its own words need (owner, 2026-12-20: tiles sized to the line's height vanished from
+            // a line not full, the last tools on Home); their common least height keeps a line even.
             line.forEach { tile -> lineView.addView(tileView(context, tile, look, dark, columns == 1),
-                android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 }) }
             // The last line keeps the tiles' width: empty room fills the missing columns.
             repeat(columns - line.size) { lineView.addView(View(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
-                android.widget.LinearLayout.LayoutParams(0, 0, 1f).apply { setMargins((4 * d).toInt(), 0, (4 * d).toInt(), 0) }) }
+                android.widget.LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins((4 * d).toInt(), 0, (4 * d).toInt(), 0) }) }
             box.addView(lineView)
         }
         return box

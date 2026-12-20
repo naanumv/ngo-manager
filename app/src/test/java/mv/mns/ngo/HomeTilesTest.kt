@@ -5,7 +5,10 @@ import mv.mns.ngo.ui.tileColumns
 import mv.mns.ngo.ui.tileRows
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class HomeTilesTest {
     @Test
     fun everyToolHasItsPlace_oneRowPerLine() {
@@ -16,6 +19,27 @@ class HomeTilesTest {
         assertEquals(tools.map { it.id }, rows.flatMap { r -> r.tiles.map { it.id } })
         assertEquals(listOf("t13"), rows.last().tiles.map { it.id })
         assertEquals(3, rows.last().columns)
+    }
+
+    @get:org.junit.Rule val compose = androidx.compose.ui.test.junit4.createAndroidComposeRule<androidx.activity.ComponentActivity>()
+
+    @Test
+    fun aLineNotFull_isAsTallAsAFullOne() {
+        // Owner, 2026-12-20: Home's last line of tools (People with access, Activity history) was not there at all.
+        val person = mv.mns.ngo.auth.SignedInPerson("x@bvism.mv", "Naanu", emailConfirmed = true)
+        val m = mv.mns.ngo.data.Membership("org", "BVISM", owner = true, status = mv.mns.ngo.data.Membership.Status.Open)
+        val ids = listOf("notices", "notes", "groups", "activities", "people", "classes", "finance", "reports", "policies", "access", "history")
+        compose.setContent { mv.mns.ngo.ui.theme.NgoTheme { mv.mns.ngo.ui.home.OrganisationHomeScreen(person, m,
+            tools = ids.map { mv.mns.ngo.ui.home.HomeTool(it, R.string.access_heading, R.string.access_entry_detail) {} }) } }
+        val list = compose.classicList()
+        val tileRows = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }.filter { tilesIn(it).isNotEmpty() }
+        assertEquals(ids.size, tileRows.sumOf { tilesIn(it).size })
+        val heights = tileRows.map { v ->
+            v.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+            v.measuredHeight
+        }
+        assertEquals(heights.toString(), heights.first(), heights.last())
     }
 
     @Test

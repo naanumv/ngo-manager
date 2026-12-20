@@ -190,20 +190,12 @@ class AccessScreensTest {
     }
 
     @Test
-    fun aToolTakenOffHome_staysInTheMenu() {
-        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
-        val policies = HomeTool("policies", R.string.policies_heading, R.string.policies_heading) { opened += "policies" }
-        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = {}, onBack = {}, notOnHome = listOf(policies)) } }
-        compose.onNode(hasText("Not on Home") and isHeading).assertExists()
-        tap(compose.activity.getString(R.string.policies_heading))
+    fun aToolTakenOffHome_staysInTools() {
+        // Taken off Home (Me, Home and navigation), a tool is still in Tools, as a phone's apps stay in its app list.
+        val policies = HomeTool("policies", R.string.policies_heading, R.string.policies_entry_detail) { opened += "policies" }
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.ToolsPage(listOf(policies), "BVISM", onOrgProfile = null) } }
+        compose.tapRow(compose.activity.getString(R.string.policies_heading))
         assertEquals(listOf("policies"), opened)
-    }
-
-    @Test
-    fun aMenuWithEveryToolOnHome_hasNoNotOnHomePart() {
-        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
-        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = {}, onBack = {}) } }
-        compose.onNode(hasText("Not on Home")).assertDoesNotExist()
     }
 
     @Test
