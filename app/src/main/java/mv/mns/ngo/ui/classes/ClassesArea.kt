@@ -372,6 +372,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 onLayout = { layout -> saving({ designs.layout(orgId, c.id, layout, actor) }) },
                 onPart = { part, shown -> saving({ designs.part(orgId, c.id, part, shown, actor) }) },
                 onColours = { main, accent -> saving({ designs.colours(orgId, c.id, main, accent, actor) }) },
+                onElements = { list -> saving({ designs.elements(orgId, c.id, list, actor) }) },
                 onUseFor = { chosen -> saving({ designs.useFor(orgId, chosen.map { it.id }, docs.designOf(c.id), actor) },
                     Notice(R.string.class_card_design_used, isError = false)) },
                 onBack = leave)

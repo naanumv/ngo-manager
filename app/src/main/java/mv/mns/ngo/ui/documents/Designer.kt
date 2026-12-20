@@ -112,7 +112,7 @@ fun pageWords(orgLook: OrgLook, design: DocDesign): String {
 
 /** A colour chosen by name, or by typing its code (any colour a designer gives). */
 @Composable
-private fun ColourChoice(label: String, colour: Int, enabled: Boolean, onChange: (Int) -> Unit) {
+internal fun ColourChoice(label: String, colour: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     val own = "own"
     val named = Looks.COLOURS.firstOrNull { it.second == colour }
     var typing by remember { mutableStateOf(named == null) }
@@ -165,17 +165,22 @@ fun DesignChoices(design: DocDesign, parts: List<Pair<String, Int>>, enabled: Bo
 /** A sample letter's first page, for seeing a look or a letter design before any is issued. */
 @Composable
 fun SampleLetter(look: OrgLook, design: DocDesign, orgName: String) {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val body = sampleLetterBody(design)
+    PagePreview(listOf(look, design, orgName), pageWords(look, design)) { DocumentPdf.firstPage(look, design, orgName, rtl, body = body) }
+}
+
+/** A sample letter's words, for seeing a design on a page before any letter is written. */
+@Composable
+fun sampleLetterBody(design: DocDesign): DocumentPdf.Writer.() -> Unit {
     val title = stringResource(R.string.design_sample_title)
     val words = stringResource(R.string.design_sample_text)
     val signer = stringResource(R.string.design_sample_signer)
     val position = stringResource(R.string.design_sample_position)
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    PagePreview(listOf(look, design, orgName, title), pageWords(look, design)) {
-        DocumentPdf.firstPage(look, design, orgName, rtl) {
-            title(title)
-            text(words, 11.5f, after = 8f)
-            if (design.shows(Looks.PART_SIGNATURES)) signatures(listOf(signer to position))
-        }
+    return {
+        title(title)
+        text(words, 11.5f, after = 8f)
+        if (design.shows(Looks.PART_SIGNATURES)) signatures(listOf(signer to position))
     }
 }
 
@@ -240,7 +245,7 @@ fun LookPage(look: OrgLook, orgName: String, notice: Notice?, onChange: (Map<Str
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.design_logo_remove)) }
         TextInput(letterhead, typeLetterhead, stringResource(R.string.design_letterhead), kind = InputKind.Lines,
             help = stringResource(R.string.design_letterhead_help))
-        LetterheadChoices(look, onChange)
+        androidx.compose.runtime.CompositionLocalProvider(LocalOrgNameForLook provides orgName) { LetterheadChoices(look, onChange) }
         TextInput(footer, typeFooter, stringResource(R.string.design_footer), kind = InputKind.Lines,
             help = stringResource(R.string.design_footer_help))
         OutlinedButton(onClick = { onChange(mapOf("main" to Looks.NAVY, "accent" to Looks.TEAL, "font" to Looks.SANS)) },
@@ -318,7 +323,13 @@ private fun LetterheadChoices(look: OrgLook, onChange: (Map<String, Any?>) -> Un
         }
     }
     problem?.let { StatusText(stringResource(it), isError = true, Modifier.padding(horizontal = 4.dp)) }
+    // Anything more, anywhere on every document's first page: words in any font, lines, shapes, pictures.
+    ElementsEditor(DocDesign(elements = head.elements), look.copy(head = head.copy(elements = emptyList())), LocalOrgNameForLook.current, true,
+        sampleLetterBody(DocDesign())) { save(head.copy(elements = it)) }
 }
+
+/** The organisation's name, for the letterhead's page picture. */
+internal val LocalOrgNameForLook = androidx.compose.runtime.compositionLocalOf { "" }
 
 /** A picture of a letterhead, made about 1240 points wide and small enough to keep (a JPEG, at most 300 KB). */
 internal fun letterheadPictureFrom(context: Context, uri: Uri): ByteArray? = runCatching {

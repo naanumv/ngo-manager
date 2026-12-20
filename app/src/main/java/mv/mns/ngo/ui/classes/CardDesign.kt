@@ -79,7 +79,8 @@ private val CARD_PART_WORDS = mapOf(
 @Composable
 internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, orgName: String, kept: List<SchoolClass>, notice: Notice?,
                             busy: Boolean, onLayout: (String) -> Unit, onPart: (String, Boolean) -> Unit, onColours: (Int?, Int?) -> Unit,
-                            onUseFor: (List<SchoolClass>) -> Unit, onBack: () -> Unit) {
+                            onUseFor: (List<SchoolClass>) -> Unit, onBack: () -> Unit,
+                            onElements: (List<mv.mns.ngo.data.DesignElement>) -> Unit = {}) {
     var choosing by rememberSaveable(c.id) { mutableStateOf(false) }
     var chosen by rememberSaveable(c.id) { mutableStateOf(listOf<String>()) }
     androidx.activity.compose.BackHandler(enabled = !busy, onBack = { if (choosing) choosing = false else onBack() })
@@ -119,6 +120,7 @@ internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, or
             (changed.hidden - design.hidden).forEach { onPart(it, false) }
             (design.hidden - changed.hidden).forEach { onPart(it, true) }
         }
+        mv.mns.ngo.ui.documents.ElementsEditor(design, look, orgName, !busy, ReportCardPdf.body(sample), onElements)
         Section {
             SectionTitle(stringResource(R.string.class_card_design_for))
             if (kept.isEmpty()) Text(stringResource(R.string.class_card_design_no_others), style = MaterialTheme.typography.bodyLarge,

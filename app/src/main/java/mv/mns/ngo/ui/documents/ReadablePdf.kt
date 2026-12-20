@@ -53,7 +53,9 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
      * the shaper's drawing order. A run whose glyphs and letters do not pair one to one carries its words instead.
      */
     internal class TextRun(val glyphs: List<Glyph>, val words: String, val paired: Boolean, val rtl: Boolean, val size: Float,
-                          val colour: Int) {
+                          val colour: Int,
+                          /** Leaning letters (a designer's italic words): the paint's skew, written as the text's slant. */
+                          val skew: Float = 0f) {
         val baseline = glyphs.first().y
         val left = glyphs.minOf { it.x }
         val right = glyphs.maxOf { it.x + it.font.metrics.width(it.id) * size / 1000f }
@@ -181,16 +183,39 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
                 val (gx, gy) = mapped(glyphs.getGlyphX(i), glyphs.getGlyphY(i))
                 Glyph(font, glyphs.getGlyphId(i), gx, gy, if (paired) own.getValue(glyphs.getFont(i) to glyphs.getGlyphId(i)) else null)
             }
-            if (kept.isNotEmpty()) page.runs += TextRun(kept, words, paired, isRtl, size, paint.color)
+            if (kept.isNotEmpty()) page.runs += TextRun(kept, words, paired, isRtl, size, paint.color, paint.textSkewX)
         }
 
         override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
             val (x1, y1) = mapped(left, top)
             val (x2, y2) = mapped(right, bottom)
+            // A box drawn as its outline (a designer's frame) is stroked, never filled.
+            val stroke = paint.style == Paint.Style.STROKE
             out.append("/Artifact BMC\n")
-            colour(paint.color, stroke = false)
+            colour(paint.color, stroke = stroke)
+            if (stroke) out.append(num(paint.strokeWidth * scaleNow())).append(" w\n")
             out.append(num(minOf(x1, x2))).append(' ').append(num(minOf(y1, y2))).append(' ')
-                .append(num(kotlin.math.abs(x2 - x1))).append(' ').append(num(kotlin.math.abs(y2 - y1))).append(" re f\nEMC\n")
+                .append(num(kotlin.math.abs(x2 - x1))).append(' ').append(num(kotlin.math.abs(y2 - y1))).append(if (stroke) " re S\nEMC\n" else " re f\nEMC\n")
+        }
+
+        /** An oval (a designer's circle): four curves, stroked or filled as its paint says. */
+        override fun drawOval(oval: RectF, paint: Paint) {
+            val (x1, y1) = mapped(oval.left, oval.top)
+            val (x2, y2) = mapped(oval.right, oval.bottom)
+            val cx = (x1 + x2) / 2f; val cy = (y1 + y2) / 2f
+            val rx = kotlin.math.abs(x2 - x1) / 2f; val ry = kotlin.math.abs(y2 - y1) / 2f
+            val k = 0.5523f
+            val stroke = paint.style == Paint.Style.STROKE
+            out.append("/Artifact BMC\n")
+            colour(paint.color, stroke = stroke)
+            if (stroke) out.append(num(paint.strokeWidth * scaleNow())).append(" w\n")
+            fun p(x: Float, y: Float) = num(x) + " " + num(y)
+            out.append(p(cx + rx, cy)).append(" m\n")
+                .append(p(cx + rx, cy + ry * k)).append(' ').append(p(cx + rx * k, cy + ry)).append(' ').append(p(cx, cy + ry)).append(" c\n")
+                .append(p(cx - rx * k, cy + ry)).append(' ').append(p(cx - rx, cy + ry * k)).append(' ').append(p(cx - rx, cy)).append(" c\n")
+                .append(p(cx - rx, cy - ry * k)).append(' ').append(p(cx - rx * k, cy - ry)).append(' ').append(p(cx, cy - ry)).append(" c\n")
+                .append(p(cx + rx * k, cy - ry)).append(' ').append(p(cx + rx, cy - ry * k)).append(' ').append(p(cx + rx, cy)).append(" c\n")
+                .append(if (stroke) "S\nEMC\n" else "f\nEMC\n")
         }
 
         override fun drawRect(r: RectF, paint: Paint) = drawRect(r.left, r.top, r.right, r.bottom, paint)
@@ -258,6 +283,7 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
             var size = 0f
             var pen = 0f
             var lineY = 0f
+            var slant = 0f
             fun close() { if (piece != null) out.append("] TJ\n"); piece = null }
             out.append("BT\n")
             for (item in readerOrder(reading)) {
@@ -268,7 +294,7 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
                     for (g in item.glyphs) {
                         if (item.run.colour != colour) { colour = item.run.colour; out.append(fill(item.run.colour)) }
                         g.font.used += g.id
-                        out.append('/').append(g.font.name).append(' ').append(num(item.run.size)).append(" Tf 1 0 0 1 ")
+                        out.append('/').append(g.font.name).append(' ').append(num(item.run.size)).append(" Tf 1 0 ").append(num(-item.run.skew)).append(" 1 ")
                             .append(num(g.x)).append(' ').append(num(g.y)).append(String.format(Locale.ROOT, " Tm <%04X> Tj\n", g.id))
                     }
                     out.append("EMC\n")
@@ -282,12 +308,12 @@ internal class ReadablePdf(private val pageWidth: Int, private val pageHeight: I
                 val font = if (swap) piece!! else g.font
                 val id = if (swap) font.metrics.spaceGlyph!! else g.id
                 // A fili set a hair higher or lower stays in its letter's piece: the difference cannot be seen.
-                if (font !== piece || run.size != size || run.colour != colour || kotlin.math.abs(g.y - lineY) > run.size * 0.05f) {
+                if (font !== piece || run.size != size || run.colour != colour || run.skew != slant || kotlin.math.abs(g.y - lineY) > run.size * 0.05f) {
                     close()
                     if (run.colour != colour) { colour = run.colour; out.append(fill(run.colour)) }
-                    out.append('/').append(font.name).append(' ').append(num(run.size)).append(" Tf 1 0 0 1 ")
+                    out.append('/').append(font.name).append(' ').append(num(run.size)).append(" Tf 1 0 ").append(num(-run.skew)).append(" 1 ")
                         .append(num(g.x)).append(' ').append(num(g.y)).append(" Tm [")
-                    piece = font; size = run.size; pen = g.x; lineY = g.y
+                    piece = font; size = run.size; pen = g.x; lineY = g.y; slant = run.skew
                 }
                 val shift = (pen - g.x) * 1000f / size
                 if (kotlin.math.abs(shift) > 0.05f) out.append(num(shift)).append(' ')

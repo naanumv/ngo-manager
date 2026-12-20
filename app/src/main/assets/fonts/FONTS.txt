@@ -1,0 +1,6 @@
+Fonts carried in the app for documents, each under the SIL Open Font License 1.1 (OFL.txt):
+- Noto Sans, Noto Serif, Noto Sans Thaana: Copyright 2022 The Noto Project Authors.
+- Dancing Script: Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript).
+- Great Vibes: Copyright 2012 The Great Vibes Project Authors (TypeSETit).
+- Caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat).
+Latin letters only for the last three, as used on documents (taken from the Fontsource packages).

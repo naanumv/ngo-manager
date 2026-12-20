@@ -587,6 +587,9 @@ private fun LetterLookPage(look: LetterSettings, positions: List<Position>, orgL
         mv.mns.ngo.ui.documents.DesignChoices(design, listOf(mv.mns.ngo.data.Looks.PART_LOGO to R.string.design_part_logo,
             mv.mns.ngo.data.Looks.PART_SIGNATURES to R.string.design_part_signatures, mv.mns.ngo.data.Looks.PART_FOOTER to R.string.design_part_footer),
             true) { onChange(mapOf("design" to it.stored())) }
+        mv.mns.ngo.ui.documents.ElementsEditor(design, orgLook, orgName, true, mv.mns.ngo.ui.documents.sampleLetterBody(design)) { list ->
+            onChange(mapOf("design" to design.copy(elements = list).stored()))
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(closing, typeClosing, stringResource(R.string.letter_look_closing), kind = InputKind.Lines,

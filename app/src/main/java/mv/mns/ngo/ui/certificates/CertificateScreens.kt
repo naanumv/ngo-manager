@@ -332,6 +332,7 @@ internal fun CertificateLookPage(settings: CertificateSettings, positions: List<
         }
         if (kind == null || ownDesign) mv.mns.ngo.ui.documents.DesignChoices(design, CERTIFICATE_PARTS, true, look,
             onColours = { main, accent -> save(design.copy(main = main, accent = accent)) }) { save(it) }
+        if (kind == null || ownDesign) mv.mns.ngo.ui.documents.ElementsEditor(design, look, orgName, true, body) { save(design.copy(elements = it)) }
         // Each kind's standard words, written live (owner, 2026-12-18: professional words to start, changed when wanted).
         mv.mns.ngo.ui.SectionTitle(stringResource(R.string.certificate_standard_words))
         Text(stringResource(R.string.certificate_blanks_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)

@@ -22,6 +22,33 @@ object DocumentFonts {
         assets = context.applicationContext.assets
     }
 
+    private val madeByName = HashMap<Pair<String, Boolean>, Typeface>()
+
+    /**
+     * A designer's font ([mv.mns.ngo.data.Looks.FONTS]): the handwriting and script ones carried in the app (Latin letters;
+     * Thaana and other letters from Noto Sans Thaana and the phone's fonts after them), bold where the font has it.
+     */
+    fun typefaceOf(font: String, bold: Boolean): Typeface {
+        val file = when (font) {
+            mv.mns.ngo.data.Looks.SCRIPT -> "GreatVibes-Regular.ttf"
+            mv.mns.ngo.data.Looks.HANDWRITING -> if (bold) "DancingScript-Bold.ttf" else "DancingScript-Regular.ttf"
+            mv.mns.ngo.data.Looks.CASUAL -> if (bold) "Caveat-Bold.ttf" else "Caveat-Regular.ttf"
+            mv.mns.ngo.data.Looks.MONO -> return Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
+            else -> return typeface(font == mv.mns.ngo.data.Looks.SERIF, bold)
+        }
+        val assets = assets ?: return typeface(false, bold)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return typeface(false, bold)
+        return synchronized(madeByName) {
+            madeByName.getOrPut(font to bold) {
+                runCatching {
+                    fun family(f: String) = FontFamily.Builder(Font.Builder(assets, "fonts/$f").build()).build()
+                    Typeface.CustomFallbackBuilder(family(file)).addCustomFallback(family(if (bold) "NotoSansThaana-Bold.ttf" else "NotoSansThaana-Regular.ttf"))
+                        .setSystemFallback("sans-serif").build()
+                }.getOrDefault(typeface(false, bold))
+            }
+        }
+    }
+
     /** The document typeface: serif or sans for Latin letters, bold or regular, with Thaana (and the phone's own fonts) after it. */
     fun typeface(serif: Boolean, bold: Boolean): Typeface {
         val fallback = Typeface.create(if (serif) Typeface.SERIF else Typeface.DEFAULT, if (bold) Typeface.BOLD else Typeface.NORMAL)

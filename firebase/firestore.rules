@@ -1509,7 +1509,8 @@ service cloud.firestore {
       match /cardDesigns/{cls} {
         allow read: if member(org) && featureOn(org, 'classes.view');
         allow create, update: if keepsClass(org, cls) && exists(/databases/$(database)/documents/organizations/$(org)/classes/$(cls))
-          && request.resource.data.keys().hasOnly(['layout', 'hidden', 'main', 'accent', 'updatedBy', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['layout', 'hidden', 'main', 'accent', 'elements', 'updatedBy', 'updatedAt'])
+          && request.resource.data.get('elements', []) is list && request.resource.data.get('elements', []).size() <= 40
           && (!('layout' in request.resource.data) || request.resource.data.layout in ['classic', 'modern', 'simple'])
           && (!('hidden' in request.resource.data) || (request.resource.data.hidden is list && request.resource.data.hidden.size() <= 10))
           && request.resource.data.get('main', 0) is int && request.resource.data.get('accent', 0) is int

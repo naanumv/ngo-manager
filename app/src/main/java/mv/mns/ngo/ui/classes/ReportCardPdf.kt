@@ -45,7 +45,7 @@ object ReportCardPdf {
     fun firstPage(card: Card, look: OrgLook, design: DocDesign, scale: Float = 1.8f) =
         DocumentPdf.firstPage(look, design, card.organisation, card.rtl, scale, body(card))
 
-    private fun body(card: Card): DocumentPdf.Writer.() -> Unit = {
+    internal fun body(card: Card): DocumentPdf.Writer.() -> Unit = {
         title(card.title)
         card.about.forEach { text(it, 12f, after = 3f) }
         gap(8f)

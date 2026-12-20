@@ -51,18 +51,21 @@ data class Letterhead(val kind: String = "", val top: String = "", val logoSide:
                       val left: String = "", val right: String = "", val line: Int = Looks.ORANGE, val lineWidth: Int = 2,
                       val motto: String = "", val picture: ByteArray? = null,
                       /** Whether the look holds one at all (read from it): a kept version then copies it, as the rules ask. */
-                      val kept: Boolean = false) {
+                      val kept: Boolean = false,
+                      /** What its designer put on the first page of every document, anywhere (owner, 2026-12-20). */
+                      val elements: List<DesignElement> = emptyList()) {
     val own: Boolean get() = kind == OWN
     val asPicture: Boolean get() = kind == PICTURE && picture != null
 
     /** As kept (the picture apart, as bytes). */
     fun stored(): Map<String, Any> = mapOf("kind" to kind, "top" to top, "logoSide" to logoSide, "names" to names, "left" to left,
-        "right" to right, "line" to (line.toLong() and 0xFFFFFFFF), "lineWidth" to lineWidth, "motto" to motto)
+        "right" to right, "line" to (line.toLong() and 0xFFFFFFFF), "lineWidth" to lineWidth, "motto" to motto,
+        "elements" to DesignElement.storedAll(elements))
 
     override fun equals(other: Any?): Boolean = other is Letterhead && kind == other.kind && top == other.top && logoSide == other.logoSide &&
         names == other.names && left == other.left && right == other.right && line == other.line && lineWidth == other.lineWidth &&
-        motto == other.motto && (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null))
-    override fun hashCode(): Int = listOf(kind, top, logoSide, names, left, right, line, lineWidth, motto, picture?.contentHashCode()).hashCode()
+        motto == other.motto && (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null)) && elements == other.elements
+    override fun hashCode(): Int = listOf(kind, top, logoSide, names, left, right, line, lineWidth, motto, picture?.contentHashCode(), elements).hashCode()
 
     companion object {
         const val OWN = "own"
@@ -78,7 +81,8 @@ data class Letterhead(val kind: String = "", val top: String = "", val logoSide:
             fun text(key: String) = m[key] as? String ?: ""
             return Letterhead(text("kind"), text("top"), text("logoSide").takeIf { it in listOf(LEFT, RIGHT, CENTRE) } ?: RIGHT, text("names"),
                 text("left"), text("right"), (m["line"] as? Number)?.toLong()?.toInt() ?: Looks.ORANGE,
-                ((m["lineWidth"] as? Number)?.toInt() ?: 2).coerceIn(1, 4), text("motto"), picture, kept = true)
+                ((m["lineWidth"] as? Number)?.toInt() ?: 2).coerceIn(1, 4), text("motto"), picture, kept = true,
+                elements = DesignElement.readAll(m["elements"]))
         }
     }
 }
@@ -90,23 +94,88 @@ data class Letterhead(val kind: String = "", val top: String = "", val logoSide:
  */
 data class DocDesign(val layout: String = Looks.CLASSIC, val hidden: Set<String> = emptySet(),
                      /** Its own colours (owner, 2026-12-20: each kind of certificate in its own colours), or null: the organisation's. */
-                     val main: Int? = null, val accent: Int? = null) {
+                     val main: Int? = null, val accent: Int? = null,
+                     /** What its designer added on the first page, anywhere on it (owner, 2026-12-20): words, lines, shapes, pictures. */
+                     val elements: List<DesignElement> = emptyList()) {
     fun shows(part: String) = part !in hidden
     fun showing(part: String, on: Boolean) = copy(hidden = if (on) hidden - part else hidden + part)
 
     /** The organisation's look in this design's own colours where it has them (logo, font and letterhead stay). */
     fun on(look: OrgLook): OrgLook = if (main == null && accent == null) look else look.copy(main = main ?: look.main, accent = accent ?: look.accent)
 
+    /** As kept; the parts always, so taking the last one off is kept too. */
     fun stored(): Map<String, Any> = mapOf("layout" to layout, "hidden" to hidden.sorted()) +
-        listOfNotNull(main?.let { "main" to (it.toLong() and 0xFFFFFFFF) }, accent?.let { "accent" to (it.toLong() and 0xFFFFFFFF) })
+        listOfNotNull(main?.let { "main" to (it.toLong() and 0xFFFFFFFF) }, accent?.let { "accent" to (it.toLong() and 0xFFFFFFFF) },
+            "elements" to DesignElement.storedAll(elements))
 
     companion object {
         fun read(value: Any?): DocDesign {
             val m = value as? Map<*, *> ?: return DocDesign()
             return DocDesign((m["layout"] as? String)?.takeIf { it in Looks.LAYOUTS } ?: Looks.CLASSIC,
                 (m["hidden"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
-                (m["main"] as? Number)?.toLong()?.toInt(), (m["accent"] as? Number)?.toLong()?.toInt())
+                (m["main"] as? Number)?.toLong()?.toInt(), (m["accent"] as? Number)?.toLong()?.toInt(), DesignElement.readAll(m["elements"]))
         }
+    }
+}
+
+/**
+ * One thing a designer put on a document's first page (owner, 2026-12-20: "draw something, write something, anywhere,
+ * any font, as other design tools do"): words in a box ([TEXT]), a line, a box or a circle ([LINE], [BOX], [CIRCLE]) or
+ * a picture ([PICTURE]). [x], [y], [w] and [h] are in points from the page's top left (an A4 page is 595 by 842). Words have
+ * a [font] (one of [Looks.FONTS]), a [size], [bold], [italic], a [colour] and an [align]ment; shapes a line [colour] and
+ * [thickness], and a [fill] (null: none). Moved and sized by dragging on the page, or by buttons in the list of parts.
+ */
+data class DesignElement(val id: String, val kind: String, val x: Float, val y: Float, val w: Float, val h: Float,
+                         val text: String = "", val font: String = Looks.SANS, val size: Float = 14f, val bold: Boolean = false,
+                         val italic: Boolean = false, val colour: Int = 0xFF000000.toInt(), val align: String = START,
+                         val thickness: Float = 1.5f, val fill: Int? = null, val picture: ByteArray? = null) {
+    override fun equals(other: Any?): Boolean = other is DesignElement && id == other.id && kind == other.kind && x == other.x && y == other.y &&
+        w == other.w && h == other.h && text == other.text && font == other.font && size == other.size && bold == other.bold &&
+        italic == other.italic && colour == other.colour && align == other.align && thickness == other.thickness && fill == other.fill &&
+        (picture?.contentEquals(other.picture ?: ByteArray(0)) ?: (other.picture == null))
+    override fun hashCode(): Int = listOf(id, kind, x, y, w, h, text, font, size, bold, italic, colour, align, thickness, fill, picture?.contentHashCode()).hashCode()
+
+    /** Kept inside the page: never outside it, never smaller than a few points. */
+    fun placed(): DesignElement {
+        val width = w.coerceIn(4f, PAGE_W); val height = h.coerceIn(if (kind == LINE) 0f else 4f, PAGE_H)
+        return copy(w = width, h = height, x = x.coerceIn(0f, PAGE_W - width), y = y.coerceIn(0f, PAGE_H - height))
+    }
+
+    companion object {
+        const val TEXT = "text"
+        const val LINE = "line"
+        const val BOX = "box"
+        const val CIRCLE = "circle"
+        const val PICTURE = "picture"
+        val KINDS = listOf(TEXT, LINE, BOX, CIRCLE, PICTURE)
+        const val START = "start"
+        const val CENTRE = "centre"
+        const val END = "end"
+        const val PAGE_W = 595f
+        const val PAGE_H = 842f
+        /** At most this many on one page, and pictures this big (kept with the design, and with each document given with it). */
+        const val MOST = 40
+        const val PICTURE_LIMIT = 61_440
+
+        fun newId(): String = "e" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
+
+        fun storedAll(list: List<DesignElement>): List<Map<String, Any>> = list.take(MOST).map { e ->
+            mapOf("id" to e.id, "kind" to e.kind, "x" to e.x.toDouble(), "y" to e.y.toDouble(), "w" to e.w.toDouble(), "h" to e.h.toDouble(),
+                "text" to e.text.take(1000), "font" to e.font, "size" to e.size.toDouble(), "bold" to e.bold, "italic" to e.italic,
+                "colour" to (e.colour.toLong() and 0xFFFFFFFF), "align" to e.align, "thickness" to e.thickness.toDouble()) +
+                listOfNotNull(e.fill?.let { "fill" to (it.toLong() and 0xFFFFFFFF) },
+                    e.picture?.let { "picture" to com.google.firebase.firestore.Blob.fromBytes(it) })
+        }
+
+        fun readAll(value: Any?): List<DesignElement> = (value as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { m ->
+            fun f(key: String, default: Float) = (m[key] as? Number)?.toFloat() ?: default
+            val kind = (m["kind"] as? String)?.takeIf { it in KINDS } ?: return@mapNotNull null
+            DesignElement(m["id"] as? String ?: newId(), kind, f("x", 0f), f("y", 0f), f("w", 100f), f("h", 20f), m["text"] as? String ?: "",
+                (m["font"] as? String)?.takeIf { it in Looks.FONTS } ?: Looks.SANS, f("size", 14f), m["bold"] == true, m["italic"] == true,
+                (m["colour"] as? Number)?.toLong()?.toInt() ?: 0xFF000000.toInt(), (m["align"] as? String)?.takeIf { it in listOf(START, CENTRE, END) } ?: START,
+                f("thickness", 1.5f), (m["fill"] as? Number)?.toLong()?.toInt(),
+                (m["picture"] as? com.google.firebase.firestore.Blob)?.toBytes() ?: (m["picture"] as? ByteArray))
+        }.take(MOST)
     }
 }
 
@@ -118,6 +187,12 @@ object Looks {
 
     const val SANS = "sans"
     const val SERIF = "serif"
+    /** Fonts for a designer's words (owner, 2026-12-20: "any font, handwriting"), all carried in the app. */
+    const val SCRIPT = "script"
+    const val HANDWRITING = "handwriting"
+    const val CASUAL = "casual"
+    const val MONO = "mono"
+    val FONTS = listOf(SANS, SERIF, SCRIPT, HANDWRITING, CASUAL, MONO)
 
     const val PART_LOGO = "logo"
     const val PART_FOOTER = "footer"
@@ -279,6 +354,10 @@ class CardDesignSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     suspend fun colours(orgId: String, classId: String, main: Int?, accent: Int?, actor: Actor): ActionResult =
         write(orgId, listOf(classId), mapOf("main" to (main?.let { it.toLong() and 0xFFFFFFFF } ?: FieldValue.delete()),
             "accent" to (accent?.let { it.toLong() and 0xFFFFFFFF } ?: FieldValue.delete())), actor)
+
+    /** The parts the class's designer put on the page, the whole list. */
+    suspend fun elements(orgId: String, classId: String, elements: List<DesignElement>, actor: Actor): ActionResult =
+        write(orgId, listOf(classId), mapOf("elements" to DesignElement.storedAll(elements)), actor)
 
     /** [design] used for each of [classIds] too, whole. */
     suspend fun useFor(orgId: String, classIds: List<String>, design: DocDesign, actor: Actor): ActionResult =

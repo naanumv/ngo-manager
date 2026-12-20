@@ -11,6 +11,7 @@ import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import mv.mns.ngo.data.DesignElement
 import mv.mns.ngo.data.DocDesign
 import mv.mns.ngo.data.Letterhead
 import mv.mns.ngo.data.Looks
@@ -203,9 +204,44 @@ object DocumentPdf {
             }
         }
 
+        /**
+         * What the designer put on the first page (owner, 2026-12-20), over everything else: words in their font, size,
+         * colour and place; lines, boxes and circles; pictures, kept in their shape inside their box.
+         */
+        private fun drawElements(canvas: Canvas) = (look.head.elements + design.elements).forEach { e ->
+            val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = e.colour; strokeWidth = e.thickness; style = Paint.Style.STROKE }
+            val fill = e.fill?.let { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = it; style = Paint.Style.FILL } }
+            val box = RectF(e.x, e.y, e.x + e.w, e.y + e.h)
+            when (e.kind) {
+                DesignElement.TEXT -> {
+                    val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                        textSize = e.size; color = e.colour; typeface = DocumentFonts.typefaceOf(e.font, e.bold); if (e.italic) textSkewX = -0.22f
+                    }
+                    val align = when (e.align) {
+                        DesignElement.CENTRE -> Layout.Alignment.ALIGN_CENTER
+                        DesignElement.END -> Layout.Alignment.ALIGN_OPPOSITE
+                        else -> Layout.Alignment.ALIGN_NORMAL
+                    }
+                    val l = layout(e.text, p, e.w, align)
+                    canvas.save(); canvas.translate(e.x, e.y); l.draw(canvas); canvas.restore()
+                }
+                DesignElement.LINE -> canvas.drawLine(e.x, e.y, e.x + e.w, e.y + e.h, line)
+                DesignElement.BOX -> { fill?.let { canvas.drawRect(box, it) }; canvas.drawRect(box, line) }
+                DesignElement.CIRCLE -> { fill?.let { canvas.drawOval(box, it) }; canvas.drawOval(box, line) }
+                DesignElement.PICTURE -> e.picture?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { b ->
+                    val scale = minOf(e.w / b.width, e.h / b.height)
+                    val w = b.width * scale; val h = b.height * scale
+                    val left = e.x + (e.w - w) / 2f; val top = e.y + (e.h - h) / 2f
+                    canvas.drawBitmap(b, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
+                    b.recycle()
+                }
+            }
+        }
+
         /** The footer and number of this page, then the page is done. */
         internal fun finishPage() {
             val canvas = canvas ?: return
+            if (pageNo == 1) drawElements(canvas)
             val bottom = HEIGHT - MARGIN + 10f
             // The organisation's own letterhead's motto, over a line of its colour, at the foot of every page.
             if (look.head.own && look.head.motto.isNotBlank()) {
