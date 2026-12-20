@@ -321,7 +321,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val r = list.firstOrNull { it.year == shown.year }
             if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             BackHandler { go(Place.Report(r.year)) }
-            ReadPage(r, membership.name.orEmpty(), onBack = { go(Place.Report(r.year)) })
+            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
             val back = { if (shown.year != null) go(Place.Report(shown.year)) else go(Place.Years) }
@@ -598,9 +598,9 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
     }
 }
 
-/** The whole report as it will read: each section's title and words, to copy, share or save as a Word file. */
+/** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
-private fun ReadPage(r: AnnualReport, orgName: String, onBack: () -> Unit) {
+private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, onBack: () -> Unit) {
     val context = LocalContext.current
     val title = stringResource(R.string.reports_file_title, orgName, r.year).trim()
     val parts = r.sections.mapIndexed { i, s -> "${i + 1}. ${s.title}" to r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) } }
@@ -611,9 +611,31 @@ private fun ReadPage(r: AnnualReport, orgName: String, onBack: () -> Unit) {
             context.contentResolver.openOutputStream(uri)!!.use { it.write(reportDocument(title, parts).toByteArray(Charsets.UTF_8)) }
         }.fold({ R.string.reports_saved }, { R.string.export_failed })
     }
+    // The official document (owner, 2026-12-20): cover, contents with pages, each section on its own pages, numbered.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val coverTitle = stringResource(R.string.reports_pdf_title, r.year)
+    val registration = r.sections.firstOrNull { it.kind == mv.mns.ngo.data.ReportKind.ORGANISATION }?.registration.orEmpty()
+    val cover = listOfNotNull(registration.ifBlank { null }?.let { stringResource(R.string.reports_pdf_registration, it) })
+    val pdfWords = AnnualReportPdf.Words(stringResource(R.string.reports_pdf_contents), stringResource(R.string.reports_pdf_section),
+        stringResource(R.string.reports_pdf_page))
+    fun pdf(): ByteArray? = runCatching { AnnualReportPdf.make(look, mv.mns.ngo.data.DocDesign(), orgName, coverTitle, cover, parts, pdfWords, rtl) }.getOrNull()
+    var pdfBytes by remember { mutableStateOf<ByteArray?>(null) }
+    val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes = pdfBytes
+        if (uri != null && bytes != null) status = runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) } }
+            .fold({ R.string.reports_saved }, { R.string.export_failed })
+        pdfBytes = null
+    }
     val lines = parts.flatMap { (heading, words) -> listOf(heading) + words.lines().map { spokenLine(it) } }
     mv.mns.ngo.ui.meetings.MinutesPage(title, lines, null, onBack = onBack,
-        first = ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.doc") },
+        first = ClassicRow.Action("save-pdf", stringResource(R.string.reports_save_pdf), ClassicRow.FILLED) {
+            pdf()?.let { pdfBytes = it; savePdf.launch("$title.pdf") } ?: run { status = R.string.export_failed }
+        },
+        extra = listOf(
+            ClassicRow.Action("share-pdf", stringResource(R.string.reports_share_pdf)) {
+                pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
+            },
+            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.doc") }),
         backLabel = stringResource(R.string.reports_back_to_report))
     status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }
 }

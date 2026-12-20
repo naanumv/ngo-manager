@@ -177,7 +177,6 @@ object DocumentPdf {
             rule(strong = true)
         }
 
-        /** Places to sign, side by side: a line, the name, and the position under it. */
         /** Each signer's line, name and position; over the line their signature ([images], in the same order) when kept. */
         fun signatures(people: List<Pair<String, String>>, images: List<ByteArray?> = emptyList()) {
             if (people.isEmpty()) return

@@ -2630,6 +2630,13 @@
     <string name="reports_file_title">%1$s annual report %2$s</string>
     <string name="reports_saved">Saved.</string>
     <string name="reports_save_word">Save as a Word file</string>
+    <string name="reports_save_pdf">Save the official report as a PDF</string>
+    <string name="reports_share_pdf">Share the official report as a PDF</string>
+    <string name="reports_pdf_title">Annual report %1$s</string>
+    <string name="reports_pdf_registration">Registration number %1$s</string>
+    <string name="reports_pdf_contents">Contents</string>
+    <string name="reports_pdf_section">Section</string>
+    <string name="reports_pdf_page">Page</string>
     <string name="reports_format_intro">Your report\'s sections, in order. Change them whenever the format changes; reports already started keep their own sections.</string>
     <string name="reports_this_format_intro">The sections of this year\'s report only. The format for later years is in Set up the report.</string>
     <string name="reports_format_starter">This is a starting format. Use it, or start from the headings of your own format.</string>
