@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -160,17 +161,38 @@ sealed interface ClassicRow {
 fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0,
                 /** Offers finding a word in the page's words (a note, a notice, a policy), going from one place to the next. */
                 findable: Boolean = false) {
-    val status = rows.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
-    val listRows = if (status.isEmpty()) rows else rows.drop(status.size)
+    // Back is at the top of every page, always in the same place (redesign, approved 2026-12-20: "a consistently
+    // positioned Back, without scrolling to the bottom"); pages keep giving it as their row "back".
+    val back = rows.firstOrNull { it is ClassicRow.Action && it.id == BACK } as ClassicRow.Action?
+    val withoutBack = if (back == null) rows else rows.filter { it !== back }
+    val status = withoutBack.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
+    val listRows = if (status.isEmpty()) withoutBack else withoutBack.drop(status.size)
     // Where the find moved to, and a count changed by each move so a second move to the same row moves again.
     var jump by remember { mutableStateOf<String?>(null) }
     var jumps by remember { mutableIntStateOf(0) }
     CloseKeyboardOnShow()
     PageFrame(top = {
+        if (back != null) BackAtTop(back)
         top()
         if (findable) FindBar(listRows) { id -> jump = id; jumps++ }
         status.forEach { StatusText(it.text, it.error) }
     }) { modifier -> ClassicList(listRows, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
+}
+
+/** The id of a page's Back row, shown at the top of the page. */
+const val BACK = "back"
+
+/** A page's Back at its top start: an arrow and its words ("Back to the classes"), one button. */
+@Composable
+private fun BackAtTop(back: ClassicRow.Action) {
+    androidx.compose.material3.TextButton(onClick = back.onClick, enabled = back.enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_action_back), contentDescription = null)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 8.dp))
+            Text(back.text, style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 /** Kept apart from the turns a page gives itself, so a find's move never matches one of them. */

@@ -21,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
@@ -218,7 +220,22 @@ fun OrganisationHomeScreen(
         }
         if (onArrange != null) add(ClassicRow.Action("arrange", stringResource(R.string.home_arrange), onClick = onArrange))
     }
-    ClassicPage(top = { PageHeading(membership.name ?: stringResource(R.string.org_unnamed)) }, rows = rows,
+    // The organisation's own logo beside its name (review, 2026-12-20), a picture only: the name says who it is.
+    val logo by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, membership.orgId) {
+        if (membership.orgId.isNotBlank()) runCatching {
+            mv.mns.ngo.data.LookSource().watch(membership.orgId).collect { r ->
+                value = r.getOrNull()?.logo?.let { b -> android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) }
+            }
+        }
+    }
+    ClassicPage(top = {
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            logo?.let { androidx.compose.foundation.Image(it.asImageBitmap(), contentDescription = null,
+                modifier = Modifier.size(44.dp)) }
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { PageHeading(membership.name ?: stringResource(R.string.org_unnamed)) }
+        }
+    }, rows = rows,
         // Back from something done that has left Home: focus stays on the page instead of a gone row.
         focusId = focusTool?.takeIf { f -> rows.any { it.id == f || (it is ClassicRow.Tiles && it.tiles.any { t -> t.id == f }) } })
 }

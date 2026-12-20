@@ -134,7 +134,13 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.tapRow(text: String) {
         return
     }
     val view = views.firstOrNull { readRow(it) == text } ?: views.firstOrNull { readRow(it).startsWith(text) }
-        ?: error("No row \"$text\". Rows: " + classicRows())
+    if (view == null) {
+        // Back is at the top of the page, outside the list (redesign, 2026-12-20).
+        runCatching { onNode(androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasClickAction()).performClick() }
+            .getOrElse { error("No row \"$text\". Rows: " + classicRows()) }
+        waitForIdle()
+        return
+    }
     runOnUiThread { (if (view is ViewGroup) view.getChildAt(0) else view).performClick() }
     waitForIdle()
 }

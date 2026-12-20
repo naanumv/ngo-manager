@@ -6680,4 +6680,45 @@
     <string name="class_card_copied">ރިޕޯޓް ކާޑު ކޮޕީކުރެވިއްޖެ. މެސެޖަކަށް ޕޭސްޓްކޮށްލައްވާ.</string>
     <string name="class_my_report_save">މަގޭ ރިޕޯޓް ކާޑު މި ފޯނުގައި ރައްކާކުރޭ</string>
     <string name="class_my_report_saved">ތިބާގެ ރިޕޯޓް ކާޑު ރައްކާކުރެވިއްޖެ.</string>
+    <!-- Round 18 (redesign stage 1, signatures, report cards), as the translator wrote them. -->
+    <string name="nav_home">ފުރަތަމަ ސްކްރީން</string>
+    <string name="nav_tools">ޓޫލްސް</string>
+    <string name="nav_inbox">އިންބޮކްސް</string>
+    <string name="nav_me">ތިމާ</string>
+    <string name="home_needs_you">މިއަދު ތިބާގެ ބޭނުން ޖެހޭ ކަންކަން</string>
+    <string name="home_your_tools">ތިބާގެ ޓޫލްތައް</string>
+    <string name="home_notices_in_inbox">އިންބޮކްސްއިން ކިޔާލާ</string>
+    <string name="inbox_empty">އެއްވެސް ކަމެއް އިންތިޒާރެއް ނުކުރޭ، އަދި އައު ނޯޓިހެއްވެސް ނެތް.</string>
+    <string name="tools_group_people">މީހުން</string>
+    <string name="tools_group_work">މަސައްކަތް</string>
+    <string name="tools_group_information">މަޢުލޫމާތު</string>
+    <string name="tools_group_running">ޖަމްޢިއްޔާ ހިންގުން</string>
+    <string name="me_yours">ތިބާގެ ތަކެތި</string>
+    <string name="me_details_detail">ތިބާގެ މަޢުލޫމާތު، ސޮއި އަދި މެންބަރު ކާޑު</string>
+    <string name="settings_appearance">ސިފަ</string>
+    <string name="settings_appearance_detail">އަލި ނުވަތަ އަނދިރި</string>
+    <string name="settings_accessibility_detail">ލިޔުމުގެ ސައިޒު، ގަދަ ކޮންޓްރާސްޓް، ދިގު ބައިތައް</string>
+    <string name="settings_notifications_detail">އަންނާނެ އެއްޗެހި އަދި އުނދަގޫ ނުކުރާނެ ވަގުތުތައް</string>
+    <string name="settings_home_navigation">ފުރަތަމަ ސްކްރީން އަދި ދަތުރުކުރުން</string>
+    <string name="settings_home_navigation_detail">ފުރަތަމަ ސްކްރީނުގެ ޓޫލްތައް ޚިޔާރުކޮށް ތަރުތީބުކުރޭ</string>
+    <string name="me_account">އެކައުންޓް އަދި ސެކިއުރިޓީ</string>
+    <string name="me_org_settings">ޖަމްޢިއްޔާގެ ސެޓިންގްސް</string>
+    <string name="me_danger">ނުރައްކާތެރި ސަރަޙައްދު</string>
+    <string name="me_danger_about">މީގެ ސަބަބުން ރެކޯޑުތައް ދާއިމަށް ފުހެވޭނެ. އެއިން ކޮންމެ ކަމެއް ކުރުމުގެ ކުރިން އަލުން ތިބާގެ ކައިރީގައި އަހާނެ.</string>
+    <string name="me_about">މަޢުލޫމާތު އަދި އެހީ</string>
+    <string name="signatures_waiting_detail">ލިޔެކިޔުންތަކުގައި ސޮއިކުރުމުގެ ކުރިން ކޮންމެ އެއްޗެއް ފާސްކުރޭ</string>
+    <string name="notify_signature_waiting">ފާސްކުރަންޖެހޭ ސޮޔެއް</string>
+    <string name="notify_signature_waiting_text">%1$s ސޮޔެއް އިތުރުކޮށްފި. ލިޔެކިޔުންތަކުގައި ސޮއިކުރުމުގެ ކުރިން އެ ސޮއި ފާސްކުރޭ.</string>
+    <string name="notify_signature_approved">ތިބާގެ ސޮއި ފާސްކޮށްފި</string>
+    <string name="notify_signature_approved_text">ތިބާ ސޮއިކުރާ ލިޔެކިޔުންތަކުގައި މިހާރު އެ ބޭނުންކުރެވޭނެ.</string>
+    <string name="class_card_attended">ހާޒިރުވި ކްލާސްތައް: %1$d%%</string>
+    <string name="class_release_signature_waiting">ތިބާގެ ސޮއި އަދިވެސް ވަނީ ފާސްކުރުމުގެ އިންތިޒާރުގައެވެ. މިހާރު ރިޕޯޓް ކާޑު ދޫކޮށްފިނަމަ އޭގައި ތިބާގެ ނަން އޮންނާނެ، އެކަމަކު ސޮޔެއް ނީންނާނެއެވެ. ސޮއި ފާސްވުމުން، ރިޕޯޓް ކާޑުތައް އަނބުރާ ގެނެސް އަލުން ދޫކޮށްލާށެވެ.</string>
+    <plurals name="nav_inbox_waiting">
+        <item quantity="one">%1$d އިންތިޒާރުގައި</item>
+        <item quantity="other">%1$d އިންތިޒާރުގައި</item>
+    </plurals>
+    <plurals name="signatures_waiting">
+        <item quantity="one">ފާސްކުރަންޖެހޭ %1$d ސޮއި</item>
+        <item quantity="other">ފާސްކުރަންޖެހޭ %1$d ސޮއި</item>
+    </plurals>
 </resources>
