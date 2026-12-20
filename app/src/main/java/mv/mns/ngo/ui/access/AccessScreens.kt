@@ -33,6 +33,8 @@ import mv.mns.ngo.data.Presence
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.PermissionChange
+import androidx.compose.ui.res.pluralStringResource
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.AccessInput
 import mv.mns.ngo.data.Permission
@@ -356,9 +358,21 @@ fun AccessEditScreen(
             }
             if (!owner) {
                 SectionTitle(stringResource(R.string.access_permissions_heading))
+                // What this person can do in all, and where each part comes from (redesign stage 4: direct, inherited
+                // and effective access).
+                // The position's are taken first, so the rest of what is given comes from groups.
+                val fromThePosition = fromPosition?.permissions?.distinct()?.size ?: 0
+                Text(effectiveWords(chosen.size, fromThePosition, given.size - fromThePosition, (extras - given.keys).size),
+                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
                 PermissionChecks(chosen, enabled = !busy, locked = given) { now ->
                     extras = now - given.keys
                 }
+            }
+            // Before saving, what saving changes (an existing entry): said, so nothing changes by surprise.
+            if (existing != null && !owner && !existing.owner) {
+                val change = PermissionChange.of(existing.permissions, AccessEntry(existing.email, active, false, emptyList(),
+                    position = position.ifEmpty { null }).withRoles(positions, groups, extras).permissions)
+                changeWords(change)?.let { StatusText(it, isError = false, Modifier.padding(horizontal = 4.dp)) }
             }
             Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
@@ -450,3 +464,21 @@ internal fun Heading(text: String) {
         modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
     )
 }
+
+/** "7 permissions in all: 5 from the position, 1 from committees and teams, 1 given personally." Parts not zero only. */
+@Composable
+internal fun effectiveWords(total: Int, position: Int, groups: Int, personal: Int): String {
+    val parts = listOfNotNull(
+        stringResource(R.string.access_effective_position, position).takeIf { position > 0 },
+        stringResource(R.string.access_effective_groups, groups).takeIf { groups > 0 },
+        stringResource(R.string.access_effective_personal, personal).takeIf { personal > 0 })
+    val all = pluralStringResource(R.plurals.access_effective_total, total, total)
+    return if (parts.isEmpty()) "$all." else stringResource(R.string.access_effective, all, parts.joinToString(", "))
+}
+
+/** "Saving gives 2 permissions. Saving takes away 1 permission." Null when saving changes no permission. */
+@Composable
+internal fun changeWords(change: PermissionChange.Counts): String? = if (change.none) null else listOfNotNull(
+    pluralStringResource(R.plurals.access_save_gives, change.given, change.given).takeIf { change.given > 0 },
+    pluralStringResource(R.plurals.access_save_takes, change.taken, change.taken).takeIf { change.taken > 0 }
+).joinToString(" ")

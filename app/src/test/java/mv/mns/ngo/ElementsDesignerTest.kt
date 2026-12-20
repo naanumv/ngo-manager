@@ -1,5 +1,6 @@
 package mv.mns.ngo
 
+
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -80,6 +81,30 @@ class ElementsDesignerTest {
         tap("Done")
         tap("Take it off")
         assertEquals(emptyList<DesignElement>(), saved.last())
+    }
+
+    @Test
+    fun undoRedo_layers_andAnExactPositionTyped() {
+        val saved = mutableListOf<List<DesignElement>>()
+        compose.setContent { NgoTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            ElementsEditor(DocDesign(), OrgLook(), "BVISM", enabled = true, body = {}) { saved += it }
+        } } }
+        tap("Add a line")
+        // An exact place typed: applied once typing pauses.
+        compose.type("From the left", "72")
+        compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
+        assertEquals(72f, saved.last().single().x)
+        tap("Done")
+        tap("Add a box")
+        val box = saved.last().last().id
+        // The box is on top (layer 2 of 2): sent backward, it is drawn under the line.
+        tap("Send backward")
+        assertEquals(box, saved.last().first().id)
+        tap("Done")
+        tap("Undo")
+        assertEquals(box, saved.last().last().id)
+        tap("Redo")
+        assertEquals(box, saved.last().first().id)
     }
 
     @Test

@@ -188,6 +188,22 @@ data class AccessEntry(
         copy(extras = extras, permissions = Permission.withIncluded(fromRoles(positions, groups) + extras))
 }
 
+/**
+ * What saving changes in what someone can do (redesign stage 4, "an accurate before-save summary"): how many permissions
+ * [after] gives that [before] did not, and how many it takes away, each counted with what it includes.
+ */
+object PermissionChange {
+    data class Counts(val given: Int, val taken: Int) {
+        val none get() = given == 0 && taken == 0
+    }
+
+    fun of(before: Collection<String>, after: Collection<String>): Counts {
+        val was = Permission.withIncluded(before).toSet()
+        val now = Permission.withIncluded(after).toSet()
+        return Counts((now - was).size, (was - now).size)
+    }
+}
+
 /** Checks for the "add a person" form. Returns a text resource, or null when fine. */
 object AccessInput {
     fun cleanEmail(email: String): String = SignInInput.cleanEmail(email).lowercase(Locale.ROOT)

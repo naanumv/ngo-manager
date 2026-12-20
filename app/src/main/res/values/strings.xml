@@ -6765,4 +6765,33 @@
     <string name="finance_record_heading">Record money</string>
     <string name="finance_entries_reports">Entries and reports</string>
     <string name="finance_setting_up">Contacts, importing and setting up</string>
+    <string name="access_effective">%1$s: %2$s.</string>
+    <string name="access_effective_position">%1$d from the position</string>
+    <string name="access_effective_groups">%1$d from committees and teams</string>
+    <string name="access_effective_personal">%1$d given personally</string>
+    <plurals name="access_effective_total">
+        <item quantity="one">%d permission in all</item>
+        <item quantity="other">%d permissions in all</item>
+    </plurals>
+    <plurals name="access_save_gives">
+        <item quantity="one">Saving gives %d permission.</item>
+        <item quantity="other">Saving gives %d permissions.</item>
+    </plurals>
+    <plurals name="access_save_takes">
+        <item quantity="one">Saving takes away %d permission.</item>
+        <item quantity="other">Saving takes away %d permissions.</item>
+    </plurals>
+    <string name="class_section_work">Attendance and marks</string>
+    <string name="class_section_results">Results and lessons</string>
+    <string name="class_section_students">Students</string>
+    <string name="class_section_manage">Managing the class</string>
+    <string name="elements_undo">Undo</string>
+    <string name="elements_redo">Redo</string>
+    <string name="elements_undone">The last change is undone.</string>
+    <string name="elements_redone">The change is made again.</string>
+    <string name="elements_layer_said">Layer %1$d of %2$d. Higher layers are drawn over lower ones.</string>
+    <string name="elements_forward">Bring forward</string>
+    <string name="elements_backward">Send backward</string>
+    <string name="elements_points_help">In points: the page is 595 wide and 842 high.</string>
+    <string name="elements_points_error">Type a number from 0 to %1$d.</string>
 </resources>

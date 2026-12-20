@@ -276,14 +276,17 @@ data class CompletionStanding(
         fun of(plan: AssessmentPlan, key: String, result: StudentResult, tests: List<ClassTest>): CompletionStanding {
             val c = plan.completion
             val attendance = result.attendance
+            // Marks not released yet count as not yet known (approved design, round 2): no pass on them. Having sat an
+            // exam is known as soon as its mark is in.
+            val totalKnown = result.complete && tests.filter { t -> plan.parts.any { it.id == t.part } }.all { it.released }
             return CompletionStanding(
                 attendance = attendance,
                 attendanceMet = if (c.minAttendance <= 0) null else (attendance ?: 0) >= c.minAttendance,
                 sat = c.mustSit.filter { id -> plan.parts.any { it.id == id } }.map { id ->
                     id to tests.any { t -> t.part == id && (t.sitters == null || key in t.sitters) && t.marks[key] != null }
                 },
-                total = result.total, totalKnown = result.complete,
-                passed = if (c.passMark <= 0) null else result.complete && result.total >= c.passMark
+                total = result.total, totalKnown = totalKnown,
+                passed = if (c.passMark <= 0) null else totalKnown && result.total >= c.passMark
             )
         }
     }

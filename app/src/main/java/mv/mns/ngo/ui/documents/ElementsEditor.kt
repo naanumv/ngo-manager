@@ -78,7 +78,15 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
     var elements by remember(design.elements) { mutableStateOf(design.elements) }
     var chosen by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<String?>(null) }
-    fun save(list: List<DesignElement>) { elements = list.map { it.placed() }; onElements(elements) }
+    // Undo and redo (redesign stage 6): the parts as they were before each change, the last 30.
+    var undone by remember { mutableStateOf(listOf<List<DesignElement>>()) }
+    var redone by remember { mutableStateOf(listOf<List<DesignElement>>()) }
+    var historySaid by remember { mutableStateOf<Int?>(null) }
+    fun keep(list: List<DesignElement>) { elements = list.map { it.placed() }; onElements(elements) }
+    fun save(list: List<DesignElement>) {
+        undone = (undone + listOf(elements)).takeLast(UNDO_STEPS); redone = emptyList(); historySaid = null
+        keep(list)
+    }
     fun change(e: DesignElement) = save(elements.map { if (it.id == e.id) e else it })
     // Drawing with a finger on the page itself, the page picture under it; becomes one part, moved and sized like the rest.
     var drawingNew by remember { mutableStateOf(false) }
@@ -88,8 +96,13 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
         return
     }
     editing?.let { id -> elements.firstOrNull { it.id == id } }?.let { e ->
+        val at = elements.indexOfFirst { it.id == e.id }
+        // Layers: later parts are drawn over earlier ones.
+        fun moveTo(to: Int) = save(elements.toMutableList().apply { add(to, removeAt(at)) })
         ElementPage(e, enabled, onChange = { change(it) }, onRemove = { save(elements.filter { it.id != e.id }); editing = null; chosen = null },
-            onDone = { editing = null })
+            onDone = { editing = null }, layer = at + 1, layers = elements.size,
+            onForward = if (at < elements.size - 1) ({ moveTo(at + 1) }) else null,
+            onBackward = if (at > 0) ({ moveTo(at - 1) }) else null)
         return
     }
     SectionTitle(stringResource(R.string.elements_heading))
@@ -139,6 +152,16 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
                 drawCircle(Color(0xFF1F4FA8), 12f, Offset((e.x + e.w) * scale, (e.y + e.h) * scale))
             }
         }
+    }
+    // Undo and Redo, each saying what it did.
+    if (undone.isNotEmpty() || redone.isNotEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { redone = redone + listOf(elements); keep(undone.last()); undone = undone.dropLast(1); historySaid = R.string.elements_undone },
+                enabled = enabled && undone.isNotEmpty(), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_undo)) }
+            OutlinedButton(onClick = { undone = undone + listOf(elements); keep(redone.last()); redone = redone.dropLast(1); historySaid = R.string.elements_redone },
+                enabled = enabled && redone.isNotEmpty(), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_redo)) }
+        }
+        historySaid?.let { mv.mns.ngo.ui.StatusText(stringResource(it), isError = false, Modifier.padding(horizontal = 4.dp)) }
     }
     // The parts in words, each with its buttons.
     elements.forEachIndexed { i, e ->
@@ -230,7 +253,8 @@ internal fun fontWords(font: String): String = stringResource(when (font) {
  * with buttons a little less and a little more (5 points; the page is 595 wide and 842 high).
  */
 @Composable
-private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignElement) -> Unit, onRemove: () -> Unit, onDone: () -> Unit) {
+private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignElement) -> Unit, onRemove: () -> Unit, onDone: () -> Unit,
+                        layer: Int = 1, layers: Int = 1, onForward: (() -> Unit)? = null, onBackward: (() -> Unit)? = null) {
     androidx.activity.compose.BackHandler(onBack = onDone)
     var text by remember(e.id) { mutableStateOf(e.text) }
     LaunchedEffect(text) { if (text != e.text) { kotlinx.coroutines.delay(800); onChange(e.copy(text = text.take(1000))) } }
@@ -275,6 +299,20 @@ private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignEle
             Stepper(stringResource(R.string.elements_width), e.w, enabled) { onChange(e.copy(w = it).placed()) }
             if (e.kind != DesignElement.LINE) Stepper(stringResource(R.string.elements_height), e.h, enabled) { onChange(e.copy(h = it).placed()) }
             else Stepper(stringResource(R.string.elements_slope), e.h, enabled, allowNegative = true) { onChange(e.copy(h = it)) }
+        }
+    }
+    // Its layer: which parts it is drawn over and under (redesign stage 6).
+    if (layers > 1) Section {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            mv.mns.ngo.ui.StatusText(stringResource(R.string.elements_layer_said, layer, layers), isError = false)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onBackward?.invoke() }, enabled = enabled && onBackward != null, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.elements_backward))
+                }
+                OutlinedButton(onClick = { onForward?.invoke() }, enabled = enabled && onForward != null, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.elements_forward))
+                }
+            }
         }
     }
     OutlinedButton(onClick = onRemove, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_remove)) }
@@ -325,7 +363,18 @@ internal fun drawingOf(strokes: List<List<Offset>>, size: IntSize): DesignElemen
 @Composable
 private fun Stepper(label: String, value: Float, enabled: Boolean, allowNegative: Boolean = false, onChange: (Float) -> Unit) {
     val now = value.roundToInt()
-    Text(stringResource(R.string.elements_value_said, label, now), style = MaterialTheme.typography.bodyLarge)
+    if (allowNegative) Text(stringResource(R.string.elements_value_said, label, now), style = MaterialTheme.typography.bodyLarge)
+    else {
+        // An exact number typed (redesign stage 6), applied once typing pauses so each digit is not saved on its own.
+        var typed by remember(now) { mutableStateOf(now.toString()) }
+        LaunchedEffect(typed) {
+            val n = typed.toIntOrNull()
+            if (n != null && n != now && n in 0..MOST_POINTS) { kotlinx.coroutines.delay(800); onChange(n.toFloat()) }
+        }
+        TextInput(typed, { typed = it.filter(Char::isDigit).take(4) }, label, kind = InputKind.Number,
+            error = if (typed.toIntOrNull()?.let { it in 0..MOST_POINTS } == false) stringResource(R.string.elements_points_error, MOST_POINTS) else null,
+            help = stringResource(R.string.elements_points_help), enabled = enabled)
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { onChange((value - 5f).let { if (allowNegative) it else it.coerceAtLeast(0f) }) }, enabled = enabled,
             modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_less, label)) }
@@ -334,6 +383,12 @@ private fun Stepper(label: String, value: Float, enabled: Boolean, allowNegative
         }
     }
 }
+
+/** How many changes Undo can take back. */
+private const val UNDO_STEPS = 30
+
+/** The largest position or size typed, in points (a little over the page's height, 842). */
+private const val MOST_POINTS = 1000
 
 /** A picture for a page, small enough to keep with the design (a PNG, or a JPEG when that is smaller). */
 internal fun elementPicture(context: Context, uri: Uri): ByteArray? = runCatching {

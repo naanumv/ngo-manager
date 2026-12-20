@@ -167,6 +167,10 @@ fun PositionEditScreen(
             }),
             areaSummary = mapOf(PermissionArea.Meetings to roles)
         ) { chosen = it }
+        // Before saving, what saving changes in this position (redesign stage 4).
+        if (existing != null) changeWords(mv.mns.ngo.data.PermissionChange.of(existing.permissions, chosen))?.let {
+            StatusText(it, isError = false, Modifier.padding(horizontal = 4.dp))
+        }
         if (existing != null && peopleInIt > 0) {
             // Said plainly: saving changes what these people can do, straight away.
             Text(pluralStringResource(R.plurals.position_reaches, peopleInIt, peopleInIt), style = MaterialTheme.typography.bodyLarge,

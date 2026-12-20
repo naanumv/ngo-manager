@@ -48,3 +48,22 @@ of the new screens, a narrow large-font example, tablet two-pane layouts (member
 - 2026-12-20: round 18 texts in; Back at the top of every ClassicPage (row id "back"); the organisation's logo on Home.
   Test build 255 (branch redesign, signed, 781 tests): https://github.com/naanumv/mns-public/releases/download/ngo-test-255/NGO-Manager-0.1.255.apk
   (users still on 246). Thaana: the app uses the phone's Thaana font; no font change made.
+- 2026-12-20, certificates only for students who completed the course (each class chooses: classes attended at least,
+  exams that must be sat, pass mark; marks not released count as not yet known; certificates already given stay);
+  checked in the app only (the database cannot work out attendance and totals itself). Academic calendar entries ask
+  "Who it is for": Everyone, or only some classes. Texts: round 19.
+- 2026-12-21, stages 2 to 6 built on `redesign` (802 tests; waiting for rounds 19 and 20, then a test download):
+  - Stage 2: Organisation settings is one page opened from Me (groups Organisation, People and access, Records and
+    history, Danger zone apart), only what the person may change, focus returning to the row a page was opened from;
+    Me and that page can be searched (Find in this page). Me: Organisation settings with Switch organisation.
+  - Stage 3: Finance's first page in parts under headings (Needs attention, Record money, Accounts, Entries and
+    reports, Contacts, importing and setting up); the balance counts approved entries, and what it would be once the
+    waiting ones are approved is its own line. Fixed: back from This year now returns to its button. No projected
+    budget exists in the app yet, so nothing is labelled projected.
+  - Stage 4: a person's access says what they can do in all and where it comes from (position, committees and
+    teams, personally); before saving, a person's or a position's page says what saving gives and takes away.
+  - Stage 5: a class's page has its buttons under four headings (Attendance and marks, Results and lessons,
+    Students, Managing the class).
+  - Stage 6: the designer has Undo and Redo (30 steps), layers (Bring forward, Send backward, "Layer 2 of 5"), and
+    positions and sizes typed exactly (the 5-point buttons stay).
+  - Stage 7 waits for its round 3 designs (committees, meetings, activities, notices, reports, long forms).

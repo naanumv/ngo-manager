@@ -591,6 +591,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 c.terms.reversed().map { t -> t.id to (if (t.id == nowTerm?.id) "${t.name}, $nowWord" else t.name) } +
                     (ALL_TERMS to stringResource(R.string.class_term_all)), termChoice ?: nowTerm?.id) { termChoice = it })
         }
+        // Its buttons in groups under headings (redesign stage 5), so a screen reader's headings jump between them.
+        add(ClassicRow.Heading("h-class-work", stringResource(R.string.class_section_work)))
         add(ClassicRow.Action(PAGE_SESSIONS, pluralStringResource(R.plurals.class_sessions_open, termSessions?.size ?: 0, termSessions?.size ?: 0),
             ClassicRow.FILLED) { page = PAGE_SESSIONS; onNotice(null) })
         // The teachers' attendance, for classes that keep it (owner, 2026-12-07), next to the students' (owner, 2026-12-12).
@@ -606,26 +608,6 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).
         if (keeps && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
             add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
-        add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
-        // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).
-        add(ClassicRow.Action(PAGE_LESSONS, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
-        // The rules its teachers follow, kept by those who look after classes (owner, 2026-12-13).
-        if (!rules.isNullOrEmpty()) add(ClassicRow.Action(PAGE_RULES, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size)) {
-            page = PAGE_RULES; onNotice(null) })
-        val stillIn = ct.currentStudents(clockDay).size
-        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
-            page = PAGE_STUDENTS; onNotice(null)
-        })
-        // The online link, changed by its teachers at any time, not only by those who manage the class (owner, 2026-12-05).
-        if (keepsNow && (c.onlineLink.isNotBlank() || c.slots.any { it.online })) add(ClassicRow.Action(PAGE_LINK,
-            c.joinLink?.let { stringResource(R.string.class_link_change, mv.mns.ngo.data.Minutes.serviceOf(it)) } ?: stringResource(R.string.class_link_add)) {
-            page = PAGE_LINK; onNotice(null)
-        })
-        // Read by everyone in the class; changed in the class's settings by those who manage it.
-        if (role != ClassRole.MANAGER) add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
-        // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
-        if (learnsHere && (role == ClassRole.MANAGER || role == ClassRole.TEACHER))
-            add(ClassicRow.Line("learns-here", stringResource(R.string.class_you_learn_here), tone = ClassicRow.WARN))
         // Students asking to be excused, those waiting said (owner, 2026-12-03).
         if (keepsNow) {
             val waiting = excuses.orEmpty().count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
@@ -636,8 +618,33 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         if (!ended) add(ClassicRow.Action(PAGE_CHANGES, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
             page = PAGE_CHANGES; onNotice(null)
         })
+        add(ClassicRow.Heading("h-class-results", stringResource(R.string.class_section_results)))
+        add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
+        // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).
+        add(ClassicRow.Action(PAGE_LESSONS, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
+        // The rules its teachers follow, kept by those who look after classes (owner, 2026-12-13).
+        if (!rules.isNullOrEmpty()) add(ClassicRow.Action(PAGE_RULES, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size)) {
+            page = PAGE_RULES; onNotice(null) })
+        // Read by everyone in the class; changed in the class's settings by those who manage it.
+        if (role != ClassRole.MANAGER) add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        val stillIn = ct.currentStudents(clockDay).size
+        add(ClassicRow.Heading("h-class-students", stringResource(R.string.class_section_students)))
+        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
+            page = PAGE_STUDENTS; onNotice(null)
+        })
+        // The online link, changed by its teachers at any time, not only by those who manage the class (owner, 2026-12-05).
+        if (keepsNow && (c.onlineLink.isNotBlank() || c.slots.any { it.online })) add(ClassicRow.Action(PAGE_LINK,
+            c.joinLink?.let { stringResource(R.string.class_link_change, mv.mns.ngo.data.Minutes.serviceOf(it)) } ?: stringResource(R.string.class_link_add)) {
+            page = PAGE_LINK; onNotice(null)
+        })
+        // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
+        if (learnsHere && (role == ClassRole.MANAGER || role == ClassRole.TEACHER))
+            add(ClassicRow.Line("learns-here", stringResource(R.string.class_you_learn_here), tone = ClassicRow.WARN))
         // Managing the class in one place: its details, how it is assessed, its terms, joining it into another.
-        if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_MANAGE, stringResource(R.string.class_settings_open)) { page = PAGE_MANAGE; onNotice(null) })
+        if (role == ClassRole.MANAGER) {
+            add(ClassicRow.Heading("h-class-manage", stringResource(R.string.class_section_manage)))
+            add(ClassicRow.Action(PAGE_MANAGE, stringResource(R.string.class_settings_open)) { page = PAGE_MANAGE; onNotice(null) })
+        }
         add(ClassicRow.Action("back", stringResource(if (learnsHere) R.string.class_my_record_back else R.string.classes_back), onClick = outOfClass))
     }
     ClassicPage(top = { ClassHeading(c.name) }, rows = rows, focusId = backFrom)

@@ -4,6 +4,11 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+BRANCH redesign (from features, 2026-12-20; the new look in stages, docs/REDESIGN.md; signed test downloads only,
+users stay on 246 until the owner and reviewer approve): stage 1 tested on a phone (build 257); certificates only for
+students who completed the course and the calendar's "Who it is for" (round 19 texts out); stages 2 to 6 built
+2026-12-21 (round 20 texts out), 802 tests passing but the translations check. Next: rounds 19 and 20 in, test build.
+
 BRANCH features (from security-review, 2026-12-18; tested locally, not built on GitHub until the January minutes):
 - 2026-12-20, round 17 texts in, BUILT 254: updates install inside the app again
   (owner, 2026-12-20, reversing 2026-12-07: "check for the updates and download and install directly from the app", as

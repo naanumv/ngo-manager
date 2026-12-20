@@ -19,7 +19,7 @@ class CourseCompletionTest {
     private val final = AssessmentPart("final", "Final exam", AssessmentPart.MARKS, 50)
     private val plan = AssessmentPlan(listOf(AssessmentPart("att", "Attendance", AssessmentPart.ATTENDANCE, 50), final),
         completion = Completion(minAttendance = 80, mustSit = listOf("final"), passMark = 50))
-    private val exam = ClassTest("t1", "Final", "final", "2026-12-15", 50.0, marks = mapOf("rugiyya" to 36.0))
+    private val exam = ClassTest("t1", "Final", "final", "2026-12-15", 50.0, marks = mapOf("rugiyya" to 36.0), released = true)
 
     private fun result(attended: Int, total: Double, complete: Boolean = true) =
         StudentResult("x", attended, 100, mapOf("att" to attended.toDouble(), "final" to null), total, complete, "")
@@ -40,6 +40,14 @@ class CourseCompletionTest {
         assertFalse(CompletionStanding.of(plan, "rugiyya", result(96, 40.0), listOf(exam)).completed)
         // Marks still to come: not passed yet.
         assertFalse(CompletionStanding.of(plan, "rugiyya", result(96, 85.2, complete = false), listOf(exam)).completed)
+    }
+
+    @Test
+    fun marksNotReleasedYet_countAsNotYetKnown() {
+        val s = CompletionStanding.of(plan, "rugiyya", result(96, 85.2), listOf(exam.copy(released = false)))
+        assertFalse(s.completed)
+        assertFalse(s.totalKnown)
+        assertEquals(listOf("final" to true), s.sat)
     }
 
     @Test
