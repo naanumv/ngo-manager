@@ -14,7 +14,7 @@ object NotifyRules {
         MONEY_WAITING(setOf("entry_waiting", "request_waiting")),
         MONEY_ANSWERS(setOf("entry_decided", "request_decided")),
         MEETINGS_TO_RECORD(setOf("meeting_unrecorded")),
-        MEMBER_CHANGES(setOf("change_waiting", "change_answered", "application_waiting")),
+        MEMBER_CHANGES(setOf("change_waiting", "change_answered", "application_waiting", "signature_waiting", "signature_approved")),
         FEATURES(setOf("feature_asked")),
         TASKS(setOf("task_given", "task_changed", "task_cancelled", "task_answered", "task_decided", "task_comment", "task_reminded", "task_due",
             "task_late", "task_late_giver", "task_escalated")),

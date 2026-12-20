@@ -98,8 +98,20 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.classicRows(): List<String>
     return (0 until list.adapter.count).map { readRow(list.adapter.getView(it, null, list)) }
 }
 
-private fun readRow(view: View): String = when (view) {
-    is ViewGroup -> (view.getChildAt(0) as android.widget.TextView).text.toString()
+/** The tiles of a row of tiles (each a button said by its name). */
+internal fun tilesIn(view: View): List<android.widget.TextView> = when {
+    view is android.widget.TextView && (view.tag as? String)?.startsWith("tile:") == true -> listOf(view)
+    view is ViewGroup -> (0 until view.childCount).flatMap { tilesIn(view.getChildAt(it)) }
+    else -> emptyList()
+}
+
+private fun readRow(view: View): String = when {
+    tilesIn(view).isNotEmpty() -> tilesIn(view).joinToString(", ") { it.text.toString() }
+    view is ViewGroup -> (view.getChildAt(0) as android.widget.TextView).text.toString()
+    else -> readText(view)
+}
+
+private fun readText(view: View): String = when (view) {
     is android.widget.TextView -> (view.contentDescription ?: view.text).toString()
     else -> ""
 }
@@ -115,6 +127,12 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.classicHeading(text: String
 fun AndroidComposeTestRule<*, out ComponentActivity>.tapRow(text: String) {
     val list = classicList()
     val views = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+    // A tile is pressed by its own name.
+    views.flatMap { tilesIn(it) }.firstOrNull { it.text.toString() == text }?.let { tile ->
+        runOnUiThread { tile.performClick() }
+        waitForIdle()
+        return
+    }
     val view = views.firstOrNull { readRow(it) == text } ?: views.firstOrNull { readRow(it).startsWith(text) }
         ?: error("No row \"$text\". Rows: " + classicRows())
     runOnUiThread { (if (view is ViewGroup) view.getChildAt(0) else view).performClick() }

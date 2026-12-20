@@ -86,8 +86,6 @@
     <string name="check_again">Check again</string>
     <string name="org_unnamed">An organisation</string>
     <string name="org_role">Your role: %1$s</string>
-    <string name="org_my_position">Your position: %1$s</string>
-    <string name="org_my_groups">You serve on: %1$s</string>
     <string name="home_coming_up">Coming up</string>
     <string name="home_latest">Latest meetings</string>
     <string name="home_latest_met">Met on %1$s</string>
@@ -190,7 +188,6 @@
     <string name="error_not_allowed">You don\'t have permission to do this.</string>
 
     <!-- Admin: people with access -->
-    <string name="admin_heading">Manage</string>
     <string name="access_heading">People with access</string>
     <string name="access_entry_detail">Add people and choose what they can do</string>
     <string name="access_intro">Add the email someone will sign in with, and choose what they can do in %1$s. They sign in with Google, or create a password with that email.</string>
@@ -3638,8 +3635,6 @@
     <string name="notices_heading">Notice board</string>
     <string name="notices_entry_detail">Notices to everyone in the organisation</string>
     <string name="home_notices">Notices</string>
-    <string name="today_heading">Today</string>
-    <string name="today_live">%1$s is meeting now.</string>
     <string name="today_meets_at">%1$s meets at %2$s.</string>
     <string name="today_meets">%1$s meets today.</string>
     <plurals name="today_notices">
@@ -6694,4 +6689,44 @@
     <string name="perm_notices_form_description">Post forms on the notice board (applying, surveys, polls), see the responses to their own, and follow them up.</string>
     <string name="perm_notices_classes_title">Post class openings</string>
     <string name="perm_notices_classes_description">Post class openings on the notice board, where members ask to join classes, and see the requests to their own.</string>
+    <!-- The four main places (redesign, 2026-12-20). -->
+    <string name="nav_home">Home</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_me">Me</string>
+    <plurals name="nav_inbox_waiting">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <string name="home_needs_you">Needs you today</string>
+    <string name="home_your_tools">Your tools</string>
+    <string name="home_notices_in_inbox">Read them in Inbox</string>
+    <string name="inbox_empty">Nothing is waiting for you, and there are no new notices.</string>
+    <string name="tools_group_people">People</string>
+    <string name="tools_group_work">Work</string>
+    <string name="tools_group_information">Information</string>
+    <string name="tools_group_running">Running the organisation</string>
+    <string name="me_yours">Yours</string>
+    <string name="me_details_detail">Your details, signature and member card</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_detail">Light or dark</string>
+    <string name="settings_accessibility_detail">Text size, high contrast, long sections</string>
+    <string name="settings_notifications_detail">What comes, and quiet hours</string>
+    <string name="settings_home_navigation">Home and navigation</string>
+    <string name="settings_home_navigation_detail">Choose and arrange Home\'s tools</string>
+    <string name="me_account">Account and security</string>
+    <string name="me_org_settings">Organisation settings</string>
+    <string name="me_danger">Danger zone</string>
+    <string name="me_danger_about">These remove records for good. Each asks you again before it does anything.</string>
+    <string name="me_about">About and support</string>
+    <!-- Signatures waiting (owner, 2026-12-20). -->
+    <plurals name="signatures_waiting">
+        <item quantity="one">%1$d signature to approve</item>
+        <item quantity="other">%1$d signatures to approve</item>
+    </plurals>
+    <string name="signatures_waiting_detail">Approve each one before it can sign documents</string>
+    <string name="notify_signature_waiting">A signature to approve</string>
+    <string name="notify_signature_waiting_text">%1$s added a signature. Approve it before it can sign documents.</string>
+    <string name="notify_signature_approved">Your signature was approved</string>
+    <string name="notify_signature_approved_text">It can now be used on the documents you sign.</string>
 </resources>

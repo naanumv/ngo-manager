@@ -46,11 +46,13 @@ class SignaturesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     suspend fun save(orgId: String, email: String, name: String, image: ByteArray, actor: Actor): ActionResult = attempt {
         doc(orgId, email).set(mapOf("image" to Blob.fromBytes(image), "approved" to false, "approvedBy" to "", "name" to name.trim().take(200),
             "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        Push.tell(orgId, Push.SIGNATURE, email)
     }
 
     suspend fun approve(orgId: String, email: String, byName: String, actor: Actor): ActionResult = attempt {
         doc(orgId, email).update(mapOf("approved" to true, "approvedBy" to byName.trim().take(200),
             "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        Push.tell(orgId, Push.SIGNATURE, email)
     }
 
     /** Taken off by its owner, or by one who approves (a signature not theirs, or no longer right). */

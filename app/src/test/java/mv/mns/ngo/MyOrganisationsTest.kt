@@ -123,20 +123,22 @@ class MyOrganisationsTest {
 
     @Test
     fun organisationHomeIsHeadedByItsName() {
-        compose.setContent {
-            NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = { calls += "switch" }, onMenu = { calls += "menu" }) }
-        }
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism) } }
         compose.onNode(hasText("BVISM") and isHeading).assertExists()
-        assertEquals(true, "Your role: Owner" in compose.classicRows())
+        // Who you are, at the top: with no position or groups, the role (redesign, 2026-12-20).
+        assertEquals(true, compose.classicRows().any { it.contains("Owner") })
+    }
+
+    @Test
+    fun switchingOrganisationIsInMe_onlyWhenThereIsSomewhereToGo() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.MePage(person, bvism, mv.mns.ngo.ui.home.MeActions(onSwitch = { calls += "switch" })) } }
         compose.tapRow("Switch organisation")
-        // At the top, outside the scrolling part: no scrolling to it.
-        compose.onNodeWithText("Menu").performClick()
-        assertEquals(listOf("switch", "menu"), calls)
+        assertEquals(listOf("switch"), calls)
     }
 
     @Test
     fun withOneOrganisationThereIsNothingToSwitchTo() {
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.MePage(person, bvism, mv.mns.ngo.ui.home.MeActions()) } }
         assertEquals(false, "Switch organisation" in compose.classicRows())
     }
 

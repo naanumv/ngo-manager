@@ -56,6 +56,11 @@ object Push {
      * "comment"), or the task, "decided" and the part decided. Through this same bot, as every notification.
      */
     const val TASK = "task"
+    /**
+     * A signature (owner, 2026-12-20: a class manager's signature waited and nobody was told): ids are the signer's
+     * email. Saved by its owner, those who approve hear; approved, its owner hears.
+     */
+    const val SIGNATURE = "signature"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()

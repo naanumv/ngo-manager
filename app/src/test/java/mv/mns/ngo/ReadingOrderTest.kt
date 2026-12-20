@@ -1,5 +1,11 @@
 package mv.mns.ngo
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertEquals
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -126,7 +132,7 @@ class ReadingOrderTest {
 
     @Test
     fun organisationHome() = assertNoReadingGroups {
-        OrganisationHomeScreen(person, bvism, onSwitch = {}, onMenu = {})
+        OrganisationHomeScreen(person, bvism)
     }
 
     @Test
@@ -430,7 +436,7 @@ class ReadingOrderTest {
 
     @Test
     fun homeWithTools() = assertNoReadingGroups {
-        OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {},
+        OrganisationHomeScreen(person, bvism,
             tools = listOf(HomeTool("members", R.string.members_heading, R.string.people_entry_detail) {}))
     }
 
@@ -445,16 +451,33 @@ class ReadingOrderTest {
 
     @Test
     fun homeWithYourMoneyEntries() = assertNoReadingGroups {
-        OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {},
+        OrganisationHomeScreen(person, bvism,
             waiting = listOf(HomeWaiting("waiting_my_money", "Your money entries", "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval.") {}))
     }
 
     @Test
-    fun eachTextOnTheHomeIsThereOnce() {
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
-        compose.onAllNodesWithText("Menu").assertCountEquals(1)
-        // The menu stays at the top while Home scrolls (owner, 2026-11-12): it is not inside the scrolling part.
-        compose.onNode(androidx.compose.ui.test.hasText("Menu") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasScrollAction()))
-            .assertDoesNotExist()
+    fun theFourPlacesAreAlwaysThere_andSayWhatWaits() {
+        var section by mutableStateOf(mv.mns.ngo.ui.home.MainSection.HOME)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.MainFrame(section, { section = it }, inboxCount = 3) {
+            OrganisationHomeScreen(person, bvism) } } }
+        listOf("Home", "Tools", "Me").forEach { compose.onAllNodesWithText(it).assertCountEquals(1) }
+        // Inbox says how many wait with its name; the badge's number is not said on its own.
+        compose.onNodeWithContentDescription("Inbox, 3 waiting").performClick()
+        assertEquals(mv.mns.ngo.ui.home.MainSection.INBOX, section)
+    }
+
+    @Test
+    fun me() = assertNoReadingGroups {
+        mv.mns.ngo.ui.home.MePage(person, bvism, mv.mns.ngo.ui.home.MeActions(onMyDetails = {}, onFeatures = {}, onClearTests = {}))
+    }
+
+    @Test
+    fun tools() = assertNoReadingGroups {
+        mv.mns.ngo.ui.home.ToolsPage(listOf(HomeTool("members", R.string.members_heading, R.string.people_entry_detail) {}), "BVISM", onOrgProfile = {})
+    }
+
+    @Test
+    fun inbox() = assertNoReadingGroups {
+        mv.mns.ngo.ui.home.InboxPage(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
     }
 }

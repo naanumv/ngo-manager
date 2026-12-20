@@ -126,6 +126,16 @@ sealed interface ClassicRow {
         val onChange: (Set<String>) -> Unit
     ) : ClassicRow
 
+    /**
+     * Tools as tiles (redesign, 2026-12-20): as many columns as fit the screen's width at the text size in use (one at
+     * the largest sizes), so nothing is cut off and long Dhivehi names wrap. Each tile is one button, said by its name
+     * alone; its picture is silent. The row itself is only room around them.
+     */
+    data class Tiles(override val id: String, val tiles: List<Tile>) : ClassicRow
+
+    /** One tile: [accent] is the tool's colour (a picture's colour only), [icon] its picture. */
+    data class Tile(val id: String, val name: String, val icon: Int, val accent: Int, val onClick: () -> Unit)
+
     companion object {
         /** [Line.tone]: no meaning colour; money that can be used (green); money held or to look at (amber). */
         const val PLAIN = 0
@@ -168,6 +178,7 @@ private const val FIND_TURNS = 1_000_000
 
 /** The words of [row] a find looks in: its text, or an entry's line and detail; none for buttons and choices. */
 internal fun findText(row: ClassicRow): String? = when (row) {
+    is ClassicRow.Tiles -> row.tiles.joinToString(" ") { it.name }
     is ClassicRow.Line -> row.text
     is ClassicRow.Heading -> row.text
     is ClassicRow.Item -> listOfNotNull(row.line, row.detail).joinToString(" ")
@@ -268,7 +279,8 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
             // Focus back on the row the person came from, once per return.
             val target = focusId?.let { "$it|$focusTurn" }
             if (target != null && list.tag != target) {
-                val position = rows.indexOfFirst { it.id == focusId }
+                // A tile's id is found inside its row of tiles.
+                val position = rows.indexOfFirst { it.id == focusId || (it is ClassicRow.Tiles && it.tiles.any { t -> t.id == focusId }) }
                 if (position >= 0) {
                     list.tag = target
                     list.setSelection(position)
@@ -276,7 +288,8 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
                         val row = list.getChildAt(position - list.firstVisiblePosition)
                         // A button row is a holder (only spacing, hidden from screen readers) around its button: the
                         // button takes the focus (independent review, 2026-11-17: focus did not come back to buttons).
-                        val target = if (row is FrameLayout && row.childCount > 0) row.getChildAt(0) else row
+                        val target = row?.findViewWithTag<View>("tile:$focusId")
+                            ?: if (row is FrameLayout && row.childCount > 0) row.getChildAt(0) else row
                         target?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
                     }
                 }
@@ -323,6 +336,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Toggle -> listOf(row.text, row.detail, row.checked, row.enabled)
         is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
         is ClassicRow.MultiChoice -> listOf(row.label, row.options, row.selected)
+        is ClassicRow.Tiles -> row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) }
     }
 
     /**
@@ -336,7 +350,7 @@ private class RowsAdapter : BaseAdapter() {
     // Stable ids: the list stays on the same row when a live update adds one above it.
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
-    override fun getViewTypeCount() = 6
+    override fun getViewTypeCount() = 7
     override fun getItemViewType(position: Int) = viewType(rows[position])
 
     private fun viewType(row: ClassicRow) = when (row) {
@@ -346,6 +360,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Action -> if (row.dropDown) 4 else 3
         is ClassicRow.Choice, is ClassicRow.MultiChoice -> 4
         is ClassicRow.Toggle -> 5
+        is ClassicRow.Tiles -> 6
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -492,6 +507,7 @@ private class RowsAdapter : BaseAdapter() {
                         .listView?.accessibilityDelegate = KeepFocusedRow()
                 }
             }.parent as View
+            is ClassicRow.Tiles -> tiles(convertView, parent, row, look)
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
                 val id = row.id
                 setOnClickListener {
@@ -511,6 +527,97 @@ private class RowsAdapter : BaseAdapter() {
             }.parent as View
         }
     }
+
+    /**
+     * The tiles of [row] in rows of as many columns as fit: about 112 dp each at the normal size, growing with the phone's
+     * and the app's text size; one column from 1.75 times the normal size. Built afresh only when the tiles or the
+     * columns change, so a tile in focus is not announced again.
+     */
+    private fun tiles(convertView: View?, parent: ViewGroup, row: ClassicRow.Tiles, look: Look): View {
+        val context = parent.context
+        val d = context.resources.displayMetrics.density
+        val scale = look.scale * context.resources.configuration.fontScale
+        val widthDp = (parent.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels) / d - 24
+        val columns = if (scale >= 1.75f) 1 else (widthDp / (112 * scale)).toInt().coerceIn(1, 4)
+        val key = listOf(row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) }, columns, look)
+        val box = convertView as? android.widget.LinearLayout ?: android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            // Only room around the tiles; each tile is its own item.
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+        }
+        if (box.tag == key) return box
+        box.tag = key
+        box.removeAllViews()
+        val dark = android.graphics.Color.luminance(look.card) < 0.5f
+        row.tiles.chunked(columns).forEach { line ->
+            val lineView = android.widget.LinearLayout(context).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            line.forEach { tile -> lineView.addView(tileView(context, tile, look, dark, columns == 1),
+                android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                    setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+                }) }
+            // The last line keeps the tiles' width: empty room fills the missing columns.
+            repeat(columns - line.size) { lineView.addView(View(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+                android.widget.LinearLayout.LayoutParams(0, 0, 1f).apply { setMargins((4 * d).toInt(), 0, (4 * d).toInt(), 0) }) }
+            box.addView(lineView)
+        }
+        return box
+    }
+
+    /** One tile: its picture on a soft square of the tool's colour, its name under it (beside it in one column). */
+    private fun tileView(context: Context, tile: ClassicRow.Tile, look: Look, dark: Boolean, wide: Boolean): TextView =
+        TextView(context).apply {
+            val d = resources.displayMetrics.density
+            tag = "tile:${tile.id}"
+            text = tile.name
+            contentDescription = tile.name
+            setTextColor(look.text)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * look.scale)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = if (wide) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER
+            minHeight = (if (wide) 64 * d else 100 * d).toInt()
+            setPadding((10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt(), (12 * d).toInt())
+            isFocusable = true
+            isClickable = true
+            // The newest version of the tile acts (tiles are not rebuilt when only their actions are new).
+            setOnClickListener { (rows.filterIsInstance<ClassicRow.Tiles>().flatMap { it.tiles }.firstOrNull { it.id == tile.id } ?: tile).onClick() }
+            ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Button::class.java.name
+                }
+            })
+            // The tool's colour, softened for the square; brighter in the dark theme; plain in high contrast.
+            val glyphColor = when {
+                look.strong -> look.text
+                dark -> androidx.core.graphics.ColorUtils.blendARGB(tile.accent, android.graphics.Color.WHITE, 0.55f)
+                else -> tile.accent
+            }
+            val squareColor = if (look.strong) look.card else androidx.core.graphics.ColorUtils.setAlphaComponent(tile.accent, if (dark) 0x55 else 0x22)
+            val size = (44 * d * look.scale.coerceIn(1f, 1.5f)).toInt()
+            val square = GradientDrawable().apply { cornerRadius = 14 * d; setColor(squareColor)
+                if (look.strong) setStroke((2 * d).toInt(), look.text) }
+            val glyph = androidx.core.content.ContextCompat.getDrawable(context, tile.icon)!!.mutate().apply { setTint(glyphColor) }
+            val badge = android.graphics.drawable.LayerDrawable(arrayOf(square, glyph)).apply {
+                val inset = size / 4
+                setLayerInset(1, inset, inset, inset, inset)
+                setBounds(0, 0, size, size)
+            }
+            if (wide) setCompoundDrawablesRelative(badge, null, null, null) else setCompoundDrawablesRelative(null, badge, null, null)
+            compoundDrawablePadding = (10 * d).toInt()
+            val shape = GradientDrawable().apply {
+                cornerRadius = 18 * d
+                setColor(look.card)
+                setStroke(if (look.strong) (2 * d).toInt() else (1 * d).toInt().coerceAtLeast(1), if (look.strong) look.text else look.line)
+            }
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(look.primary and 0x00FFFFFF or 0x22000000), shape, null)
+        }
 
     /** What a choice of several says it has: All, None, up to three names, or how many. */
     private fun chosenText(context: Context, row: ClassicRow.MultiChoice): String {

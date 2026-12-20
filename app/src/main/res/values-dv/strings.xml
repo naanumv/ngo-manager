@@ -85,8 +85,6 @@
     <string name="check_again">އަލުން ބަލާ</string>
     <string name="org_unnamed">ޖަމްޢިއްޔާއެއް</string>
     <string name="org_role">ތިބާގެ ދައުރު: %1$s</string>
-    <string name="org_my_position">ތިބާގެ މަޤާމު: %1$s</string>
-    <string name="org_my_groups">ތިބާ ޚިދުމަތްކުރާ: %1$s</string>
     <string name="home_coming_up">ކުރިއަށް އޮތް</string>
     <string name="home_latest">އެންމެ ފަހުގެ ބައްދަލުވުންތައް</string>
     <string name="home_latest_met">ބޭއްވީ %1$s</string>
@@ -189,7 +187,6 @@
     <string name="error_not_allowed">މިކަން ކުރުމުގެ ހުއްދައެއް ނެތް.</string>
 
     <!-- Admin: people with access -->
-    <string name="admin_heading">ހިންގުން</string>
     <string name="access_heading">އެކްސެސް ލިބިފައިވާ މީހުން</string>
     <string name="access_entry_detail">މީހުން އިތުރުކޮށް، އެމީހުންނަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ</string>
     <string name="access_intro">%1$s ގައި ބޭނުންކުރެވޭނެ ގޮތަށް، ސައިން އިން ވާނެ އީމެއިލް އިތުރުކޮށް، އެ މީހާއަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ. އެމީހުން ސައިން އިން ވާނީ ގޫގުލުން، ނުވަތަ އެ އީމެއިލުން ޕާސްވޯޑެއް ހަދައިގެން.</string>
@@ -5857,8 +5854,6 @@
     <string name="tests_piece_member_certificates">ސެޓްފިކެޓްތައް</string>
     <string name="menu_not_on_home">ފުރަތަމަ ޞަފްޙާގައި ނުހިމަނާ</string>
     <string name="menu_more_heading">އިތުރު</string>
-    <string name="today_heading">މިއަދު</string>
-    <string name="today_live">މިހާރު %1$s ގެ ބައްދަލުވުން ކުރިއަށް ދަނީ.</string>
     <string name="today_meets_at">%1$s ގެ ބައްދަލުވުން އޮންނާނީ %2$s ގައި.</string>
     <string name="today_meets">%1$s ގެ ބައްދަލުވުން އޮންނާނީ މިއަދު.</string>
     <plurals name="today_notices">

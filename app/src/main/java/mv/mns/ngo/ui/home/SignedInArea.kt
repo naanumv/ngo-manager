@@ -99,6 +99,12 @@ fun SignedInArea(
     // A notice opened from Home's "Notices" (then Back returns to Home).
     var noticeStart by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    // One part of Settings opened from Me or Home (null: all of Settings, as opened from the Menu before an organisation).
+    var settingsPart by rememberSaveable { mutableStateOf<String?>(null) }
+    // Which of the four main places is open: Home, Tools, Inbox or Me (redesign, 2026-12-20).
+    var section by rememberSaveable { mutableStateOf(MainSection.HOME) }
+    // A platform-only admin opens straight on the platform, once after sign-in (review, 2026-12-20: no empty list first).
+    var platformOpened by rememberSaveable { mutableStateOf(false) }
     // The update notification tapped: Settings opens on App updates.
     val openUpdates by mv.mns.ngo.AppUpdates.openRequested.collectAsState()
     LaunchedEffect(openUpdates) { if (openUpdates) settings = true }
@@ -160,6 +166,12 @@ fun SignedInArea(
 
     val found = state as? MyOrganisations.Found
     val list = found?.list.orEmpty()
+    LaunchedEffect(found) {
+        if (!platformOpened && found?.platformAdmin == true && list.none { it.status == Membership.Status.Open }) {
+            platformOpened = true
+            inPlatform = true
+        }
+    }
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
     // A class's notification tapped (owner, 2026-12-12): that class opens, once its organisation is the one open.
     val tappedClass by mv.mns.ngo.Notifications.openClass.collectAsState()
@@ -333,9 +345,9 @@ fun SignedInArea(
     } else if (deletingRecords && current != null && current.owner && liveSince != null) {
         DeleteRecordsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { deletingRecords = false })
     } else if (settings) {
-        BackHandler { settings = false }
-        SettingsScreen(onBack = { settings = false },
-            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} })
+        BackHandler { settings = false; settingsPart = null }
+        SettingsScreen(onBack = { settings = false; settingsPart = null },
+            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, part = settingsPart)
     } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = {
             myDetails = false
@@ -513,103 +525,139 @@ fun SignedInArea(
         val backToList = { returnTo = current.orgId; opened = null }
         // Back goes to the list only when there is a list to choose from.
         BackHandler(enabled = canSwitch, onBack = backToList)
-        OrganisationHomeScreen(
-            person, current,
-            onSwitch = if (canSwitch) backToList else null,
-            onMenu = { backFromMenu = false; menu = true },
-            focusMenu = backFromMenu,
-            onOrgProfile = { orgProfilePage = true },
-            classesNow = {
-                if (current.has(mv.mns.ngo.data.Feature.Classes)) {
-                    mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor) +
-                        // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
-                        mv.mns.ngo.ui.classes.excusesWaitingRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
-                            onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES }) +
-                        // A class whose last term has ended, for those who run it (owner, 2026-12-06).
-                        mv.mns.ngo.ui.classes.termsToStartRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
-                            onOpen = { id -> classFromHome = id; tool = TOOL_CLASSES })
-                } else emptyList()
-            },
-            // In this person's order, without the ones they hid (Settings, Arrange Home).
-            tools = HomeLayout.apply(toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }),
-            // Live first, under its own heading: started on another day, its date is said.
-            liveNow = coming.filter { it.meeting.live }.map { c ->
-                val m = c.meeting
-                HomeLink("live_${m.id}", c.groupName, listOf(
-                    if (m.date == today) stringResource(R.string.live_started_at, m.time)
-                    else stringResource(R.string.live_started_on, Dates.shown(m.date), m.time),
-                    m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
-                    backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
+        val live = coming.filter { it.meeting.live }.map { c ->
+            val m = c.meeting
+            HomeLink("live_${m.id}", c.groupName, listOf(
+                if (m.date == today) stringResource(R.string.live_started_at, m.time)
+                else stringResource(R.string.live_started_on, Dates.shown(m.date), m.time),
+                m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
+                backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
+            }
+        }
+        val waitingNow = waiting?.map { item ->
+            when (item.kind) {
+                WaitingItem.APPLICATIONS -> HomeWaiting(WAITING_APPLICATIONS,
+                    pluralStringResource(R.plurals.applications_waiting, item.count, item.count),
+                    stringResource(R.string.inbox_requests_detail)) {
+                    backFromTool = null; atApplications = true; tool = TOOL_MEMBERS
                 }
-            },
-            comingUp = coming.filter { !it.meeting.live }.map { c ->
-                val m = c.meeting
-                HomeLink("coming_${m.id}", c.groupName, listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
-                    backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
+                WaitingItem.REQUESTS -> HomeWaiting(WAITING_REQUESTS,
+                    pluralStringResource(R.plurals.requests_waiting, item.count, item.count),
+                    stringResource(R.string.inbox_requests_detail)) {
+                    backFromTool = null; atRequests = true; tool = TOOL_MEMBERS
                 }
-            },
-            latest = latest.map { l ->
-                HomeLink("latest_${l.meetingId}", l.groupName, listOf(
-                    stringResource(R.string.home_latest_met, Dates.shown(l.date)),
-                    if (l.total > 0) stringResource(R.string.meeting_present_count, l.present, l.total)
-                    else pluralStringResource(R.plurals.meeting_present_only, l.present, l.present),
-                    if (l.approved) pluralStringResource(R.plurals.meeting_decisions_count, l.decisions, l.decisions)
-                    else stringResource(R.string.meeting_minutes_to_follow)
-                ).joinToString(". ")) { backFromTool = null; groupsStart = l.groupId to l.meetingId; tool = TOOL_GROUPS }
-            },
-            // New notices, not read yet, under their own heading (owner, 2026-11-12: the notice board).
-            notices = newNotices.map { n ->
-                HomeLink("notice_${n.id}", n.title, mv.mns.ngo.ui.notices.aboutWords(n, false)) {
-                    backFromTool = null; noticeStart = n.id; tool = TOOL_NOTICES
+                WaitingItem.MY_MONEY -> HomeWaiting(WAITING_MY_MONEY, stringResource(R.string.finance_mine_heading),
+                    item.money?.let { myMoneyWords(it) }.orEmpty()) {
+                    // What was decided is now seen; what is to correct or waiting stays until it is done.
+                    moneySeenBefore = Seen.moneySince(context, current.orgId)
+                    Seen.moneyNow(context, current.orgId)
+                    backFromTool = null; financeAtMine = true; tool = TOOL_FINANCE
                 }
-            },
-            meetsToday = mv.mns.ngo.data.HomeMeetings.laterToday(coming, today),
-            onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true }) else null,
-            focusTool = backFromTool,
-            myPosition = myPosition,
-            myGroups = myGroups,
-            waiting = waiting?.map { item ->
-                when (item.kind) {
-                    WaitingItem.APPLICATIONS -> HomeWaiting(WAITING_APPLICATIONS,
-                        pluralStringResource(R.plurals.applications_waiting, item.count, item.count),
-                        stringResource(R.string.inbox_requests_detail)) {
-                        backFromTool = null; atApplications = true; tool = TOOL_MEMBERS
-                    }
-                    WaitingItem.REQUESTS -> HomeWaiting(WAITING_REQUESTS,
-                        pluralStringResource(R.plurals.requests_waiting, item.count, item.count),
-                        stringResource(R.string.inbox_requests_detail)) {
-                        backFromTool = null; atRequests = true; tool = TOOL_MEMBERS
-                    }
-                    WaitingItem.MY_MONEY -> HomeWaiting(WAITING_MY_MONEY, stringResource(R.string.finance_mine_heading),
-                        item.money?.let { myMoneyWords(it) }.orEmpty()) {
-                        // What was decided is now seen; what is to correct or waiting stays until it is done.
-                        moneySeenBefore = Seen.moneySince(context, current.orgId)
-                        Seen.moneyNow(context, current.orgId)
-                        backFromTool = null; financeAtMine = true; tool = TOOL_FINANCE
-                    }
-                    WaitingItem.TASKS -> HomeWaiting(WAITING_TASKS,
-                        pluralStringResource(R.plurals.tasks_waiting, item.count, item.count),
-                        stringResource(R.string.tasks_waiting_detail)) {
-                        backFromTool = null; tool = TOOL_TASKS
-                    }
-                    WaitingItem.TASKS_DUE -> HomeWaiting(WAITING_TASKS_DUE,
-                        pluralStringResource(R.plurals.tasks_due_waiting, item.count, item.count),
-                        stringResource(R.string.tasks_due_waiting_detail)) {
-                        backFromTool = null; tool = TOOL_TASKS
-                    }
-                    WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
-                        pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
-                        stringResource(R.string.finance_inbox_detail)) {
-                        backFromTool = null; financeAtWaiting = true; tool = TOOL_FINANCE
-                    }
-                    else -> HomeWaiting(WAITING_DECIDED,
-                        pluralStringResource(R.plurals.inbox_decided, item.count, item.count),
-                        stringResource(R.string.inbox_decided_detail, item.approved, item.count - item.approved)) {
-                        backFromTool = null; detailsFromHome = true; myDetails = true
-                    }
+                WaitingItem.SIGNATURES -> HomeWaiting(WAITING_SIGNATURES,
+                    pluralStringResource(R.plurals.signatures_waiting, item.count, item.count),
+                    stringResource(R.string.signatures_waiting_detail)) {
+                    backFromTool = WAITING_SIGNATURES; signaturesPage = true
+                }
+                WaitingItem.TASKS -> HomeWaiting(WAITING_TASKS,
+                    pluralStringResource(R.plurals.tasks_waiting, item.count, item.count),
+                    stringResource(R.string.tasks_waiting_detail)) {
+                    backFromTool = null; tool = TOOL_TASKS
+                }
+                WaitingItem.TASKS_DUE -> HomeWaiting(WAITING_TASKS_DUE,
+                    pluralStringResource(R.plurals.tasks_due_waiting, item.count, item.count),
+                    stringResource(R.string.tasks_due_waiting_detail)) {
+                    backFromTool = null; tool = TOOL_TASKS
+                }
+                WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
+                    pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
+                    stringResource(R.string.finance_inbox_detail)) {
+                    backFromTool = null; financeAtWaiting = true; tool = TOOL_FINANCE
+                }
+                else -> HomeWaiting(WAITING_DECIDED,
+                    pluralStringResource(R.plurals.inbox_decided, item.count, item.count),
+                    stringResource(R.string.inbox_decided_detail, item.approved, item.count - item.approved)) {
+                    backFromTool = null; detailsFromHome = true; myDetails = true
                 }
             }
-        )
+        }
+        val allTools = toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }
+        // Back from Tools, Inbox or Me goes to Home first, as in most apps; from Home, to the list of organisations.
+        BackHandler(enabled = section != MainSection.HOME) { section = MainSection.HOME }
+        MainFrame(section, onSection = { backFromTool = null; section = it }, inboxCount = (waitingNow?.size ?: 0) + newNotices.size) {
+            when (section) {
+                MainSection.HOME -> OrganisationHomeScreen(
+                    person, current,
+                    classesNow = {
+                        if (current.has(mv.mns.ngo.data.Feature.Classes)) {
+                            mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor) +
+                                // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
+                                mv.mns.ngo.ui.classes.excusesWaitingRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
+                                    onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES }) +
+                                // A class whose last term has ended, for those who run it (owner, 2026-12-06).
+                                mv.mns.ngo.ui.classes.termsToStartRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
+                                    onOpen = { id -> classFromHome = id; tool = TOOL_CLASSES })
+                        } else emptyList()
+                    },
+                    // In this person's order, without the ones they hid (Me, Home and navigation).
+                    tools = HomeLayout.apply(allTools),
+                    liveNow = live,
+                    meetsToday = mv.mns.ngo.data.HomeMeetings.laterToday(coming, today),
+                    newNotices = newNotices.size,
+                    onInbox = { section = MainSection.INBOX },
+                    onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true }) else null,
+                    onArrange = { settingsPart = SETTINGS_HOME; settings = true },
+                    focusTool = backFromTool,
+                    myPosition = myPosition,
+                    myGroups = myGroups,
+                    waiting = waitingNow
+                )
+                MainSection.TOOLS -> ToolsPage(allTools, current.name ?: stringResource(R.string.org_unnamed),
+                    onOrgProfile = { backFromTool = "org-profile"; orgProfilePage = true }, focusTool = backFromTool)
+                MainSection.INBOX -> InboxPage(waitingNow,
+                    // New notices, not read yet (owner, 2026-11-12: the notice board).
+                    notices = newNotices.map { n ->
+                        HomeLink("notice_${n.id}", n.title, mv.mns.ngo.ui.notices.aboutWords(n, false)) {
+                            backFromTool = null; noticeStart = n.id; tool = TOOL_NOTICES
+                        }
+                    },
+                    liveNow = live,
+                    comingUp = coming.filter { !it.meeting.live }.map { c ->
+                        val m = c.meeting
+                        HomeLink("coming_${m.id}", c.groupName, listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
+                            backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
+                        }
+                    },
+                    latest = latest.map { l ->
+                        HomeLink("latest_${l.meetingId}", l.groupName, listOf(
+                            stringResource(R.string.home_latest_met, Dates.shown(l.date)),
+                            if (l.total > 0) stringResource(R.string.meeting_present_count, l.present, l.total)
+                            else pluralStringResource(R.plurals.meeting_present_only, l.present, l.present),
+                            if (l.approved) pluralStringResource(R.plurals.meeting_decisions_count, l.decisions, l.decisions)
+                            else stringResource(R.string.meeting_minutes_to_follow)
+                        ).joinToString(". ")) { backFromTool = null; groupsStart = l.groupId to l.meetingId; tool = TOOL_GROUPS }
+                    },
+                    focusId = backFromTool)
+                MainSection.ME -> MePage(person, current, MeActions(
+                    // My details belongs to Members: only while the organisation has it.
+                    onMyDetails = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ myDetails = true }) else null,
+                    onMyAttendance = if (current.has(mv.mns.ngo.data.Feature.Meetings)) ({ myAttendance = true }) else null,
+                    // Every member: their own certificates, and checking one by its number (owner, 2026-12-18).
+                    onCertificates = { certificatesPage = true },
+                    // Those who see members' details find skills in Members; everyone else here, when the organisation allows it.
+                    onSkills = if (skillsForAll && !current.can(Permission.ViewPeople.id) && !current.can(Permission.EditPeople.id)) ({ skillSearch = true }) else null,
+                    onSettings = { part -> settingsPart = part; settings = true },
+                    onFeatures = if (current.can(Permission.ManageOrganisation.id)) ({ featureNotice = null; features = true }) else null,
+                    onLook = if (current.can(Permission.ManageOrganisation.id)) ({ lookPage = true }) else null,
+                    onSignatures = if (current.can(Permission.ManageAccess.id) || current.can(Permission.ManageOrganisation.id)) ({ signaturesPage = true }) else null,
+                    // Only the owner, and only until real use has started.
+                    onClearTests = if (current.owner && liveSince == null) ({ clearingTests = true }) else null,
+                    // After real use, the owner may still delete records, optionally (owner, 2026-12-06).
+                    onDeleteRecords = if (current.owner && liveSince != null) ({ deletingRecords = true }) else null,
+                    onSwitch = if (canSwitch) backToList else null,
+                    onPasswordLink = onPasswordLink,
+                    onSignOut = onSignOut))
+            }
+        }
     } else {
         MyOrganisationsScreen(
             person = person,
@@ -658,6 +706,7 @@ private const val MAX_LATEST = 5
 private const val RECENT_DAYS = 60
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
 private const val WAITING_TASKS = HomeWaiting.PREFIX + WaitingItem.TASKS
+private const val WAITING_SIGNATURES = HomeWaiting.PREFIX + WaitingItem.SIGNATURES
 private const val WAITING_TASKS_DUE = HomeWaiting.PREFIX + WaitingItem.TASKS_DUE
 private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLICATIONS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED

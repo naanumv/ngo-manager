@@ -161,7 +161,7 @@ class AccessScreensTest {
     fun homeShowsAdminOnlyToThoseWhoManageAccess() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, tools = emptyList()) } }
         assertEquals(false, compose.classicRows().any { it.startsWith("People with access") })
     }
 
@@ -169,9 +169,10 @@ class AccessScreensTest {
     fun theToolOnHomeOpensPeopleWithAccess() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val owner = Membership("org", "BVISM", owner = true, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, owner, null, {},
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, owner,
             tools = listOf(HomeTool("access", R.string.access_heading, R.string.access_entry_detail) { opened += "access" })) } }
-        assertEquals(true, compose.classicHeading("Manage"))
+        // Home's tools are tiles under "Your tools" (redesign, 2026-12-20), each a button said by its name.
+        assertEquals(true, compose.classicHeading("Your tools"))
         compose.tapRow("People with access")
         assertEquals(listOf("access"), opened)
     }
@@ -369,20 +370,19 @@ class AccessScreensTest {
     fun homeShowsOnlyTheToolsAPersonMayUse_withNoEmptyHeading() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
-        assertEquals(false, "Manage" in compose.classicRows())
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, tools = emptyList()) } }
+        assertEquals(false, "Your tools" in compose.classicRows())
     }
 
     @Test
     fun waitingForYou_showsWhatNeedsThePerson_andOpensIt() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {},
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member,
             waiting = listOf(HomeWaiting("waiting_requests", "2 changes waiting for approval", "Open to approve or reject them.") { opened += "requests" })) } }
-        assertEquals(true, compose.classicHeading("Waiting for you"))
-        // Said first in Today's one paragraph, then as its own item, which opens it.
-        assertEquals(true, compose.classicHeading("Today"))
-        assertEquals(true, "2 changes waiting for approval." in compose.classicRows())
+        // Said once, under "Needs you today" (redesign, 2026-12-20: not twice), and it opens what waits.
+        assertEquals(true, compose.classicHeading("Needs you today"))
+        assertEquals(1, compose.classicRows().count { it.startsWith("2 changes waiting for approval") })
         compose.tapRow("2 changes waiting for approval. Open to approve or reject them.")
         assertEquals(listOf("requests"), opened)
     }
@@ -391,10 +391,9 @@ class AccessScreensTest {
     fun waitingForYou_isLeftOutWhenNothingWaits() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, waiting = emptyList()) } }
-        assertEquals(false, "Waiting for you" in compose.classicRows())
-        // Today is left out too when nothing needs this person (owner, 2026-12-20).
-        assertEquals(false, compose.classicHeading("Today"))
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, waiting = emptyList()) } }
+        // Left out when nothing needs this person (owner, 2026-12-20).
+        assertEquals(false, compose.classicHeading("Needs you today"))
     }
 
     @Test

@@ -27,6 +27,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
         const val TASKS = "tasks"
         /** This person's own tasks due today or already late. */
         const val TASKS_DUE = "tasks_due"
+        /** Signatures waiting for approval, for those who approve them (owner, 2026-12-20). */
+        const val SIGNATURES = "signatures"
     }
 }
 
@@ -35,7 +37,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
  * to one's own appears on Home at once. [seen] is when the person last looked at their answers.
  */
 class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource(),
-                  private val applications: ApplicationsSource = ApplicationsSource(), private val tasks: TasksSource = TasksSource()) {
+                  private val applications: ApplicationsSource = ApplicationsSource(), private val tasks: TasksSource = TasksSource(),
+                  private val signatures: SignaturesSource = SignaturesSource()) {
 
     fun watch(membership: Membership, email: String, linked: Boolean, seen: Long, moneySeen: Long = 0): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
@@ -83,8 +86,13 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
                 listOfNotNull(n.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.TASKS, it) },
                     due.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.TASKS_DUE, it) })
             }
+        val toApprove: Flow<List<WaitingItem>> =
+            if (!membership.can(Permission.ManageAccess.id) && !membership.can(Permission.ManageOrganisation.id)) flowOf(emptyList())
+            else signatures.watchAll(membership.orgId, approvedOnly = false).map { answer ->
+                listOfNotNull(answer.getOrNull().orEmpty().count { !it.approved }.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.SIGNATURES, it) })
+            }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks)) { parts -> parts.flatMap { it } }
+        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks, toApprove)) { parts -> parts.flatMap { it } }
     }
 }
 

@@ -168,100 +168,59 @@ private fun OrganisationList(list: List<Membership>, returnTo: String?, onOpen: 
 fun OrganisationHomeScreen(
     person: SignedInPerson,
     membership: Membership,
-    onSwitch: (() -> Unit)?,
-    onMenu: () -> Unit,
-    focusMenu: Boolean = false,
     tools: List<HomeTool> = emptyList(),
     focusTool: String? = null,
-    /**
-     * "Waiting for you": what needs this person now; the section is left out when nothing waits.
-     * Null while it is being worked out.
-     */
+    /** What needs this person now; null while it is being worked out. */
     waiting: List<HomeWaiting>? = emptyList(),
-    /** This person's position and groups by name, said under their role. */
+    /** This person's position and groups by name, said under their name. */
     myPosition: String? = null,
     myGroups: List<String> = emptyList(),
-    /** Meetings coming up in this person's groups: group, "2 Nov 2026, 20:00, Monthly meeting". */
-    comingUp: List<HomeLink> = emptyList(),
-    /** Meetings being held now, under their own heading (owner, 2026-10-31: not "Coming up"). */
+    /** Meetings being held now. */
     liveNow: List<HomeLink> = emptyList(),
-    /** The latest meetings held: of this person's groups, and those shared with everyone. */
-    latest: List<HomeLink> = emptyList(),
-    /** New notices on the notice board, not read yet. */
-    notices: List<HomeLink> = emptyList(),
-    /** Meetings later today, not started: (group, time), for the "Today" summary. */
+    /** Meetings later today, not started: (group, time). */
     meetsToday: List<Pair<String, String>> = emptyList(),
+    /** How many notices are new; [onInbox] opens Inbox, where they are. */
+    newNotices: Int = 0,
+    onInbox: (() -> Unit)? = null,
     /** Opens My profile, for one whose record is linked to them: their name at the top opens it, as in most apps. */
     onProfile: (() -> Unit)? = null,
-    /** Opens the organisation's profile (owner, 2026-12-20): its mission, members and achievements. */
-    onOrgProfile: (() -> Unit)? = null,
+    /** Choosing and ordering Home's tools (Settings, Home and navigation). */
+    onArrange: (() -> Unit)? = null,
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
 ) {
-    // Back from something opened here that is now done (the item has gone): focus goes to the
-    // Menu just above, instead of being lost.
-    val itemGone = HomeWaiting.wasDone(focusTool, waiting) ||
-        // A new notice read is no longer new, so it has left Home too.
-        (focusTool?.startsWith("notice_") == true && notices.none { it.id == focusTool })
     val open = stringResource(R.string.org_open)
-    fun links(list: List<HomeLink>) = list.map { ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen) }
-    // Android's own list, as every long screen (owner, 2026-12-05: scrolling back with TalkBack landed on a button):
-    // Home has grown long (classes on now, waiting, notices, meetings, a dozen tools).
-    val today = todaySummary(liveNow.map { it.title }, meetsToday, waiting, notices.size)
+    // Home as a dashboard (redesign, approved 2026-12-20): who you are, what needs you today (only yours, said once), and
+    // your tools as tiles. Everything else waiting, the notices and the meetings are in Inbox; settings in Me.
     val rows = buildList {
         addAll(classesNow())
-        // What needs this person now, in one paragraph read in one go (owner, 2026-12-18: no hunting through screens);
-        // the details follow under their own headings.
-        if (today != null) {
-            add(ClassicRow.Heading("h-today", stringResource(R.string.today_heading)))
-            add(ClassicRow.Line("today", today))
-        }
-        val signedIn = stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)
-        if (onProfile != null) add(ClassicRow.Item("signed-in", signedIn, stringResource(R.string.my_details_heading), stringResource(R.string.org_open), onClick = onProfile))
-        else add(ClassicRow.Line("signed-in", signedIn))
-        if (onOrgProfile != null) add(ClassicRow.Item("org-profile", stringResource(R.string.org_profile_row, membership.name ?: stringResource(R.string.org_unnamed)),
-            stringResource(R.string.org_profile_detail), open, onClick = onOrgProfile))
+        val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
+        val about = listOfNotNull(myPosition, myGroups.takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ")
+            .ifBlank { roleText(membership.owner) }
+        if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, onClick = onProfile))
+        else add(ClassicRow.Line("signed-in", "$name. $about"))
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
         addAll(appUpdateRows(full = false))
-        if (!waiting.isNullOrEmpty()) {
-            add(ClassicRow.Heading("h-waiting", stringResource(R.string.inbox_heading)))
-            waiting.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen)) }
+        val today = liveNow.isNotEmpty() || meetsToday.isNotEmpty() || !waiting.isNullOrEmpty() || newNotices > 0
+        if (today) {
+            add(ClassicRow.Heading("h-today", stringResource(R.string.home_needs_you)))
+            liveNow.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_tool_groups, it.onOpen)) }
+            meetsToday.forEachIndexed { i, (group, time) -> add(ClassicRow.Line("today-meets-$i",
+                if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time))) }
+            waiting.orEmpty().forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_nav_inbox, it.onOpen)) }
+            if (newNotices > 0 && onInbox != null) add(ClassicRow.Item("home-notices", pluralStringResource(R.plurals.today_notices, newNotices, newNotices),
+                stringResource(R.string.home_notices_in_inbox), open, R.drawable.ic_tool_notices, onInbox))
         }
-        if (notices.isNotEmpty()) { add(ClassicRow.Heading("h-notices", stringResource(R.string.home_notices))); addAll(links(notices)) }
-        if (liveNow.isNotEmpty()) { add(ClassicRow.Heading("h-live", stringResource(R.string.live_now))); addAll(links(liveNow)) }
-        if (comingUp.isNotEmpty()) { add(ClassicRow.Heading("h-coming", stringResource(R.string.home_coming_up))); addAll(links(comingUp)) }
-        if (latest.isNotEmpty()) { add(ClassicRow.Heading("h-latest", stringResource(R.string.home_latest))); addAll(links(latest)) }
-        add(ClassicRow.Line("role", stringResource(R.string.org_role, roleText(membership.owner))))
-        if (myPosition != null) add(ClassicRow.Line("position", stringResource(R.string.org_my_position, myPosition)))
-        if (myGroups.isNotEmpty()) add(ClassicRow.Line("my-groups", stringResource(R.string.org_my_groups, myGroups.joinToString(", "))))
         if (tools.isNotEmpty()) {
-            add(ClassicRow.Heading("h-tools", stringResource(R.string.admin_heading)))
-            tools.forEach { t -> add(ClassicRow.Item(t.id, stringResource(t.title), stringResource(t.detail), open, toolIcon(t.id), t.onOpen)) }
+            add(ClassicRow.Heading("h-tools", stringResource(R.string.home_your_tools)))
+            add(ClassicRow.Tiles("tiles", tools.map { t -> ClassicRow.Tile(t.id, stringResource(t.title), toolIcon(t.id), toolAccent(t.id), t.onOpen) }))
         }
-        if (onSwitch != null) add(ClassicRow.Action("switch", stringResource(R.string.org_switch), onClick = onSwitch))
+        if (onArrange != null) add(ClassicRow.Action("arrange", stringResource(R.string.home_arrange), onClick = onArrange))
     }
-    // The heading and the menu stay at the top while the page scrolls (owner, 2026-11-12), reachable at once from
-    // anywhere on Home; the rest scrolls under them.
-    ClassicPage(top = {
-        PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
-        MenuButton(onMenu, focusMenu || itemGone)
-    }, rows = rows, focusId = focusTool?.takeIf { !itemGone && !focusMenu })
-}
-
-/**
- * Home's "Today": "The Executive committee is meeting now. The Education committee meets at 20:00. 2 money entries to
- * approve. 3 new notices." Null while what waits is still being worked out, and when nothing does: the section is left
- * out then (owner, 2026-12-20: "Nothing needs you now" only filled the screen).
- */
-@Composable
-private fun todaySummary(meetingNow: List<String>, meetsToday: List<Pair<String, String>>, waiting: List<HomeWaiting>?, newNotices: Int): String? {
-    if (waiting == null) return null
-    val parts = meetingNow.map { stringResource(R.string.today_live, it) } +
-        meetsToday.map { (group, time) -> if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time) } +
-        waiting.map { it.title.trimEnd('.') + "." } +
-        listOfNotNull(newNotices.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.today_notices, it, it) })
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    ClassicPage(top = { PageHeading(membership.name ?: stringResource(R.string.org_unnamed)) }, rows = rows,
+        // Back from something done that has left Home: focus stays on the page instead of a gone row.
+        focusId = focusTool?.takeIf { f -> rows.any { it.id == f || (it is ClassicRow.Tiles && it.tiles.any { t -> t.id == f }) } })
 }
 
 /**
@@ -317,26 +276,6 @@ class HomeWaiting(val id: String, val title: String, val detail: String, val onO
 
 /** Something on Home that opens where it is (a meeting coming up, one held lately). */
 class HomeLink(val id: String, val title: String, val detail: String, val onOpen: () -> Unit)
-
-/**
- * A tool's picture on Home (2026-11-17 review: text-only cards looked plain), 0 for none. Decoration only: the tool's
- * name says what it is, so screen readers skip the picture.
- */
-private fun toolIcon(id: String): Int = when (id) {
-    "notices" -> R.drawable.ic_tool_notices
-    "notes" -> R.drawable.ic_tool_notes
-    "groups" -> R.drawable.ic_tool_groups
-    "activities" -> R.drawable.ic_tool_activities
-    "members" -> R.drawable.ic_tool_members
-    "people" -> R.drawable.ic_tool_people
-    "classes" -> R.drawable.ic_tool_classes
-    "finance" -> R.drawable.ic_tool_finance
-    "reports" -> R.drawable.ic_tool_reports
-    "policies" -> R.drawable.ic_tool_policies
-    "access" -> R.drawable.ic_tool_access
-    "history" -> R.drawable.ic_tool_history
-    else -> 0
-}
 
 @Composable
 private fun roleText(owner: Boolean) = stringResource(if (owner) R.string.role_owner else R.string.role_member)
@@ -541,54 +480,76 @@ internal fun PageHeading(text: String) {
  * and Language. Each change applies at once.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null) {
+fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
+                   /** One part only, opened from Me (redesign, 2026-12-20): a SETTINGS_* name; null: every part on one page. */
+                   part: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // Opened from the update notification: App updates at once.
-    var inside by rememberSaveable { mutableStateOf(if (mv.mns.ngo.AppUpdates.openRequested.value) INSIDE_UPDATES else null) }
+    var inside by rememberSaveable { mutableStateOf(if (mv.mns.ngo.AppUpdates.openRequested.value) SETTINGS_UPDATES else part?.takeIf { it in PAGES }) }
     androidx.compose.runtime.LaunchedEffect(Unit) { mv.mns.ngo.AppUpdates.openRequested.value = false }
+    // A part opened on its own goes straight back to where it was opened from.
+    val leave = { if (part != null) onBack() else inside = null }
     when (inside) {
-        INSIDE_NOTIFICATIONS -> { NotificationChoicesPage(onBack = { inside = null }); return }
-        INSIDE_UPDATES -> { AppUpdatesPage(onBack = { inside = null }); return }
-        INSIDE_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = { inside = null }); return }
+        SETTINGS_NOTIFICATIONS -> { NotificationChoicesPage(onBack = leave); return }
+        SETTINGS_UPDATES -> { AppUpdatesPage(onBack = leave); return }
+        SETTINGS_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = leave); return }
     }
+    fun shows(p: String) = part == null || part == p
     Page {
-        PageHeading(stringResource(R.string.settings_heading))
-        SectionTitle(stringResource(R.string.settings_accessibility))
-        Section {
-            DropDownChoice(
-                stringResource(R.string.settings_text_size),
-                Display.TEXT_SCALES.zip(listOf(R.string.text_size_normal, R.string.text_size_large, R.string.text_size_larger, R.string.text_size_largest))
-                    .map { (scale, name) -> scale.toString() to stringResource(name) },
-                Display.textScale.toString()
-            ) { Display.setTextScale(context, it.toFloat()) }
-            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            // Light or dark: as the phone by default, or chosen here for this app only.
-            DropDownChoice(stringResource(R.string.settings_theme), listOf(
-                Display.AS_PHONE to stringResource(R.string.settings_theme_phone),
-                Display.LIGHT to stringResource(R.string.settings_theme_light),
-                Display.DARK to stringResource(R.string.settings_theme_dark)), Display.theme) { Display.setTheme(context, it) }
-            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.settings_high_contrast), stringResource(R.string.settings_high_contrast_description),
-                Display.highContrast) { Display.setHighContrast(context, it) }
-            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.settings_sections_open), stringResource(R.string.settings_sections_open_description),
-                Display.sectionsOpen) { Display.setSectionsOpen(context, it) }
+        PageHeading(stringResource(when (part) {
+            SETTINGS_APPEARANCE -> R.string.settings_appearance
+            SETTINGS_ACCESSIBILITY -> R.string.settings_accessibility
+            SETTINGS_LANGUAGE -> R.string.language_heading
+            else -> R.string.settings_heading
+        }))
+        if (shows(SETTINGS_APPEARANCE)) {
+            if (part == null) SectionTitle(stringResource(R.string.settings_appearance))
+            Section {
+                // Light or dark: as the phone by default, or chosen here for this app only.
+                DropDownChoice(stringResource(R.string.settings_theme), listOf(
+                    Display.AS_PHONE to stringResource(R.string.settings_theme_phone),
+                    Display.LIGHT to stringResource(R.string.settings_theme_light),
+                    Display.DARK to stringResource(R.string.settings_theme_dark)), Display.theme) { Display.setTheme(context, it) }
+            }
         }
-        if (homeTools != null) {
+        if (shows(SETTINGS_ACCESSIBILITY)) {
+            if (part == null) SectionTitle(stringResource(R.string.settings_accessibility))
+            Section {
+                DropDownChoice(
+                    stringResource(R.string.settings_text_size),
+                    Display.TEXT_SCALES.zip(listOf(R.string.text_size_normal, R.string.text_size_large, R.string.text_size_larger, R.string.text_size_largest))
+                        .map { (scale, name) -> scale.toString() to stringResource(name) },
+                    Display.textScale.toString()
+                ) { Display.setTextScale(context, it.toFloat()) }
+                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.settings_high_contrast), stringResource(R.string.settings_high_contrast_description),
+                    Display.highContrast) { Display.setHighContrast(context, it) }
+                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.settings_sections_open), stringResource(R.string.settings_sections_open_description),
+                    Display.sectionsOpen) { Display.setSectionsOpen(context, it) }
+            }
+        }
+        if (part == null && homeTools != null) {
             SectionTitle(stringResource(R.string.settings_home))
-            OutlinedButton(onClick = { inside = INSIDE_HOME }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(onClick = { inside = SETTINGS_HOME }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.home_arrange))
             }
         }
-        SectionTitle(stringResource(R.string.settings_notifications))
-        OutlinedButton(onClick = { inside = INSIDE_NOTIFICATIONS }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.notify_choose))
+        if (part == null) {
+            SectionTitle(stringResource(R.string.settings_notifications))
+            OutlinedButton(onClick = { inside = SETTINGS_NOTIFICATIONS }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.notify_choose))
+            }
         }
-        SectionTitle(stringResource(R.string.language_heading))
-        LanguageChoice(Languages.current(), Languages::select)
-        SectionTitle(stringResource(R.string.update_heading))
-        OutlinedButton(onClick = { inside = INSIDE_UPDATES }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)))
+        if (shows(SETTINGS_LANGUAGE)) {
+            if (part == null) SectionTitle(stringResource(R.string.language_heading))
+            LanguageChoice(Languages.current(), Languages::select)
+        }
+        if (part == null) {
+            SectionTitle(stringResource(R.string.update_heading))
+            OutlinedButton(onClick = { inside = SETTINGS_UPDATES }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)))
+            }
         }
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.settings_close))
@@ -646,6 +607,12 @@ fun FeaturesScreen(membership: Membership, asked: List<String>, busy: Boolean, n
     }
 }
 
-private const val INSIDE_NOTIFICATIONS = "notifications"
-private const val INSIDE_HOME = "home"
-private const val INSIDE_UPDATES = "updates"
+/** The parts of Settings that Me opens one by one (redesign, 2026-12-20). */
+internal const val SETTINGS_APPEARANCE = "appearance"
+internal const val SETTINGS_ACCESSIBILITY = "accessibility"
+internal const val SETTINGS_LANGUAGE = "language"
+internal const val SETTINGS_NOTIFICATIONS = "notifications"
+internal const val SETTINGS_HOME = "home"
+internal const val SETTINGS_UPDATES = "updates"
+/** The parts that are pages of their own. */
+private val PAGES = setOf(SETTINGS_NOTIFICATIONS, SETTINGS_HOME, SETTINGS_UPDATES)
