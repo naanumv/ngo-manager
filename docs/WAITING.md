@@ -106,8 +106,8 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - [BUILT, features: first stage] The designer for every document (cards, certificates, letters, letterheads): words in six
   fonts (handwriting and script carried in the app), size, bold, italic, colour, lining up; lines, boxes, circles and
   pictures anywhere on the first page; dragged on the page or moved and sized with buttons in a list. Still to come:
-  designing pages after the first, and designing the annual report's cover (built: freehand drawing; the annual report as an
-  official PDF with cover, contents with pages, numbered pages).
+  nothing (built 2026-12-20: freehand drawing; parts on the first, every, or every later page; the annual report as an
+  official PDF with cover, contents with pages, numbered pages, its pages designed from Set up the report).
 - [BUILT, features] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 
