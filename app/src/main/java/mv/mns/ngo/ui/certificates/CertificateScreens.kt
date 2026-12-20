@@ -108,9 +108,34 @@ internal fun signersNow(settings: CertificateSettings, positions: List<Position>
     settings.signers.mapNotNull { id -> positions.firstOrNull { it.id == id } }
         .map { p -> p.name to holders.now.filter { it.positionId == p.id }.joinToString(", ") { it.name } }
 
+/** Whose signature goes over each signer's line ([signersNow]'s order): the holder's email when one person holds it. */
+internal fun signerEmails(settings: CertificateSettings, positions: List<Position>, holders: OfficeHolders): List<String?> =
+    settings.signers.mapNotNull { id -> positions.firstOrNull { it.id == id } }
+        .map { p -> holders.now.filter { it.positionId == p.id }.singleOrNull()?.email?.takeIf { it.isNotBlank() } }
+
+/** The signatures kept as versions (by their ids), as pictures, read once; a missing one is null. */
+@Composable
+internal fun rememberSignatureImages(orgId: String, ids: List<String>): List<ByteArray?> {
+    var images by remember(orgId, ids) { mutableStateOf<List<ByteArray?>>(emptyList()) }
+    LaunchedEffect(orgId, ids) {
+        if (ids.any { it.isNotEmpty() }) { val s = mv.mns.ngo.data.SignaturesSource(); images = ids.map { s.version(orgId, it) } }
+    }
+    return images
+}
+
+/** The approved signatures now, by email: shown on a certificate before it is given. */
+@Composable
+internal fun rememberApprovedSignatures(orgId: String): Map<String, ByteArray> {
+    var all by remember(orgId) { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
+    LaunchedEffect(orgId) {
+        mv.mns.ngo.data.SignaturesSource().watchAll(orgId, approvedOnly = true).collect { a -> a.getOrNull()?.let { l -> all = l.associate { it.email to it.image } } }
+    }
+    return all
+}
+
 /** A certificate's page, the same drawing for its picture and its PDF: centred, the person's name large, signatures. */
 @Composable
-internal fun certificateBody(c: Certificate): DocumentPdf.Writer.() -> Unit {
+internal fun certificateBody(c: Certificate, images: List<ByteArray?> = emptyList()): DocumentPdf.Writer.() -> Unit {
     val certify = c.opening.ifBlank { stringResource(R.string.certificate_certify) }
     val given = stringResource(R.string.certificate_given_on, Dates.shown(c.issuedOn))
     val number = stringResource(R.string.certificate_number, c.number)
@@ -125,7 +150,7 @@ internal fun certificateBody(c: Certificate): DocumentPdf.Writer.() -> Unit {
         text(c.words, 13.5f, align = centre, after = 30f)
         text(given, 11f, align = centre, after = 2f)
         text(number, 11f, align = centre, after = 20f)
-        if (c.design.shows(Looks.PART_SIGNATURES)) signatures(c.signers.map { (position, name) -> name to position })
+        if (c.design.shows(Looks.PART_SIGNATURES)) signatures(c.signers.map { (position, name) -> name to position }, images)
     }
 }
 
@@ -141,19 +166,19 @@ internal fun certificateLine(c: Certificate, withName: Boolean): String = listOf
  */
 @Composable
 internal fun CertificatePage(c: Certificate, look: OrgLook, orgName: String, canCancel: Boolean, busy: Boolean, notice: Notice?,
-                             onCancel: (String) -> Unit, onBack: () -> Unit) {
+                             onCancel: (String) -> Unit, onBack: () -> Unit, images: List<ByteArray?> = emptyList()) {
     val context = LocalContext.current
     var cancelling by rememberSaveable(c.id) { mutableStateOf(false) }
     var reason by rememberSaveable(c.id) { mutableStateOf("") }
     var shareNotice by remember(c.id) { mutableStateOf<Notice?>(null) }
     BackHandler(enabled = !busy) { if (cancelling) cancelling = false else onBack() }
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val body = certificateBody(c)
+    val body = certificateBody(c, images)
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { Heading(stringResource(R.string.certificate_number, c.number)) }) {
         (shareNotice ?: notice)?.let { StatusText(it.spoken(), it.isError, paragraph) }
         if (c.cancelled) StatusText(stringResource(R.string.certificate_cancelled_line, c.cancelReason), isError = true, paragraph)
-        mv.mns.ngo.ui.documents.PagePreview(listOf(c, look), listOf(certificateLine(c, withName = true),
+        mv.mns.ngo.ui.documents.PagePreview(listOf(c, look, images.map { it?.size }), listOf(certificateLine(c, withName = true),
             mv.mns.ngo.ui.documents.pageWords(look, c.design)).joinToString(". ")) {
             DocumentPdf.firstPage(look, c.design, orgName, rtl, body = body)
         }
@@ -245,7 +270,7 @@ internal fun GiveCertificatePage(names: String, kinds: List<String>, settings: C
             val today = mv.mns.ngo.data.Conditions.today()
             val sample = Certificate("preview", today.take(4) + "/…", kind, opening, personName = p.firstName,
                 title = title, words = reads, issuedOn = today, signers = p.signers, design = settings.designFor(kind))
-            val body = certificateBody(sample)
+            val body = certificateBody(sample, p.images)
             mv.mns.ngo.ui.SectionTitle(stringResource(R.string.certificate_preview))
             mv.mns.ngo.ui.documents.PagePreview(listOf(sample, p.look), mv.mns.ngo.ui.documents.pageWords(p.look, sample.design)) {
                 DocumentPdf.firstPage(p.look, sample.design, p.orgName, rtl, body = body)
@@ -337,11 +362,14 @@ internal suspend fun giveCertificates(source: CertificatesSource, lookSource: mv
                                       people: List<mv.mns.ngo.data.CertificateFor>, kind: String, opening: String, title: String,
                                       words: (mv.mns.ngo.data.CertificateFor) -> String, signers: List<Pair<String, String>>,
                                       settings: CertificateSettings, actor: Actor,
-                                      fromKind: String = "", fromId: String = "", fromName: String = ""): Result<List<Certificate>> {
+                                      fromKind: String = "", fromId: String = "", fromName: String = "",
+                                      signerEmails: List<String?> = emptyList()): Result<List<Certificate>> {
     val forClass = fromId.takeIf { fromKind == Certificates.FROM_CLASS }
     val version = lookSource.keep(orgId, look, actor, forClass = forClass, forCertificate = kind.takeIf { forClass == null }).orEmpty()
+    // Each signer's approved signature as it is now, kept so the certificate shows it the same later (owner, 2026-12-20).
+    val signatures = signerEmails.map { email -> email?.let { mv.mns.ngo.data.SignaturesSource().keep(orgId, it, actor) }.orEmpty() }
     return source.issue(orgId, people, kind, opening, title, words, mv.mns.ngo.data.Conditions.today(), signers, settings.designFor(kind), version, actor,
-        fromKind, fromId, fromName)
+        fromKind, fromId, fromName, signatures)
 }
 
 /**
@@ -386,6 +414,7 @@ fun CertificatesArea(membership: Membership, actor: Actor, myKey: String?, onBac
     open?.let { c ->
         val look = keptLook(orgId, c.lookVersion, orgLook, lookSource)
         CertificatePage(c, look, membership.name.orEmpty(), canCancel = false, busy = false, notice = null, onCancel = {},
+            images = rememberSignatureImages(orgId, c.signatures),
             onBack = { returnTo = "c-${c.id}"; open = null })
         return
     }
@@ -466,10 +495,14 @@ internal fun keptLook(orgId: String, version: String, now: OrgLook, lookSource: 
 }
 
 /** What giving a certificate needs: how certificates look, and who signs them now. */
-internal class CertificateGiving(val settings: CertificateSettings, val signers: List<Pair<String, String>>)
+internal class CertificateGiving(val settings: CertificateSettings, val signers: List<Pair<String, String>>, val signerEmails: List<String?> = emptyList(),
+                                  /** The signers' approved signatures now, for the page before giving. */
+                                  val images: List<ByteArray?> = emptyList())
 
 /** What the page before giving needs to show the certificate as it will print: for the first person given it. */
-internal class CertificatePreview(val look: OrgLook, val orgName: String, val firstName: String, val signers: List<Pair<String, String>>)
+internal class CertificatePreview(val look: OrgLook, val orgName: String, val firstName: String, val signers: List<Pair<String, String>>,
+                                  /** Each signer's signature now, in the signers' order (null: none yet). */
+                                  val images: List<ByteArray?> = emptyList())
 
 /** Certificates' settings and their signers' names, live, for giving certificates outside a member's record (a class). */
 @Composable
@@ -480,5 +513,7 @@ internal fun rememberCertificateGiving(orgId: String): CertificateGiving {
     LaunchedEffect(orgId) { CertificatesSource().watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
     LaunchedEffect(orgId) { mv.mns.ngo.data.PositionsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { positions = it } } }
     LaunchedEffect(orgId) { mv.mns.ngo.data.OfficeHoldersSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { holders = it } } }
-    return CertificateGiving(settings, signersNow(settings, positions, holders))
+    val emails = signerEmails(settings, positions, holders)
+    val approved = rememberApprovedSignatures(orgId)
+    return CertificateGiving(settings, signersNow(settings, positions, holders), emails, emails.map { it?.let(approved::get) })
 }

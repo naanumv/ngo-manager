@@ -27,7 +27,10 @@ object ReportCardPdf {
         /** Grade and attendance, one a line, after the table. */
         val after: List<String>,
         val footer: String,
-        val rtl: Boolean
+        val rtl: Boolean,
+        /** Who released it (name and their position and committee) and their signature (owner, 2026-12-20). */
+        val signer: Pair<String, String>? = null,
+        val signature: ByteArray? = null
     )
 
     /**
@@ -51,6 +54,7 @@ object ReportCardPdf {
             DocumentPdf.Row(listOf(card.total.name, card.total.weight, card.total.points), bold = true))
         gap(6f)
         card.after.forEach { text(it, 12f, after = 5f) }
+        card.signer?.let { signatures(listOf(it), listOf(card.signature)) }
         gap(10f)
         text(card.footer, 9f, align = Layout.Alignment.ALIGN_CENTER, color = Color.DKGRAY)
         }

@@ -45,7 +45,9 @@ data class StudentReport(val parts: Map<String, Double?>, val total: Double, val
                           * for one released before designs: it is shown in today's.
                           */
                          val design: DocDesign? = null,
-                         val lookVersion: String = "")
+                         val lookVersion: String = "",
+                         /** Who released it (owner, 2026-12-20): name, position and committee, and their signature as it was. */
+                         val signer: Signer? = null)
 
 /**
  * Classes kept at organizations/{org}/classes/{class}, with sessions/{session}, tests/{test} and mine/{email} (each
@@ -597,17 +599,19 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * student's [results] go to their own view, as worked out from everything the teachers recorded.
      */
     suspend fun releaseReports(orgId: String, c: SchoolClass, release: Boolean, results: List<StudentResult>, approvedBy: String, today: String,
-                               actor: Actor, places: Map<String, Int> = emptyMap(), design: DocDesign = DocDesign(), lookVersion: String = ""): ActionResult =
+                               actor: Actor, places: Map<String, Int> = emptyMap(), design: DocDesign = DocDesign(), lookVersion: String = "",
+                               signer: Signer? = null): ActionResult =
         attempt(orgId, actor) {
+            val signed = signer?.takeIf { release }?.let { mapOf("name" to it.name, "position" to it.position, "signature" to it.version) }
             db.batch().apply {
                 update(classes(orgId).document(c.id), mapOf("reportsReleased" to release, "reportsReleasedOn" to if (release) today else "",
-                    "reportsApprovedBy" to if (release) approvedBy else "") + stamp(actor))
+                    "reportsApprovedBy" to if (release) approvedBy else "", "reportsSigner" to (signed ?: FieldValue.delete())) + stamp(actor))
                 c.students.forEach { p ->
                     val email = p.email ?: return@forEach
                     val r = results.firstOrNull { it.key == p.key }
                     set(mine(orgId, c.id, email), mapOf("report" to (if (release && r != null) mapOf("parts" to r.parts, "total" to r.total,
                         "grade" to r.grade, "attendance" to r.attendance, "on" to today, "place" to places[p.key], "design" to design.stored(),
-                        "look" to lookVersion) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
+                        "look" to lookVersion) + listOfNotNull(signed?.let { "signer" to it }) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
                 }
                 set(history(orgId), historyEntry(actor, "member", if (release) "class.reports" else "class.reports_back", c.name))
             }.commit().await()
@@ -673,6 +677,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "finished" to c.finished, "studentsSeeAttendance" to c.studentsSeeAttendance, "attendanceImport" to c.attendanceImport, "manyDaysParticipation" to c.manyDaysParticipation, "viewersSeeAll" to c.viewersSeeAll,
             "reportsNeedApproval" to c.reportsNeedApproval, "reportsReleased" to c.reportsReleased, "reportsReleasedOn" to c.reportsReleasedOn,
             "reportsApprovedBy" to c.reportsApprovedBy,
+            "reportsSigner" to c.reportsSigner?.let { mapOf("name" to it.name, "position" to it.position, "signature" to it.version) },
             "runBy" to c.runBy, "committeeKeeps" to (c.runBy != null && c.committeeKeeps),
             // Kept flat for the database rules and for finding one's own classes.
             "keeperEmails" to c.keepers.distinct(), "monitorEmails" to c.monitors.distinct(), "monitorPositions" to c.monitorPositions.distinct(),
@@ -769,6 +774,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 reportsReleased = d["reportsReleased"] == true,
                 reportsReleasedOn = d["reportsReleasedOn"] as? String ?: "",
                 reportsApprovedBy = d["reportsApprovedBy"] as? String ?: "",
+                reportsSigner = signerOf(d["reportsSigner"]),
                 runBy = (d["runBy"] as? String)?.ifBlank { null },
                 committeeKeeps = d["committeeKeeps"] == true,
                 keepers = strings(d["keeperEmails"]),
@@ -920,7 +926,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val report = (d["report"] as? Map<*, *>)?.let { r ->
                 StudentReport((r["parts"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to (v as? Number)?.toDouble() },
                     (r["total"] as? Number)?.toDouble() ?: 0.0, r["grade"] as? String ?: "", (r["attendance"] as? Number)?.toInt(),
-                    r["on"] as? String ?: "", (r["place"] as? Number)?.toInt(), r["design"]?.let { DocDesign.read(it) }, r["look"] as? String ?: "")
+                    r["on"] as? String ?: "", (r["place"] as? Number)?.toInt(), r["design"]?.let { DocDesign.read(it) }, r["look"] as? String ?: "",
+                    signerOf(r["signer"]))
             }
             // Work given to them, the next due first, then the rest newest first.
             val work = (d["work"] as? Map<*, *>).orEmpty().entries.mapNotNull { (id, v) ->
@@ -933,4 +940,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             return MyClassRecord(sessions, tests, report, lessons, work, d["leftOn"] as? String ?: "")
         }
     }
+}
+
+/** A signer kept with released report cards: name, position (and committee) and their signature's kept version. */
+internal fun signerOf(value: Any?): Signer? = (value as? Map<*, *>)?.let { m ->
+    Signer(m["name"] as? String ?: "", m["position"] as? String ?: "", m["signature"] as? String ?: "").takeIf { it.name.isNotBlank() }
 }

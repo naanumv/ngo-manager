@@ -322,6 +322,8 @@ data class SchoolClass(
     val reportsReleased: Boolean = false,
     val reportsReleasedOn: String = "",
     val reportsApprovedBy: String = "",
+    /** Who released the report cards, as the cards show it (owner, 2026-12-20). */
+    val reportsSigner: Signer? = null,
     /**
      * Who looks after it (owner, 2026-11-17: through a committee, chosen people, or the permission): the committee that
      * runs it ([runBy], a group's id), whether anyone in that committee looks after it ([committeeKeeps]; otherwise its

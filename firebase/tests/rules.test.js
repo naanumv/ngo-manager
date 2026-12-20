@@ -4348,3 +4348,37 @@ describe("the organisation's profile (2026-12-20)", () => {
     await assertFails(setDoc(doc(as(member), P), { counts: { ...counts, names: ["Ali"] }, ...stamp(member) }, { merge: true }));
   });
 });
+
+describe("signatures (2026-12-20)", () => {
+  const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+  const img = Bytes.fromUint8Array(new Uint8Array(2000).fill(7));
+  const mine = (person, extra = {}) => ({ image: img, approved: false, approvedBy: "", name: "A member", ...stamp(person), ...extra });
+
+  it("each adds their own, which waits; those who manage access approve; documents keep only the approved one", async () => {
+    const S = `organizations/${ORG}/signatures/${member.email}`;
+    await assertSucceeds(setDoc(doc(as(member), S), mine(member)));
+    await assertFails(setDoc(doc(as(member), S), mine(member, { approved: true })));
+    await assertFails(setDoc(doc(as(treasurer), S), mine(treasurer)));
+    await assertFails(setDoc(doc(as(member), S), mine(member, { image: Bytes.fromUint8Array(new Uint8Array(61441)) })));
+    // Waiting: read by its owner and those who approve, not by other members.
+    await give(treasurer.email, ["people.view"]);
+    await assertFails(getDoc(doc(as(treasurer), S)));
+    const V = `organizations/${ORG}/signatureVersions/v1`;
+    await assertFails(setDoc(doc(as(member), V), { email: member.email, image: img, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), S), { approved: true, approvedBy: "Me", ...stamp(member) }));
+    await give(treasurer.email, ["access.manage"]);
+    await assertSucceeds(getDoc(doc(as(treasurer), S)));
+    await assertSucceeds(updateDoc(doc(as(treasurer), S), { approved: true, approvedBy: "Treasurer", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), S), { image: Bytes.fromUint8Array(new Uint8Array(5)), ...stamp(treasurer) }));
+    // Approved: every member reads it, and a document keeps it exactly, never changed.
+    await give(treasurer.email, ["people.view"]);
+    await assertSucceeds(getDoc(doc(as(treasurer), S)));
+    await assertFails(setDoc(doc(as(owner), V), { email: member.email, image: Bytes.fromUint8Array(new Uint8Array(3)), ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), V), { email: member.email, image: img, ...stamp(owner) }));
+    await assertFails(updateDoc(doc(as(owner), V), { image: img, ...stamp(owner) }));
+    await assertFails(getDoc(doc(as(stranger), V)));
+    // Changed by its owner: it waits again.
+    await assertSucceeds(setDoc(doc(as(member), S), mine(member, { image: Bytes.fromUint8Array(new Uint8Array(10).fill(1)) })));
+  });
+});

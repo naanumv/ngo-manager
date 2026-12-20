@@ -33,7 +33,9 @@ data class Certificate(
     val design: DocDesign = DocDesign(),
     val lookVersion: String = "",
     val cancelled: Boolean = false,
-    val cancelReason: String = ""
+    val cancelReason: String = "",
+    /** Each signer's signature as given (a kept version's id, "" none), in the signers' order (owner, 2026-12-20). */
+    val signatures: List<String> = emptyList()
 )
 
 /**
@@ -170,7 +172,7 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
      */
     suspend fun issue(orgId: String, people: List<CertificateFor>, kind: String, opening: String, title: String, words: (CertificateFor) -> String,
                       today: String, signers: List<Pair<String, String>>, design: DocDesign, lookVersion: String, actor: Actor,
-                      fromKind: String = "", fromId: String = "", fromName: String = ""): Result<List<Certificate>> = runCatching {
+                      fromKind: String = "", fromId: String = "", fromName: String = "", signatures: List<String> = emptyList()): Result<List<Certificate>> = runCatching {
         require(people.isNotEmpty() && people.size <= 200)
         db.runTransaction { tx ->
             var next = tx.get(counter(orgId)).getLong("next") ?: 1L
@@ -178,7 +180,7 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
                 val number = today.take(4) + "/" + next++
                 val c = Certificate(Certificates.idOf(number), number, kind, opening.trim().take(Certificates.TITLE_LIMIT), p.key, p.name.trim(), p.email, title.trim().take(Certificates.TITLE_LIMIT),
                     words(p).trim().take(Certificates.WORDS_LIMIT), today, fromKind, fromId, fromName, signers.take(Certificates.MOST_SIGNERS),
-                    design, lookVersion)
+                    design, lookVersion, signatures = signatures.take(Certificates.MOST_SIGNERS))
                 val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
                 tx.set(certificates(orgId).document(c.id), write(c) + stamp)
                 tx.set(checks(orgId).document(c.id), checkOf(c) + stamp)
@@ -212,7 +214,8 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             "personName" to c.personName, "email" to c.email, "title" to c.title, "words" to c.words, "issuedOn" to c.issuedOn,
             "fromKind" to c.fromKind, "fromId" to c.fromId, "fromName" to c.fromName,
             "signers" to c.signers.map { (position, name) -> mapOf("position" to position, "name" to name) },
-            "design" to c.design.stored(), "lookVersion" to c.lookVersion, "cancelled" to false, "cancelReason" to "")
+            "design" to c.design.stored(), "lookVersion" to c.lookVersion, "cancelled" to false, "cancelReason" to "",
+            "signatures" to c.signatures)
 
         /** The public part: what the certificate says, nothing that reaches the person. */
         fun checkOf(c: Certificate): Map<String, Any> = mapOf("number" to c.number, "kind" to c.kind, "opening" to c.opening,
@@ -223,6 +226,7 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             d["words"] as? String ?: "", d["issuedOn"] as? String ?: "", d["fromKind"] as? String ?: "", d["fromId"] as? String ?: "",
             d["fromName"] as? String ?: "",
             (d["signers"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let { m -> (m["position"] as? String ?: "") to (m["name"] as? String ?: "") } },
-            DocDesign.read(d["design"]), d["lookVersion"] as? String ?: "", d["cancelled"] == true, d["cancelReason"] as? String ?: "")
+            DocDesign.read(d["design"]), d["lookVersion"] as? String ?: "", d["cancelled"] == true, d["cancelReason"] as? String ?: "",
+            (d["signatures"] as? List<*>).orEmpty().filterIsInstance<String>())
     }
 }

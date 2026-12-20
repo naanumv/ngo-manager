@@ -327,10 +327,12 @@ fun ServiceArea(
             }
         }
         ServicePlace.GiveCertificate -> {
+            val approvedSignatures = mv.mns.ngo.ui.certificates.rememberApprovedSignatures(orgId)
             mv.mns.ngo.ui.certificates.GiveCertificatePage(person.name, kinds, certificateSettings,
                 lines.map { lineWords(it) }.filter { it.isNotBlank() }.distinct(), busy, notice,
                 preview = mv.mns.ngo.ui.certificates.CertificatePreview(orgLook, orgName, person.name,
-                    mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders)),
+                    mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders),
+                    mv.mns.ngo.ui.certificates.signerEmails(certificateSettings, positions, holders).map { it?.let(approvedSignatures::get) }),
                 onGive = { kind, opening, title, words, values ->
                     busy = true
                     notice = null
@@ -338,7 +340,8 @@ fun ServiceArea(
                         mv.mns.ngo.ui.certificates.giveCertificates(certificates, lookSource, orgId, orgLook,
                             listOf(mv.mns.ngo.data.CertificateFor(person.id, person.name)), kind, opening, title,
                             { mv.mns.ngo.data.CertificateWords.fill(words, values) },
-                            mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders), certificateSettings, actor).fold(
+                            mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders), certificateSettings, actor,
+                            signerEmails = mv.mns.ngo.ui.certificates.signerEmails(certificateSettings, positions, holders)).fold(
                             onSuccess = { made -> notice = Notice(R.string.certificate_given, isError = false, args = listOf(made.first().number))
                                 place = ServicePlace.CertificateOpen(made.first().id) },
                             onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) })
@@ -353,6 +356,7 @@ fun ServiceArea(
             if (c == null) { BackHandler(onBack = back); LaunchedEffect(given) { if (given.isNotEmpty()) back() }; return }
             mv.mns.ngo.ui.certificates.CertificatePage(c, mv.mns.ngo.ui.certificates.keptLook(orgId, c.lookVersion, orgLook, lookSource), orgName,
                 canCancel = membership.can(mv.mns.ngo.data.Certificates.permissionFor(c.kind)), busy = busy, notice = notice,
+                images = mv.mns.ngo.ui.certificates.rememberSignatureImages(orgId, c.signatures),
                 onCancel = { reason ->
                     busy = true
                     scope.launch {

@@ -48,6 +48,12 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
                          /** Manages classes: draws lots between equal totals. */
                          manages: Boolean = false) {
     val context = LocalContext.current
+    // For the one who releases the cards: their place in the committee running the class, or their organisation position.
+    var groups by remember(orgId) { mutableStateOf<List<mv.mns.ngo.data.Group>>(emptyList()) }
+    var holders by remember(orgId) { mutableStateOf(mv.mns.ngo.data.OfficeHolders()) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { groups = it } } }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.OfficeHoldersSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { holders = it } } }
+    val myName = LocalMyName.current
     val table = ClassResults.table(c, sessions, tests)
     // Places (owner, 2026-12-03): this class's, or with the classes ranked together with it (either one naming the other).
     val rule = c.plan.places
@@ -93,7 +99,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         val giving = mv.mns.ngo.ui.certificates.rememberCertificateGiving(orgId)
         val names = people.singleOrNull()?.name ?: pluralStringResource(R.plurals.class_students_count, people.size, people.size)
         mv.mns.ngo.ui.certificates.GiveCertificatePage(names, listOf(mv.mns.ngo.data.Certificates.COURSE), giving.settings, listOf(c.name), busy, notice,
-            preview = mv.mns.ngo.ui.certificates.CertificatePreview(docs.look, LocalOrgName.current, people.first().name, giving.signers),
+            preview = mv.mns.ngo.ui.certificates.CertificatePreview(docs.look, LocalOrgName.current, people.first().name, giving.signers, giving.images),
             onGive = { kind, opening, title, words, values ->
                 busy = true; notice = null
                 scope.launch {
@@ -101,7 +107,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
                         people.map { mv.mns.ngo.data.CertificateFor(certificateKey(it), it.name, it.email.orEmpty()) }, kind, opening, title,
                         { who -> mv.mns.ngo.data.CertificateWords.fill(words, values + personal[people.first { certificateKey(it) == who.key }.key].orEmpty()
                             .filterValues { it.isNotBlank() }) },
-                        giving.signers, giving.settings, actor, mv.mns.ngo.data.Certificates.FROM_CLASS, c.id, c.name).fold(
+                        giving.signers, giving.settings, actor, mv.mns.ngo.data.Certificates.FROM_CLASS, c.id, c.name, giving.signerEmails).fold(
                         onSuccess = { made -> givingTo = null
                             notice = Notice(R.string.certificates_given_count, isError = false, args = listOf(made.size.toString())) },
                         onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) })
@@ -113,7 +119,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     }
     given.firstOrNull { it.id == openCertificate }?.let { cert ->
         mv.mns.ngo.ui.certificates.CertificatePage(cert, mv.mns.ngo.ui.certificates.keptLook(orgId, cert.lookVersion, docs.look, looks), LocalOrgName.current,
-            canCancel = givesCertificates, busy = busy, notice = notice,
+            canCancel = givesCertificates, busy = busy, notice = notice, images = mv.mns.ngo.ui.certificates.rememberSignatureImages(orgId, cert.signatures),
             onCancel = { reason ->
                 busy = true
                 scope.launch {
@@ -135,9 +141,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             ?: context.getString(R.string.class_not_marked) }
         // Made today, in the class's design now (a released card keeps the one it was released with: the student's page).
         val design = docs.designOf(c.id)
+        val signed = mv.mns.ngo.ui.certificates.rememberSignatureImages(orgId, listOf(c.reportsSigner?.version.orEmpty())).firstOrNull()
         val card = reportCard(c, p.name, r.parts, r.total, r.complete, r.grade, r.attendance, placeOf[p.key],
             testsOf = { part -> tests.filter { it.part == part && it.marked && (it.sitters == null || p.key in it.sitters) }.map { it.name to markOf(it) } },
-            on = Conditions.today(), design = design)
+            on = Conditions.today(), design = design, signer = c.reportsSigner, signature = signed)
         val cardFile = stringResource(R.string.class_card_file, p.name, c.name).take(120)
         ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
             reportRows(c, p, r, sessions, tests) +
@@ -175,8 +182,17 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
                 val by = if (role == ClassRole.MANAGER && c.reportsNeedApproval) actor.email else ""
                 // Each card keeps the design and look it is released with (owner, 2026-12-18: issued documents never change).
                 val kept = if (release) docs.keepLook(c.id) else ""
+                // Who releases them, as the cards say it (owner, 2026-12-20): their position in the committee that runs the
+                // class and its name when they are in it, else their organisation position; and their approved signature.
+                val signer = if (!release) null else {
+                    val g = groups.firstOrNull { it.id == c.runBy }
+                    val inIt = g?.people?.firstOrNull { it.email == actor.email }
+                    val place = if (g != null && inIt != null) listOfNotNull(inIt.position?.let { pid -> g.positions.firstOrNull { it.id == pid }?.name }, g.name)
+                        .joinToString(", ") else holders.now.firstOrNull { it.email == actor.email }?.position.orEmpty()
+                    mv.mns.ngo.data.Signer(myName, place, mv.mns.ngo.data.SignaturesSource().keep(orgId, actor.email, actor))
+                }
                 when (val r = source.releaseReports(orgId, c, release, table.map { it.second }, by, Conditions.today(), actor, placeOf,
-                    docs.designOf(c.id), kept)) {
+                    docs.designOf(c.id), kept, signer)) {
                     ActionResult.Done -> notice = Notice(if (release) R.string.class_reports_released else R.string.class_reports_taken_back, isError = false)
                     is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                 }
@@ -497,7 +513,8 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                         report.attendance, report.place, testsOf = { pid -> mine.tests.filter { it.part == pid && it.marked }.map { t ->
                             t.name to (t.marks[key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
                                 ?: context.getString(R.string.class_not_marked)) } },
-                        on = report.on.ifEmpty { Conditions.today() }, design = design)
+                        on = report.on.ifEmpty { Conditions.today() }, design = design, signer = report.signer,
+                        signature = mv.mns.ngo.ui.certificates.rememberSignatureImages(orgId, listOf(report.signer?.version.orEmpty())).firstOrNull())
                     val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
                     add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, look, design, cardFile) })
                 }
@@ -598,7 +615,8 @@ internal val LocalMyName = androidx.compose.runtime.compositionLocalOf { "" }
 @Composable
 internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Double?>, total: Double, complete: Boolean, grade: String,
                         attendance: Int?, place: Int?, testsOf: (String) -> List<Pair<String, String>>,
-                        on: String, design: mv.mns.ngo.data.DocDesign): ReportCardPdf.Card {
+                        on: String, design: mv.mns.ngo.data.DocDesign, signer: mv.mns.ngo.data.Signer? = null,
+                        signature: ByteArray? = null): ReportCardPdf.Card {
     val notYet = stringResource(R.string.class_card_not_yet)
     val withTests = design.shows(mv.mns.ngo.data.Looks.PART_TESTS)
     val rows = c.plan.parts.flatMap { part ->
@@ -619,7 +637,8 @@ internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Doub
                 ?.let { stringResource(R.string.class_card_grade, it) },
             attendance?.takeIf { design.shows(mv.mns.ngo.data.Looks.PART_ATTENDANCE) }?.let { stringResource(R.string.class_card_attendance, it) }),
         footer = stringResource(R.string.class_card_issued, Dates.shown(on), LocalOrgName.current.ifBlank { c.name }),
-        rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl,
+        signer = signer?.let { it.name to it.position }, signature = signature
     )
 }
 

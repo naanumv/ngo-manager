@@ -177,14 +177,25 @@ object DocumentPdf {
         }
 
         /** Places to sign, side by side: a line, the name, and the position under it. */
-        fun signatures(people: List<Pair<String, String>>) {
+        /** Each signer's line, name and position; over the line their signature ([images], in the same order) when kept. */
+        fun signatures(people: List<Pair<String, String>>, images: List<ByteArray?> = emptyList()) {
             if (people.isEmpty()) return
-            val each = inner / people.size.coerceAtMost(3)
-            people.chunked(3).forEach { line ->
-                room(70f)
-                y += 34f
-                line.forEachIndexed { i, (name, position) ->
-                    val x = if (rtl) WIDTH - MARGIN - each * (i + 1) else MARGIN + each * i
+            // A third of the width each, the row centred: one signer stands in the middle, as on a printed form.
+            val each = inner / 3
+            people.withIndex().chunked(3).forEach { line ->
+                room(80f)
+                y += 40f
+                val start = (inner - each * line.size) / 2f
+                line.forEachIndexed { i, (index, person) ->
+                    val (name, position) = person
+                    val x = if (rtl) WIDTH - MARGIN - start - each * (i + 1) else MARGIN + start + each * i
+                    images.getOrNull(index)?.let { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }?.let { sig ->
+                        val h = 36f
+                        val w = (h * sig.width / sig.height.coerceAtLeast(1)).coerceAtMost(each - 24f)
+                        val left = x + 8f + (each - 24f - w) / 2f
+                        canvas!!.drawBitmap(sig, null, RectF(left, y - h - 2f, left + w, y - 2f), Paint(Paint.FILTER_BITMAP_FLAG))
+                        sig.recycle()
+                    }
                     canvas!!.drawLine(x + 8f, y, x + each - 16f, y, Paint().apply { color = Color.DKGRAY; strokeWidth = 0.7f })
                     draw(layout(name + "\n" + position, paint(10f), each - 16f, Layout.Alignment.ALIGN_CENTER), x + 8f, y + 4f)
                 }

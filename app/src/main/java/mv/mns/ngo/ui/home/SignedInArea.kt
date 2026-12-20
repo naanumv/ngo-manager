@@ -107,6 +107,7 @@ fun SignedInArea(
     var lookPage by rememberSaveable { mutableStateOf(false) }
     var certificatesPage by rememberSaveable { mutableStateOf(false) }
     var orgProfilePage by rememberSaveable { mutableStateOf(false) }
+    var signaturesPage by rememberSaveable { mutableStateOf(false) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var featureBusy by remember { mutableStateOf(false) }
     var askedNow by remember { mutableStateOf(emptyList<String>()) }
@@ -303,6 +304,8 @@ fun SignedInArea(
     androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.access.LocalPeopleRoles provides peopleRoles) {
     if (asking) {
         mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
+    } else if (signaturesPage && current != null) {
+        mv.mns.ngo.ui.members.SignaturesArea(current.orgId, person.name ?: person.email, actor, onBack = { signaturesPage = false })
     } else if (orgProfilePage && current != null) {
         OrgProfileArea(current, actor, onBack = { orgProfilePage = false; backFromTool = "org-profile" })
     } else if (certificatesPage && current != null) {
@@ -356,6 +359,8 @@ fun SignedInArea(
             onLook = if (current?.can(Permission.ManageOrganisation.id) == true) ({ lookPage = true }) else null,
             // Every member: their own certificates, and checking one by its number (owner, 2026-12-18).
             onCertificates = if (current != null) ({ certificatesPage = true }) else null,
+            onSignatures = if (current != null && (current.can(Permission.ManageAccess.id) || current.can(Permission.ManageOrganisation.id)))
+                ({ signaturesPage = true }) else null,
             // Only the owner, and only until real use has started.
             onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null,
             // After real use, the owner may still delete records, optionally (owner, 2026-12-06).

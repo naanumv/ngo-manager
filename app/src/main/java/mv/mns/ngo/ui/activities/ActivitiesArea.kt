@@ -178,14 +178,14 @@ fun ActivitiesArea(
             val what = a.title.ifBlank { kindName(a.kind) }
             mv.mns.ngo.ui.certificates.GiveCertificatePage(takers.singleOrNull()?.second ?: androidx.compose.ui.res.pluralStringResource(
                 R.plurals.activity_people_count, takers.size, takers.size), certificateKinds, giving.settings, listOf(what), busy, notice,
-                preview = takers.firstOrNull()?.let { mv.mns.ngo.ui.certificates.CertificatePreview(orgLook, membership.name.orEmpty(), it.second, giving.signers) },
+                preview = takers.firstOrNull()?.let { mv.mns.ngo.ui.certificates.CertificatePreview(orgLook, membership.name.orEmpty(), it.second, giving.signers, giving.images) },
                 onGive = { kind, opening, title, words, values ->
                     busy = true; notice = null
                     scope.launch {
                         mv.mns.ngo.ui.certificates.giveCertificates(certificatesSource, mv.mns.ngo.data.LookSource(), orgId, orgLook,
                             takers.map { (id, name) -> mv.mns.ngo.data.CertificateFor(id, name) }, kind, opening, title,
                             { mv.mns.ngo.data.CertificateWords.fill(words, values) }, giving.signers, giving.settings, actor,
-                            mv.mns.ngo.data.Certificates.FROM_ACTIVITY, a.id, what).fold(
+                            mv.mns.ngo.data.Certificates.FROM_ACTIVITY, a.id, what, giving.signerEmails).fold(
                             onSuccess = { made -> notice = Notice(R.string.certificates_given_count, isError = false, args = listOf(made.size.toString()))
                                 place = Place.Details(a) },
                             onFailure = { notice = Notice(messageForDatabaseError(it)) })

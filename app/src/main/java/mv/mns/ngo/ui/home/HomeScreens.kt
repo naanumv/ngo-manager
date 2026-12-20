@@ -391,6 +391,8 @@ fun MenuScreen(
     onLook: (() -> Unit)? = null,
     /** One's own certificates, and checking a certificate by its number. */
     onCertificates: (() -> Unit)? = null,
+    /** Approving signatures, for those who manage access or run the organisation (owner, 2026-12-20). */
+    onSignatures: (() -> Unit)? = null,
     /** Clearing what was entered while trying the app: for the owner, until real use has started. */
     onClearTests: (() -> Unit)? = null,
     /** After real use: the owner's "Delete records" (optional, see DeleteRecordsScreen). */
@@ -450,6 +452,11 @@ fun MenuScreen(
         if (onCertificates != null) {
             OutlinedButton(onClick = onCertificates, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.certificates_heading))
+            }
+        }
+        if (onSignatures != null) {
+            OutlinedButton(onClick = onSignatures, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.signatures_heading))
             }
         }
         if (onSkills != null) {

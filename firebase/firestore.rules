@@ -1531,7 +1531,8 @@ service cloud.firestore {
         }
         function validCertificate(d) {
           return d.keys().hasOnly(['number', 'kind', 'opening', 'personKey', 'personName', 'email', 'title', 'words', 'issuedOn', 'fromKind', 'fromId',
-                   'fromName', 'signers', 'design', 'lookVersion', 'cancelled', 'cancelReason', 'updatedBy', 'updatedAt'])
+                   'fromName', 'signers', 'design', 'lookVersion', 'cancelled', 'cancelReason', 'signatures', 'updatedBy', 'updatedAt'])
+            && d.get('signatures', []) is list && d.get('signatures', []).size() <= 6
             && d.number is string && cert == d.number.replace('/', '-')
             && d.kind in ['course', 'tookPart', 'organised', 'place', 'service', 'other']
             && d.opening is string && d.opening.size() <= 200
@@ -1574,6 +1575,34 @@ service cloud.firestore {
                'cancelReason', 'updatedBy', 'updatedAt']) && stamped();
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled', 'cancelReason', 'updatedBy', 'updatedAt'])
           && sameAs(request.resource.data, getAfter(certPath()).data) && getAfter(certPath()).data.cancelled == true && stamped();
+        allow delete: if clearingTests(org);
+      }
+
+      // Signatures (owner, 2026-12-20): each person adds or changes their own, which then waits; those who manage access
+      // or run the organisation approve or take one off. An approved one is read by every member (documents carry it);
+      // a waiting one only by its owner and those who approve.
+      match /signatures/{email} {
+        function approves() { return can(org, 'access.manage') || can(org, 'org.manage'); }
+        allow read: if (member(org) && resource.data.approved == true) || (member(org) && email == myEmail()) || approves() || clearingTests(org);
+        allow create, update: if member(org) && email == myEmail()
+            && request.resource.data.keys().hasOnly(['image', 'approved', 'approvedBy', 'name', 'updatedBy', 'updatedAt'])
+            && request.resource.data.image is bytes && request.resource.data.image.size() <= 61440
+            && request.resource.data.approved == false && request.resource.data.approvedBy == ''
+            && request.resource.data.name is string && request.resource.data.name.size() <= 200 && stamped();
+        allow update: if approves() && resource != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'approvedBy', 'updatedBy', 'updatedAt'])
+            && request.resource.data.approved == true && request.resource.data.approvedBy is string && stamped();
+        allow delete: if (member(org) && email == myEmail()) || approves() || clearingTests(org);
+      }
+      // A signature as a document was made with it: only the approved one, exactly; never changed.
+      match /signatureVersions/{version} {
+        allow read: if member(org);
+        allow create: if member(org)
+          && request.resource.data.keys().hasOnly(['email', 'image', 'updatedBy', 'updatedAt'])
+          && get(/databases/$(database)/documents/organizations/$(org)/signatures/$(request.resource.data.email)).data.approved == true
+          && request.resource.data.image == get(/databases/$(database)/documents/organizations/$(org)/signatures/$(request.resource.data.email)).data.image
+          && stamped();
+        allow update: if false;
         allow delete: if clearingTests(org);
       }
 
@@ -2523,10 +2552,10 @@ service cloud.firestore {
         // Those who look after it change anything; a teacher only releases (or takes back) the report cards, and only
         // when the class does not need them approved.
         allow update: if (keeps() && validClass()
-              && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy']) && learnsNow()))
+              && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'reportsSigner']) && learnsNow()))
           || (teaches() && validClass() && !learnsNow() && resource.data.get('reportsNeedApproval', false) != true
               && request.resource.data.diff(resource.data).affectedKeys()
-                   .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'updatedBy', 'updatedAt']))
+                   .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'reportsSigner', 'updatedBy', 'updatedAt']))
           // Its teachers change its online link at any time (owner, 2026-12-05), nothing else of it this way.
           || (teaches() && validClass() && request.resource.data.onlineLink is string && request.resource.data.onlineLink.size() <= 500
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onlineLink', 'updatedBy', 'updatedAt']));

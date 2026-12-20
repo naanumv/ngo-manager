@@ -185,6 +185,8 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 // One's member card (owner, 2026-12-18): read aloud, shown or shared where membership is asked for.
                 MemberCardSection(memberCardOf(membership.name.orEmpty(), person, values, shownForm, photo),
                     mv.mns.ngo.ui.documents.rememberOrgLook(orgId)) { notice = it }
+                // One's signature (owner, 2026-12-20), for the documents one signs.
+                MySignatureSection(orgId, person.name, actor)
                 // One's fee card (owner, 2026-12-19), where the organisation takes fees.
                 if (membership.has(mv.mns.ngo.data.Feature.Fees))
                     mv.mns.ngo.ui.fees.MyFeesSection(orgId, memberId, shownForm.categories?.let { f -> values[f.id] as? String }.orEmpty(),
