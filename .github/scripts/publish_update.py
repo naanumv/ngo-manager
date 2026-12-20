@@ -6,8 +6,11 @@ Run by .github/workflows/publish.yml. Steps:
   3. Refuse if it is not newer than the version already published.
   4. Put the APK in the public repository as a release and write ngo/update.json, which every phone reads.
 
+With TEST_ONLY set (owner, 2026-12-20: to test a build even while the bot sleeps), the build is only shared as a test
+download (a pre-release named ngo-test-N, its link in the run's summary). update.json is not touched, so no phone is told.
+
 Environment: APP_TOKEN (reads this repository's builds), PUBLIC_TOKEN (writes the public repository),
-PUBLIC_REPO, BUILD, NOTES, NOTES_DV, IMPORTANT, PUBLISHED_BY, GITHUB_REPOSITORY, GITHUB_RUN_ID.
+PUBLIC_REPO, BUILD, NOTES, NOTES_DV, IMPORTANT, PUBLISHED_BY, TEST_ONLY, GITHUB_REPOSITORY, GITHUB_RUN_ID.
 """
 
 import base64
@@ -67,6 +70,18 @@ def main():
         fail(f"Build #{number} has no signed APK, only {', '.join(glob.glob('artifact/*')) or 'nothing'}: "
              "a debug build has a temporary signature and is never published.")
     data = open(apk, "rb").read()
+
+    if os.environ.get("TEST_ONLY") == "true":
+        tag = f"ngo-test-{number}"
+        code, _, err = gh(["release", "create", tag, apk, "--repo", PUBLIC_REPO, "--prerelease", "--title",
+                           f"NGO Manager {version} (test)", "--notes", "A test download. Phones are not told about it."], public_token)
+        if code != 0:
+            fail(f"Could not create the test download: {err}")
+        url = f"https://github.com/{PUBLIC_REPO}/releases/download/{tag}/NGO-Manager-{version}.apk"
+        print(url)
+        with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as summary:
+            summary.write(f"Test download of build #{number}: {url}\n")
+        return
 
     # 3. Phones only install a higher version than they have.
     code, out, _ = gh(["api", f"repos/{PUBLIC_REPO}/contents/{UPDATE_FILE}"], public_token)

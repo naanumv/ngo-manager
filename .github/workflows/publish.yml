@@ -22,6 +22,10 @@ on:
         description: 'Important update (reminds people every day)'
         type: boolean
         default: false
+      test_only:
+        description: 'Test only: share the build as a download link. No phone is told about it.'
+        type: boolean
+        default: false
       by:
         description: 'Who is publishing (shown in the bot)'
         type: string
@@ -48,9 +52,10 @@ jobs:
           NOTES_DV: ${{ inputs.notes_dv }}
           IMPORTANT: ${{ inputs.important }}
           PUBLISHED_BY: ${{ inputs.by }}
+          TEST_ONLY: ${{ inputs.test_only }}
         run: python3 .github/scripts/publish_update.py
 
       - name: Tell the admin how publishing ended
-        if: always()
+        if: always() && !inputs.test_only
         # The bot checks the result with GitHub itself and messages the admin (published or failed).
         run: curl -s --max-time 120 "https://mns-tts-bot.onrender.com/build?app=ngo&run=${GITHUB_RUN_ID}" || true
