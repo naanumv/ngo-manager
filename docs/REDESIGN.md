@@ -45,3 +45,6 @@ of the new screens, a narrow large-font example, tablet two-pane layouts (member
 - Also on `redesign`: signatures waiting shown in what waits (approvers) and notified (bot event "signature", bot
   0b8df83: signature_waiting to approvers, signature_approved to its owner); report card words copied as sentences;
   "Classes attended" instead of a second "Attendance"; a warning before releasing cards without an approved signature.
+- 2026-12-20: round 18 texts in; Back at the top of every ClassicPage (row id "back"); the organisation's logo on Home.
+  Test build 255 (branch redesign, signed, 781 tests): https://github.com/naanumv/mns-public/releases/download/ngo-test-255/NGO-Manager-0.1.255.apk
+  (users still on 246). Thaana: the app uses the phone's Thaana font; no font change made.
