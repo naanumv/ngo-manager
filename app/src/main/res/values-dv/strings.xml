@@ -6741,7 +6741,7 @@
     <string name="elements_redo">ރީޑޫ</string>
     <string name="elements_undone">އެންމެ ފަހުގެ ބަދަލު އަނބުރާ ގެނެވިއްޖެ.</string>
     <string name="elements_redone">ބަދަލު އަލުން ގެނެވިއްޖެ.</string>
-    <string name="elements_layer_said">ލޭޔަރ %1$d ގެ %2$d. މަތީ ލޭޔަރުތައް ކުރެހޭނީ ތިރީ ލޭޔަރުތަކުގެ މައްޗަށެވެ.</string>
+    <string name="elements_layer_said">%2$d ލޭޔަރުގެ ތެރެއިން %1$d ވަނަ ލޭޔަރ. މަތީ ލޭޔަރުތައް ކުރެހޭނީ ތިރީ ލޭޔަރުތަކުގެ މައްޗަށެވެ.</string>
     <string name="elements_forward">ކުރިއަށް ގެނޭ</string>
     <string name="elements_backward">ފަހަތަށް ގެންދޭ</string>
     <string name="elements_points_help">ޕޮއިންޓުން ބަލާއިރު: ޞަފްޙާގެ ފުޅާމިނަކީ 595 އަދި އުސްމިނަކީ 842 އެވެ.</string>
@@ -6757,5 +6757,31 @@
     <plurals name="access_save_takes">
         <item quantity="one">ސޭވްކުރުމުން %d ހުއްދަ އުނިވާނެ.</item>
         <item quantity="other">ސޭވްކުރުމުން %d ހުއްދަ އުނިވާނެ.</item>
+    </plurals>
+    <string name="class_completion_heading">ކޯސް ފުރިހަމަކުރުން</string>
+    <string name="class_completion_help">ސެޓްފިކެޓް ލިބޭނީ މިތަނުން ޚިޔާރުކުރާ ހުރިހާ ޝަރުޠެއް ހަމަވާ ދަރިވަރުންނަށެވެ. އެއްވެސް އެއްޗެއް ޚިޔާރުނުކޮށްފިނަމަ ހުރިހާ ދަރިވަރުންނަށްވެސް ލިބޭނެއެވެ. މިހާރު ދޫކޮށްފައިވާ ސެޓްފިކެޓްތަކަށް ބަދަލެއް ނާންނާނެއެވެ.</string>
+    <string name="class_completion_not_needed">ބޭނުމެއް ނޫން</string>
+    <string name="class_completion_min_attendance">އެންމެ މަދުވެގެން ހާޒިރުވާންޖެހޭ މިންވަރު</string>
+    <string name="class_completion_must_sit">އިމްތިޙާނު ހަދާފައި ހުންނަންވާނެ</string>
+    <string name="class_completion_pass_mark">ފާސްވާ މާކްސް</string>
+    <string name="class_completion_percent">%1$d%%</string>
+    <string name="class_completion_out_of_100">100 އިން %1$d</string>
+    <string name="class_completion_error">ކޯސް ފުރިހަމަކުރުމަށް ބޭނުންވާ ކަންކަން ޗެކްކޮށްލައްވާ: ހަދަންޖެހޭ އިމްތިޙާނެއް މިހާރު ޕްލޭނަކު ނެތް.</string>
+    <string name="class_completion_done">ކޯސް ފުރިހަމަކޮށްފި: %1$s.</string>
+    <string name="class_completion_not_yet">އަދި ފުރިހަމައެއް ނުވޭ: %1$s.</string>
+    <string name="class_completion_attendance_met">ހާޒިރީގެ ޝަރުޠު ހަމަވެއްޖެ (%1$d%%، ބޭނުންވަނީ %2$d%%)</string>
+    <string name="class_completion_attendance_short">ހާޒިރުވީ %1$d%%، ބޭނުންވަނީ %2$d%%</string>
+    <string name="class_completion_sat">%1$s ހަދައިފި</string>
+    <string name="class_completion_not_sat">%1$s ނަހަދާ</string>
+    <string name="class_completion_total_waiting">ޖުމްލަ މާކްސް އަދި ހަމައެއް ނުވޭ (ފާސްވާ މާކްސް: %1$d)</string>
+    <string name="class_completion_passed">%1$s އިން ފާސްވެއްޖެ (ފާސްވާ މާކްސް: %2$d)</string>
+    <string name="class_completion_not_passed">%1$s، މިއީ ފާސްވާ މާކްސް ކަމަށްވާ %2$d އަށްވުރެ ދަށް އަދަދެއް</string>
+    <string name="calendar_who">ޚާއްޞަކުރެވިފައިވާ ފަރާތް</string>
+    <string name="calendar_who_everyone">އެންމެން</string>
+    <string name="calendar_who_some">ހަމައެކަނި ބައެއް ކްލާސްތަކަށް</string>
+    <string name="calendar_error_classes">މިކަން ޚާއްޞަކުރާ ކްލާސްތައް ޚިޔާރުކުރައްވާ، ނުވަތަ \"އެންމެން\" ޚިޔާރުކުރައްވާ.</string>
+    <plurals name="class_not_completed_count">
+        <item quantity="one">%1$d ދަރިވަރަކު ކޯސް ފުރިހަމަނުކުރޭ، އެހެންވެ ސެޓްފިކެޓެއް ނުލިބޭނެ.</item>
+        <item quantity="other">%1$d ދަރިވަރުން ކޯސް ފުރިހަމަނުކުރޭ، އެހެންވެ ސެޓްފިކެޓެއް ނުލިބޭނެ.</item>
     </plurals>
 </resources>
