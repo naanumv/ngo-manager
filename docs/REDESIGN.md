@@ -67,3 +67,10 @@ of the new screens, a narrow large-font example, tablet two-pane layouts (member
   - Stage 6: the designer has Undo and Redo (30 steps), layers (Bring forward, Send backward, "Layer 2 of 5"), and
     positions and sizes typed exactly (the 5-point buttons stay).
   - Stage 7 waits for its round 3 designs (committees, meetings, activities, notices, reports, long forms).
+- 2026-12-21: rounds 19 and 20 in; test build 258 (stages 1-6, all tests passed on GitHub):
+  https://github.com/naanumv/mns-public/releases/download/ngo-test-258/NGO-Manager-0.1.258.apk (users still on 246).
+  Reviewer approved stages 2-6 for real-device testing (not release). Since then: the budget before a payment (planned,
+  spent approved, this payment, waiting payments apart); a position's change previewed per person through
+  Roles.updates (the save's own calculation); pictures of the built screens (shots/ScreenshotsTest, build/screenshots).
+  Round 21 (8 texts) with the translator. Certificate eligibility by a server: options given to the reviewer (Cloud
+  Functions needs the pay-as-you-go plan; the bot; or the app as now); the owner decides. Next: round 3 designs.
