@@ -6717,4 +6717,45 @@
         <item quantity="one">ފާސްކުރަންޖެހޭ %1$d ސޮއި</item>
         <item quantity="other">ފާސްކުރަންޖެހޭ %1$d ސޮއި</item>
     </plurals>
+    <string name="org_settings_detail">ޕްރޮފައިލް، ފީޗާތައް، ސިފަ، އެކްސެސް އޮތް ފަރާތްތައް، ސޮއި އަދި ތާރީޚު</string>
+    <string name="org_settings_organisation">ޖަމްޢިއްޔާ</string>
+    <string name="org_settings_people">މީހުން އަދި އެކްސެސް</string>
+    <string name="org_settings_records">ރެކޯޑުތައް އަދި ތާރީޚު</string>
+    <string name="org_settings_features_detail">މި ޖަމްޢިއްޔާއިން ބޭނުންކުރާ ޓޫލްތައް</string>
+    <string name="org_settings_look_detail">ލެޓަރހެޑް، ސިޓީ، ސެޓްފިކެޓް އަދި ކާޑު</string>
+    <string name="org_settings_signatures_detail">ލިޔެކިޔުންތަކުގައި ކުރާ ސޮއި އަދި ސޮއި ފާސްކުރުން</string>
+    <string name="back_to_me">އެނބުރި ތިމާއަށް</string>
+    <string name="finance_needs_attention">ސަމާލުކަން ބޭނުންވޭ</string>
+    <string name="finance_record_heading">ފައިސާގެ ރެކޯޑު ހަދާ</string>
+    <string name="finance_entries_reports">އެންޓްރީތައް އަދި ރިޕޯޓުތައް</string>
+    <string name="finance_setting_up">ކޮންޓެކްޓްތައް، އިމްޕޯޓްކުރުން އަދި ސެޓްއަޕްކުރުން</string>
+    <string name="access_effective">%1$s: %2$s.</string>
+    <string name="access_effective_position">މަޤާމުން ލިބޭ %1$d</string>
+    <string name="access_effective_groups">ކޮމިޓީތަކާއި ޓީމުތަކުން ލިބޭ %1$d</string>
+    <string name="access_effective_personal">އަމިއްލައަށް ދީފައިވާ %1$d</string>
+    <string name="class_section_work">ހާޒިރީ އަދި މާކްސް</string>
+    <string name="class_section_results">ނަތީޖާތައް އަދި ފިލާވަޅުތައް</string>
+    <string name="class_section_students">ދަރިވަރުން</string>
+    <string name="class_section_manage">ކްލާސް ބެލެހެއްޓުން</string>
+    <string name="elements_undo">އަންޑޫ</string>
+    <string name="elements_redo">ރީޑޫ</string>
+    <string name="elements_undone">އެންމެ ފަހުގެ ބަދަލު އަނބުރާ ގެނެވިއްޖެ.</string>
+    <string name="elements_redone">ބަދަލު އަލުން ގެނެވިއްޖެ.</string>
+    <string name="elements_layer_said">ލޭޔަރ %1$d ގެ %2$d. މަތީ ލޭޔަރުތައް ކުރެހޭނީ ތިރީ ލޭޔަރުތަކުގެ މައްޗަށެވެ.</string>
+    <string name="elements_forward">ކުރިއަށް ގެނޭ</string>
+    <string name="elements_backward">ފަހަތަށް ގެންދޭ</string>
+    <string name="elements_points_help">ޕޮއިންޓުން ބަލާއިރު: ޞަފްޙާގެ ފުޅާމިނަކީ 595 އަދި އުސްމިނަކީ 842 އެވެ.</string>
+    <string name="elements_points_error">0 އިން %1$d އާ ދެމެދުގެ ޢަދަދެއް ޖައްސަވާ.</string>
+    <plurals name="access_effective_total">
+        <item quantity="one">ޖުމްލަ %d ހުއްދަ</item>
+        <item quantity="other">ޖުމްލަ %d ހުއްދަ</item>
+    </plurals>
+    <plurals name="access_save_gives">
+        <item quantity="one">ސޭވްކުރުމުން %d ހުއްދަ ލިބޭނެ.</item>
+        <item quantity="other">ސޭވްކުރުމުން %d ހުއްދަ ލިބޭނެ.</item>
+    </plurals>
+    <plurals name="access_save_takes">
+        <item quantity="one">ސޭވްކުރުމުން %d ހުއްދަ އުނިވާނެ.</item>
+        <item quantity="other">ސޭވްކުރުމުން %d ހުއްދަ އުނިވާނެ.</item>
+    </plurals>
 </resources>
