@@ -276,8 +276,28 @@ private fun LetterheadChoices(look: OrgLook, onChange: (Map<String, Any?>) -> Un
             else { problem = null; onChange(mapOf("headPicture" to made, "head" to head.copy(kind = mv.mns.ngo.data.Letterhead.PICTURE).stored())) }
         }
     }
+    // The Word letterhead the organisation already uses, brought in as parts that can each be changed.
+    var broughtIn by remember { mutableStateOf<Int?>(null) }
+    val word = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val parts = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()?.let { WordLetterhead.read(it) }
+            }
+            if (parts == null || parts.isEmpty) { broughtIn = R.string.letterhead_word_failed; return@launch }
+            val names = parts.centre.ifEmpty { parts.left.take(1) }
+            val brought = head.copy(kind = mv.mns.ngo.data.Letterhead.OWN, names = names.joinToString("\n"),
+                left = parts.left.filter { it !in names }.joinToString("\n"), right = parts.right.joinToString("\n"),
+                motto = parts.footer.joinToString("  "), logoSide = if (parts.right.isNotEmpty() && parts.left.isEmpty()) mv.mns.ngo.data.Letterhead.LEFT else head.logoSide)
+            val logo = parts.picture?.let { withContext(Dispatchers.Default) { logoFromBytes(it) } }
+            onChange(mapOf("head" to brought.stored()) + (logo?.let { mapOf("logo" to it) } ?: emptyMap()))
+            broughtIn = R.string.letterhead_word_done
+        }
+    }
     SectionTitle(stringResource(R.string.letterhead_heading))
     Text(stringResource(R.string.letterhead_about), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+    OutlinedButton(onClick = { broughtIn = null; word.launch(arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.letterhead_word)) }
+    broughtIn?.let { StatusText(stringResource(it), isError = it == R.string.letterhead_word_failed, Modifier.padding(horizontal = 4.dp)) }
     Section {
         DropDownChoice(stringResource(R.string.letterhead_kind), listOf("" to stringResource(R.string.letterhead_kind_layout),
             mv.mns.ngo.data.Letterhead.OWN to stringResource(R.string.letterhead_kind_own),
@@ -371,6 +391,17 @@ fun LookArea(membership: mv.mns.ngo.data.Membership, actor: mv.mns.ngo.data.Acto
  * A logo from the phone's pictures: at most 400 pixels on its longer side, kept as PNG (clear edges, see-through
  * corners) or, when that is too big, as JPEG; null when it cannot be read or stays over [Looks.LOGO_LIMIT].
  */
+/** A logo from a picture's bytes (one brought in from a Word letterhead), made small as [logoFrom] does. */
+internal fun logoFromBytes(bytes: ByteArray): ByteArray? = runCatching {
+    val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val scale = 400f / maxOf(decoded.width, decoded.height)
+    val small = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1),
+        (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+    val png = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    (if (png.size <= Looks.LOGO_LIMIT) png else ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray())
+        .takeIf { it.size <= Looks.LOGO_LIMIT }
+}.getOrNull()
+
 internal fun logoFrom(context: Context, uri: Uri): ByteArray? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }

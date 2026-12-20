@@ -396,6 +396,9 @@
     <string name="org_profile_saved">The profile is saved.</string>
     <string name="org_profile_back">Back to Home</string>
     <string name="letterhead_heading">Letterhead</string>
+    <string name="letterhead_word">Bring in our Word letterhead</string>
+    <string name="letterhead_word_done">The Word letterhead\'s lines, footer and logo are in. Check each part below and change what is needed.</string>
+    <string name="letterhead_word_failed">No letterhead was found in that file. Choose the Word file (.docx) whose header holds your letterhead.</string>
     <string name="letterhead_about">Your own letterhead is used on every document instead of each layout\'s heading: letters, report cards and certificates.</string>
     <string name="letterhead_kind">Letterhead</string>
     <string name="letterhead_kind_layout">Made by each document\'s layout</string>
