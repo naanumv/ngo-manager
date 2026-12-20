@@ -5,7 +5,7 @@ Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, w
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
 BRANCH features (from security-review, 2026-12-18; tested locally, not built on GitHub until the January minutes):
-- 2026-12-20, round 17 texts with the translator (build after they come back): updates install inside the app again
+- 2026-12-20, round 17 texts in, BUILT 254: updates install inside the app again
   (owner, 2026-12-20, reversing 2026-12-07: "check for the updates and download and install directly from the app", as
   a friend's app does; updates no longer wait for the sleeping bot). AppUpdates.update downloads update.json's url
   (https only), checks size and SHA-256 and NGO Manager's certificate (9ECBAA45...), hands it to PackageInstaller

@@ -35,7 +35,7 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - Names typed in English (parts, tests, the class) stay as the teacher typed them.
 
 ## Found while testing build 250 (owner, 2026-12-20): for the next build
-- [BUILT, features; round 17 texts with the translator] Updates download and install inside the app (Telegram stays as
+- [BUILT 254] Updates download and install inside the app (Telegram stays as
   another way); what's new written in English and Dhivehi when publishing.
 - Hosting the bots (owner, 2026-12-20): Render's free plan answers Telegram with 429 while asleep. Options compared
   (Google Cloud Run dropped: background work would cost about 20 USD a month; Northflank: October 2026 breach; Koyeb:
