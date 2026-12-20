@@ -87,7 +87,9 @@ data class AssessmentPlan(
     /** How an excused absence counts: [EXCUSED_ATTENDED], [EXCUSED_LEFT_OUT] or [EXCUSED_ABSENT] (the class decides). */
     val excused: String = EXCUSED_LEFT_OUT,
     /** How places (first, second, third) are given, if at all. */
-    val places: PlacesRule = PlacesRule()
+    val places: PlacesRule = PlacesRule(),
+    /** What completing the course takes, for its certificate (owner, 2026-12-20); none: every student. */
+    val completion: Completion = Completion()
 ) {
     val totalWeight: Int get() = parts.sumOf { it.weight }
 
@@ -247,6 +249,46 @@ object ClassPlaces {
     fun draw(ids: List<String>, random: java.util.Random = java.security.SecureRandom()): List<String> = ids.shuffled(random)
 }
 
+/**
+ * What completing a course takes (owner, 2026-12-20: "certificates only for those who completed: attended, sat the final
+ * exam, passed"), each class choosing any of: attending at least [minAttendance] percent of the sessions, having sat
+ * the tests of each part in [mustSit], and a total of at least [passMark] out of 100. Nothing chosen: every student
+ * completes, as before.
+ */
+data class Completion(val minAttendance: Int = 0, val mustSit: List<String> = emptyList(), val passMark: Int = 0) {
+    val any: Boolean get() = minAttendance > 0 || mustSit.isNotEmpty() || passMark > 0
+}
+
+/**
+ * Where a student stands against the class's [Completion]: each condition met or not (null: not asked), as known now.
+ * [completed] only when every condition is met; a total not complete yet (marks still to come) has not passed.
+ */
+data class CompletionStanding(
+    val attendance: Int?, val attendanceMet: Boolean?,
+    /** Each part to sit, and whether they sat it (have a mark in one of its tests). */
+    val sat: List<Pair<String, Boolean>>,
+    val total: Double, val totalKnown: Boolean, val passed: Boolean?
+) {
+    val completed: Boolean get() = attendanceMet != false && sat.all { it.second } && passed != false
+
+    companion object {
+        /** [key]'s standing in a class with [plan], from their [result] and the [tests] as the viewer sees them. */
+        fun of(plan: AssessmentPlan, key: String, result: StudentResult, tests: List<ClassTest>): CompletionStanding {
+            val c = plan.completion
+            val attendance = result.attendance
+            return CompletionStanding(
+                attendance = attendance,
+                attendanceMet = if (c.minAttendance <= 0) null else (attendance ?: 0) >= c.minAttendance,
+                sat = c.mustSit.filter { id -> plan.parts.any { it.id == id } }.map { id ->
+                    id to tests.any { t -> t.part == id && (t.sitters == null || key in t.sitters) && t.marks[key] != null }
+                },
+                total = result.total, totalKnown = result.complete,
+                passed = if (c.passMark <= 0) null else result.complete && result.total >= c.passMark
+            )
+        }
+    }
+}
+
 /** Checks for the assessment plan: a text resource, or null when it can be saved. */
 object PlanInput {
     fun problem(plan: AssessmentPlan): Int? = when {
@@ -261,6 +303,8 @@ object PlanInput {
         plan.grades.isEmpty() || plan.grades.any { it.grade.isBlank() || it.from !in 0..100 } ||
             plan.grades.map { it.from }.distinct().size != plan.grades.size -> mv.mns.ngo.R.string.class_plan_error_grades
         !PlacesRule.fits(plan.places) -> mv.mns.ngo.R.string.class_plan_error_places
+        plan.completion.minAttendance !in 0..100 || plan.completion.passMark !in 0..100 ||
+            plan.completion.mustSit.any { id -> plan.parts.none { it.id == id && it.kind == AssessmentPart.MARKS } } -> mv.mns.ngo.R.string.class_completion_error
         else -> null
     }
 }

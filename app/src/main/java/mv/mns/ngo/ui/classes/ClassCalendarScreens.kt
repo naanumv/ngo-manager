@@ -358,6 +358,9 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
     var lasts by rememberSaveable { mutableStateOf(when { existing?.open == true -> LASTS_OPEN; existing?.to.isNullOrEmpty() -> LASTS_DAY; else -> LASTS_UNTIL }) }
     var noClasses by rememberSaveable { mutableStateOf(existing?.noClasses ?: true) }
     var forClasses by remember { mutableStateOf(existing?.classes.orEmpty().toSet()) }
+    // Who it is for (owner, 2026-12-20: "registration for next year" is for everyone, not about any class): everyone,
+    // or only some classes, whose list then appears.
+    var forSome by remember { mutableStateOf(existing?.classes.orEmpty().isNotEmpty()) }
     var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
@@ -367,6 +370,7 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
         title.isBlank() -> R.string.calendar_error_title
         lasts == LASTS_UNTIL && to.isEmpty() -> R.string.calendar_error_to_missing
         lasts == LASTS_UNTIL && to < from -> R.string.calendar_error_to
+        forSome && classes.none { it.id in forClasses } -> R.string.calendar_error_classes
         else -> null
     }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -406,11 +410,10 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // None chosen: every class (the usual for a holiday).
-                MultiDropDownChoice(stringResource(R.string.calendar_for), classes.filter { !it.finished || it.id in forClasses }.map { it.id to it.name },
+                DropDownChoice(stringResource(R.string.calendar_who), listOf(FOR_EVERYONE to stringResource(R.string.calendar_who_everyone),
+                    FOR_SOME to stringResource(R.string.calendar_who_some)), if (forSome) FOR_SOME else FOR_EVERYONE, !busy) { forSome = it == FOR_SOME }
+                if (forSome) MultiDropDownChoice(stringResource(R.string.calendar_for), classes.filter { !it.finished || it.id in forClasses }.map { it.id to it.name },
                     forClasses, enabled = !busy) { forClasses = it }
-                Text(stringResource(if (forClasses.isEmpty()) R.string.calendar_for_all else R.string.calendar_for_some),
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextInput(note, { note = it }, stringResource(R.string.calendar_note), kind = InputKind.Lines, enabled = !busy)
             }
         }
@@ -420,7 +423,8 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
             val open = lasts == LASTS_OPEN && (kind == CalendarEntry.NO_CLASSES || kind == CalendarEntry.TERM)
             if (problem == null) onSave(CalendarEntry(existing?.id ?: newId, title.trim(), from,
                 if (lasts == LASTS_UNTIL) to.takeIf { it > from }.orEmpty() else "", kind,
-                classes.map { it.id }.filter { it in forClasses }, note.trim(), open = open, noClasses = kind == CalendarEntry.EXAMS && noClasses))
+                if (forSome) classes.map { it.id }.filter { it in forClasses } else emptyList(), note.trim(), open = open,
+                noClasses = kind == CalendarEntry.EXAMS && noClasses))
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_save)) }
         if (onRemove != null) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.calendar_remove))
@@ -771,3 +775,7 @@ fun classesOnNowRows(orgId: String, orgName: String, actor: Actor, source: Class
         }
     }
 }
+
+/** Who a calendar entry is for: everyone, or only some classes. */
+private const val FOR_EVERYONE = "everyone"
+private const val FOR_SOME = "some"

@@ -4257,8 +4257,6 @@
     <string name="calendar_now_open">މިހާރު، އިތުރު އަންގާހާ ހިނދަކު</string>
     <string name="calendar_from_open">%1$s އިން، އިތުރު އަންގާހާ ހިނދަކު</string>
     <string name="calendar_for">ކޮން ކުލާސްތަކަށް</string>
-    <string name="calendar_for_all">އެއްވެސް ކުލާހެއް ނުހޮވައިފި: ހުރިހާ ކުލާހަކަށް.</string>
-    <string name="calendar_for_some">ހޮވި ކުލާސްތަކަށް އެކަނި.</string>
     <string name="calendar_note">ނޯޓް (އިޚްތިޔާރީ)</string>
     <string name="calendar_error_title">ނަމެއް ދެއްވާ.</string>
     <string name="calendar_error_to">ނިމޭ ދުވަހަކީ ފެށޭ ދުވަހުގެ ކުރީ ދުވަހެއް.</string>

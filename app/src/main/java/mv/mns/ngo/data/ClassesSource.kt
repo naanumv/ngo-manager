@@ -702,7 +702,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "grades" to plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) },
             "excused" to plan.excused,
             "places" to plan.places.let { r -> mapOf("count" to r.count, "from" to r.from.take(r.count), "ties" to r.ties, "tiePart" to r.tiePart,
-                "rankedWith" to r.rankedWith, "way" to r.way, "onReport" to r.onReport) })
+                "rankedWith" to r.rankedWith, "way" to r.way, "onReport" to r.onReport) },
+            "completion" to plan.completion.let { c -> mapOf("minAttendance" to c.minAttendance, "mustSit" to c.mustSit, "passMark" to c.passMark) })
 
         /** The students, kept apart from the class (see roster). */
         fun writeRoster(c: SchoolClass): Map<String, Any?> = mapOf("students" to c.students.map(::person), "studentEmails" to c.studentEmails)
@@ -726,6 +727,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
                     .ifEmpty { AssessmentPlan.DEFAULT_GRADES },
                 excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT,
+                completion = (plan?.get("completion") as? Map<*, *>)?.let { c ->
+                    Completion(int(c["minAttendance"]).coerceIn(0, 100), (c["mustSit"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                        int(c["passMark"]).coerceIn(0, 100))
+                } ?: Completion(),
                 places = (plan?.get("places") as? Map<*, *>)?.let { r -> val count = int(r["count"])
                     PlacesRule(count,
                         // Kept before each place had its own: one least total for every place.

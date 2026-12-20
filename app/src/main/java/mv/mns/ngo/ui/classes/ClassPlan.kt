@@ -59,12 +59,14 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
     var grades by remember(c.id) { mutableStateOf(c.plan.grades.sortedByDescending { it.from }) }
     var excused by rememberSaveable(c.id) { mutableStateOf(c.plan.excused) }
     var places by remember(c.id) { mutableStateOf(c.plan.places) }
+    var completion by remember(c.id) { mutableStateOf(c.plan.completion) }
     var checked by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val plan = AssessmentPlan(parts, outOf.toIntOrNull() ?: 0, rules.filter { r -> parts.any { it.id == r.part } }, grades, excused,
-        places.copy(tiePart = places.tiePart.takeIf { id -> parts.any { it.id == id } }.orEmpty()))
+        places.copy(tiePart = places.tiePart.takeIf { id -> parts.any { it.id == id } }.orEmpty()),
+        completion.copy(mustSit = completion.mustSit.filter { id -> parts.any { it.id == id && it.kind == AssessmentPart.MARKS } }))
     val problem = PlanInput.problem(plan)
     val edit = editable && !busy
     val changed = plan != c.plan.copy(grades = c.plan.grades.sortedByDescending { it.from })
@@ -135,6 +137,32 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
         if (editable) add(ClassicRow.Choice("excused", stringResource(R.string.class_plan_excused), ways, excused) { if (!busy) excused = it })
         else add(ClassicRow.Line("excused", "${stringResource(R.string.class_plan_excused)}: ${ways.firstOrNull { it.first == excused }?.second.orEmpty()}"))
         add(ClassicRow.Item(PLACES, stringResource(R.string.class_places), placesWords(places, parts, others), openWord) { open = PLACES })
+        // What completing the course takes, for its certificate (owner, 2026-12-20); any of the three, or none.
+        add(ClassicRow.Heading("h-completion", stringResource(R.string.class_completion_heading)))
+        add(ClassicRow.Line("completion-help", stringResource(R.string.class_completion_help)))
+        val notNeeded = stringResource(R.string.class_completion_not_needed)
+        val attendanceChoices = listOf("0" to notNeeded) + listOf(50, 60, 70, 75, 80, 90).map { it.toString() to stringResource(R.string.class_completion_percent, it) }
+        val passChoices = listOf("0" to notNeeded) + listOf(40, 50, 60, 70, 80).map { it.toString() to stringResource(R.string.class_completion_out_of_100, it) }
+        val marksParts = parts.filter { it.kind == AssessmentPart.MARKS }.map { it.id to it.name.ifBlank { "?" } }
+        if (editable) {
+            add(ClassicRow.Choice("completion-attendance", stringResource(R.string.class_completion_min_attendance),
+                (attendanceChoices + listOfNotNull(completion.minAttendance.takeIf { it > 0 && attendanceChoices.none { c -> c.first == it.toString() } }
+                    ?.let { it.toString() to stringResource(R.string.class_completion_percent, it) })),
+                completion.minAttendance.toString()) { if (!busy) completion = completion.copy(minAttendance = it.toInt()) })
+            if (marksParts.isNotEmpty()) add(ClassicRow.MultiChoice("completion-sit", stringResource(R.string.class_completion_must_sit), marksParts,
+                completion.mustSit.toSet()) { if (!busy) completion = completion.copy(mustSit = marksParts.map { p -> p.first }.filter { id -> id in it }) })
+            add(ClassicRow.Choice("completion-pass", stringResource(R.string.class_completion_pass_mark),
+                (passChoices + listOfNotNull(completion.passMark.takeIf { it > 0 && passChoices.none { c -> c.first == it.toString() } }
+                    ?.let { it.toString() to stringResource(R.string.class_completion_out_of_100, it) })),
+                completion.passMark.toString()) { if (!busy) completion = completion.copy(passMark = it.toInt()) })
+        } else {
+            add(ClassicRow.Line("completion-attendance", "${stringResource(R.string.class_completion_min_attendance)}: " +
+                (if (completion.minAttendance > 0) stringResource(R.string.class_completion_percent, completion.minAttendance) else notNeeded)))
+            add(ClassicRow.Line("completion-sit", "${stringResource(R.string.class_completion_must_sit)}: " +
+                (marksParts.filter { it.first in completion.mustSit }.joinToString(", ") { it.second }.ifBlank { notNeeded })))
+            add(ClassicRow.Line("completion-pass", "${stringResource(R.string.class_completion_pass_mark)}: " +
+                (if (completion.passMark > 0) stringResource(R.string.class_completion_out_of_100, completion.passMark) else notNeeded)))
+        }
         add(ClassicRow.Item(GRADES, stringResource(R.string.class_plan_grades), grades.sortedByDescending { it.from }
             .map { stringResource(R.string.class_grade_from_said, it.grade.ifBlank { "?" }, it.from) }.joinToString(", ")
             .ifBlank { stringResource(R.string.class_plan_grades_none) }, openWord) { open = GRADES })

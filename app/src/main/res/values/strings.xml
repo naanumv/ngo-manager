@@ -4491,8 +4491,6 @@
     <string name="calendar_now_open">Now, until further notice</string>
     <string name="calendar_from_open">From %1$s, until further notice</string>
     <string name="calendar_for">For which classes</string>
-    <string name="calendar_for_all">None chosen: for every class.</string>
-    <string name="calendar_for_some">Only for the classes chosen.</string>
     <string name="calendar_note">Note (optional)</string>
     <string name="calendar_error_title">Give it a name.</string>
     <string name="calendar_error_to">The last day is before the first.</string>
@@ -6728,4 +6726,31 @@
     <string name="notify_signature_approved_text">It can now be used on the documents you sign.</string>
     <string name="class_card_attended">Classes attended: %1$d%%</string>
     <string name="class_release_signature_waiting">Your signature is still waiting for approval. Report cards released now will have your name but no signature. Once it is approved, take them back and release them again.</string>
+    <!-- Completing a course, for its certificate (owner, 2026-12-20). -->
+    <string name="class_completion_heading">Completing the course</string>
+    <string name="class_completion_help">A certificate is offered only to students who meet everything chosen here. Nothing chosen: to every student. Certificates already given stay as they are.</string>
+    <string name="class_completion_not_needed">Not needed</string>
+    <string name="class_completion_min_attendance">Classes attended, at least</string>
+    <string name="class_completion_must_sit">Must have sat</string>
+    <string name="class_completion_pass_mark">Pass mark</string>
+    <string name="class_completion_percent">%1$d%%</string>
+    <string name="class_completion_out_of_100">%1$d out of 100</string>
+    <string name="class_completion_error">Check what completing the course takes: a part to sit is no longer in the plan.</string>
+    <string name="class_completion_done">Completed the course: %1$s.</string>
+    <string name="class_completion_not_yet">Not completed yet: %1$s.</string>
+    <string name="class_completion_attendance_met">attendance requirement met (%1$d%%, %2$d%% needed)</string>
+    <string name="class_completion_attendance_short">attended %1$d%%, %2$d%% needed</string>
+    <string name="class_completion_sat">sat %1$s</string>
+    <string name="class_completion_not_sat">has not sat %1$s</string>
+    <string name="class_completion_total_waiting">the total is not complete yet (pass mark %1$d)</string>
+    <string name="class_completion_passed">passed with %1$s (pass mark %2$d)</string>
+    <string name="class_completion_not_passed">%1$s, below the pass mark of %2$d</string>
+    <plurals name="class_not_completed_count">
+        <item quantity="one">%1$d student has not completed the course, so is not offered a certificate.</item>
+        <item quantity="other">%1$d students have not completed the course, so are not offered a certificate.</item>
+    </plurals>
+    <string name="calendar_who">Who it is for</string>
+    <string name="calendar_who_everyone">Everyone</string>
+    <string name="calendar_who_some">Only some classes</string>
+    <string name="calendar_error_classes">Choose the classes it is for, or choose Everyone.</string>
 </resources>

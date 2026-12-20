@@ -93,6 +93,9 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     val classDates = listOf(c.startsOn, c.endsOn).filter { it.isNotEmpty() }.map { Dates.shown(it) }.distinct().joinToString(" - ")
     fun certificateKey(p: ClassPerson) = p.memberId ?: p.personId ?: p.key
     fun certificatesOf(p: ClassPerson) = given.filter { it.personKey == certificateKey(p) && !it.cancelled }
+    // Who completed the course, as the class's plan says (owner, 2026-12-20): only they are offered a certificate.
+    val standings = table.associate { (p, r) -> p.key to mv.mns.ngo.data.CompletionStanding.of(c.plan, p.key, r, tests) }
+    fun completed(p: ClassPerson) = standings[p.key]?.completed != false
     var givingTo by remember(c.id) { mutableStateOf<List<ClassPerson>?>(null) }
     var openCertificate by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     givingTo?.let { people ->
@@ -157,7 +160,11 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             (if (!givesCertificates) emptyList() else certificatesOf(p).map { cert ->
                 ClassicRow.Item("cert-${cert.id}", cert.title, mv.mns.ngo.ui.certificates.certificateLine(cert, withName = false),
                     stringResource(R.string.org_open)) { openCertificate = cert.id }
-            } + listOfNotNull(if (certificatesOf(p).isEmpty()) ClassicRow.Action("certificate", stringResource(R.string.class_certificate_give)) {
+            } + listOfNotNull(
+                // Where the class says what completing takes: whether this student has, and what is missing.
+                standings[p.key]?.takeIf { c.plan.completion.any }?.let { s ->
+                    ClassicRow.Line("completion", completionWords(c.plan, s), tone = if (s.completed) ClassicRow.GOOD else ClassicRow.WARN) },
+                if (certificatesOf(p).isEmpty() && completed(p)) ClassicRow.Action("certificate", stringResource(R.string.class_certificate_give)) {
                 givingTo = listOf(p); notice = null } else null)) +
             ClassicRow.Action("back", stringResource(R.string.class_results_back), onClick = back))
         return
@@ -215,7 +222,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             notice = ShareFile.table(context, sheet, sheetName, fileName)
         })
         // Certificates of completion for every student without one yet, together (each opened from the student's page).
-        val withoutCertificate = table.map { it.first }.filter { certificatesOf(it).isEmpty() }
+        val withoutCertificate = table.map { it.first }.filter { certificatesOf(it).isEmpty() && completed(it) }
+        val notCompleted = if (c.plan.completion.any) table.count { !completed(it.first) } else 0
+        if (givesCertificates && notCompleted > 0) add(ClassicRow.Line("not-completed",
+            pluralStringResource(R.plurals.class_not_completed_count, notCompleted, notCompleted)))
         if (givesCertificates && withoutCertificate.isNotEmpty()) add(ClassicRow.Action("certificates",
             pluralStringResource(R.plurals.class_certificates_give_all, withoutCertificate.size, withoutCertificate.size)) {
             givingTo = withoutCertificate; notice = null })
@@ -678,6 +688,26 @@ private fun copyCard(context: Context, card: ReportCardPdf.Card): Notice = runCa
 private fun shareCard(context: Context, card: ReportCardPdf.Card, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, fileName: String): Notice? =
     runCatching { ReportCardPdf.make(card, look, design) }.fold({ mv.mns.ngo.ui.ShareFile.share(context, it, fileName, "application/pdf") },
         { Notice(R.string.export_failed) })
+
+/**
+ * "Completed the course: attended 96% (80% needed), sat Final exam, 85.2 (pass mark 50)." or "Not completed yet: ..."
+ * with each condition as it stands.
+ */
+@Composable
+internal fun completionWords(plan: mv.mns.ngo.data.AssessmentPlan, s: mv.mns.ngo.data.CompletionStanding): String {
+    val c = plan.completion
+    val parts = listOfNotNull(
+        s.attendanceMet?.let { met -> stringResource(if (met) R.string.class_completion_attendance_met else R.string.class_completion_attendance_short,
+            s.attendance ?: 0, c.minAttendance) }
+    ) + s.sat.map { (id, sat) -> val name = plan.parts.firstOrNull { it.id == id }?.name.orEmpty()
+        stringResource(if (sat) R.string.class_completion_sat else R.string.class_completion_not_sat, name) } +
+        listOfNotNull(s.passed?.let { passed -> when {
+            !s.totalKnown -> stringResource(R.string.class_completion_total_waiting, c.passMark)
+            passed -> stringResource(R.string.class_completion_passed, ClassResults.totalPoints(s.total), c.passMark)
+            else -> stringResource(R.string.class_completion_not_passed, ClassResults.totalPoints(s.total), c.passMark)
+        } })
+    return stringResource(if (s.completed) R.string.class_completion_done else R.string.class_completion_not_yet, parts.joinToString(", "))
+}
 
 /** "First", "Second", ... (places up to five; beyond, the number). */
 @Composable
