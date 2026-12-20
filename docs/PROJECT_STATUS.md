@@ -5,6 +5,14 @@ Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, w
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
 BRANCH features (from security-review, 2026-12-18; tested locally, not built on GitHub until the January minutes):
+- 2026-12-20 (round 13 texts with the translator): a number keeps its sign in Dhivehi documents ("96%", not "%96":
+  Android laid the sign out as a right-to-left piece; DocumentPdf.numbersKept, invisible marks left out of the text);
+  Today left out of Home when nothing waits; certificates: a design and colours per kind (any document design may have
+  its own colours), designed from Menu, Certificates, which says where each kind is given, and shown as they will print
+  before giving; a group of all members may take only members whose answers match (Group.memberConditions: attendance,
+  quorum, votes, counts); the organisation's profile (settings/profile: mission, vision, contacts, achievements, member
+  counts kept by those who list members) from Home; the member card designed by those who set up members (MemberForm.card);
+  the organisation's own letterhead (OrgLook.head: parts, or a picture), with its motto at each page's foot.
 - Today on Home: what is meeting now or later today, what waits for you, new notices, in one line.
 - My profile (was My details; your name at the top of Home opens it): details as before; My skills (common list and
   others' additions as one types, "I can teach this", up to 20, no approval), found by skill in Members or, where those

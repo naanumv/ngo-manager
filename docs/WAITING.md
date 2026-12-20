@@ -35,25 +35,25 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - Names typed in English (parts, tests, the class) stay as the teacher typed them.
 
 ## Found while testing build 250 (owner, 2026-12-20): for the next build
-- [FIX] Dhivehi report card: attendance shows "%96" (sign on the wrong side); a number with its sign stays one piece.
+- [BUILT, features] Dhivehi report card: attendance shows "%96" (sign on the wrong side); a number with its sign stays one piece.
   The PDF's text itself reads right (checked).
-- [FIX] "How certificates look" opens only from a member's record (bottom of their service page): hard to find, and
+- [BUILT, features] "How certificates look" opens only from a member's record (bottom of their service page): hard to find, and
   one with "Set up certificates" but no access to members cannot reach it at all. Put it in Menu, Certificates, for
   those who set up certificates; there too "Give a certificate" with only the kinds that person may give (permissions
   by kind already exist and the database checks them; a class's keepers give only their own students' course
   certificates, from the class results).
-- [AGREED, owner 2026-12-20] Each kind of certificate its own design (layout, colours, border/style), like each
+- [BUILT, features] Each kind of certificate its own design (layout, colours, border/style), like each
   class's report cards; the organisation's logo, letterhead and name stay the same on all (Menu, Organisation's look).
   A kind not designed yet uses the organisation's colours and the classic layout.
-- [DESIGN] Preview a certificate before giving it (one student from the class results, or all): the page as it will
+- [BUILT, features] Preview a certificate before giving it (one student from the class results, or all): the page as it will
   print, with the person's name, not only "It will read: …".
-- [DESIGN] Member card design, per organisation (owner: not fixed by the app): those who set up members choose which
+- [BUILT, features] Member card design, per organisation (owner: not fixed by the app): those who set up members choose which
   member-form details show (photo, ID card number, phone, kind, position…), a card title, "valid until" (and for how
   long), issue date, a line on the back. Sensitive details (ID card number) start off: the card is shared as a picture.
 - [DESIGN] Checking certificates from outside: today only signed-in members can check a number. Proposed: a public
   check page (number in, "real, given to <name> for <what> on <date>" or "cancelled" out, nothing else), as
   universities do, so employers and schools can check; needs a public address (agree how first).
-- [DESIGN, owner 2026-12-20] Letterheads designed by each organisation, as fully as they want (never one fixed shape):
+- [BUILT in part, features: own letterhead by parts, or a picture; a script font for names still to come] Letterheads designed by each organisation, as fully as they want (never one fixed shape):
   where the logo stands (left, right, centre), the name in each language and its font, an optional line above all
   (BVISM: the Bismillah), the contact lines in each language on their own side, the line under it (colour, thickness),
   the footer (a motto over a line); a different letterhead per kind of document where wanted, the same by default.
@@ -81,13 +81,13 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   by hand today: the document is sent to the one person who has the letterhead file).
 - [DESIGN, owner 2026-12-20] Home's tools: room for more tools over time (a library, a document reader like LAILA's,
   letter writing), each switched on per organisation, as the Manage tools are now.
-- [AGREED, owner 2026-12-20] Organisation profile: the organisation's name at the top of Home opens it (as one's own
+- [BUILT, features; People groups' counts still to come] Organisation profile: the organisation's name at the top of Home opens it (as one's own
   name opens My profile). Logo, full name in each language, mission, vision, founded, registration number, address
   and contacts, members by category ("General members 100, Volunteer members 50") and the other groups People keeps
   ("Volunteers 9", not members), and achievements (each a title, date and a line; those who manage the organisation
   add them). Edited by those who manage the organisation; seen by every member. The platform's own questions
   (asked when an organisation joins) stay with the platform admins, as now.
-- [SAFETY/AGREED, owner 2026-12-20] Who a General Assembly is: today a group of "all members" takes attendance and
+- [BUILT, features: the rule by answers; category rights (vote, be elected) still to come] Who a General Assembly is: today a group of "all members" takes attendance and
   quorum from the whole register, so members of a category without voting rights (BVISM's coming Volunteer members)
   would count toward quorum. Universal way (owner: any case, any organisation): any meeting group may fill itself
   from the members register by a rule (all members; or members whose answers match, such as chosen categories,
@@ -97,7 +97,7 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   has everything, as now. Adding people to a committee by hand is not the way: someone must keep it right forever. Categories already exist (Setting up
   members, "General member, Volunteer member"); People's groups (Volunteers, Donors) are people kept who are not
   members at all: say both apart clearly in the app.
-- [DESIGN] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
+- [BUILT, features] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 
 ## 1. Safety and weak points
