@@ -6658,4 +6658,25 @@
     <string name="elements_drawing_said">ކުރެހުމެއް</string>
     <string name="elements_drawing_use">މި ކުރެހުން ބޭނުންކުރޭ</string>
     <string name="elements_drawing_pad">ކުރަހާ ސަރަޙައްދު، ޞަފްޙާގެ ބައްޓަމަށް، އަދި އޭގެ ދަށުގައި ޞަފްޙާ އޮންނާނެ. އިނގިލިން ކުރަހާލާ. ޓޯކްބެކް ޖައްސާފައިވާނަމަ، ދެ ފަހަރު ފިތާލުމަށްފަހު ދޫނުކޮށް ހިފަހައްޓައިގެން ހުރެ، އިނގިލި ނުނަގައި ކޮންމެ ރޮނގެއް ކުރަހާލާ.</string>
+    <!-- Round 16 (2026-12-20): pages, the official annual report, report cards -->
+    <string name="elements_about">ފުރަތަމަ ޞަފްޙާގައި ނުވަތަ ކޮންމެ ޞަފްޙާއެއްގައިވެސް، ޞަފްޙާގެ ކޮންމެ ތަނަކަށްވެސް ބޭނުން ފޮންޓަކުން ލިޔުން، ރޮނގު، ގޮޅި، ބުރު، ފޮޓޯ އަދި ކުރެހުން އިތުރުކުރޭ. ޞަފްޙާއިން ބައެއް ޚިޔާރުކުރުމަށް އޭގައި އަތްލާ، އެހެން ތަނަކަށް ގެންދިއުމަށް ދަމާލާ، އަދި ބޮޑުމިން ބަދަލުކުރުމަށް އޭގެ ކަނުން ދަމާލާ؛ ނުވަތަ ތިރީގައިވާ ބައިތަކުގެ ލިސްޓު ބޭނުންކުރޭ.</string>
+    <string name="elements_pages">އިންނާނީ ކޮން ޞަފްޙާތަކެއްގައިކަން</string>
+    <string name="elements_pages_first">ފުރަތަމަ ޞަފްޙާގައި</string>
+    <string name="elements_pages_every">ކޮންމެ ޞަފްޙާއެއްގައި</string>
+    <string name="elements_pages_after">ފުރަތަމަ ޞަފްޙާ ފިޔަވައި ކޮންމެ ޞަފްޙާއެއްގައި</string>
+    <string name="elements_pages_every_said">ކޮންމެ ޞަފްޙާއެއްގައި.</string>
+    <string name="elements_pages_after_said">ފުރަތަމަ ޞަފްޙާ ފިޔަވައި ކޮންމެ ޞަފްޙާއެއްގައި.</string>
+    <string name="reports_save_pdf">ރަސްމީ ރިޕޯޓް ޕީޑީއެފް ގޮތުގައި ރައްކާކުރޭ</string>
+    <string name="reports_design">ރިޕޯޓުގެ ޞަފްޙާތައް ފަރުމާކުރޭ</string>
+    <string name="reports_design_about">ރަސްމީ ރިޕޯޓް ޕީޑީއެފް ގޮތުގައި ރައްކާކުރާއިރު ނުވަތަ ހިއްސާކުރާއިރު ފެންނަން ހުންނާނެ ގޮތް: އޭގެ ލޭއައުޓާއި ކުލަތައް، އަދި ބޭރުގަނޑުގައި ނުވަތަ ކޮންމެ ޞަފްޙާއެއްގައި ހިމެނޭ ލިޔުންތަކާއި، ފޮޓޯތަކާއި، ކުރެހުންތަކާއި ބައްޓަންތައް. ބައިތަކާއި އޭގެ ތަރުތީބު އޮންނާނީ ހަމަޖައްސާފައިވާ ގޮތަށެވެ.</string>
+    <string name="reports_share_pdf">ރަސްމީ ރިޕޯޓް ޕީޑީއެފް ގޮތުގައި ހިއްސާކުރޭ</string>
+    <string name="reports_pdf_title">އަހަރީ ރިޕޯޓް %1$s</string>
+    <string name="reports_pdf_registration">ރަޖިސްޓްރީ ނަންބަރު: %1$s</string>
+    <string name="reports_pdf_contents">ފިހުރިސްތު</string>
+    <string name="reports_pdf_section">ބައި</string>
+    <string name="reports_pdf_page">ޞަފްޙާ</string>
+    <string name="class_card_copy">ރިޕޯޓް ކާޑު ލިޔުމެއްގެ ގޮތުގައި ކޮޕީކުރޭ</string>
+    <string name="class_card_copied">ރިޕޯޓް ކާޑު ކޮޕީކުރެވިއްޖެ. މެސެޖަކަށް ޕޭސްޓްކޮށްލައްވާ.</string>
+    <string name="class_my_report_save">މަގޭ ރިޕޯޓް ކާޑު މި ފޯނުގައި ރައްކާކުރޭ</string>
+    <string name="class_my_report_saved">ތިބާގެ ރިޕޯޓް ކާޑު ރައްކާކުރެވިއްޖެ.</string>
 </resources>
