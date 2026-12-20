@@ -8,11 +8,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,15 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -113,33 +106,74 @@ internal fun MySignatureSection(orgId: String, name: String, actor: Actor, sourc
     notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
 }
 
-/** A white box to sign in with a finger; Done makes it a picture (only the strokes, the rest see-through). */
+/**
+ * A white box to sign in with a finger; Done makes it a picture (only the strokes, the rest see-through). With TalkBack on,
+ * a double tap and hold passes the finger's movement to the box (TalkBack's own way; apps cannot turn exploring off), and
+ * the phone gives a short tick as each stroke starts and ends, so a blind person signs on the screen too.
+ */
 @Composable
 private fun SignaturePad(enabled: Boolean, onDone: (ByteArray?) -> Unit, onCancel: () -> Unit) {
     val strokes = remember { mutableStateListOf<List<Offset>>() }
-    var current by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     BackHandler(onBack = onCancel)
     val described = stringResource(R.string.signature_pad)
     Section {
-        Canvas(Modifier.fillMaxWidth().height(180.dp).background(Color.White).border(1.dp, Color.Gray)
-            .onSizeChanged { size = it }.semantics { contentDescription = described }
-            .pointerInput(enabled) {
-                if (enabled) detectDragGestures(onDragStart = { current = listOf(it) },
-                    onDragEnd = { if (current.size > 1) strokes.add(current); current = emptyList() },
-                    onDrag = { change, _ -> current = current + change.position })
-            }) {
-            (strokes + listOf(current)).filter { it.size > 1 }.forEach { line ->
-                val path = Path().apply { moveTo(line.first().x, line.first().y); line.drop(1).forEach { lineTo(it.x, it.y) } }
-                drawPath(path, Color.Black, style = Stroke(width = 5f))
-            }
-        }
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { context -> SignatureView(context, described) { strokes.add(it) } },
+            update = { view -> view.enabledNow = enabled; view.strokes = strokes.toList() },
+            modifier = Modifier.fillMaxWidth().height(200.dp).border(1.dp, Color.Gray).onSizeChanged { size = it })
     }
-    OutlinedButton(onClick = { strokes.clear(); current = emptyList() }, enabled = enabled && strokes.isNotEmpty(),
+    OutlinedButton(onClick = { strokes.clear() }, enabled = enabled && strokes.isNotEmpty(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.signature_clear)) }
     Button(onClick = { onDone(signatureFromStrokes(strokes.toList(), size)) }, enabled = enabled && strokes.isNotEmpty(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.signature_use)) }
     OutlinedButton(onClick = onCancel, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+}
+
+/** Android's own view for signing: it draws the strokes, and ticks as each starts and ends. */
+private class SignatureView(context: Context, private val described: String, private val onStroke: (List<Offset>) -> Unit) : android.view.View(context) {
+    var enabledNow = true
+    var strokes: List<List<Offset>> = emptyList()
+        set(value) { field = value; invalidate() }
+    private var current = mutableListOf<Offset>()
+    private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.BLACK; strokeWidth = 5f; style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+
+    init {
+        setBackgroundColor(android.graphics.Color.WHITE)
+        contentDescription = described
+        isFocusable = true
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (!enabledNow) return false
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
+                current = mutableListOf(Offset(event.x, event.y))
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
+            android.view.MotionEvent.ACTION_MOVE -> { current.add(Offset(event.x, event.y)); invalidate() }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                if (current.size > 1) onStroke(current.toList())
+                current = mutableListOf()
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+        }
+        return true
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        (strokes + listOf(current)).filter { it.size > 1 }.forEach { line ->
+            val path = android.graphics.Path().apply { moveTo(line.first().x, line.first().y); line.drop(1).forEach { lineTo(it.x, it.y) } }
+            canvas.drawPath(path, ink)
+        }
+    }
 }
 
 /** The strokes drawn, as a small PNG cut to the signature, see-through around it. */
