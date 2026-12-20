@@ -114,6 +114,8 @@ fun SignedInArea(
     var certificatesPage by rememberSaveable { mutableStateOf(false) }
     var orgProfilePage by rememberSaveable { mutableStateOf(false) }
     var signaturesPage by rememberSaveable { mutableStateOf(false) }
+    // The organisation's settings, opened from Me (redesign stage 2); its pages come back to it.
+    var orgSettings by rememberSaveable { mutableStateOf(false) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var featureBusy by remember { mutableStateOf(false) }
     var askedNow by remember { mutableStateOf(emptyList<String>()) }
@@ -492,6 +494,21 @@ fun SignedInArea(
             returnTo = PLATFORM
             attempt++ // a newly registered organisation may include this person
         })
+    } else if (orgSettings && current != null) {
+        BackHandler { orgSettings = false; backFromTool = ME_ORG_SETTINGS }
+        // Each page opened here comes back here, to the row it was opened from.
+        fun from(row: String, open: () -> Unit) = { backFromTool = row; open() }
+        val allowed = orgSettingsFor(current, liveSince)
+        OrgSettingsPage(current.name ?: stringResource(R.string.org_unnamed), OrgSettingsActions(
+            onProfile = allowed.onProfile?.let { from(OrgSettingsRow.PROFILE) { orgProfilePage = true } },
+            onFeatures = allowed.onFeatures?.let { from(OrgSettingsRow.FEATURES) { featureNotice = null; features = true } },
+            onLook = allowed.onLook?.let { from(OrgSettingsRow.LOOK) { lookPage = true } },
+            onAccess = allowed.onAccess?.let { from(OrgSettingsRow.ACCESS) { tool = TOOL_ACCESS } },
+            onSignatures = allowed.onSignatures?.let { from(OrgSettingsRow.SIGNATURES) { signaturesPage = true } },
+            onHistory = allowed.onHistory?.let { from(OrgSettingsRow.HISTORY) { tool = TOOL_HISTORY } },
+            onClearTests = allowed.onClearTests?.let { from(OrgSettingsRow.CLEAR_TESTS) { clearingTests = true } },
+            onDeleteRecords = allowed.onDeleteRecords?.let { from(OrgSettingsRow.DELETE_RECORDS) { deletingRecords = true } }),
+            onBack = { orgSettings = false; backFromTool = ME_ORG_SETTINGS }, focusId = backFromTool)
     } else if (current != null) {
         LaunchedEffect(current.orgId) { prefs.edit().putString(LAST_OPENED, current.orgId).apply() }
         // A receipt shared into the app goes to Finance, for those who record money (for others it is let go: they cannot record it).
@@ -627,16 +644,10 @@ fun SignedInArea(
                     // Those who see members' details find skills in Members; everyone else here, when the organisation allows it.
                     onSkills = if (skillsForAll && !current.can(Permission.ViewPeople.id) && !current.can(Permission.EditPeople.id)) ({ skillSearch = true }) else null,
                     onSettings = { part -> settingsPart = part; settings = true },
-                    onFeatures = if (current.can(Permission.ManageOrganisation.id)) ({ featureNotice = null; features = true }) else null,
-                    onLook = if (current.can(Permission.ManageOrganisation.id)) ({ lookPage = true }) else null,
-                    onSignatures = if (current.can(Permission.ManageAccess.id) || current.can(Permission.ManageOrganisation.id)) ({ signaturesPage = true }) else null,
-                    // Only the owner, and only until real use has started.
-                    onClearTests = if (current.owner && liveSince == null) ({ clearingTests = true }) else null,
-                    // After real use, the owner may still delete records, optionally (owner, 2026-12-06).
-                    onDeleteRecords = if (current.owner && liveSince != null) ({ deletingRecords = true }) else null,
+                    onOrgSettings = if (orgSettingsFor(current, liveSince).any) ({ orgSettings = true }) else null,
                     onSwitch = if (canSwitch) backToList else null,
                     onPasswordLink = onPasswordLink,
-                    onSignOut = onSignOut))
+                    onSignOut = onSignOut), focusId = backFromTool)
             }
         }
     } else {
@@ -714,6 +725,25 @@ private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id
 // Someone who may only ask for money uses Finance for their own requests; someone given summaries, for those.
 private fun canSeeFinance(m: Membership) = m.can(Permission.ViewFinance.id) || m.can(Permission.AskForMoney.id) ||
     m.can(Permission.ViewFinanceSummaries.id)
+
+/**
+ * What [m] may change in the organisation's settings (each non-null when allowed), the same permissions as before the
+ * redesign: the organisation's own pages for those who run it, access and signatures for those who manage access,
+ * history for those who see it, and clearing or deleting records only for the owner (clearing until real use starts).
+ */
+private fun orgSettingsFor(m: Membership, liveSince: Any?): OrgSettingsActions {
+    val yes = {}
+    val runs = m.can(Permission.ManageOrganisation.id)
+    return OrgSettingsActions(
+        onProfile = yes.takeIf { runs },
+        onFeatures = yes.takeIf { runs },
+        onLook = yes.takeIf { runs },
+        onAccess = yes.takeIf { canSeeAccess(m) },
+        onSignatures = yes.takeIf { m.can(Permission.ManageAccess.id) || runs },
+        onHistory = yes.takeIf { m.can(Permission.ViewHistory.id) },
+        onClearTests = yes.takeIf { m.owner && liveSince == null },
+        onDeleteRecords = yes.takeIf { m.owner && liveSince != null })
+}
 
 private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
 

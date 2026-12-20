@@ -1251,7 +1251,7 @@ internal fun statusWords(e: FinanceEntry): String? = when (e.status) {
 
 /** The balances and totals at the top of Finance. */
 @Composable
-private fun FinanceHome(
+internal fun FinanceHome(
     s: FinanceSettings,
     all: List<FinanceEntry>,
     canRecord: Boolean,
@@ -1293,26 +1293,37 @@ private fun FinanceHome(
         } else {
             // What the organisation has, as the banks show it, and this year's money in and out.
             val shownTotal = s.openAccounts.groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { FinanceMath.shown(it, all) } }
-            add(ClassicRow.Line("total", stringResource(R.string.finance_total, amounts(shownTotal))))
-            add(ClassicRow.Line("year", stringResource(R.string.finance_this_year,
+            // Approved money apart from what still waits (redesign stage 3): the balance counts approved entries only;
+            // what it would be once the waiting ones are approved is said on its own line.
+            add(ClassicRow.Line("total", stringResource(R.string.finance_total, amounts(shownTotal)), tone = ClassicRow.GOOD))
+            if (waiting.isNotEmpty()) add(ClassicRow.Line("total-after", stringResource(R.string.finance_after_waiting, amounts(
+                s.openAccounts.groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { FinanceMath.shown(it, all, withWaiting = true) } }))))
+            add(ClassicRow.Line("this-year", stringResource(R.string.finance_this_year,
                 amounts(FinanceMath.income(all, s.accounts, "$year-01-01", "$year-12-31")),
                 amounts(FinanceMath.spending(all, s.accounts, "$year-01-01", "$year-12-31")))))
-            if (waiting.isNotEmpty()) {
-                add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting, waiting.size, waiting.size),
-                    stringResource(R.string.finance_waiting_detail), openLabel) { onEntries(EntryFilter(status = FinanceEntry.WAITING)) })
+            val attention = buildList {
+                if (waiting.isNotEmpty()) {
+                    add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting, waiting.size, waiting.size),
+                        stringResource(R.string.finance_waiting_detail), openLabel) { onEntries(EntryFilter(status = FinanceEntry.WAITING)) })
+                }
+                if (needBills > 0) add(ClassicRow.Item("need-bills", pluralStringResource(R.plurals.finance_bills_missing, needBills, needBills),
+                    stringResource(R.string.finance_bills_missing_detail), openLabel, onClick = onNeedBills))
+                requests?.let { list ->
+                    val waitingRequests = list.count { it.status == FinanceEntry.WAITING }
+                    val toPay = list.count { it.status == FinanceEntry.APPROVED }
+                    if (waitingRequests > 0) add(ClassicRow.Item("requests-waiting", pluralStringResource(R.plurals.finance_requests_waiting, waitingRequests, waitingRequests),
+                        stringResource(R.string.finance_waiting_detail), openLabel) { onRequests(FinanceEntry.WAITING) })
+                    if (toPay > 0) add(ClassicRow.Item("requests-approved", pluralStringResource(R.plurals.finance_requests_to_pay, toPay, toPay),
+                        stringResource(R.string.finance_requests_to_pay_detail), openLabel) { onRequests(FinanceEntry.APPROVED) })
+                    advances.forEachIndexed { index, words -> add(ClassicRow.Line("advance-$index", words)) }
+                }
             }
-            if (needBills > 0) add(ClassicRow.Item("need-bills", pluralStringResource(R.plurals.finance_bills_missing, needBills, needBills),
-                stringResource(R.string.finance_bills_missing_detail), openLabel, onClick = onNeedBills))
-            requests?.let { list ->
-                val waitingRequests = list.count { it.status == FinanceEntry.WAITING }
-                val toPay = list.count { it.status == FinanceEntry.APPROVED }
-                if (waitingRequests > 0) add(ClassicRow.Item("requests-waiting", pluralStringResource(R.plurals.finance_requests_waiting, waitingRequests, waitingRequests),
-                    stringResource(R.string.finance_waiting_detail), openLabel) { onRequests(FinanceEntry.WAITING) })
-                if (toPay > 0) add(ClassicRow.Item("requests-approved", pluralStringResource(R.plurals.finance_requests_to_pay, toPay, toPay),
-                    stringResource(R.string.finance_requests_to_pay_detail), openLabel) { onRequests(FinanceEntry.APPROVED) })
-                advances.forEachIndexed { index, words -> add(ClassicRow.Line("advance-$index", words)) }
+            if (attention.isNotEmpty()) {
+                add(ClassicRow.Heading("h-attention", stringResource(R.string.finance_needs_attention)))
+                addAll(attention)
             }
             if (canRecord && s.openAccounts.isNotEmpty()) {
+                add(ClassicRow.Heading("h-record", stringResource(R.string.finance_record_heading)))
                 add(ClassicRow.Action("record-out", stringResource(R.string.finance_record_out), ClassicRow.FILLED) { onRecord(FinanceEntry.OUT) })
                 add(ClassicRow.Action("record-in", stringResource(R.string.finance_record_in)) { onRecord(FinanceEntry.IN) })
                 if (s.openAccounts.size > 1) add(ClassicRow.Action("record-transfer", stringResource(R.string.finance_record_transfer)) { onRecord(FinanceEntry.TRANSFER) })
@@ -1328,6 +1339,7 @@ private fun FinanceHome(
                     if (a.closed) stringResource(R.string.finance_account_closed) else null
                 ).joinToString(". "), openLabel) { onAccount(a.id) })
             }
+            add(ClassicRow.Heading("h-entries", stringResource(R.string.finance_entries_reports)))
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
             add(ClassicRow.Action("year", stringResource(R.string.finance_year_open), onClick = onYear))
             add(ClassicRow.Action("summaries", stringResource(R.string.finance_summaries_heading), onClick = onSummaries))
@@ -1335,6 +1347,7 @@ private fun FinanceHome(
             onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
             if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests_all)) { onRequests("") })
         }
+        if (onContacts != null || onImport != null || onImports != null || canSetUp) add(ClassicRow.Heading("h-setting-up", stringResource(R.string.finance_setting_up)))
         onContacts?.let { add(ClassicRow.Action("contacts", stringResource(R.string.finance_contacts), onClick = it)) }
         onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
         onImports?.let { add(ClassicRow.Action("imports", stringResource(R.string.finance_imports), onClick = it)) }

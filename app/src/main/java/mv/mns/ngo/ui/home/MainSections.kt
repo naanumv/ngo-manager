@@ -206,11 +206,8 @@ class MeActions(
     /** A part of Settings (SETTINGS_*). */
     val onSettings: (String) -> Unit = {},
     val arrangeHome: Boolean = true,
-    val onFeatures: (() -> Unit)? = null,
-    val onLook: (() -> Unit)? = null,
-    val onSignatures: (() -> Unit)? = null,
-    val onClearTests: (() -> Unit)? = null,
-    val onDeleteRecords: (() -> Unit)? = null,
+    /** The organisation's settings, for those who may change any of them ([OrgSettingsPage]). */
+    val onOrgSettings: (() -> Unit)? = null,
     val onSwitch: (() -> Unit)? = null,
     val onPasswordLink: (suspend () -> mv.mns.ngo.auth.AuthResult)? = null,
     val onSignOut: () -> Unit = {}
@@ -272,25 +269,85 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
                 }
             })
         }
-        actions.onSwitch?.let { add(ClassicRow.Action("switch", stringResource(R.string.org_switch), onClick = it)) }
         add(ClassicRow.Action("me-sign-out", stringResource(R.string.sign_out), onClick = actions.onSignOut))
 
-        if (actions.onFeatures != null || actions.onLook != null || actions.onSignatures != null) {
-            add(ClassicRow.Heading("h-org", stringResource(R.string.me_org_settings)))
-            actions.onFeatures?.let { add(item("me-features", stringResource(R.string.features_heading), null, R.drawable.ic_nav_tools, it)) }
-            actions.onLook?.let { add(item("me-look", stringResource(R.string.design_look_heading), null, R.drawable.ic_tool_reports, it)) }
-            actions.onSignatures?.let { add(item("me-signatures", stringResource(R.string.signatures_heading), null, R.drawable.ic_tool_notes, it)) }
-        }
-        if (actions.onClearTests != null || actions.onDeleteRecords != null) {
-            add(ClassicRow.Heading("h-danger", stringResource(R.string.me_danger)))
-            add(ClassicRow.Line("me-danger-about", stringResource(R.string.me_danger_about)))
-            actions.onClearTests?.let { add(ClassicRow.Action("me-clear-tests", stringResource(R.string.tests_heading), ClassicRow.DANGER, onClick = it)) }
-            actions.onDeleteRecords?.let { add(ClassicRow.Action("me-delete-records", stringResource(R.string.delete_records_heading), ClassicRow.DANGER, onClick = it)) }
+        // The organisation's settings and switching organisation together (approved design 14).
+        if (actions.onOrgSettings != null || actions.onSwitch != null) {
+            add(ClassicRow.Heading("h-org", stringResource(R.string.org_settings_organisation)))
+            actions.onOrgSettings?.let { add(item(ME_ORG_SETTINGS, stringResource(R.string.me_org_settings), stringResource(R.string.org_settings_detail), R.drawable.ic_tool_groups, it)) }
+            actions.onSwitch?.let { add(ClassicRow.Action("switch", stringResource(R.string.org_switch), onClick = it)) }
         }
 
         add(ClassicRow.Heading("h-about", stringResource(R.string.me_about)))
         add(item("me-updates", stringResource(R.string.update_heading), stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)),
             R.drawable.ic_nav_inbox) { actions.onSettings(SETTINGS_UPDATES) })
     }
-    ClassicPage(top = { PageHeading(name) }, rows = rows, focusId = focusId)
+    // Finding a word here searches this person's settings: only what they may change is listed (redesign stage 2).
+    ClassicPage(top = { PageHeading(name) }, rows = rows, focusId = focusId, findable = true)
+}
+
+/** Me's row opening the organisation's settings; focus returns to it. */
+const val ME_ORG_SETTINGS = "me-org-settings"
+
+/** What the organisation's settings page offers this person; each null when they may not. */
+class OrgSettingsActions(
+    val onProfile: (() -> Unit)? = null,
+    val onFeatures: (() -> Unit)? = null,
+    val onLook: (() -> Unit)? = null,
+    val onAccess: (() -> Unit)? = null,
+    val onSignatures: (() -> Unit)? = null,
+    val onHistory: (() -> Unit)? = null,
+    val onClearTests: (() -> Unit)? = null,
+    val onDeleteRecords: (() -> Unit)? = null
+) {
+    /** Whether there is anything for this person here; without it, Me does not offer the page. */
+    val any get() = listOf(onProfile, onFeatures, onLook, onAccess, onSignatures, onHistory, onClearTests, onDeleteRecords).any { it != null }
+}
+
+/** Row ids of [OrgSettingsPage], so focus returns to the row a page was opened from. */
+object OrgSettingsRow {
+    const val PROFILE = "org-profile"
+    const val FEATURES = "os-features"
+    const val LOOK = "os-look"
+    const val ACCESS = "access"
+    const val SIGNATURES = "os-signatures"
+    const val HISTORY = "history"
+    const val CLEAR_TESTS = "os-clear-tests"
+    const val DELETE_RECORDS = "os-delete-records"
+}
+
+/**
+ * The organisation's settings (redesign stage 2, approved design 15), only what this person may change, grouped:
+ * Organisation, People and access, Records and history, and the Danger zone apart from everything else. Each opens the
+ * same page as before; People with access and Activity history also stay in Tools.
+ */
+@Composable
+fun OrgSettingsPage(orgName: String, actions: OrgSettingsActions, onBack: () -> Unit, focusId: String? = null) {
+    val open = stringResource(R.string.org_open)
+    fun item(id: String, title: String, detail: String?, icon: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, onClick)
+    val rows = buildList {
+        add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.back_to_me), onClick = onBack))
+        if (actions.onProfile != null || actions.onFeatures != null || actions.onLook != null) {
+            add(ClassicRow.Heading("h-os-org", stringResource(R.string.org_settings_organisation)))
+            actions.onProfile?.let { add(item(OrgSettingsRow.PROFILE, stringResource(R.string.org_profile_row, orgName), stringResource(R.string.org_profile_detail), R.drawable.ic_tool_groups, it)) }
+            actions.onFeatures?.let { add(item(OrgSettingsRow.FEATURES, stringResource(R.string.features_heading), stringResource(R.string.org_settings_features_detail), R.drawable.ic_nav_tools, it)) }
+            actions.onLook?.let { add(item(OrgSettingsRow.LOOK, stringResource(R.string.design_look_heading), stringResource(R.string.org_settings_look_detail), R.drawable.ic_tool_reports, it)) }
+        }
+        if (actions.onAccess != null || actions.onSignatures != null) {
+            add(ClassicRow.Heading("h-os-people", stringResource(R.string.org_settings_people)))
+            actions.onAccess?.let { add(item(OrgSettingsRow.ACCESS, stringResource(R.string.access_heading), stringResource(R.string.access_entry_detail), R.drawable.ic_tool_people, it)) }
+            actions.onSignatures?.let { add(item(OrgSettingsRow.SIGNATURES, stringResource(R.string.signatures_heading), stringResource(R.string.org_settings_signatures_detail), R.drawable.ic_tool_notes, it)) }
+        }
+        actions.onHistory?.let {
+            add(ClassicRow.Heading("h-os-records", stringResource(R.string.org_settings_records)))
+            add(item(OrgSettingsRow.HISTORY, stringResource(R.string.history_heading), stringResource(R.string.history_entry_detail), R.drawable.ic_tool_reports, it))
+        }
+        if (actions.onClearTests != null || actions.onDeleteRecords != null) {
+            add(ClassicRow.Heading("h-danger", stringResource(R.string.me_danger)))
+            add(ClassicRow.Line("os-danger-about", stringResource(R.string.me_danger_about)))
+            actions.onClearTests?.let { add(ClassicRow.Action(OrgSettingsRow.CLEAR_TESTS, stringResource(R.string.tests_heading), ClassicRow.DANGER, onClick = it)) }
+            actions.onDeleteRecords?.let { add(ClassicRow.Action(OrgSettingsRow.DELETE_RECORDS, stringResource(R.string.delete_records_heading), ClassicRow.DANGER, onClick = it)) }
+        }
+    }
+    ClassicPage(top = { PageHeading(stringResource(R.string.me_org_settings)) }, rows = rows, focusId = focusId, findable = true)
 }

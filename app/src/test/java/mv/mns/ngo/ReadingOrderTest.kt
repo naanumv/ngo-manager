@@ -468,7 +468,13 @@ class ReadingOrderTest {
 
     @Test
     fun me() = assertNoReadingGroups {
-        mv.mns.ngo.ui.home.MePage(person, bvism, mv.mns.ngo.ui.home.MeActions(onMyDetails = {}, onFeatures = {}, onClearTests = {}))
+        mv.mns.ngo.ui.home.MePage(person, bvism, mv.mns.ngo.ui.home.MeActions(onMyDetails = {}, onOrgSettings = {}))
+    }
+
+    @Test
+    fun organisationSettings() = assertNoReadingGroups {
+        mv.mns.ngo.ui.home.OrgSettingsPage("BVISM", mv.mns.ngo.ui.home.OrgSettingsActions(onProfile = {}, onFeatures = {}, onLook = {},
+            onAccess = {}, onSignatures = {}, onHistory = {}, onClearTests = {}), onBack = {})
     }
 
     @Test

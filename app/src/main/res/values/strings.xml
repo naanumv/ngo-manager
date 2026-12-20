@@ -6753,4 +6753,16 @@
     <string name="calendar_who_everyone">Everyone</string>
     <string name="calendar_who_some">Only some classes</string>
     <string name="calendar_error_classes">Choose the classes it is for, or choose Everyone.</string>
+    <string name="org_settings_detail">Profile, features, look, people with access, signatures and history</string>
+    <string name="org_settings_organisation">Organisation</string>
+    <string name="org_settings_people">People and access</string>
+    <string name="org_settings_records">Records and history</string>
+    <string name="org_settings_features_detail">The tools this organisation uses</string>
+    <string name="org_settings_look_detail">Letterhead, letters, certificates and cards</string>
+    <string name="org_settings_signatures_detail">Signatures for documents, and approving them</string>
+    <string name="back_to_me">Back to Me</string>
+    <string name="finance_needs_attention">Needs attention</string>
+    <string name="finance_record_heading">Record money</string>
+    <string name="finance_entries_reports">Entries and reports</string>
+    <string name="finance_setting_up">Contacts, importing and setting up</string>
 </resources>
