@@ -235,7 +235,7 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
         actions.onSkills?.let { add(item("me-skills", stringResource(R.string.skills_find), null, R.drawable.ic_tool_people, it)) }
         // What this person may do here, so nobody has to ask.
         val names = membership.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
-        add(ClassicRow.Line("me-access", stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed)) + " " + when {
+        add(ClassicRow.Line("me-access", stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed)) + ": " + when {
             membership.owner -> stringResource(R.string.menu_access_owner)
             names.isEmpty() -> stringResource(R.string.menu_access_none)
             else -> stringResource(R.string.access_can, names.joinToString(", "))
