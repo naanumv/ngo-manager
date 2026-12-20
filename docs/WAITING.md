@@ -106,7 +106,8 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - [BUILT, features: first stage] The designer for every document (cards, certificates, letters, letterheads): words in six
   fonts (handwriting and script carried in the app), size, bold, italic, colour, lining up; lines, boxes, circles and
   pictures anywhere on the first page; dragged on the page or moved and sized with buttons in a list. Still to come:
-  freehand drawing with a finger, more pages than the first, and the annual report's pages.
+  designing pages after the first, and designing the annual report's cover (built: freehand drawing; the annual report as an
+  official PDF with cover, contents with pages, numbered pages).
 - [BUILT, features] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 
@@ -394,3 +395,8 @@ General members (300-500 people) use the app, not only the board.
   balance). One gap fixed: money received "each event, with each giver named under it" (BVISM's event sponsorships).
   Presentation only: no amount is counted differently.
 - The owner fixes GitHub billing (the auditor: keep the repository private).
+
+- [NOTE 2026-12-20, owner tested] Bot not waking: Telegram's getWebhookInfo showed "429 Too Many Requests" from the bot's address
+  at 10:35; the bot's code never answers 429, so Render's free plan turned the wake-up away. Telegram retries and the
+  bot answers late. Fix to agree with the owner (rule 11): a host that does not sleep, or Render's paid plan.
+- [BUILT, features] Report cards: students save theirs on the phone; teachers copy a card as readable text for a message.
