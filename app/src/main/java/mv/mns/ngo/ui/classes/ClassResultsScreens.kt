@@ -141,7 +141,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         val cardFile = stringResource(R.string.class_card_file, p.name, c.name).take(120)
         ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
             reportRows(c, p, r, sessions, tests) +
-            ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) { notice = shareCard(context, card, docs.look, design, cardFile) } +
+            // Shared only once the report cards are released (owner, 2026-12-20: otherwise releasing them means nothing).
+            (if (mayShareCard(c)) ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) {
+                notice = shareCard(context, card, docs.look, design, cardFile) }
+            else ClassicRow.Line("card", stringResource(R.string.class_reports_not_released))) +
             (if (!givesCertificates) emptyList() else certificatesOf(p).map { cert ->
                 ClassicRow.Item("cert-${cert.id}", cert.title, mv.mns.ngo.ui.certificates.certificateLine(cert, withName = false),
                     stringResource(R.string.org_open)) { openCertificate = cert.id }
@@ -236,6 +239,9 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
 }
 
 /** A part as the points it gives of its weight: "Class tests: 16 of 20 points", or "not yet" (owner, 2026-12-06). */
+/** A student's report card is shared only once the class's report cards are released (owner, 2026-12-20). */
+internal fun mayShareCard(c: SchoolClass): Boolean = c.reportsReleased
+
 @Composable
 internal fun partWords(part: AssessmentPart, score: Double?): String =
     // Points in the total kept apart from a test's own marks (owner, 2026-12-12: "18 of 20" and "85 of 100" read alike).

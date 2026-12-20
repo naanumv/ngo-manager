@@ -91,16 +91,18 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   take only the members whose answers match (a category or any other question, as the members filter does); it keeps
   itself right as members join, leave or change answers, and its attendance, quorum and so its votes (only those marked
   present vote) count only them. No separate voting rights per category: not needed, never to be built.
-- [NOTE, owner 2026-12-20] Render still runs the bot of 16 December; the updates of 17 and 18 December (security review,
-  website forms, task notifications) need a deploy once Render wakes services again.
-- [FIX, owner 2026-12-20] Notice board: opening the organisation's notice board shows "Everything" (group notices too) by
+- [WAITING, owner to ask] The bot's updates of 17 and 18 December (security review, website forms, task notifications) are on
+  MNS-TTS-Bot's features branch, tested (86 pass); Render deploys main. Moving them to main was refused by an automatic
+  safety check on 2026-12-20; the owner may ask for it by name.
+- [BUILT, features] Notice board: opening the organisation's notice board shows "Everything" (group notices too) by
   default; it should open on the organisation's own board. The other choices (each committee, everything) stay.
-- [FIX, owner 2026-12-20] Report cards: where a class's cards are released by those who run it, sharing a card must wait
+- [BUILT, features] Report cards: where a class's cards are released by those who run it, sharing a card must wait
   for the release (today it can be shared before).
 - [DESIGN, owner 2026-12-20] Signatures: a person holding a position (by access or in a committee or team) adds their
   signature from My profile, approved like a photo; documents made by those allowed to make them carry the signer's
   signature, name and position: certificates' signers, letters' signers, and report cards (the one who released them,
-  their position and committee).
+  their position and committee). The position and committee are the ones the work comes through (owner: a class manager through the
+  Education committee signs report cards as "<name>, <position>, Education committee"), not every one they hold.
 - [DESIGN, owner 2026-12-20] The designer for every document (cards, certificates, reports, letters, letterheads) as
   full as other design tools: any font and handwriting style, text formatting, drawing and shapes, anywhere on the page.
 - [BUILT, features] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the

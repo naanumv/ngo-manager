@@ -289,6 +289,13 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
         onBringIn = if (bringsIn) ({ bringingIn = true; notice = null }) else null)
 }
 
+/** Where a board opens: the organisation's on its own notices, a group's ([group]) on all of its own. */
+internal fun boardOpensOn(group: String?): String = if (group == null) ORGANISATION else ""
+
+/** The notices [from] one place: "" everywhere, [ORGANISATION] the organisation's own, or one group's by its id. */
+internal fun noticesFrom(notices: List<BoardNotice>, from: String): List<BoardNotice> =
+    notices.filter { n -> from.isEmpty() || (from == ORGANISATION && n.group == null) || n.group == from }
+
 /** The board: what is on it now (pinned first, then the newest), each said new until read; past notices for those who post. */
 @Composable
 private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email: String, rights: NoticeRights, today: String, returnTo: String?,
@@ -297,13 +304,15 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
                             quiet: List<mv.mns.ngo.data.Note>? = null, onOpenQuiet: (String) -> Unit = {},
                             /** Brings in posts kept elsewhere; null when this group does not allow it or this person may not. */
                             onBringIn: (() -> Unit)? = null) {
-    // On the board, notices from several places can be narrowed to one: the organisation's own, or one group's.
-    var from by rememberSaveable { mutableStateOf("") }
+    // On the board, notices from several places can be narrowed to one: the organisation's own, or one group's. The
+    // organisation's board opens on its own notices (owner, 2026-12-20: a group's are on My notes and group notes);
+    // Everywhere and each group stay a choice away.
+    var from by rememberSaveable { mutableStateOf(boardOpensOn(rights.group?.id)) }
     val places = notices.orEmpty().mapNotNull { it.group }.distinct()
     val fromChoices = if (rights.group == null && places.isNotEmpty()) listOf("" to stringResource(R.string.notices_from_all),
         ORGANISATION to stringResource(R.string.notices_from_organisation)) +
         places.mapNotNull { id -> (rights.all + rights.mine).firstOrNull { it.id == id }?.let { id to it.name } }.distinctBy { it.first } else emptyList()
-    val shown = notices.orEmpty().filter { n -> from.isEmpty() || (from == ORGANISATION && n.group == null) || n.group == from }
+    val shown = noticesFrom(notices.orEmpty(), from)
     val current = shown.filter { it.current(today) }
     // Past notices for those who may change them.
     val past = shown.filter { !it.current(today) && rights.manages(it) }
@@ -343,7 +352,7 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
 }
 
 /** The board's own notices, in the choice of where notices are from. */
-private const val ORGANISATION = "@organisation"
+internal const val ORGANISATION = "@organisation"
 
 /** Whether [email] has read each of [notices], live (missing while not known yet); each read where the notice is kept. */
 @Composable
