@@ -128,11 +128,11 @@ sealed interface ClassicRow {
     ) : ClassicRow
 
     /**
-     * Tools as tiles (redesign, 2026-12-20): as many columns as fit the screen's width at the text size in use (one at
-     * the largest sizes), so nothing is cut off and long Dhivehi names wrap. Each tile is one button, said by its name
-     * alone; its picture is silent. The row itself is only room around them.
+     * One line of tiles (redesign, 2026-12-20), [columns] wide (see [tileColumns]): a page gives one row per line, so a
+     * screen reader moving through the list reaches every tile (owner, 2026-12-20: in one tall row, the last tools were
+     * passed by). Each tile is one button, said by its name alone; its picture is silent. The row is only room around them.
      */
-    data class Tiles(override val id: String, val tiles: List<Tile>) : ClassicRow
+    data class Tiles(override val id: String, val tiles: List<Tile>, val columns: Int = tiles.size) : ClassicRow
 
     /** One tile: [accent] is the tool's colour (a picture's colour only), [icon] its picture. */
     data class Tile(val id: String, val name: String, val icon: Int, val accent: Int, val onClick: () -> Unit)
@@ -178,6 +178,16 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
         status.forEach { StatusText(it.text, it.error) }
     }) { modifier -> ClassicList(listRows, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
 }
+
+/**
+ * How many tiles fit in a line: about 112 dp each at the normal size, growing with the phone's and the app's text size
+ * ([scale]); one from 1.75 times the normal size; at most 4.
+ */
+fun tileColumns(widthDp: Float, scale: Float): Int = if (scale >= 1.75f) 1 else ((widthDp - 24) / (112 * scale)).toInt().coerceIn(1, 4)
+
+/** [tiles] as rows of [columns], one row per line, ids "[id]-0", "[id]-1"... */
+fun tileRows(id: String, tiles: List<ClassicRow.Tile>, columns: Int): List<ClassicRow.Tiles> =
+    tiles.chunked(columns.coerceAtLeast(1)).mapIndexed { i, line -> ClassicRow.Tiles("$id-$i", line, columns) }
 
 /** The id of a page's Back row, shown at the top of the page. */
 const val BACK = "back"
@@ -358,7 +368,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Toggle -> listOf(row.text, row.detail, row.checked, row.enabled)
         is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
         is ClassicRow.MultiChoice -> listOf(row.label, row.options, row.selected)
-        is ClassicRow.Tiles -> row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) }
+        is ClassicRow.Tiles -> listOf(row.columns, row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) })
     }
 
     /**
@@ -550,17 +560,11 @@ private class RowsAdapter : BaseAdapter() {
         }
     }
 
-    /**
-     * The tiles of [row] in rows of as many columns as fit: about 112 dp each at the normal size, growing with the phone's
-     * and the app's text size; one column from 1.75 times the normal size. Built afresh only when the tiles or the
-     * columns change, so a tile in focus is not announced again.
-     */
+    /** One line of tiles. Built afresh only when its tiles or columns change, so a tile in focus is not announced again. */
     private fun tiles(convertView: View?, parent: ViewGroup, row: ClassicRow.Tiles, look: Look): View {
         val context = parent.context
         val d = context.resources.displayMetrics.density
-        val scale = look.scale * context.resources.configuration.fontScale
-        val widthDp = (parent.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels) / d - 24
-        val columns = if (scale >= 1.75f) 1 else (widthDp / (112 * scale)).toInt().coerceIn(1, 4)
+        val columns = row.columns.coerceAtLeast(1)
         val key = listOf(row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) }, columns, look)
         val box = convertView as? android.widget.LinearLayout ?: android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL

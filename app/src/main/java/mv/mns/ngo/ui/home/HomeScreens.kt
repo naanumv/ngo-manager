@@ -186,8 +186,6 @@ fun OrganisationHomeScreen(
     onInbox: (() -> Unit)? = null,
     /** Opens My profile, for one whose record is linked to them: their name at the top opens it, as in most apps. */
     onProfile: (() -> Unit)? = null,
-    /** Choosing and ordering Home's tools (Settings, Home and navigation). */
-    onArrange: (() -> Unit)? = null,
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
 ) {
@@ -216,9 +214,12 @@ fun OrganisationHomeScreen(
         }
         if (tools.isNotEmpty()) {
             add(ClassicRow.Heading("h-tools", stringResource(R.string.home_your_tools)))
-            add(ClassicRow.Tiles("tiles", tools.map { t -> ClassicRow.Tile(t.id, stringResource(t.title), toolIcon(t.id), toolAccent(t.id), t.onOpen) }))
+            // Columns by the width Home has (less the side rail on wide screens) and the text size in use.
+            val screen = androidx.compose.ui.platform.LocalConfiguration.current
+            val width = screen.screenWidthDp.toFloat().let { if (it >= 600f) it - 80f else it }
+            addAll(mv.mns.ngo.ui.tileRows("tiles", tools.map { t -> ClassicRow.Tile(t.id, stringResource(t.title), toolIcon(t.id), toolAccent(t.id), t.onOpen) },
+                mv.mns.ngo.ui.tileColumns(width, Display.textScale * screen.fontScale)))
         }
-        if (onArrange != null) add(ClassicRow.Action("arrange", stringResource(R.string.home_arrange), onClick = onArrange))
     }
     // The organisation's own logo beside its name (review, 2026-12-20), a picture only: the name says who it is.
     val logo by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, membership.orgId) {

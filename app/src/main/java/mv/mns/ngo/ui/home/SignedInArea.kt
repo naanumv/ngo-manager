@@ -605,7 +605,6 @@ fun SignedInArea(
                     newNotices = newNotices.size,
                     onInbox = { section = MainSection.INBOX },
                     onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true }) else null,
-                    onArrange = { settingsPart = SETTINGS_HOME; settings = true },
                     focusTool = backFromTool,
                     myPosition = myPosition,
                     myGroups = myGroups,
