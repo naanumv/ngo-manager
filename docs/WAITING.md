@@ -74,7 +74,7 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   logo, names, contact lines and lines, measured from its sent proposal (A4, Word 2021; e.g. the English name at
   54 pt from the left, 43–57 pt from the top; contact lines at 71–78 pt), the nearest free fonts to Mistral and
   Calibri, Faruma for Dhivehi if its licence allows.
-- [DESIGN, owner 2026-12-20] Every way of working supported: (1) writing letters and proposals in the app, official and
+- [BUILT in part, features: (2) a Word letterhead brought in as parts; (1) and (3) still to come] Every way of working supported: (1) writing letters and proposals in the app, official and
   everyday formats, in any app language, as Word or PDF with the letterhead; (2) bringing in a letterhead the
   organisation already has (a picture, a PDF or the Word file one person keeps today) and using it as it is; (3) "put
   our letterhead on this": a Word or PDF document someone wrote comes back with the letterhead, as a PDF (what is done
@@ -98,13 +98,15 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
   default; it should open on the organisation's own board. The other choices (each committee, everything) stay.
 - [BUILT, features] Report cards: where a class's cards are released by those who run it, sharing a card must wait
   for the release (today it can be shared before).
-- [BUILT, features; letters' signers still to come] Signatures: a person holding a position (by access or in a committee or team) adds their
+- [BUILT, features] Signatures (letters too; signing on the screen with TalkBack's double tap and hold): a person holding a position (by access or in a committee or team) adds their
   signature from My profile, approved like a photo; documents made by those allowed to make them carry the signer's
   signature, name and position: certificates' signers, letters' signers, and report cards (the one who released them,
   their position and committee). The position and committee are the ones the work comes through (owner: a class manager through the
   Education committee signs report cards as "<name>, <position>, Education committee"), not every one they hold.
-- [DESIGN, owner 2026-12-20] The designer for every document (cards, certificates, reports, letters, letterheads) as
-  full as other design tools: any font and handwriting style, text formatting, drawing and shapes, anywhere on the page.
+- [BUILT, features: first stage] The designer for every document (cards, certificates, letters, letterheads): words in six
+  fonts (handwriting and script carried in the app), size, bold, italic, colour, lining up; lines, boxes, circles and
+  pictures anywhere on the first page; dragged on the page or moved and sized with buttons in a list. Still to come:
+  freehand drawing with a finger, more pages than the first, and the annual report's pages.
 - [BUILT, features] Home's "Today": when nothing waits, leave the section out instead of "Nothing needs you now" (less on the
   screen; owner finds it crowded).
 

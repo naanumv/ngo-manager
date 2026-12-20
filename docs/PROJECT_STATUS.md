@@ -13,6 +13,12 @@ BRANCH features (from security-review, 2026-12-18; tested locally, not built on 
   quorum, votes, counts); the organisation's profile (settings/profile: mission, vision, contacts, achievements, member
   counts kept by those who list members) from Home; the member card designed by those who set up members (MemberForm.card);
   the organisation's own letterhead (OrgLook.head: parts, or a picture), with its motto at each page's foot.
+- 2026-12-20, round 14 texts with the translator: signatures (data/Signatures.kt: settings per person, approved, kept as
+  versions with certificates, letters and released report cards; the releaser's position and committee on the card);
+  the designer (DesignElement in every DocDesign and in the letterhead; ui/documents/ElementsEditor.kt; fonts in
+  assets/fonts, FONTS.txt); bringing in a Word letterhead (ui/documents/WordLetterhead.kt); the notice board opens on the
+  organisation's own notices; a report card is shared only once released. Build 251 has round 13; the bot's main has
+  the 17-18 December updates.
 - Today on Home: what is meeting now or later today, what waits for you, new notices, in one line.
 - My profile (was My details; your name at the top of Home opens it): details as before; My skills (common list and
   others' additions as one types, "I can teach this", up to 20, no approval), found by skill in Members or, where those
