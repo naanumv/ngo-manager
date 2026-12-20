@@ -35,3 +35,13 @@ reviewer test on real phones (TalkBack and Jieshuo separately), then merged. Not
 ## Round 3 designs (alongside stage 1)
 Committees, a meeting, activities, notice board, report preview, a long form, Inbox states, dark and Dhivehi versions
 of the new screens, a narrow large-font example, tablet two-pane layouts (members, finance, settings, designer).
+
+## Progress
+- 2026-12-20, stage 1 built on `redesign` (781 tests pass; waiting for round 18 texts, then a test download):
+  MainFrame (Home, Tools, Inbox, Me; rail from 600 dp), Home dashboard (ClassicRow.Tiles: columns by width and text size,
+  one column from 1.75x), ToolsPage, InboxPage, MePage (Appearance apart from Accessibility; Danger zone apart),
+  SettingsScreen(part), platform-only admins open on the platform. Not yet: back at the top of tool pages, the
+  organisation's logo on Home, Thaana font trials.
+- Also on `redesign`: signatures waiting shown in what waits (approvers) and notified (bot event "signature", bot
+  0b8df83: signature_waiting to approvers, signature_approved to its owner); report card words copied as sentences;
+  "Classes attended" instead of a second "Attendance"; a warning before releasing cards without an approved signature.
