@@ -4313,3 +4313,31 @@ describe("posting one kind of notice on the board (2026-12-19)", () => {
     await assertSucceeds(deleteDoc(doc(as(member), P("a"))));
   });
 });
+
+describe("the organisation's profile (2026-12-20)", () => {
+  const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+  const P = `organizations/${ORG}/settings/profile`;
+  const words = (person, extra = {}) => ({ otherNames: "", mission: "Equal access in all aspects of life.", vision: "", founded: "2010",
+    registration: "", address: "", contacts: "", achievements: [{ id: "a1", title: "Annual camp", date: "2026", about: "" }], ...stamp(person), ...extra });
+
+  it("its words by those who run the organisation; read by every member, nobody outside", async () => {
+    await assertFails(setDoc(doc(as(member), P), words(member)));
+    await give(member.email, ["org.manage"]);
+    await assertSucceeds(setDoc(doc(as(member), P), words(member)));
+    await assertFails(setDoc(doc(as(member), P), words(member, { secret: 1 })));
+    await assertFails(setDoc(doc(as(member), P), words(member, { mission: "x".repeat(1001) })));
+    await assertSucceeds(getDoc(doc(as(treasurer), P)));
+    await assertFails(getDoc(doc(as(stranger), P)));
+  });
+
+  it("its member counts (numbers only) are kept by those who may list members, who change nothing else", async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), P), words({ uid: "seed" }, { updatedAt: new Date() })));
+    const counts = { total: 3, on: "2026-12-20", byCategory: [{ name: "General member", n: 2 }] };
+    await assertFails(setDoc(doc(as(member), P), { counts, ...stamp(member) }, { merge: true }));
+    await give(member.email, ["people.list"]);
+    await assertSucceeds(setDoc(doc(as(member), P), { counts, ...stamp(member) }, { merge: true }));
+    await assertFails(setDoc(doc(as(member), P), { mission: "Changed", ...stamp(member) }, { merge: true }));
+    await assertFails(setDoc(doc(as(member), P), { counts: { ...counts, names: ["Ali"] }, ...stamp(member) }, { merge: true }));
+  });
+});

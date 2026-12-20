@@ -106,6 +106,7 @@ fun SignedInArea(
     var features by rememberSaveable { mutableStateOf(false) }
     var lookPage by rememberSaveable { mutableStateOf(false) }
     var certificatesPage by rememberSaveable { mutableStateOf(false) }
+    var orgProfilePage by rememberSaveable { mutableStateOf(false) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var featureBusy by remember { mutableStateOf(false) }
     var askedNow by remember { mutableStateOf(emptyList<String>()) }
@@ -302,6 +303,8 @@ fun SignedInArea(
     androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.access.LocalPeopleRoles provides peopleRoles) {
     if (asking) {
         mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
+    } else if (orgProfilePage && current != null) {
+        OrgProfileArea(current, actor, onBack = { orgProfilePage = false; backFromTool = "org-profile" })
     } else if (certificatesPage && current != null) {
         mv.mns.ngo.ui.certificates.CertificatesArea(current, actor, mine, onBack = { certificatesPage = false })
     } else if (lookPage && current != null) {
@@ -510,6 +513,7 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
+            onOrgProfile = { orgProfilePage = true },
             classesNow = {
                 if (current.has(mv.mns.ngo.data.Feature.Classes)) {
                     mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor) +

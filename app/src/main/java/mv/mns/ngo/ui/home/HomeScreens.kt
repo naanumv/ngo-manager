@@ -193,6 +193,8 @@ fun OrganisationHomeScreen(
     meetsToday: List<Pair<String, String>> = emptyList(),
     /** Opens My profile, for one whose record is linked to them: their name at the top opens it, as in most apps. */
     onProfile: (() -> Unit)? = null,
+    /** Opens the organisation's profile (owner, 2026-12-20): its mission, members and achievements. */
+    onOrgProfile: (() -> Unit)? = null,
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
 ) {
@@ -217,6 +219,8 @@ fun OrganisationHomeScreen(
         val signedIn = stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)
         if (onProfile != null) add(ClassicRow.Item("signed-in", signedIn, stringResource(R.string.my_details_heading), stringResource(R.string.org_open), onClick = onProfile))
         else add(ClassicRow.Line("signed-in", signedIn))
+        if (onOrgProfile != null) add(ClassicRow.Item("org-profile", stringResource(R.string.org_profile_row, membership.name ?: stringResource(R.string.org_unnamed)),
+            stringResource(R.string.org_profile_detail), open, onClick = onOrgProfile))
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
         addAll(appUpdateRows(full = false))

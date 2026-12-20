@@ -1446,6 +1446,19 @@ service cloud.firestore {
               || (name == 'reportFormat' && can(org, 'reports.edit'))
               // Who holds a position, by member: kept by access managers (see OfficeHoldersSource).
               || (name == 'officeHolders' && can(org, 'access.manage'))
+              // The organisation's profile (owner, 2026-12-20): its words by those who run it; its member counts (only numbers)
+              // kept up to date by anyone who may list members.
+              || (name == 'profile' && can(org, 'org.manage')
+                  && request.resource.data.keys().hasOnly(['otherNames', 'mission', 'vision', 'founded', 'registration', 'address', 'contacts',
+                       'achievements', 'counts', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.get('achievements', []) is list && request.resource.data.get('achievements', []).size() <= 100
+                  && request.resource.data.get('mission', '') is string && request.resource.data.get('mission', '').size() <= 1000
+                  && request.resource.data.get('vision', '') is string && request.resource.data.get('vision', '').size() <= 1000)
+              || (name == 'profile' && can(org, 'people.list')
+                  && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['counts', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.counts is map && request.resource.data.counts.keys().hasOnly(['total', 'on', 'byCategory'])
+                  && request.resource.data.counts.total is int && request.resource.data.counts.byCategory is list
+                  && request.resource.data.counts.byCategory.size() <= 30)
               // Letter numbers: one more each time a letter is issued, never back.
               || (name == 'letterCounter' && can(org, 'letters.write')
                   && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
@@ -1482,7 +1495,7 @@ service cloud.firestore {
                   && request.resource.data.next <= (resource == null ? 1 : resource.data.next) + 200)
               // Every setting with its own permission above is left out here, so org.manage never reaches it (security
               // review 2026-12-17, finding 6: finance and the report format were missing).
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters', 'certificates', 'certificateCounter'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters', 'certificates', 'certificateCounter', 'profile'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if (name in ['letterCounter', 'certificateCounter'] && clearingTests(org)) || (name == 'wipe' && isOwner(org));
