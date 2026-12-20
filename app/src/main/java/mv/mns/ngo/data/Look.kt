@@ -134,7 +134,8 @@ object Looks {
 
     const val NAVY = 0xFF143047.toInt()
     const val TEAL = 0xFF087F80.toInt()
-    const val ORANGE = 0xFFE36C0A.toInt()
+    // Dark enough to read on white paper (4.5 to 1); a brighter brand orange is typed as its code.
+    const val ORANGE = 0xFFB85A0A.toInt()
 
     /** Colours offered by name (the app's words for each are in [mv.mns.ngo.ui.documents]); any other by its code. */
     val COLOURS: List<Pair<String, Int>> = listOf(
