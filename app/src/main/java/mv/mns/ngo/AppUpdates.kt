@@ -2,9 +2,13 @@ package mv.mns.ngo
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
@@ -14,13 +18,18 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -29,10 +38,17 @@ import java.util.concurrent.TimeUnit
  * A published version is described by a small public file (ngo/update.json in naanumv/mns-public), written only by
  * this repository's "Publish update" run. The app reads it when it opens (at most every half hour), and twice a day
  * in the background, then says so on Home, in Settings (App updates), and in one notification (each day again for
- * an important update). Updating opens the MNS Technologies bot, which sends the published APK; the person opens it there
- * and Android's own installer updates the app (owner, 2026-12-07: never installed by the app itself, so the app asks
- * for no permission to install apps, as Google Play and Play Protect expect). Everything the person keeps in the app is
- * in the cloud, so nothing is lost by updating.
+ * an important update).
+ *
+ * Updating happens in the app (owner, 2026-12-20: "check for the updates and download and install directly from the
+ * app", so updates no longer wait for the bot to wake): the published file is downloaded from GitHub, checked against
+ * the size and SHA-256 fingerprint in update.json and against NGO Manager's own signing certificate, then handed to
+ * Android's installer, which asks the person to confirm. Android asks once for permission to install. Getting the
+ * file from the MNS Technologies bot in Telegram stays as a second way. Everything the person keeps in the app is in
+ * the cloud, so nothing is lost by updating.
+ *
+ * Google Play does not allow apps on Play to update themselves: a version for Play would leave this installer (and
+ * its permission) out and let Play update it.
  */
 object AppUpdates {
     private const val UPDATE_URL = "https://raw.githubusercontent.com/naanumv/mns-public/main/ngo/update.json"
@@ -49,8 +65,29 @@ object AppUpdates {
     private const val NOTIFICATION_ID = 7101
     private const val WORK = "app-update-check"
 
-    /** A published version. */
-    data class Info(val versionCode: Long, val versionName: String, val size: Long, val important: Boolean, val notes: String)
+    /**
+     * NGO Manager's signing certificate (SHA-256), the same one every build is checked for. A downloaded file signed
+     * with any other key is never offered to Android's installer.
+     */
+    private const val CERTIFICATE_SHA256 = "9ECBAA45CF831E456894F1C9CBA9F2140726C00C3CCB7546598023D6D5CAEFDB"
+
+    /**
+     * A published version. [notes] in English and [notesDv] in Dhivehi (owner, 2026-12-20: people should know what an
+     * update is for); either may be empty.
+     */
+    data class Info(
+        val versionCode: Long,
+        val versionName: String,
+        val url: String,
+        val sha256: String,
+        val size: Long,
+        val important: Boolean,
+        val notes: String,
+        val notesDv: String = "",
+    ) {
+        /** What's new in the app's language ("dv" or another), or in the other language when only that one was written. */
+        fun notesIn(language: String): String = if (language == "dv") notesDv.ifBlank { notes } else notes.ifBlank { notesDv }
+    }
 
     /** The newer version waiting, or null when this phone has the newest (or none is known yet). */
     private val waiting = MutableStateFlow<Info?>(null)
@@ -59,8 +96,10 @@ object AppUpdates {
     /** Reads a published version; null when it is not one. */
     fun parse(body: String): Info? = runCatching {
         val json = JSONObject(body)
-        Info(json.getLong("versionCode"), json.getString("versionName"), json.optLong("size"), json.optBoolean("important"),
-            json.optString("notes").trim())
+        // Only a file from a secure address is ever downloaded.
+        val url = json.getString("url").takeIf { it.startsWith("https://") } ?: return null
+        Info(json.getLong("versionCode"), json.getString("versionName"), url, json.optString("sha256").trim().uppercase(),
+            json.optLong("size"), json.optBoolean("important"), json.optString("notes").trim(), json.optString("notesDv").trim())
     }.getOrNull()
 
     /** Whether [info] is newer than the version installed ([installed]). */
@@ -108,6 +147,145 @@ object AppUpdates {
         try { if (c.responseCode == 200) c.inputStream.bufferedReader().use { it.readText() } else null } finally { c.disconnect() }
     }.getOrNull()
 
+    // ---- Download and install --------------------------------------------------------------------------------------
+
+    /** Where updating is: nothing yet, downloading ([percent]), handed to Android's installer, or a problem. */
+    sealed interface Step {
+        data object Idle : Step
+        data class Downloading(val percent: Int) : Step
+        data object Installing : Step
+        data class Failed(val problem: Problem) : Step
+    }
+
+    /**
+     * NETWORK: the download did not finish; DAMAGED: the file is not the one published; NOT_GENUINE: it is not signed
+     * with NGO Manager's key; INSTALLER: Android's installer could not take it, or the person cancelled it.
+     */
+    enum class Problem { NETWORK, DAMAGED, NOT_GENUINE, INSTALLER }
+
+    private val updating = MutableStateFlow<Step>(Step.Idle)
+    val step: StateFlow<Step> = updating
+
+    /** Downloading goes on when the person leaves App updates (the step is shown again when they come back). */
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Android 8 and newer ask the person once to allow NGO Manager to install its updates. */
+    fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
+
+    /** Downloads [info]'s file, checks it, and hands it to Android's installer. Does nothing while one is under way. */
+    fun update(context: Context, info: Info) {
+        val now = updating.value
+        if (now is Step.Downloading || now is Step.Installing) return
+        val app = context.applicationContext
+        updating.value = Step.Downloading(0)
+        work.launch {
+            val file = File(app.cacheDir, "update").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                .let { File(it, "NGO-Manager-${info.versionName}.apk") }
+            val problem = download(info, file) { updating.value = Step.Downloading(it) }
+                ?: if (!isGenuine(app, file)) Problem.NOT_GENUINE else null
+            if (problem != null) { file.delete(); updating.value = Step.Failed(problem); return@launch }
+            updating.value = if (install(app, file)) Step.Installing else Step.Failed(Problem.INSTALLER)
+        }
+    }
+
+    /** Back to nothing under way (the person was told of a problem and may try again). */
+    fun clearStep() { if (updating.value is Step.Failed) updating.value = Step.Idle }
+
+    /** Downloads [info] into [file], checking its fingerprint; null when it arrived whole and unchanged. */
+    private fun download(info: Info, file: File, progress: (Int) -> Unit): Problem? = runCatching {
+        val c = (URL(info.url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 60_000; readTimeout = 60_000; instanceFollowRedirects = true
+        }
+        try {
+            if (c.responseCode != 200) return Problem.NETWORK
+            val total = c.contentLengthLong.takeIf { it > 0 } ?: info.size
+            val digest = MessageDigest.getInstance("SHA-256")
+            var received = 0L
+            var shown = -1
+            c.inputStream.use { input ->
+                file.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
+                        received += read
+                        // Said every 10 percent, so a screen reader is not flooded.
+                        if (total > 0) (received * 100 / total).toInt().coerceIn(0, 100).let { if (it / 10 != shown) { shown = it / 10; progress(it) } }
+                    }
+                }
+            }
+            sameFile(info, received, digest.digest())
+        } finally { c.disconnect() }
+    }.getOrElse { Problem.NETWORK }
+
+    /** Whether what arrived ([size] bytes, SHA-256 [hash]) is the published file; null when it is. */
+    internal fun sameFile(info: Info, size: Long, hash: ByteArray): Problem? {
+        val hex = hash.joinToString("") { "%02X".format(it) }
+        return when {
+            info.size > 0 && size != info.size -> Problem.DAMAGED
+            info.sha256.isNotBlank() && hex != info.sha256 -> Problem.DAMAGED
+            else -> null
+        }
+    }
+
+    /** Whether a certificate (its bytes) is NGO Manager's own. */
+    internal fun isOurCertificate(certificate: ByteArray): Boolean =
+        MessageDigest.getInstance("SHA-256").digest(certificate).joinToString("") { "%02X".format(it) } == CERTIFICATE_SHA256
+
+    /** The downloaded file is NGO Manager itself, signed with NGO Manager's key. */
+    @Suppress("DEPRECATION")
+    @SuppressLint("PackageManagerGetSignatures")
+    private fun isGenuine(context: Context, file: File): Boolean = runCatching {
+        val pm = context.packageManager
+        val certificates = if (Build.VERSION.SDK_INT >= 28)
+            pm.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES)?.signingInfo?.apkContentsSigners?.map { it.toByteArray() }
+        else pm.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNATURES)?.signatures?.map { it.toByteArray() }
+        pm.getPackageArchiveInfo(file.path, 0)?.packageName == context.packageName && certificates.orEmpty().any { isOurCertificate(it) }
+    }.getOrDefault(false)
+
+    /** Hands the file to Android's installer, which asks the person to confirm ([InstallReceiver] shows that). */
+    private fun install(context: Context, file: File): Boolean = runCatching {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(file.length())
+        }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            session.openWrite("ngo-manager.apk", 0, file.length()).use { output ->
+                file.inputStream().use { it.copyTo(output) }
+                session.fsync(output)
+            }
+            // Mutable: Android adds the session's answer (and the confirmation to show) to this intent.
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            session.commit(PendingIntent.getBroadcast(context, id, Intent(context, InstallReceiver::class.java), flags).intentSender)
+        }
+        true
+    }.getOrDefault(false)
+
+    /**
+     * Android's answers while an update installs. It first asks for the person's confirmation (shown here); when the
+     * update is installed, Android restarts the app, so success needs nothing more. A refusal or failure is said on
+     * App updates.
+     */
+    class InstallReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    @Suppress("DEPRECATION")
+                    val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                    else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                    if (confirm == null || runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure)
+                        updating.value = Step.Failed(Problem.INSTALLER)
+                }
+                PackageInstaller.STATUS_SUCCESS -> updating.value = Step.Idle
+                else -> updating.value = Step.Failed(Problem.INSTALLER)
+            }
+        }
+    }
+
     // ---- The one notification ---------------------------------------------------------------------------------------
 
     private fun notifyOnce(context: Context, info: Info) {
@@ -131,7 +309,7 @@ object AppUpdates {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(c.getString(if (info.important) R.string.update_title_important else R.string.update_title))
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(if (info.notes.isBlank()) text else "$text\n${info.notes}"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(info.notesIn(Languages.current()).let { if (it.isBlank()) text else "$text\n$it" }))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

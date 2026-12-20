@@ -11,7 +11,11 @@ on:
         type: string
         default: ''
       notes:
-        description: "What's new (shown in the app)"
+        description: "What's new in English (shown in the app)"
+        type: string
+        default: ''
+      notes_dv:
+        description: "What's new in Dhivehi (shown when the app is in Dhivehi; English is shown when empty)"
         type: string
         default: ''
       important:
@@ -41,6 +45,7 @@ jobs:
           PUBLIC_REPO: naanumv/mns-public
           BUILD: ${{ inputs.build }}
           NOTES: ${{ inputs.notes }}
+          NOTES_DV: ${{ inputs.notes_dv }}
           IMPORTANT: ${{ inputs.important }}
           PUBLISHED_BY: ${{ inputs.by }}
         run: python3 .github/scripts/publish_update.py

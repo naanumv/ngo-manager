@@ -2,8 +2,10 @@ package mv.mns.ngo.ui.home
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,8 +14,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import mv.mns.ngo.AppUpdates
+import mv.mns.ngo.Languages
 import mv.mns.ngo.R
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -21,16 +26,20 @@ import mv.mns.ngo.ui.ClassicRow
 /**
  * Updating the app (owner, 2026-12-07: as MNS TTS does, so APKs need not be shared by hand). [full]: Settings, App
  * updates, with the version this phone has, Check for updates and Get it in Telegram; otherwise Home's few lines, only
- * while a newer version waits. Updating opens the MNS Technologies bot, which sends the published version; opened
- * there, Android's own installer updates the app (owner, 2026-12-07: the app never installs anything itself).
+ * while a newer version waits. Update now downloads and installs in the app (owner, 2026-12-20; see [AppUpdates]):
+ * the first time, Android's own screen asks to allow it, and updating goes on by itself when the person comes back
+ * allowed. Telegram stays as another way.
  */
 @Composable
 internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
     val context = LocalContext.current
     val info by AppUpdates.available.collectAsState()
+    val step by AppUpdates.step.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
+    // Sent to Android's "Install unknown apps" screen; updating starts when the person comes back having allowed it.
+    var askedToAllow by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val noConnection = stringResource(R.string.update_no_connection)
     val found = stringResource(R.string.update_found)
@@ -39,7 +48,25 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdates.TELEGRAM_LINK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { said = noTelegram }
     }
+    fun updateNow() {
+        val waiting = info ?: return
+        said = null
+        AppUpdates.clearStep()
+        if (AppUpdates.canInstall(context)) { askedToAllow = false; AppUpdates.update(context, waiting); return }
+        askedToAllow = true
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (askedToAllow && AppUpdates.canInstall(context)) info?.let { askedToAllow = false; AppUpdates.update(context, it) }
+        }
+    }
     val waiting = info
+    val underWay = step is AppUpdates.Step.Downloading || step is AppUpdates.Step.Installing
     return buildList {
         if (!full && waiting == null) return@buildList
         if (full) add(ClassicRow.Line("u-have", stringResource(R.string.update_you_have, AppUpdates.installedName(context))))
@@ -47,15 +74,29 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
             add(ClassicRow.Heading("u-ready", stringResource(if (waiting.important) R.string.update_title_important else R.string.update_title)))
             val size = if (waiting.size > 0) stringResource(R.string.update_size, (waiting.size + 524_288) / 1_048_576) else ""
             add(ClassicRow.Line("u-version", listOf(stringResource(R.string.update_ready, waiting.versionName), size).filter { it.isNotBlank() }.joinToString(" ")))
-            if (waiting.notes.isNotBlank()) add(ClassicRow.Line("u-notes", stringResource(R.string.update_whats_new, waiting.notes)))
+            val notes = waiting.notesIn(Languages.current())
+            if (notes.isNotBlank()) add(ClassicRow.Line("u-notes", stringResource(R.string.update_whats_new, notes)))
         } else if (checked) add(ClassicRow.Line("u-newest", stringResource(R.string.update_newest)))
         said?.let { add(ClassicRow.Line("u-said", it, live = true)) }
         if (waiting != null) {
-            add(ClassicRow.Action("u-update", stringResource(R.string.update_now), ClassicRow.FILLED) { said = null; openTelegram() })
-            add(ClassicRow.Line("u-how", stringResource(R.string.update_how)))
+            // One line, said as it changes: how far the download is, what Android asks now, or what went wrong.
+            when (val now = step) {
+                is AppUpdates.Step.Downloading -> stringResource(R.string.update_downloading, now.percent)
+                AppUpdates.Step.Installing -> stringResource(R.string.update_confirm)
+                is AppUpdates.Step.Failed -> stringResource(when (now.problem) {
+                    AppUpdates.Problem.NETWORK -> R.string.update_failed_network
+                    AppUpdates.Problem.DAMAGED -> R.string.update_failed_damaged
+                    AppUpdates.Problem.NOT_GENUINE -> R.string.update_failed_genuine
+                    AppUpdates.Problem.INSTALLER -> R.string.update_failed_installer
+                })
+                AppUpdates.Step.Idle -> if (askedToAllow && !AppUpdates.canInstall(context)) stringResource(R.string.update_allow) else null
+            }?.let { add(ClassicRow.Line("u-step", it, error = step is AppUpdates.Step.Failed, live = true)) }
+            add(ClassicRow.Action("u-update", stringResource(R.string.update_install), ClassicRow.FILLED, enabled = !underWay) { updateNow() })
+            add(ClassicRow.Line("u-how", stringResource(R.string.update_install_how)))
+            add(ClassicRow.Action("u-telegram", stringResource(R.string.update_telegram)) { said = null; openTelegram() })
         }
         if (full) {
-            add(ClassicRow.Action("u-check", stringResource(R.string.update_check), enabled = !busy) {
+            add(ClassicRow.Action("u-check", stringResource(R.string.update_check), enabled = !busy && !underWay) {
                 busy = true; said = null
                 scope.launch {
                     val ok = AppUpdates.check(context)

@@ -7,7 +7,7 @@ Run by .github/workflows/publish.yml. Steps:
   4. Put the APK in the public repository as a release and write ngo/update.json, which every phone reads.
 
 Environment: APP_TOKEN (reads this repository's builds), PUBLIC_TOKEN (writes the public repository),
-PUBLIC_REPO, BUILD, NOTES, IMPORTANT, PUBLISHED_BY, GITHUB_REPOSITORY, GITHUB_RUN_ID.
+PUBLIC_REPO, BUILD, NOTES, NOTES_DV, IMPORTANT, PUBLISHED_BY, GITHUB_REPOSITORY, GITHUB_RUN_ID.
 """
 
 import base64
@@ -80,9 +80,11 @@ def main():
 
     # 4. Release and update.json.
     notes = os.environ.get("NOTES", "").strip()
+    # What's new in Dhivehi, shown to people using the app in Dhivehi (English when it is empty).
+    notes_dv = os.environ.get("NOTES_DV", "").strip()
     tag = f"ngo-{version}"
     code, _, err = gh(["release", "create", tag, apk, "--repo", PUBLIC_REPO, "--title", f"NGO Manager {version}",
-                       "--notes", notes or f"NGO Manager {version}"], public_token)
+                       "--notes", "\n\n".join(n for n in (notes, notes_dv) if n) or f"NGO Manager {version}"], public_token)
     if code != 0:
         fail(f"Could not create the release: {err}")
     info = {
@@ -93,6 +95,7 @@ def main():
         "size": len(data),
         "important": os.environ.get("IMPORTANT") == "true",
         "notes": notes,
+        "notesDv": notes_dv,
         "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "publishedBy": os.environ.get("PUBLISHED_BY", "").strip() or "GitHub (manually)",
         "publishRun": int(os.environ["GITHUB_RUN_ID"]),

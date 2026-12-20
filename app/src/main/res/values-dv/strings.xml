@@ -20,8 +20,6 @@
     <string name="update_ready">%1$s ވަނަ ވަރޝަން ތައްޔާރު.</string>
     <string name="update_size">ޑައުންލޯޑުގެ ބޮޑުމިން: %1$d އެމްބީ.</string>
     <string name="update_whats_new">އައު ކަންކަން: %1$s</string>
-    <string name="update_now">އަޕްޑޭޓް ޓެލެގްރާމުން ހޯދާ</string>
-    <string name="update_how">އެމްއެންއެސް ޓެކްނޮލޮޖީސްގެ ބޮޓުން އައު ވަރޝަން ފައިލެއްގެ ގޮތުގައި ފޮނުވާނެ. އަޕްޑޭޓްކުރެއްވުމަށް، އެ ފައިލު އެތަނުން ހުޅުއްވާ، އެންޑްރޮއިޑުގެ ސްކްރީނުން ކަށަވަރުކުރައްވާ.</string>
     <string name="update_check">އަޕްޑޭޓް ބަލާ</string>
     <string name="update_telegram">ޓެލެގްރާމުން ހޯދާ</string>
     <string name="update_no_telegram">ޓެލެގްރާމް ހުޅުވޭކަށް ނެތް. ޓެލެގްރާމް އިންސްޓޯލްކުރައްވާ، ނުވަތަ އެތަނުން އެމްއެންއެސް ޓެކްނޮލޮޖީސްގެ ބޮޓު ހުޅުއްވުމަށްފަހު، އަލުން މަސައްކަތްކޮށްލައްވާ.</string>

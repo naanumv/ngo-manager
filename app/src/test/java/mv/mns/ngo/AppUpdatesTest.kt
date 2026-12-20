@@ -19,7 +19,41 @@ class AppUpdatesTest {
     @Test
     fun aPublishedVersionIsRead() {
         val info = AppUpdates.parse(published)!!
-        assertEquals(AppUpdates.Info(240, "0.1.240", 31457280, true, "Notices open several classes."), info)
+        assertEquals(AppUpdates.Info(240, "0.1.240",
+            "https://github.com/naanumv/mns-public/releases/download/ngo-0.1.240/NGO-Manager-0.1.240.apk", "AB12", 31457280,
+            true, "Notices open several classes."), info)
+    }
+
+    @Test
+    fun whatsNewIsSaidInTheAppsLanguage() {
+        val both = AppUpdates.parse(published.replace("\"publishedAt\"", "\"notesDv\": \"ދިވެހިން\", \"publishedAt\""))!!
+        assertEquals("ދިވެހިން", both.notesIn("dv"))
+        assertEquals("Notices open several classes.", both.notesIn("en"))
+        // Only one language written: that one is shown either way.
+        val english = AppUpdates.parse(published)!!
+        assertEquals("Notices open several classes.", english.notesIn("dv"))
+        assertEquals("ދިވެހިން", english.copy(notes = "", notesDv = "ދިވެހިން").notesIn("en"))
+    }
+
+    @Test
+    fun onlyASecureAddressIsEverDownloaded() {
+        assertNull(AppUpdates.parse(published.replace("https://github.com", "http://github.com")))
+    }
+
+    @Test
+    fun aDownloadIsUsedOnlyWhenItIsThePublishedFile() {
+        val bytes = "NGO Manager".toByteArray()
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        val hex = hash.joinToString("") { "%02X".format(it) }
+        val info = AppUpdates.parse(published)!!.copy(sha256 = hex, size = bytes.size.toLong())
+        assertNull(AppUpdates.sameFile(info, bytes.size.toLong(), hash))
+        assertEquals(AppUpdates.Problem.DAMAGED, AppUpdates.sameFile(info, bytes.size - 1L, hash))
+        assertEquals(AppUpdates.Problem.DAMAGED, AppUpdates.sameFile(info.copy(sha256 = "00"), bytes.size.toLong(), hash))
+    }
+
+    @Test
+    fun onlyNgoManagersOwnKeyIsAccepted() {
+        assertFalse(AppUpdates.isOurCertificate("another key".toByteArray()))
     }
 
     @Test
