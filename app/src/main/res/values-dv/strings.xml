@@ -6795,4 +6795,12 @@
         <item quantity="one">%1$s އިން %2$d ހުއްދަ އުނިވާނެ.</item>
         <item quantity="other">%1$s އިން %2$d ހުއްދަ އުނިވާނެ.</item>
     </plurals>
+    <string name="finance_balance_label">ފާސްކުރެވިފައިވާ ބާކީ</string>
+    <string name="finance_in_year">ވަން ފައިސާ، %1$s</string>
+    <string name="finance_out_year">ޚަރަދުވި ފައިސާ، %1$s</string>
+    <string name="finance_recent">އެންމެ ފަހުގެ އެންޓްރީތައް</string>
+    <plurals name="activity_people_count">
+        <item quantity="one">%1$d މީހަކު</item>
+        <item quantity="other">%1$d މީހުން</item>
+    </plurals>
 </resources>
