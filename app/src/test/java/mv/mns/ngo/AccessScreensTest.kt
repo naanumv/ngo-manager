@@ -82,7 +82,8 @@ class AccessScreensTest {
         showList()
         compose.onNode(hasText("People with access") and isHeading).assertExists()
         val rows = compose.classicRows()
-        assertEquals(true, rows.contains("treasurer@bvism.mv. Can: See member details"))
+        // Short rows (reviewer, 2026-12-21): how many permissions; each one is on their page.
+        assertEquals(true, rows.contains("treasurer@bvism.mv. 1 permission in all"))
         assertEquals(true, compose.classicHeading("Access turned off (1)"))
         compose.tapRow("treasurer@bvism.mv")
         assertEquals(listOf("treasurer@bvism.mv"), opened)
@@ -97,7 +98,7 @@ class AccessScreensTest {
         // Owner, 2026-12-06: it was said only after the whole list of what they can do.
         val now = 1_800_000_000_000L
         showList(mapOf(treasurer.email to mv.mns.ngo.data.Presence(true, now - 60_000)), now)
-        assertEquals("treasurer@bvism.mv. Online now. Can: See member details",
+        assertEquals("treasurer@bvism.mv. Online now. 1 permission in all",
             compose.classicItem("treasurer@bvism.mv").contentDescription.toString())
     }
 

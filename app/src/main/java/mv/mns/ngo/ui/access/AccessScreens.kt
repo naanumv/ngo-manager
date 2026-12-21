@@ -109,6 +109,9 @@ fun AccessListScreen(
     @Composable
     fun row(entry: AccessEntry): ClassicRow {
         val isMe = entry.email == myEmail
+        // Rows open only for people who may change access, and never one's own.
+        val opens = !isMe && onAdd != null
+        val open = if (!opens) null else ({ focusAfterMore = null; onOpen(entry) })
         val name = members[entry.email]
         val detail = buildList {
             // Online or last seen first, right after the name (owner, 2026-12-06: heard only after the whole access list).
@@ -121,10 +124,11 @@ fun AccessListScreen(
             positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
             groups.filter { it.includes(entry) }.takeIf { it.isNotEmpty() }
                 ?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
-            add(accessSummary(entry))
+            // Short, so a long list can be scanned (reviewer, 2026-12-21: one person took half the screen): how many
+            // permissions; each one, and where it comes from, on their page. A row that does not open keeps them all.
+            add(if (opens && entry.active && !entry.owner && entry.permissions.isNotEmpty())
+                pluralStringResource(R.plurals.access_effective_total, entry.permissions.size, entry.permissions.size) else accessSummary(entry))
         }.joinToString(". ")
-        // Rows open only for people who may change access, and never one's own.
-        val open = if (isMe || onAdd == null) null else ({ focusAfterMore = null; onOpen(entry) })
         return ClassicRow.Item(entry.email, name ?: entry.email, detail, changeLabel, onClick = open)
     }
     val rows = buildList {
