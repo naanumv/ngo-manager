@@ -190,8 +190,8 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
             stringResource(if (group == null) R.string.policy_add else R.string.rule_add), ClassicRow.FILLED) { adding = true; notice = null })
         when {
             policies == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.policies_failed), error = true))
-            policies == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            shown.isEmpty() && invites.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.policies_none)))
+            policies == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            shown.isEmpty() && invites.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.policies_none), tone = ClassicRow.EMPTY))
         }
         // Asked for one's comments first, so it is not missed among the policies in force.
         if (invites.isNotEmpty()) {
@@ -462,7 +462,7 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
         }
         if (part == null) {
@@ -502,7 +502,7 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                 })
             }
             read.intro.forEachIndexed { i, line -> add(ClassicRow.Line("intro-$i", line)) }
-            if (read.parts.isEmpty() && read.intro.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.policy_empty)))
+            if (read.parts.isEmpty() && read.intro.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.policy_empty), tone = ClassicRow.EMPTY))
             val empty = read.parts.isEmpty() && read.intro.isEmpty()
             // Nothing written yet: writing it is the one thing to do, at once.
             if (editable && empty) add(ClassicRow.Action("write", stringResource(R.string.policy_write), ClassicRow.FILLED, enabled = !busy) {

@@ -214,11 +214,11 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
     val maybeMember = stringResource(R.string.finance_contact_maybe_member)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (q.isNotEmpty()) add(ClassicRow.Line("found", pluralStringResource(R.plurals.finance_contacts_found, found.size, found.size), live = true))
-        if (contacts.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_contacts_empty)))
+        if (contacts.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_contacts_empty), tone = ClassicRow.EMPTY))
         if (unused.isNotEmpty() && q.isEmpty()) {
             if (!removing) add(ClassicRow.Action("unused", pluralStringResource(R.plurals.finance_contacts_unused, unused.size, unused.size), enabled = !busy) { removing = true })
             else {
@@ -490,7 +490,7 @@ internal fun SortContactsPage(contacts: List<Contact>, sameNamed: Set<String>, b
     val bodyWords = stringResource(R.string.finance_sort_looks_body)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.finance_sort_intro)))

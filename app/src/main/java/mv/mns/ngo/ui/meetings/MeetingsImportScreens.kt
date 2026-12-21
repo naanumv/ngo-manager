@@ -201,11 +201,11 @@ internal fun MeetingImportsPage(
     var asking by remember { mutableStateOf<String?>(null) }
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.meetings_imports_intro)))
-        if (batches.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_imports_none)))
+        if (batches.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_imports_none), tone = ClassicRow.EMPTY))
         batches.forEach { (id, on, list) ->
             add(ClassicRow.Heading("h-$id", stringResource(R.string.meetings_imports_done_on, Dates.shown(on.ifEmpty { list.first().date }))))
             add(ClassicRow.Line("w-$id", pluralStringResource(R.plurals.meetings_imports_what, list.size, list.size,

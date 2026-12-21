@@ -153,7 +153,12 @@ object AppUpdates {
     sealed interface Step {
         data object Idle : Step
         data class Downloading(val percent: Int) : Step
-        data object Installing : Step
+        /**
+         * Handed to Android's installer. [confirm] is Android's own confirmation screen once it asks for it: the app
+         * shows it from its page, because Android may silently refuse to open a screen from the background (the
+         * owner's phone, 2026-12-21: "Please confirm" was said, no screen came, and the button stayed unavailable).
+         */
+        data class Installing(val confirm: Intent? = null) : Step
         data class Failed(val problem: Problem) : Step
     }
 
@@ -175,7 +180,7 @@ object AppUpdates {
     /** Downloads [info]'s file, checks it, and hands it to Android's installer. Does nothing while one is under way. */
     fun update(context: Context, info: Info) {
         val now = updating.value
-        if (now is Step.Downloading || now is Step.Installing) return
+        if (now is Step.Downloading) return
         val app = context.applicationContext
         updating.value = Step.Downloading(0)
         work.launch {
@@ -184,7 +189,7 @@ object AppUpdates {
             val problem = download(info, file) { updating.value = Step.Downloading(it) }
                 ?: if (!isGenuine(app, file)) Problem.NOT_GENUINE else null
             if (problem != null) { file.delete(); updating.value = Step.Failed(problem); return@launch }
-            updating.value = if (install(app, file)) Step.Installing else Step.Failed(Problem.INSTALLER)
+            updating.value = if (install(app, file)) Step.Installing() else Step.Failed(Problem.INSTALLER)
         }
     }
 
@@ -266,9 +271,18 @@ object AppUpdates {
     }.getOrDefault(false)
 
     /**
-     * Android's answers while an update installs. It first asks for the person's confirmation (shown here); when the
-     * update is installed, Android restarts the app, so success needs nothing more. A refusal or failure is said on
-     * App updates.
+     * Shows Android's confirmation from [context], a screen the person is looking at (App updates or Home). Said as a
+     * problem when Android's screen cannot be opened at all.
+     */
+    fun confirm(context: Context, confirm: Intent) {
+        if (runCatching { context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure)
+            updating.value = Step.Failed(Problem.INSTALLER)
+    }
+
+    /**
+     * Android's answers while an update installs. When it asks for the person's confirmation, that is kept for the page
+     * to show ([confirm]); when the update is installed, Android restarts the app, so success needs nothing more. A
+     * refusal or failure is said on App updates.
      */
     class InstallReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -277,8 +291,7 @@ object AppUpdates {
                     @Suppress("DEPRECATION")
                     val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                     else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-                    if (confirm == null || runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure)
-                        updating.value = Step.Failed(Problem.INSTALLER)
+                    updating.value = if (confirm == null) Step.Failed(Problem.INSTALLER) else Step.Installing(confirm)
                 }
                 PackageInstaller.STATUS_SUCCESS -> updating.value = Step.Idle
                 else -> updating.value = Step.Failed(Problem.INSTALLER)

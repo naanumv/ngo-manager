@@ -91,14 +91,14 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (canManage) add(ClassicRow.Action("add", stringResource(R.string.finance_budget_add), ClassicRow.FILLED, onClick = onAdd))
         if (suggestions > 0) add(ClassicRow.Action("suggestions",
             pluralStringResource(R.plurals.plan_suggestions_open, suggestions, nextYear, suggestions), onClick = onSuggestions))
         if (budgets.isNotEmpty()) add(ClassicRow.Action("year", stringResource(R.string.finance_budgets_year), onClick = onYear))
-        if (budgets.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_none)))
+        if (budgets.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_none), tone = ClassicRow.EMPTY))
         // Programmes first: each a series of budgets reported together.
         val byProgramme = budgets.filter { it.programme.isNotBlank() }.groupBy { it.programme }
         if (byProgramme.isNotEmpty()) {
@@ -136,7 +136,7 @@ internal fun PlanSuggestionsPage(year: String, suggestions: List<PlanSuggestions
                                  onPick: (String) -> Unit, onBack: () -> Unit) {
     val rows = buildList {
         add(ClassicRow.Line("about", stringResource(R.string.plan_suggestions_about, year)))
-        if (suggestions.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.plan_suggestions_none, year)))
+        if (suggestions.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.plan_suggestions_none, year), tone = ClassicRow.EMPTY))
         suggestions.forEach { s ->
             val spent = "${Money.shown(s.spent)} $currency".trim()
             val planned = "${Money.shown(s.last.total)} $currency".trim()
@@ -173,7 +173,7 @@ internal fun BudgetYearPage(year: String, budgets: List<Budget>, all: List<Finan
     fun raised(b: Budget) = FinanceMath.eventReport(all, b, "").raisedBy.sumOf { it.second }
     val rows = buildList {
         add(ClassicRow.Choice("year", stringResource(R.string.finance_year_choice), years.map { it to it }, year, onSelect = onYear))
-        if (inYear.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_year_none)))
+        if (inYear.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_year_none), tone = ClassicRow.EMPTY))
         else {
             val planned = inYear.sumOf { it.total }
             val spent = inYear.sumOf { FinanceMath.spent(it, all) }
@@ -214,7 +214,7 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
     // The summary and what can be done first, as accounting apps open a budget; the long lists after (owner, 2026-11-08).
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("about", listOfNotNull(
@@ -643,7 +643,7 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.finance_part_about), listOfNotNull(
@@ -686,10 +686,10 @@ internal fun DecisionPickPage(meetings: List<SharedMeeting>?, selectedMeeting: S
         add(ClassicRow.Action("none", stringResource(R.string.finance_decision_none), if (selectedMeeting.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED,
             onClick = onNone))
         when {
-            meetings == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+            meetings == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             else -> {
                 val approved = meetings.filter { it.approved && it.decisions.isNotEmpty() }
-                if (approved.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.finance_decision_none_found)))
+                if (approved.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.finance_decision_none_found), tone = ClassicRow.EMPTY))
                 approved.forEach { m ->
                     add(ClassicRow.Heading("h-${m.id}", listOf(m.groupName, m.number, Dates.shown(m.date)).filter { it.isNotBlank() }.joinToString(", ")))
                     m.decisions.forEachIndexed { i, words ->

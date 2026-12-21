@@ -101,13 +101,13 @@ fun PlatformScreen(
             val rows = buildList {
                 listNotice?.let { add(mv.mns.ngo.ui.ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
                 when (organisations) {
-                    PlatformList.Loading -> add(mv.mns.ngo.ui.ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+                    PlatformList.Loading -> add(mv.mns.ngo.ui.ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = mv.mns.ngo.ui.ClassicRow.WAIT))
                     is PlatformList.Problem -> {
                         add(mv.mns.ngo.ui.ClassicRow.Line("problem", stringResource(organisations.message), error = true, live = true))
                         add(mv.mns.ngo.ui.ClassicRow.Action("reload", stringResource(R.string.check_again), onClick = onReload))
                     }
                     is PlatformList.Loaded -> {
-                        if (organisations.list.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.registered_none)))
+                        if (organisations.list.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.registered_none), tone = mv.mns.ngo.ui.ClassicRow.EMPTY))
                         // Open ones, then paused ones, each under its heading; each a line to open: name, who owns it.
                         organisations.list.sortedBy { it.name.lowercase() }.partition { it.active }.let { (open, paused) ->
                             listOf(open to R.plurals.platform_orgs_open, paused to R.plurals.platform_orgs_paused).filter { it.first.isNotEmpty() }
@@ -179,7 +179,7 @@ fun PlatformScreen(
                     onQuestion(null) })
                 val inUse = requestForm.inUse
                 add(mv.mns.ngo.ui.ClassicRow.Heading("h-questions", pluralStringResource(R.plurals.platform_questions_count, inUse.size, inUse.size)))
-                if (inUse.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.platform_questions_none)))
+                if (inUse.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.platform_questions_none), tone = mv.mns.ngo.ui.ClassicRow.EMPTY))
                 inUse.forEach { f -> add(mv.mns.ngo.ui.ClassicRow.Item("q-${f.id}", f.shown, mv.mns.ngo.ui.members.fieldSummary(requestForm, f, forMembers = false, fixed = emptyList()),
                     stringResource(R.string.org_open)) { onQuestion(f) }) }
                 add(mv.mns.ngo.ui.ClassicRow.Action("back", stringResource(R.string.platform_back)) { home() })
@@ -255,7 +255,7 @@ private fun OrganisationPage(org: RegisteredOrganisation, busy: Boolean, notice:
                              onBack: () -> Unit) {
     val rows = buildList {
         when {
-            busy -> add(mv.mns.ngo.ui.ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(mv.mns.ngo.ui.ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = mv.mns.ngo.ui.ClassicRow.WAIT))
             notice != null -> add(mv.mns.ngo.ui.ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(mv.mns.ngo.ui.ClassicRow.Heading("h-about", stringResource(R.string.platform_org_about_heading)))

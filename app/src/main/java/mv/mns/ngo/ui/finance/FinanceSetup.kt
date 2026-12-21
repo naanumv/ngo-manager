@@ -168,7 +168,7 @@ internal fun FinanceSetupArea(
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Heading("h-accounts", stringResource(R.string.finance_setup_accounts)))

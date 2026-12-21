@@ -325,8 +325,8 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
         if (fromChoices.size > 2) add(ClassicRow.Choice("from", stringResource(R.string.notices_from), fromChoices, from) { from = it })
         when {
             notices == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.notices_failed), error = true))
-            notices == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            current.isEmpty() && quiet.isNullOrEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.notices_none)))
+            notices == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            current.isEmpty() && quiet.isNullOrEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.notices_none), tone = ClassicRow.EMPTY))
         }
         // One list in the order things were posted (owner, 2026-12-16): quietly or with a notification is only how it was
         // sent, said on the post itself. Pinned notices stay first.
@@ -494,7 +494,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
     BackHandler(onBack = onBack)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
             tapNotice != null -> add(ClassicRow.Line("tap-notice", tapNotice!!.spoken(), true, live = true))
         }

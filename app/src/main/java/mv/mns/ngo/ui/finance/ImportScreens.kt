@@ -46,11 +46,11 @@ internal fun ImportsPage(batches: List<ImportBatch>, s: FinanceSettings, busy: B
     val undo = stringResource(R.string.finance_import_undo)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.finance_imports_intro)))
-        if (batches.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_imports_none)))
+        if (batches.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_imports_none), tone = ClassicRow.EMPTY))
         batches.forEach { b ->
             val (title, detail) = batchWords(b, s)
             add(ClassicRow.Item(b.key, title, detail, undo) { onUndo(b.key) })

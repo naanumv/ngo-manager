@@ -104,7 +104,7 @@ internal fun paperRows(papers: List<FinanceDocument>, fromRequest: List<FinanceD
             open) { onPaper(d.id) }
         papers.forEach { add(item(it, false)) }
         fromRequest.forEach { add(item(it, true)) }
-        if (papers.isEmpty() && fromRequest.isEmpty()) add(ClassicRow.Line("papers-none", stringResource(R.string.finance_papers_none)))
+        if (papers.isEmpty() && fromRequest.isEmpty()) add(ClassicRow.Line("papers-none", stringResource(R.string.finance_papers_none), tone = ClassicRow.EMPTY))
         onAdd?.let { add(ClassicRow.Action("paper-add", stringResource(R.string.finance_paper_add), enabled = !busy, onClick = it)) }
     }
 }

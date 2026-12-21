@@ -20,7 +20,8 @@ data class Actor(val uid: String, val email: String)
 /** Plain words for the database's errors. */
 fun messageForDatabaseError(error: Throwable): Int = when ((error as? FirebaseFirestoreException)?.code) {
     FirebaseFirestoreException.Code.UNAVAILABLE -> R.string.error_no_internet
-    FirebaseFirestoreException.Code.PERMISSION_DENIED -> R.string.error_not_allowed
+    // Refused: also who can change that, so nobody is left at a dead end (reviewer, 2026-12-21: "denied states").
+    FirebaseFirestoreException.Code.PERMISSION_DENIED -> R.string.error_not_allowed_ask
     else -> R.string.error_something_went_wrong
 }
 

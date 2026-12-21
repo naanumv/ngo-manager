@@ -223,7 +223,7 @@ fun ServiceArea(
                         add(ClassicRow.Action("add", stringResource(R.string.service_add)) { go(ServicePlace.Entry(null)) })
                     }
                     add(ClassicRow.Heading("h-record", pluralStringResource(R.plurals.service_count, lines.size, lines.size)))
-                    if (lines.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.service_none)))
+                    if (lines.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.service_none), tone = ClassicRow.EMPTY))
                     lines.forEachIndexed { index, line ->
                         val entry = if (line.byHand && line.kind == ServiceLine.OTHER) record.entries.firstOrNull { it.title == line.title && it.from == line.from } else null
                         add(ClassicRow.Item("l$index-${entry?.id.orEmpty()}", lineWords(line),

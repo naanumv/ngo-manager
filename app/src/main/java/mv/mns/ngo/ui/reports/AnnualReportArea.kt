@@ -423,7 +423,7 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
     val open = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.reports_intro)))
@@ -435,7 +435,7 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
             }
             onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_format), onClick = it)) }
         }
-        if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.reports_none)))
+        if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.reports_none), tone = ClassicRow.EMPTY))
         else {
             add(ClassicRow.Heading("h-years", stringResource(R.string.reports_years)))
             list.forEach { r -> add(ClassicRow.Item(r.year, stringResource(R.string.reports_year_title, r.year),
@@ -729,7 +729,7 @@ private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Bool
     val change = stringResource(R.string.access_change)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(if (year == null) R.string.reports_format_intro else R.string.reports_this_format_intro)))

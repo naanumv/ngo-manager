@@ -113,7 +113,7 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
         add(ClassicRow.Heading("h-parts", stringResource(R.string.class_plan_parts)))
         // The total said first, so it is heard as parts change.
         add(ClassicRow.Line("total", stringResource(R.string.class_plan_total, plan.totalWeight), error = checked && plan.totalWeight != 100))
-        if (parts.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_plan_empty)))
+        if (parts.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_plan_empty), tone = ClassicRow.EMPTY))
         parts.forEach { part ->
             val conditions = rules.firstOrNull { it.part == part.id }?.conditions.orEmpty()
             add(ClassicRow.Item("p-${part.id}", stringResource(R.string.class_part_weight, part.name.ifBlank { "?" }, part.weight), listOfNotNull(

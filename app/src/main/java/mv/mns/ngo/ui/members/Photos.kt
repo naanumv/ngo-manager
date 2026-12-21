@@ -127,7 +127,7 @@ internal fun MyPhotoPage(
     val rows = buildList {
         when {
             making -> add(ClassicRow.Line("busy", stringResource(R.string.my_photo_working), live = true))
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", stringResource(notice!!.first), notice!!.second, live = true))
         }
         if (newPhoto != null) {

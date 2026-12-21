@@ -46,7 +46,7 @@ internal fun ClassRulesArea(orgId: String, c: SchoolClass, rules: List<Policy>, 
     BackHandler(onBack = onBack)
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
-        if (rules.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_rules_none)))
+        if (rules.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_rules_none), tone = ClassicRow.EMPTY))
         rules.forEach { p ->
             add(ClassicRow.Item("r-${p.id}", p.title, listOfNotNull(p.about.ifBlank { null },
                 p.groupName.ifBlank { null }?.let { stringResource(R.string.notice_from_group, it) }).joinToString(" ").ifBlank { null },

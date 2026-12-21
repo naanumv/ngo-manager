@@ -51,6 +51,8 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
     fun updateNow() {
         val waiting = info ?: return
         said = null
+        // Android's confirmation is waiting: show it again (closed by mistake, or not shown the first time).
+        (step as? AppUpdates.Step.Installing)?.confirm?.let { AppUpdates.confirm(context, it); return }
         AppUpdates.clearStep()
         if (AppUpdates.canInstall(context)) { askedToAllow = false; AppUpdates.update(context, waiting); return }
         askedToAllow = true
@@ -65,8 +67,13 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
             if (askedToAllow && AppUpdates.canInstall(context)) info?.let { askedToAllow = false; AppUpdates.update(context, it) }
         }
     }
+    // Android's confirmation is shown from this page, which the person is looking at, as soon as Android asks for it.
+    val asking = (step as? AppUpdates.Step.Installing)?.confirm
+    LaunchedEffect(asking) { asking?.let { AppUpdates.confirm(context, it) } }
     val waiting = info
-    val underWay = step is AppUpdates.Step.Downloading || step is AppUpdates.Step.Installing
+    // Only while downloading: once the file is with Android, "Update now" shows its confirmation again or starts over,
+    // so the person is never left with a button that cannot be used.
+    val underWay = step is AppUpdates.Step.Downloading
     return buildList {
         if (!full && waiting == null) return@buildList
         if (full) add(ClassicRow.Line("u-have", stringResource(R.string.update_you_have, AppUpdates.installedName(context))))
@@ -82,7 +89,7 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
             // One line, said as it changes: how far the download is, what Android asks now, or what went wrong.
             when (val now = step) {
                 is AppUpdates.Step.Downloading -> stringResource(R.string.update_downloading, now.percent)
-                AppUpdates.Step.Installing -> stringResource(R.string.update_confirm)
+                is AppUpdates.Step.Installing -> stringResource(R.string.update_confirm)
                 is AppUpdates.Step.Failed -> stringResource(when (now.problem) {
                     AppUpdates.Problem.NETWORK -> R.string.update_failed_network
                     AppUpdates.Problem.DAMAGED -> R.string.update_failed_damaged

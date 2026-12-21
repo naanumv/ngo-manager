@@ -202,8 +202,8 @@ fun InboxPage(waiting: List<HomeWaiting>?, notices: List<HomeLink>, liveNow: Lis
     fun links(list: List<HomeLink>) = list.map { ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen) }
     val rows = buildList {
         when {
-            waiting == null -> add(ClassicRow.Line("inbox-working", stringResource(R.string.working), live = true))
-            waiting.isEmpty() && notices.isEmpty() -> add(ClassicRow.Line("inbox-empty", stringResource(R.string.inbox_empty)))
+            waiting == null -> add(ClassicRow.Line("inbox-working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            waiting.isEmpty() && notices.isEmpty() -> add(ClassicRow.Line("inbox-empty", stringResource(R.string.inbox_empty), tone = ClassicRow.EMPTY))
         }
         if (!waiting.isNullOrEmpty()) {
             add(ClassicRow.Heading("h-waiting", stringResource(R.string.inbox_heading)))
@@ -282,7 +282,7 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
             person.withGoogle -> R.string.account_ways_google
             else -> R.string.account_ways_password
         })))
-        if (sending) add(ClassicRow.Line("me-password-status", stringResource(R.string.working), live = true))
+        if (sending) add(ClassicRow.Line("me-password-status", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         else passwordNotice?.let { add(ClassicRow.Line("me-password-status", it.spoken(), error = it.isError, live = true)) }
         actions.onPasswordLink?.let { link ->
             add(ClassicRow.Action("me-password", stringResource(if (person.withPassword) R.string.account_change_password else R.string.account_set_password),

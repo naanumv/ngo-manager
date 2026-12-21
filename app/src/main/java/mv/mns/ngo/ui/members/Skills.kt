@@ -196,7 +196,7 @@ fun SkillSearchArea(orgId: String, actor: Actor, source: SkillsSource, onBack: (
         if (skill != null) add(ClassicRow.Toggle("teach-only", stringResource(R.string.skills_teach_only), checked = teachOnly) { teachOnly = it })
         val list = found?.filter { !teachOnly || it.teaches }
         if (words != null && list != null) {
-            if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.skills_found_none, words), live = true))
+            if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.skills_found_none, words), live = true, tone = ClassicRow.EMPTY))
             else {
                 add(ClassicRow.Line("count", stringResource(R.string.members_found, list.size), live = true))
                 list.forEach { p ->

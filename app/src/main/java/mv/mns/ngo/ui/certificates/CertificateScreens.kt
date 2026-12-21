@@ -436,7 +436,7 @@ fun CertificatesArea(membership: Membership, actor: Actor, myKey: String?, onBac
             if (gives.any { it in listOf(Certificates.SERVICE, Certificates.OTHER) }) add(ClassicRow.Line("give-member", stringResource(R.string.certificates_give_member)))
         }
         add(ClassicRow.Heading("h-mine", stringResource(R.string.certificates_mine)))
-        if (mine.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.certificates_mine_none)))
+        if (mine.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.certificates_mine_none), tone = ClassicRow.EMPTY))
         mine.forEach { c -> add(ClassicRow.Item("c-${c.id}", c.title, certificateLine(c, withName = false), stringResource(R.string.org_open)) { open = c }) }
         add(ClassicRow.Action("back", stringResource(R.string.menu_back), onClick = onBack))
     }

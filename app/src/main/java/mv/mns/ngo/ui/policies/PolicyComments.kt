@@ -129,7 +129,7 @@ internal fun PolicyCommentsPage(p: Policy, groups: List<Group>, comments: List<P
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Line("open", commentsWords(p, groups)))
         if (canComment) add(ClassicRow.Action("write", stringResource(R.string.policy_comments_write), ClassicRow.FILLED, enabled = !busy) { writing = "" })
-        if (started.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.policy_comments_none)))
+        if (started.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.policy_comments_none), tone = ClassicRow.EMPTY))
         started.forEach { c ->
             val answers = comments.count { it.replyTo == c.id }
             val detail = listOfNotNull(

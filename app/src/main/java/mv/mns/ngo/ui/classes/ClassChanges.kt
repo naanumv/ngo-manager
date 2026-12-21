@@ -96,7 +96,7 @@ internal fun ChangesArea(orgId: String, c: SchoolClass, changes: List<ClassChang
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (changes == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+        if (changes == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         val list = changes.orEmpty()
         // The term's count (all of the class's days when it has no terms), then each person who changed days.
         val counted = ClassCalendar.changed(list, term?.from.orEmpty(), term?.to.orEmpty())
@@ -130,7 +130,7 @@ internal fun ChangesArea(orgId: String, c: SchoolClass, changes: List<ClassChang
                     if (canChange) openWord else null, onClick = if (canChange) ({ open = ch.id; notice = null }) else null))
             }
         }
-        if (list.isEmpty() && changes != null) add(ClassicRow.Line("none", stringResource(R.string.class_changes_none)))
+        if (list.isEmpty() && changes != null) add(ClassicRow.Line("none", stringResource(R.string.class_changes_none), tone = ClassicRow.EMPTY))
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.class_changes_heading, c.name)) }, rows = rows, focusId = backFrom)

@@ -248,16 +248,16 @@ internal fun FeesListPage(
         problem?.let { add(ClassicRow.Line("problem", stringResource(it), error = true, live = true)) }
         when {
             noFees(s) -> {
-                add(ClassicRow.Line("none", stringResource(if (setsUp) R.string.fees_none_setup else R.string.fees_none)))
+                add(ClassicRow.Line("none", stringResource(if (setsUp) R.string.fees_none_setup else R.string.fees_none), tone = ClassicRow.EMPTY))
             }
-            persons == null -> add(ClassicRow.Line("working", stringResource(R.string.working)))
+            persons == null -> add(ClassicRow.Line("working", stringResource(R.string.working), tone = ClassicRow.WAIT))
             else -> {
                 add(ClassicRow.Line("summary", if (behind.isEmpty()) stringResource(R.string.fees_all_paid)
                     else pluralStringResource(R.plurals.fees_behind_summary, behind.size, behind.size, money(behind.sumOf { it.third }, s.currency)),
                     tone = if (behind.isEmpty()) ClassicRow.GOOD else ClassicRow.WARN))
                 add(ClassicRow.Choice("show", stringResource(R.string.fees_show), listOf(
                     BEHIND to stringResource(R.string.fees_show_behind), EVERYONE to stringResource(R.string.fees_show_everyone)), show) { show = it })
-                if (listed.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.fees_nobody_behind)))
+                if (listed.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.fees_nobody_behind), tone = ClassicRow.EMPTY))
                 listed.forEach { (p, st, _) ->
                     add(ClassicRow.Item(p.id, p.name, st.map { standingLine(it, s.currency) }.joinToString(". ").ifEmpty { stringResource(R.string.fees_none_for_kind) },
                         open) { onOpen(p.id) })
@@ -286,8 +286,8 @@ internal fun MemberFeesPage(
     val open = stringResource(R.string.fees_cancel_open)
     ClassicPage(top = { FeesHeading(person.name) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
-        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
-        if (fees.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.fees_none_for_kind)))
+        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+        if (fees.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.fees_none_for_kind), tone = ClassicRow.EMPTY))
         fees.forEach { fee ->
             val st = FeeMath.standing(fee, mine, person.joinedOn, person.leftOn, today)
             add(ClassicRow.Heading("h-${fee.id}", fee.name))

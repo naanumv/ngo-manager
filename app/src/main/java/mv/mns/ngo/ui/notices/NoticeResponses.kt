@@ -215,7 +215,7 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
             (r.most - count).coerceAtLeast(0), r.most) else null
     ).joinToString(" ").ifBlank { stringResource(R.string.notice_respond_no_close) }))
     when {
-        !mineLoaded -> add(ClassicRow.Line("mine-loading", stringResource(R.string.working)))
+        !mineLoaded -> add(ClassicRow.Line("mine-loading", stringResource(R.string.working), tone = ClassicRow.WAIT))
         mine != null -> {
             add(ClassicRow.Line("mine", stringResource(R.string.notice_respond_sent_on, Dates.shown(mine.changedOn.ifBlank { mine.on }))))
             myHandling?.let { add(ClassicRow.Line("mine-status", handlingSaid(it), tone = handlingTone(it))) }
@@ -453,8 +453,8 @@ internal fun ResponsePage(one: NoticeResponse, r: Responding, files: List<mv.mns
         if (r.files > 0) {
             add(ClassicRow.Heading("h-files", stringResource(R.string.notice_respond_files_heading)))
             when {
-                files == null -> add(ClassicRow.Line("files-loading", stringResource(R.string.working)))
-                files.isEmpty() -> add(ClassicRow.Line("files-none", stringResource(R.string.notice_response_no_files)))
+                files == null -> add(ClassicRow.Line("files-loading", stringResource(R.string.working), tone = ClassicRow.WAIT))
+                files.isEmpty() -> add(ClassicRow.Line("files-none", stringResource(R.string.notice_response_no_files), tone = ClassicRow.EMPTY))
                 else -> files.forEach { f -> add(ClassicRow.Action("file-${f.id}", stringResource(R.string.notice_respond_file_open, f.name)) { onOpenFile(f) }) }
             }
         }

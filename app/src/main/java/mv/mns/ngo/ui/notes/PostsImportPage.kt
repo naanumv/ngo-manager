@@ -51,7 +51,7 @@ internal fun PostsImportPage(groupName: String, existing: List<Note>, busy: Bool
     val done = existing.filter { it.importId.isNotEmpty() }.groupBy { it.importId }.entries.sortedByDescending { it.key }
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.posts_import_intro, groupName)))

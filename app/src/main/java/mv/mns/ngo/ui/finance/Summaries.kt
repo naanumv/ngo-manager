@@ -67,8 +67,8 @@ internal fun SummariesPage(list: List<FinanceSummary>?, returnTo: String?, onOpe
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_summaries_heading)) }, rows = buildList {
         add(ClassicRow.Line("about", stringResource(R.string.finance_summaries_about)))
         when {
-            list == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            list.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.finance_summaries_none)))
+            list == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            list.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.finance_summaries_none), tone = ClassicRow.EMPTY))
             else -> list.forEach { s ->
                 add(ClassicRow.Item(s.id, stringResource(if (s.kind == FinanceSummary.YEAR) R.string.finance_summary_year_title
                     else R.string.finance_summary_event_title, s.title),
@@ -84,7 +84,7 @@ internal fun SummariesPage(list: List<FinanceSummary>?, returnTo: String?, onOpe
 @Composable
 internal fun publishRows(published: FinanceSummary?, busy: Boolean, notice: Notice?, onPublish: () -> Unit): List<ClassicRow> = buildList {
     when {
-        busy -> add(ClassicRow.Line("publish-busy", stringResource(R.string.working), live = true))
+        busy -> add(ClassicRow.Line("publish-busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         notice != null -> add(ClassicRow.Line("publish-notice", notice.spoken(), notice.isError, live = true))
     }
     published?.at?.let { add(ClassicRow.Line("published", stringResource(R.string.finance_summary_published_on, Dates.shown(day(it))))) }

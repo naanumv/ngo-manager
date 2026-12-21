@@ -150,8 +150,8 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (keeps && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_test_add), ClassicRow.FILLED) { open = NEW; notice = null })
         when {
-            tests == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            tests.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.class_tests_none)))
+            tests == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            tests.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.class_tests_none), tone = ClassicRow.EMPTY))
         }
         // Grouped by part, as the results are; then work that does not count towards the result.
         (markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted))).forEach { (partId, partName) ->
@@ -476,7 +476,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         if (marked && !recited) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
         if (marked && !recited) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked,
             marks.count { (k, v) -> v.isNotBlank() && sitting.any { it.key == k } }, sitting.size)))
-        if (marked && !recited && sitting.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (marked && !recited && sitting.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none), tone = ClassicRow.EMPTY))
         // Where the part has conditions, those who may sit it and those who may not yet, apart (owner, 2026-12-03).
         val ruled = marked && !recited && c.plan.sitRules.any { it.part == part && it.conditions.isNotEmpty() }
         val (maySit, mayNot) = sitting.partition { s -> standingOf(s.key)?.let { it.meetsAll || it.allowedBecause != null } ?: true }

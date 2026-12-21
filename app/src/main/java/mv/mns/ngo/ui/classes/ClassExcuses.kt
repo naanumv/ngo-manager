@@ -150,9 +150,9 @@ internal fun ExcusesArea(orgId: String, c: SchoolClass, requests: List<ExcuseReq
     val today = Conditions.today()
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (requests == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+        if (requests == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         val (waiting, answered) = requests.orEmpty().partition { it.status == ExcuseRequest.ASKED }
-        if (requests != null && requests.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_excuses_none)))
+        if (requests != null && requests.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_excuses_none), tone = ClassicRow.EMPTY))
         listOf(R.string.class_excuses_waiting to waiting.sortedBy { it.date },
             R.string.class_excuses_answered to answered.sortedByDescending { it.date }).forEach { (title, items) ->
             if (items.isEmpty()) return@forEach

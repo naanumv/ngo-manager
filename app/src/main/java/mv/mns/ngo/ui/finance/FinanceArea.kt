@@ -362,7 +362,7 @@ fun FinanceArea(
             // The payments the bill rule asks a bill of that have none, newest first, each opened to add it.
             ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_papers)) }, rows = buildList {
                 add(ClassicRow.Line("about", stringResource(R.string.finance_bills_missing_about, "${Money.shown(s.billOver)} $currency".trim())))
-                if (needingBills.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_bills_missing_none)))
+                if (needingBills.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_bills_missing_none), tone = ClassicRow.EMPTY))
                 needingBills.forEach { e ->
                     add(entryRow(e.id, e, sv, stringResource(R.string.org_open)) { returnTo = e.id; entryFrom = shown; go(Place.Entry(e.id)) })
                 }
@@ -824,7 +824,7 @@ fun FinanceArea(
                 backLabel = stringResource(R.string.finance_summaries_back),
                 // Withdrawn by those who publish (it can be published again from its report).
                 extra = if (!canPublish) emptyList() else buildList {
-                    if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+                    if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
                     notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
                     add(ClassicRow.Action("withdraw", stringResource(R.string.finance_summary_withdraw), ClassicRow.DANGER, enabled = !busy) {
                         run(R.string.finance_summary_withdrawn, { summariesSource.withdraw(orgId, one, actor) }) { returnTo = null; place = Place.Summaries }
@@ -840,7 +840,7 @@ fun FinanceArea(
                 backLabel = stringResource(R.string.finance_summary_preview_cancel),
                 first = ClassicRow.Line("check", stringResource(R.string.finance_summary_preview_check)),
                 extra = buildList {
-                    if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+                    if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
                     notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
                     add(ClassicRow.Action("publish", stringResource(R.string.finance_summary_publish_now), ClassicRow.FILLED, enabled = !busy) {
                         run(R.string.finance_summary_published, {
@@ -1326,11 +1326,11 @@ internal fun FinanceHome(
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (s.accounts.isEmpty()) {
-            add(ClassicRow.Line("none", stringResource(if (canSetUp) R.string.finance_no_accounts_setup else R.string.finance_no_accounts)))
+            add(ClassicRow.Line("none", stringResource(if (canSetUp) R.string.finance_no_accounts_setup else R.string.finance_no_accounts), tone = ClassicRow.EMPTY))
         } else {
             // What the organisation has, as the banks show it, and this year's money in and out.
             val shownTotal = s.openAccounts.groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { FinanceMath.shown(it, all) } }
@@ -1476,12 +1476,12 @@ private fun AttachReceiptPage(entries: List<FinanceEntry>, anyEntries: Boolean, 
     val choose = stringResource(R.string.choice_choose)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         // No entry to attach to is not the same as every entry having a receipt (owner, 2026-11-02): say which, and offer to record one.
         if (entries.isEmpty()) {
-            add(ClassicRow.Line("none", stringResource(if (anyEntries) R.string.finance_shared_none else R.string.finance_shared_no_entries)))
+            add(ClassicRow.Line("none", stringResource(if (anyEntries) R.string.finance_shared_none else R.string.finance_shared_no_entries), tone = ClassicRow.EMPTY))
             add(ClassicRow.Action("record-out", stringResource(R.string.finance_shared_record_instead), ClassicRow.FILLED, onClick = onRecordOut))
         }
         FinanceMath.sorted(entries).take(100).forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, choose) { if (!busy) onAttach(e) }) }
@@ -1498,7 +1498,7 @@ private fun AttachReceiptPage(entries: List<FinanceEntry>, anyEntries: Boolean, 
 internal fun MyMoneyPage(m: mv.mns.ngo.data.MyMoney, s: FinanceSettings, returnTo: String?, onEntry: (String) -> Unit, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
     val rows = buildList {
-        if (m.isEmpty) add(ClassicRow.Line("none", stringResource(R.string.finance_mine_none)))
+        if (m.isEmpty) add(ClassicRow.Line("none", stringResource(R.string.finance_mine_none), tone = ClassicRow.EMPTY))
         if (m.toCorrect.isNotEmpty()) {
             add(ClassicRow.Heading("h-correct", pluralStringResource(R.plurals.finance_mine_to_correct, m.toCorrect.size, m.toCorrect.size)))
             m.toCorrect.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), stringResource(R.string.finance_recorded_by, e.recordedByName.ifBlank { e.recordedBy }), open) { onEntry(e.id) }) }

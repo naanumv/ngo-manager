@@ -125,7 +125,7 @@ internal fun OrgProfilePage(name: String, profile: OrgProfile?, counts: MemberCo
                 }
             }
             if (profile.isEmpty && (counts == null || counts.on.isEmpty()))
-                add(ClassicRow.Line("empty", stringResource(if (canChange) R.string.org_profile_empty_manager else R.string.org_profile_empty)))
+                add(ClassicRow.Line("empty", stringResource(if (canChange) R.string.org_profile_empty_manager else R.string.org_profile_empty), tone = ClassicRow.EMPTY))
         }
         if (canChange && profile != null) add(ClassicRow.Action("change", stringResource(R.string.org_profile_change), ClassicRow.FILLED, onClick = onChange))
         add(ClassicRow.Action("back", stringResource(R.string.org_profile_back), onClick = onBack))

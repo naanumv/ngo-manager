@@ -310,7 +310,7 @@ fun ReportScreen(all: List<Activity>, kinds: List<String>, orgName: String, onBa
                 add(ClassicRow.Action("copy", stringResource(R.string.report_copy), ClassicRow.FILLED, onClick = copy))
                 add(ClassicRow.Action("save", stringResource(R.string.report_save), onClick = save))
                 add(ClassicRow.Heading("title", title))
-                if (lines.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.report_nothing)))
+                if (lines.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.report_nothing), tone = ClassicRow.EMPTY))
                 lines.forEachIndexed { index, line -> add(ClassicRow.Item("line$index", line)) }
                 add(ClassicRow.Action("back", stringResource(R.string.report_back), onClick = close))
             }
@@ -373,7 +373,7 @@ fun ReportScreen(all: List<Activity>, kinds: List<String>, orgName: String, onBa
                 add(ClassicRow.Action("save", stringResource(R.string.report_save), onClick = save))
             }
             add(ClassicRow.Heading("parts", pluralStringResource(R.plurals.report_parts, groups.size, groups.size)))
-            if (groups.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.report_nothing)))
+            if (groups.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.report_nothing), tone = ClassicRow.EMPTY))
             else add(ClassicRow.Line("help", stringResource(R.string.report_parts_help)))
             groups.forEach { group ->
                 add(ClassicRow.Item(group.key, headings.getValue(group.key), partDetails.getValue(group.key), openLabel) {

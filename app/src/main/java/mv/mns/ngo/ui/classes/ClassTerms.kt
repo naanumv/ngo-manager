@@ -80,7 +80,7 @@ internal fun TermsArea(c: SchoolClass, now: ClassTerm?, busy: Boolean, notice: N
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(if (c.terms.isEmpty()) R.string.class_terms_none else R.string.class_terms_intro)))

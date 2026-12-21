@@ -210,14 +210,14 @@ fun ActivitiesListScreen(
         if (pastGuests > 0) add(ClassicRow.Action("past-guests", pluralStringResource(R.plurals.activity_past_guests_offer, pastGuests, pastGuests), onClick = onPastGuests))
         if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups), onClick = onPartners))
         when (state) {
-            ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is ActivitiesList.Problem -> {
                 add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
             }
             is ActivitiesList.Loaded -> {
                 if (state.list.isEmpty()) {
-                    add(ClassicRow.Line("none", stringResource(R.string.activities_none), live = true))
+                    add(ClassicRow.Line("none", stringResource(R.string.activities_none), live = true, tone = ClassicRow.EMPTY))
                 } else {
                     val now = today()
                     val thisMonth = state.list.count { it.date.take(7) == now.take(7) }
@@ -231,7 +231,7 @@ fun ActivitiesListScreen(
                     add(ClassicRow.Line("showing", pluralStringResource(R.plurals.activities_showing, state.list.size, inFilter.size, state.list.size), live = true))
                     val shown = ActivityRules.sorted(ActivityRules.matching(inFilter, query))
                     if (shown.isEmpty() && query.isBlank()) {
-                        add(ClassicRow.Line("none-year", stringResource(R.string.activities_none_match), live = true))
+                        add(ClassicRow.Line("none-year", stringResource(R.string.activities_none_match), live = true, tone = ClassicRow.EMPTY))
                     }
                     if (query.isNotBlank()) {
                         add(ClassicRow.Line("found", if (shown.isEmpty()) stringResource(R.string.members_no_match)
@@ -1060,7 +1060,7 @@ internal fun Heading(text: String) {
 internal fun memberActivityRows(activities: List<Activity>, settings: ActivitySettings, shown: Boolean = true,
                                 onShow: (Boolean) -> Unit = {}): List<ClassicRow> = buildList {
     add(ClassicRow.Heading("h-activities", pluralStringResource(R.plurals.member_activities, activities.size, activities.size)))
-    if (activities.isEmpty()) add(ClassicRow.Line("activities-none", stringResource(R.string.member_activities_none)))
+    if (activities.isEmpty()) add(ClassicRow.Line("activities-none", stringResource(R.string.member_activities_none), tone = ClassicRow.EMPTY))
     // A long list starts closed under its count (owner, 2026-11-11), opened with one button.
     else add(ClassicRow.Action("activities-show", stringResource(if (shown) R.string.section_hide_activities else R.string.section_show_activities)) {
         onShow(!shown)
@@ -1089,7 +1089,7 @@ internal fun PastGuestsPage(all: List<Activity>, busy: Boolean, notice: Notice?,
     val chosen = names.map { it.first }.filter { it in ticked }
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.activity_past_guests_intro)))

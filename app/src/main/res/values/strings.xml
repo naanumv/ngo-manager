@@ -6823,4 +6823,5 @@
         <item quantity="other">%d lines do not fit on the card. Choose fewer answers or a shorter line at the bottom.</item>
     </plurals>
     <string name="member_card_no_sensitive">Sensitive answers, such as health details, are never put on the card.</string>
+    <string name="error_not_allowed_ask">You don\'t have permission for this. An owner, or someone who manages access, can give it to you in People with access.</string>
 </resources>

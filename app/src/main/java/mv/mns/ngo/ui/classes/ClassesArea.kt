@@ -199,8 +199,8 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
         if (manages || classes.orEmpty().isNotEmpty()) add(ClassicRow.Action("calendar", stringResource(R.string.calendar_open)) { calendarOpen = true; notice = null })
         when {
             classes == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.classes_failed), error = true))
-            classes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            classes.orEmpty().isEmpty() -> add(ClassicRow.Line("none", stringResource(if (manages) R.string.classes_none_manager else R.string.classes_none)))
+            classes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            classes.orEmpty().isEmpty() -> add(ClassicRow.Line("none", stringResource(if (manages) R.string.classes_none_manager else R.string.classes_none), tone = ClassicRow.EMPTY))
         }
         running.forEach { c -> add(ClassicRow.Item("c-${c.id}", c.name, classWords(c, roleIn(c, membership, me, groups.orEmpty())), openWord) { open = c.id; notice = null }) }
         if (finished.isNotEmpty()) {
@@ -268,7 +268,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val students = roster
     if (students == null) {
         BackHandler(onBack = onBack)
-        ClassicPage(top = { ClassHeading(c0.name) }, rows = listOf(ClassicRow.Line("loading", stringResource(R.string.working), live = true),
+        ClassicPage(top = { ClassHeading(c0.name) }, rows = listOf(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT),
             ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack)))
         return
     }

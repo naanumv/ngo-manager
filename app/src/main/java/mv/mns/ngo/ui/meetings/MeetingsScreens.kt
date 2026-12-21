@@ -507,7 +507,7 @@ fun MeetingsArea(
             }
         }
         when (val s = state) {
-            MeetingsList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            MeetingsList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is MeetingsList.Problem -> {
                 add(ClassicRow.Line("problem", stringResource(s.message), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again)) { state = MeetingsList.Loading; reload++ })
@@ -552,7 +552,7 @@ fun MeetingsArea(
                     }
                 }
                 add(ClassicRow.Heading("count", pluralStringResource(R.plurals.meetings_count, held.size, held.size)))
-                if (held.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_none)))
+                if (held.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_none), tone = ClassicRow.EMPTY))
                 held.forEach { add(row(it)) }
                 if (calledOff.isNotEmpty()) {
                     add(ClassicRow.Heading("h-off", pluralStringResource(R.plurals.meetings_called_off, calledOff.size, calledOff.size)))
@@ -617,7 +617,7 @@ private fun MeetingView(
     }
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (meeting.held && !rights.noApproval) add(ClassicRow.Line("status", approvalWords(meeting)))
@@ -742,7 +742,7 @@ private fun NoticeView(
     var dropping by remember { mutableStateOf(false) }
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("state", if (n.state == MeetingNotice.ASKED) stringResource(R.string.meeting_notice_asked_by, n.askedBy)
@@ -1366,8 +1366,8 @@ fun SharedMeetingsArea(
                 add(ClassicRow.Line("problem", stringResource(p), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again)) { problem = null; reload++ })
             }
-            loaded == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
-            loaded.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.meetings_shared_none)))
+            loaded == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            loaded.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.meetings_shared_none), tone = ClassicRow.EMPTY))
             else -> loaded.forEach { m ->
                 add(ClassicRow.Item(m.id, listOf(Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
                     sharedDetail(m), openLabel) { open = m.id })

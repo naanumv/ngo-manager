@@ -263,7 +263,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             }
         }
         add(ClassicRow.Heading("h-students", stringResource(R.string.class_results_heading)))
-        if (table.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (table.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none), tone = ClassicRow.EMPTY))
         table.forEachIndexed { i, (p, r) ->
             add(ClassicRow.Item("r-${p.key}", stringResource(R.string.class_result_line, i + 1, p.name),
                 resultWords(r), stringResource(R.string.class_report_open)) { open = p.key })
@@ -582,7 +582,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
         when {
             mine != null && key.isEmpty() -> add(ClassicRow.Line("not", stringResource(R.string.class_not_your_record)))
             mine == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.classes_failed), error = true))
-            mine == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+            mine == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         }
         if (key.isNotEmpty() && mine != null) {
             // Work due soon, said first (owner, 2026-12-02: what to do and by when).

@@ -194,7 +194,7 @@ fun LiveMeetingArea(
     val said = notice
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             said != null -> add(ClassicRow.Line("notice", said.spoken(), said.isError, live = true))
         }
         if (!m.live) {

@@ -74,7 +74,7 @@ internal fun BankRolesPage(s: FinanceSettings, busy: Boolean, notice: Notice?, r
     val change = stringResource(R.string.access_change)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.bank_roles_intro)))

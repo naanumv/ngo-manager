@@ -157,8 +157,8 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
             if (unmarked.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED) { newDay = null; open = NEW; notice = null })
         if (keeps && !c.finished && c.attendanceImport) add(ClassicRow.Action(IMPORT, stringResource(R.string.class_import_open)) { open = IMPORT; notice = null })
         when {
-            sessions == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            sessions.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.class_sessions_none)))
+            sessions == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            sessions.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.class_sessions_none), tone = ClassicRow.EMPTY))
         }
         sessions.orEmpty().sortedByDescending { it.date }.forEach { s ->
             add(ClassicRow.Item("s-${s.id}", listOfNotNull(Dates.shown(s.date), s.topic.ifBlank { null }).joinToString(", "),
@@ -344,7 +344,7 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_session_details), null, openWord) { details = true })
         add(ClassicRow.Heading("h-who", stringResource(R.string.class_session_who)))
         add(ClassicRow.Line("count", stringResource(R.string.class_session_present, present.count { k -> inClass.any { it.key == k } }, inClass.size)))
-        if (inClass.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (inClass.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none), tone = ClassicRow.EMPTY))
         if (keeps && inClass.isNotEmpty()) add(ClassicRow.Action("all", stringResource(R.string.class_session_all_present), enabled = edit) {
             present = inClass.map { it.key }.toSet(); excused = emptySet(); away = away - present; touched = touched + present
         })
@@ -431,7 +431,7 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
     val today = Conditions.today()
     val (current, former) = c.students.sortedBy { it.name.lowercase() }.partition { it.leftOn.isEmpty() || it.leftOn >= today }
     val rows = buildList {
-        if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none), tone = ClassicRow.EMPTY))
         (current + former).forEach { p ->
             if (p.key == former.firstOrNull()?.key)
                 add(ClassicRow.Heading("h-former", pluralStringResource(R.plurals.class_former_students, former.size, former.size)))
@@ -483,7 +483,7 @@ private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson
     val changes = onSave != null && !c.finished
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("sum", if (held == 0) stringResource(R.string.class_no_sessions_yet)
@@ -727,7 +727,7 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
     val shown = c.teachers.filter { onlyOf == null || it.key == onlyOf }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (sessions == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+        if (sessions == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         else {
             add(ClassicRow.Heading("h-totals", stringResource(if (onlyOf != null) R.string.teacher_your_attendance else R.string.teacher_totals)))
             TeacherAttendance.totals(shown, sessions).forEach { t ->

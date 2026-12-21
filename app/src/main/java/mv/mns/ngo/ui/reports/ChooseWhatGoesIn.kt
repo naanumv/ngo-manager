@@ -322,7 +322,7 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
         add(problem?.let { ClassicRow.Line("status", stringResource(it), error = true, live = true) }
             ?: ClassicRow.Line("status", stringResource(R.string.choose_sorted_of, sorted, items.size), live = true))
         add(ClassicRow.Line("intro", stringResource(R.string.choose_activities_intro, year)))
-        if (items.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_activities_none, year)))
+        if (items.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_activities_none, year), tone = ClassicRow.EMPTY))
         else if (sorted < items.size) add(ClassicRow.Action("sort", pluralStringResource(R.plurals.choose_sort_next, items.size - sorted, items.size - sorted),
             ClassicRow.FILLED, onClick = onSort))
         else add(ClassicRow.Line("all", stringResource(R.string.choose_all_sorted)))
@@ -623,7 +623,7 @@ internal fun ChooseMeetings(current: SectionChoices, meetings: List<Pair<mv.mns.
     val saver = rememberChoiceSaver(current, save)
     val c = saver.shown
     val rows = buildList {
-        if (meetings.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_meetings_none)))
+        if (meetings.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_meetings_none), tone = ClassicRow.EMPTY))
         meetings.forEach { (group, list) ->
             add(ClassicRow.Heading("g-${group.id}", pluralStringResource(R.plurals.reports_fill_group_meetings, list.size, group.name, list.size).trimEnd('.', ':')))
             list.forEach { m ->
@@ -669,7 +669,7 @@ internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, In
     val eventGivers = stringResource(R.string.choose_event_givers)
     val rows = buildList {
         add(ClassicRow.Heading("h-in", stringResource(R.string.reports_fill_money_in)))
-        if (income.isEmpty()) add(ClassicRow.Line("none-in", stringResource(R.string.choose_nothing_received)))
+        if (income.isEmpty()) add(ClassicRow.Line("none-in", stringResource(R.string.choose_nothing_received), tone = ClassicRow.EMPTY))
         income.forEach { (kind, givers) ->
             add(ClassicRow.Choice("in-$kind", pluralStringResource(R.plurals.choose_kind_givers, givers, mv.mns.ngo.ui.finance.kindName(kind), givers),
                 listOf(SectionChoices.EACH_GIVER to each, SectionChoices.EVENT_GIVERS to eventGivers, SectionChoices.ONE_LINE to one,

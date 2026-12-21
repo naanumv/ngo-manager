@@ -171,7 +171,7 @@ fun MembersListScreen(
         if (onCheck != null) add(ClassicRow.Action("check", stringResource(R.string.member_check_heading), onClick = onCheck))
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.setup_heading), onClick = onSetUp))
         when (state) {
-            MembersList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            MembersList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is MembersList.Problem -> {
                 add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
@@ -184,7 +184,7 @@ fun MembersListScreen(
                 if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Action("give-access",
                     pluralStringResource(R.plurals.access_many_button, sorted.size, sorted.size), onClick = onGiveAccess))
                 if (sorted.isEmpty()) {
-                    add(ClassicRow.Line("none", stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match), live = true))
+                    add(ClassicRow.Line("none", stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match), live = true, tone = ClassicRow.EMPTY))
                 } else if (query.isNotBlank()) {
                     // Said while typing, so a screen reader user hears how many match.
                     add(ClassicRow.Line("found", if (active.isEmpty() && former.isEmpty()) stringResource(R.string.members_no_match)
@@ -286,7 +286,7 @@ fun MemberDetailsScreen(
         if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
         add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {
-            DetailsState.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            DetailsState.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is DetailsState.Problem -> {
                 add(ClassicRow.Line("problem", stringResource(details.message), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
@@ -330,7 +330,7 @@ fun MemberDetailsScreen(
                 add(ClassicRow.Action("delete-no", stringResource(R.string.member_delete_no), enabled = !busy) { confirmingDelete = false })
             }
         }
-        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         add(ClassicRow.Action("back", backText ?: stringResource(R.string.back_to_members), enabled = !busy, onClick = onBack))
     }
     ClassicPage(top = {
@@ -435,7 +435,7 @@ private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Ma
 
 @Composable
 private fun historyRows(history: List<MembershipEvent>): List<ClassicRow> {
-    if (history.isEmpty()) return listOf(ClassicRow.Line("history-none", stringResource(R.string.member_history_none)))
+    if (history.isEmpty()) return listOf(ClassicRow.Line("history-none", stringResource(R.string.member_history_none), tone = ClassicRow.EMPTY))
     return history.mapIndexed { index, event ->
         val date = event.at?.let { mv.mns.ngo.ui.Dates.day(it.time) }.orEmpty()
         val sentence = when (event.change) {
@@ -804,12 +804,12 @@ fun GiveAccessScreen(shown: Int, withEmail: Int, already: Int, busy: Boolean, no
         add(ClassicRow.Line("summary", stringResource(R.string.access_many_summary, shown, withEmail, already)))
         add(ClassicRow.Line("what", stringResource(R.string.access_many_what)))
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (toGive > 0) add(ClassicRow.Action("give", pluralStringResource(R.plurals.access_many_give, toGive, toGive), ClassicRow.FILLED,
             enabled = !busy, onClick = onGive))
-        else add(ClassicRow.Line("nothing", stringResource(R.string.access_many_nothing)))
+        else add(ClassicRow.Line("nothing", stringResource(R.string.access_many_nothing), tone = ClassicRow.EMPTY))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_members), enabled = !busy, onClick = onBack))
     }
     ClassicPage(top = { Heading(stringResource(R.string.access_many_heading)) }, rows = rows)

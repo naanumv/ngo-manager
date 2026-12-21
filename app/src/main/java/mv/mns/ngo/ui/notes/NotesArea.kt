@@ -151,8 +151,8 @@ private fun NotesPlace(orgId: String, actor: Actor, myName: String, where: Strin
         add(ClassicRow.Heading("h-notes", stringResource(if (where == MINE) R.string.notes_mine else R.string.notes_of_group)))
         when {
             notes == null && notesFailed -> add(ClassicRow.Line("failed", stringResource(R.string.notes_failed), error = true))
-            notes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            notes.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.notes_none)))
+            notes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            notes.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.notes_none), tone = ClassicRow.EMPTY))
         }
         notes.orEmpty().forEach { n -> add(ClassicRow.Item("n-${n.id}", noteName(n), aboutNote(n, where != MINE), openWord) { open = n.id; notice = null }) }
         if (groupRows.isNotEmpty()) {
@@ -325,7 +325,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
     val change = stringResource(R.string.note_paragraph_change)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
         }
         add(ClassicRow.Line("about", aboutNote(note, note.groupId.isNotEmpty())))
@@ -433,8 +433,8 @@ private fun NoteChangesPage(orgId: String, note: Note, source: NotesSource, onBa
     BackHandler(onBack = onBack)
     val rows = buildList {
         when {
-            changes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            changes!!.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.note_changes_none)))
+            changes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            changes!!.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.note_changes_none), tone = ClassicRow.EMPTY))
         }
         changes.orEmpty().forEachIndexed { k, c ->
             add(ClassicRow.Heading("h-$k", stringResource(R.string.note_changed_by, c.by, Dates.shown(c.on))))
@@ -453,7 +453,7 @@ private fun ShareToGroupPage(note: Note, groups: List<Group>, busy: Boolean, not
     BackHandler(enabled = !busy, onBack = onCancel)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("help", stringResource(R.string.note_share_group_help)))

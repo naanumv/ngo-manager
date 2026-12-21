@@ -99,7 +99,7 @@ internal fun GroupAttendancePage(groupName: String, meetings: List<Meeting>, sti
     BackHandler(onBack = onBack)
     val rows = buildList {
         if (years.isNotEmpty()) add(yearChoice(years, year, { year = it }))
-        if (shown.none { Attendance.counts(it) }) add(ClassicRow.Line("none", stringResource(R.string.attendance_none)))
+        if (shown.none { Attendance.counts(it) }) add(ClassicRow.Line("none", stringResource(R.string.attendance_none), tone = ClassicRow.EMPTY))
         else if (!seesAll) {
             val mine = Attendance.record(myKeys, myName, stints, shown)
             add(ClassicRow.Heading("h-mine", stringResource(R.string.attendance_yours)))
@@ -188,13 +188,13 @@ internal fun rememberAttendance(membership: Membership, viewerEmail: String, nam
 internal fun attendanceRows(heading: String?, groups: List<GroupAttendance>?, year: String?, onYear: (String) -> Unit,
                             shown: Boolean, onShow: (Boolean) -> Unit): List<ClassicRow> = buildList {
     heading?.let { add(ClassicRow.Heading("h-attendance", it)) }
-    if (groups == null) { add(ClassicRow.Line("attendance-working", stringResource(R.string.working))); return@buildList }
+    if (groups == null) { add(ClassicRow.Line("attendance-working", stringResource(R.string.working), tone = ClassicRow.WAIT)); return@buildList }
     // The years with meetings that count for this person, in any of the groups.
     val years = Attendance.years(groups.flatMap { g -> g.record("").lines.map { it.meeting } })
     val chosen = year ?: startYear(years)
     if (years.isNotEmpty()) add(yearChoice(years, chosen, onYear, "attendance-year"))
     val counted = groups.map { it to it.record(chosen) }.filter { it.second.counted > 0 }
-    if (counted.isEmpty()) { add(ClassicRow.Line("attendance-none", stringResource(R.string.attendance_none_any))); return@buildList }
+    if (counted.isEmpty()) { add(ClassicRow.Line("attendance-none", stringResource(R.string.attendance_none_any), tone = ClassicRow.EMPTY)); return@buildList }
     counted.forEach { (g, r) -> add(ClassicRow.Line("att-${g.groupId}", stringResource(R.string.attendance_group, g.groupName, recordWords(r)))) }
     add(ClassicRow.Action("attendance-show", stringResource(if (shown) R.string.attendance_hide_meetings else R.string.attendance_show_meetings)) { onShow(!shown) })
     if (shown) counted.forEach { (g, r) ->

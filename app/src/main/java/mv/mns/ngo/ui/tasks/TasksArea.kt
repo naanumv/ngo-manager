@@ -183,7 +183,7 @@ fun TasksArea(
             }
             ClassicPage(top = { TasksHeading(stringResource(heading)) }, rows = buildList {
                 if (shown.part == OVERVIEW_PEOPLE) {
-                    if (o.people.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.tasks_finished_none)))
+                    if (o.people.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.tasks_finished_none), tone = ClassicRow.EMPTY))
                     o.people.forEach { p ->
                         add(ClassicRow.Line("p-${p.email}", p.name + ": " + listOfNotNull(
                             pluralStringResource(R.plurals.tasks_open_count, p.open, p.open),
@@ -191,7 +191,7 @@ fun TasksArea(
                             p.onTime?.let { (on, of) -> stringResource(R.string.tasks_on_time_of, on, of) }).joinToString(", ")))
                     }
                 } else {
-                    if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.tasks_finished_none)))
+                    if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.tasks_finished_none), tone = ClassicRow.EMPTY))
                     list.forEach { t -> add(ClassicRow.Item(t.id, t.title, taskSummary(t, actor.email, today, groupName), open) { returnTo = t.id; go(Place.Task(t.id)) }) }
                 }
                 add(ClassicRow.Action("back", stringResource(R.string.tasks_overview_back)) { returnTo = shown.part; go(Place.Overview) })
@@ -202,7 +202,7 @@ fun TasksArea(
             val finished = all.filter { t -> t.cancelled || t.keys.all { t.parts[it]?.status in setOf(WorkTask.DONE, WorkTask.DECLINED) } }
                 .sortedByDescending { it.createdAt }
             ClassicPage(top = { TasksHeading(stringResource(R.string.tasks_finished)) }, rows = buildList {
-                if (finished.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.tasks_finished_none)))
+                if (finished.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.tasks_finished_none), tone = ClassicRow.EMPTY))
                 finished.forEach { t -> add(ClassicRow.Item(t.id, t.title, taskSummary(t, actor.email, today, groupName), stringResource(R.string.org_open)) {
                     returnTo = t.id; go(Place.Task(t.id)) }) }
                 add(ClassicRow.Action("back", stringResource(R.string.tasks_back)) { returnTo = "finished"; go(Place.List) })
@@ -399,7 +399,7 @@ internal fun TaskListPage(
         when {
             problem != null -> add(ClassicRow.Line("problem", stringResource(problem), error = true, live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
-            loading -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+            loading -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         }
         if (canGive) add(ClassicRow.Action("give", stringResource(R.string.tasks_give), ClassicRow.FILLED, onClick = onGive))
         onOverview?.let { add(ClassicRow.Action("overview", stringResource(R.string.tasks_overview), onClick = it)) }
@@ -410,7 +410,7 @@ internal fun TaskListPage(
         }
         val myOpen = TaskMath.myOpen(all, me, today).filter { it !in toAnswer }
         add(ClassicRow.Heading("h-mine", pluralStringResource(R.plurals.tasks_mine, myOpen.size, myOpen.size)))
-        if (myOpen.isEmpty() && !loading) add(ClassicRow.Line("mine-none", stringResource(R.string.tasks_mine_none)))
+        if (myOpen.isEmpty() && !loading) add(ClassicRow.Line("mine-none", stringResource(R.string.tasks_mine_none), tone = ClassicRow.EMPTY))
         myOpen.forEach { add(ClassicRow.Item("m-${it.id}", it.title, taskSummary(it, me, today, groupName), open) { onOpen(it.id) }) }
         val forMe = TaskMath.forGiver(all, me)
         if (forMe.isNotEmpty()) {
@@ -455,7 +455,7 @@ internal fun TaskPage(
     val open = stringResource(R.string.org_open)
     ClassicPage(top = { TasksHeading(t.title) }, rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (t.cancelled) add(ClassicRow.Line("cancelled", stringResource(R.string.tasks_status_cancelled), error = true))

@@ -185,10 +185,16 @@ sealed interface ClassicRow {
     ) : ClassicRow
 
     companion object {
-        /** [Line.tone]: no meaning colour; money that can be used (green); money held or to look at (amber). */
+        /**
+         * [Line.tone]: no meaning colour; money that can be used (green); money held or to look at (amber); still being
+         * fetched or done ([WAIT]); nothing here yet ([EMPTY]). The last two only add a sign, so the states of a page
+         * (design system, section 7) are seen at a glance; their words say it all.
+         */
         const val PLAIN = 0
         const val GOOD = 1
         const val WARN = 2
+        const val WAIT = 3
+        const val EMPTY = 4
         const val OUTLINED = 0
         const val FILLED = 1
         const val DANGER = 2
@@ -622,6 +628,8 @@ private class RowsAdapter : BaseAdapter() {
                     row.error -> look.onErrorBack to R.drawable.ic_tone_error
                     row.tone == ClassicRow.GOOD -> look.good to R.drawable.ic_tone_good
                     row.tone == ClassicRow.WARN -> look.warn to R.drawable.ic_tone_warn
+                    row.tone == ClassicRow.WAIT -> look.text to R.drawable.ic_tone_wait
+                    row.tone == ClassicRow.EMPTY -> look.text to R.drawable.ic_tone_empty
                     // Body text in full colour (2026-11-17 review: grey made notices and policies look unimportant).
                     else -> look.text to 0
                 }
@@ -629,7 +637,9 @@ private class RowsAdapter : BaseAdapter() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 ViewCompat.setAccessibilityLiveRegion(this,
                     if (row.live) ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE else ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE)
-                setCompoundDrawablesRelative(if (sign != 0) picture(this, sign, color, 22) else null, null, null, null)
+                // The waiting and empty signs in the page's colour and dimmed, so they read as a state and not a warning.
+                val signColour = if (row.error) color else when (row.tone) { ClassicRow.WAIT -> look.primary; ClassicRow.EMPTY -> look.dim; else -> color }
+                setCompoundDrawablesRelative(if (sign != 0) picture(this, sign, signColour, 22) else null, null, null, null)
                 compoundDrawablePadding = dp(this, 12)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 card(this, position, look, clickable = false, top = 12, bottom = 12)

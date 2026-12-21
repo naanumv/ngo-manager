@@ -104,7 +104,7 @@ fun GroupsScreen(
         if (forManagers) add(ClassicRow.Line("intro", stringResource(R.string.groups_intro)))
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (groups.isEmpty()) {
-            add(ClassicRow.Line("none", stringResource(R.string.groups_none)))
+            add(ClassicRow.Line("none", stringResource(R.string.groups_none), tone = ClassicRow.EMPTY))
         } else {
             val open = groups.count { !it.closed }
             add(ClassicRow.Heading("count", pluralStringResource(R.plurals.groups_count, open, open)))
@@ -731,7 +731,7 @@ fun GroupPage(
     BackHandler(enabled = !busy, onBack = leave)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
@@ -959,7 +959,7 @@ internal fun GroupView(
 internal fun GroupPeoplePage(group: Group, people: List<Pair<String, String?>>, onBack: () -> Unit) {
     val rows = buildList {
         add(ClassicRow.Heading("count", pluralStringResource(R.plurals.group_people_count, people.size, people.size)))
-        if (people.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.group_people_none_view)))
+        if (people.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.group_people_none_view), tone = ClassicRow.EMPTY))
         people.forEachIndexed { index, (name, position) -> add(ClassicRow.Line("p$index", listOfNotNull(name, position).joinToString(", "))) }
         add(ClassicRow.Action("back", stringResource(R.string.group_back_to_group), onClick = onBack))
     }

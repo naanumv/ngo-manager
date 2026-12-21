@@ -94,14 +94,14 @@ internal fun LessonsArea(orgId: String, c: SchoolClass, canWrite: Boolean, share
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
         }
         if (canWrite) add(ClassicRow.Action("add", stringResource(R.string.lesson_add), ClassicRow.FILLED, enabled = !busy) { writing = NEW_LESSON; notice = null })
         val list = lessons
         when {
-            list == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            list.isEmpty() -> add(ClassicRow.Line("none", stringResource(if (canWrite) R.string.lessons_none else R.string.lessons_none_student)))
+            list == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            list.isEmpty() -> add(ClassicRow.Line("none", stringResource(if (canWrite) R.string.lessons_none else R.string.lessons_none_student), tone = ClassicRow.EMPTY))
         }
         list.orEmpty().forEach { l ->
             add(ClassicRow.Item("l-${l.id}", l.title, listOfNotNull(l.date.ifBlank { null }?.let { Dates.shown(it) },
@@ -120,7 +120,7 @@ private fun LessonPage(c: SchoolClass, l: ClassLesson, canWrite: Boolean, busy: 
     BackHandler(enabled = !busy, onBack = onBack)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("about", listOfNotNull(stringResource(R.string.lesson_by, l.byName.ifBlank { l.byEmail }, Dates.shown(l.date)),

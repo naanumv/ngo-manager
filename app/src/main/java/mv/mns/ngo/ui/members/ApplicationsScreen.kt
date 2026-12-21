@@ -57,7 +57,7 @@ internal fun ApplicationsScreen(
     val noName = stringResource(R.string.applications_no_name)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (applications.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.applications_none), live = true))
+        if (applications.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.applications_none), live = true, tone = ClassicRow.EMPTY))
         applications.forEach { (a, view) ->
             add(ClassicRow.Item(a.id, view.name.ifBlank { noName }, fromWords(a), openLabel) { onOpen(a) })
         }

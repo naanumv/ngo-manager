@@ -19,11 +19,11 @@ internal fun PartnerNamesPage(groups: List<List<Pair<String, Int>>>, busy: Boole
                               onUse: (from: List<String>, to: String) -> Unit, onApart: (List<String>) -> Unit, onBack: () -> Unit) {
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.partner_names_intro)))
-        if (groups.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.partner_names_none), live = true))
+        if (groups.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.partner_names_none), live = true, tone = ClassicRow.EMPTY))
         groups.forEachIndexed { i, group ->
             val names = group.map { it.first }
             val total = group.sumOf { it.second }

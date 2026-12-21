@@ -183,7 +183,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
     }
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
         }
         if (failed) add(ClassicRow.Line("failed", stringResource(R.string.calendar_failed), error = true))
@@ -331,7 +331,7 @@ private fun DayPage(date: String, today: String, d: ClassCalendar.Day, classes: 
             if (onOpenClass != null) add(ClassicRow.Item("t-$i-${t.classId}", words, null, openWord) { onOpenClass(t.classId) })
             else add(ClassicRow.Line("t-$i-${t.classId}", words))
         }
-        if (d.entries.isEmpty() && d.meetings.isEmpty() && tests.isEmpty() && due.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.calendar_day_nothing)))
+        if (d.entries.isEmpty() && d.meetings.isEmpty() && tests.isEmpty() && due.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.calendar_day_nothing), tone = ClassicRow.EMPTY))
         if (manages) add(ClassicRow.Action("add", stringResource(R.string.calendar_add_on), ClassicRow.FILLED, onClick = onAdd))
         add(ClassicRow.Action("back", stringResource(R.string.calendar_back), onClick = onBack))
     }

@@ -133,7 +133,7 @@ internal fun EntriesPage(
     }
     val table = if (onExport != null) exportTable(shown, s, budgets) else emptyList()
     val rows = buildList {
-        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         else notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Action("filter", stringResource(R.string.finance_filter_button, filterWords(filter, s, contacts, budgets)), dropDown = true) {
             filtering = true
@@ -308,7 +308,7 @@ internal fun EntryPage(
     val budgetLines = if (e.status == FinanceEntry.WAITING) budgetStates(e.lines, budgets, all, except = e.id) else emptyList()
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         // The amount large with its state above it and who it was for below (reviewer, 2026-12-21: the entry was one

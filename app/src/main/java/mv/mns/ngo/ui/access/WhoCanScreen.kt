@@ -90,7 +90,7 @@ fun PermissionPeopleScreen(
     val rows = buildList {
         add(ClassicRow.Line("about", stringResource(permission.description)))
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (everyone.none { it.active && !it.owner }) {

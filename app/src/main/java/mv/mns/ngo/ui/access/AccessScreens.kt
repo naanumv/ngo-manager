@@ -138,7 +138,7 @@ fun AccessListScreen(
         if (onWhoCan != null) add(ClassicRow.Action("whocan", stringResource(R.string.who_can_heading), onClick = onWhoCan))
         if (onPositions != null) add(ClassicRow.Action("positions", stringResource(R.string.positions_heading), onClick = onPositions))
         when (state) {
-            AccessList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            AccessList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is AccessList.Problem -> {
                 add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))

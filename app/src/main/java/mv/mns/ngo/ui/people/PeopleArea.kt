@@ -1235,7 +1235,7 @@ internal fun EveryoneScreen(
                 add(ClassicRow.Line("problem", stringResource(problem), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
             }
-            everyone == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            everyone == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             else -> {
                 groupChoice(everyone, canListMembers, roles, byAnswers, alsoIn, group, onGroup)?.let { add(it) }
                 sortedBy?.let { (by, _) -> add(ClassicRow.Line("sorted", stringResource(R.string.people_sorted_by, by))) }
@@ -1255,12 +1255,12 @@ internal fun EveryoneScreen(
                     if (onKeepFilter != null) add(ClassicRow.Action("tools-keep", stringResource(R.string.people_keep_filter), onClick = onKeepFilter))
                 }
                 when {
-                    wholeGroup.isNotEmpty() && inGroup.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.group_tools_none_match), live = true))
+                    wholeGroup.isNotEmpty() && inGroup.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.group_tools_none_match), live = true, tone = ClassicRow.EMPTY))
                     inGroup.isEmpty() -> add(ClassicRow.Line("none", when {
                         role != null -> stringResource(R.string.roles_people_none, role.name)
                         roles.isEmpty() && canSetUp -> stringResource(R.string.roles_none_setup)
                         else -> stringResource(R.string.people_none)
-                    }))
+                    }, tone = ClassicRow.EMPTY))
                     query.isNotBlank() -> add(ClassicRow.Line("found", if (found.isEmpty()) stringResource(R.string.members_no_match)
                         else stringResource(R.string.members_found, found.size), live = true))
                 }
@@ -1454,7 +1454,7 @@ internal fun SamePairScreen(
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("body", stringResource(R.string.people_pair_body, first.name, second.name)))
@@ -1490,7 +1490,7 @@ internal fun RolePersonScreen(
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("status", when {
@@ -1820,7 +1820,7 @@ internal fun RolesSetupScreen(
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         when {
-            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.roles_setup_intro)))
