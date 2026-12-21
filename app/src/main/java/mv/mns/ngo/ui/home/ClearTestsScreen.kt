@@ -144,6 +144,8 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
     // added for testing); all of them unless some are unticked. Inside "groups made for testing": none until chosen.
     var pastOf by remember { mutableStateOf<Map<String, Set<Int>>>(emptyMap()) }
     var wholeGroups by remember { mutableStateOf(emptySet<String>()) }
+    // Inside "classes made for testing": none until chosen (owner, 2026-12-21: one class, not the real ones).
+    var wholeClasses by remember { mutableStateOf(emptySet<String>()) }
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -199,6 +201,13 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                                         }
                                     }
                                 }
+                                // Each class on its own, unless every class is going anyway.
+                                if (piece == TestPiece.TEST_CLASSES && piece in ticked && TestPiece.CLASSES !in ticked) c.classes.forEach { k ->
+                                    CheckRow(k.name, null, k.id in wholeClasses, enabled = !busy, modifier = Modifier.padding(start = 48.dp)) { on ->
+                                        sure = false
+                                        wholeClasses = if (on) wholeClasses + k.id else wholeClasses - k.id
+                                    }
+                                }
                                 if (piece == TestPiece.TEST_GROUPS && piece in ticked) {
                                     Text(stringResource(R.string.tests_groups_whole_help), style = MaterialTheme.typography.bodyLarge,
                                         modifier = Modifier.padding(start = 48.dp, end = 16.dp))
@@ -223,7 +232,8 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                 // What is chosen inside the finer parts counts, not all they hold.
                 val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> pastOf[g.id].orEmpty().size } else 0
                 val chosenGroups = if (TestPiece.TEST_GROUPS in ticked) wholeGroups.size else 0
-                val total = c.total(ticked - setOf(TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS)) + chosenPast + chosenGroups
+                val chosenClasses = if (TestPiece.TEST_CLASSES in ticked && TestPiece.CLASSES !in ticked) wholeClasses.size else 0
+                val total = c.total(ticked - setOf(TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS, TestPiece.TEST_CLASSES)) + chosenPast + chosenGroups + chosenClasses
                 if (!sure) {
                     // Nothing ticked: it only starts real use, and says so (owner, 2026-12-06).
                     Button(onClick = { sure = true }, enabled = !busy && (ticked.isNotEmpty() || live),
@@ -237,7 +247,8 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         live -> pluralStringResource(R.plurals.tests_sure_and_live, total, total)
                         else -> pluralStringResource(R.plurals.tests_sure, total, total)
                     }, isError = true, paragraph)
-                    Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups)); ticked = emptySet(); pastOf = emptyMap(); wholeGroups = emptySet() },
+                    Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups, wholeClasses)); ticked = emptySet(); pastOf = emptyMap()
+                        wholeGroups = emptySet(); wholeClasses = emptySet() },
                         enabled = !busy,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_clear_yes)) }
@@ -286,6 +297,7 @@ internal fun pieceName(piece: TestPiece): String = when (piece) {
     TestPiece.NOTICE_BOARD -> stringResource(R.string.tests_piece_notice_board)
     TestPiece.GROUP_NOTICES -> stringResource(R.string.tests_piece_group_notices)
     TestPiece.CLASSES -> stringResource(R.string.tests_piece_classes)
+    TestPiece.TEST_CLASSES -> stringResource(R.string.tests_piece_test_classes)
     TestPiece.CALENDAR -> stringResource(R.string.tests_piece_calendar)
     TestPiece.GROUP_PAST -> stringResource(R.string.tests_piece_group_past)
     TestPiece.TEST_GROUPS -> stringResource(R.string.tests_piece_test_groups)
@@ -316,6 +328,7 @@ private fun pieceCount(piece: TestPiece, c: TestCounts): String {
         TestPiece.ANNUAL_REPORTS -> pluralStringResource(R.plurals.tests_count_reports, n, n)
         TestPiece.PAST_HOLDERS -> pluralStringResource(R.plurals.tests_count_past, n, n)
         TestPiece.CLASSES -> pluralStringResource(R.plurals.tests_count_classes, n, n)
+        TestPiece.TEST_CLASSES -> pluralStringResource(R.plurals.tests_count_classes_chosen, n, n)
         TestPiece.MEMBER_PRESENCE, TestPiece.GROUP_PAST -> pluralStringResource(R.plurals.tests_count_records, n, n)
         TestPiece.NOTICE_BOARD, TestPiece.GROUP_NOTICES -> pluralStringResource(R.plurals.tests_count_notices, n, n)
         TestPiece.GROUP_NOTES -> pluralStringResource(R.plurals.tests_count_posts, n, n)

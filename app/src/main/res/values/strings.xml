@@ -6837,4 +6837,9 @@
     <string name="member_card_share_check">Your card shows private details: %1$s. Everyone you share it with will see them.</string>
     <string name="live_changed_meanwhile">Someone else has just changed this. Your changes are kept and not saved yet; saving now would not be allowed. Show their version, then make your changes again.</string>
     <string name="live_take_theirs">Show their version</string>
+    <string name="tests_piece_test_classes">Classes made for testing, with everything in them</string>
+    <plurals name="tests_count_classes_chosen">
+        <item quantity="one">%d class can be chosen</item>
+        <item quantity="other">%d classes can be chosen</item>
+    </plurals>
 </resources>

@@ -82,6 +82,11 @@ enum class TestPiece(val part: TestPart, val id: String) {
     ANNUAL_REPORTS(TestPart.ANNUAL_REPORTS, "reports"),
     /** Every class with its students, sessions, tests, days changed, excuses, lesson notes, answers and own views. */
     CLASSES(TestPart.CLASSES, "classes"),
+    /**
+     * Only the classes chosen, each with everything in it (owner, 2026-12-21: a class made for testing goes, the real
+     * ones stay); none until chosen.
+     */
+    TEST_CLASSES(TestPart.CLASSES, "classes.whole"),
     /** The academic calendar, its draft, and the lots drawn for places. */
     CALENDAR(TestPart.CLASSES, "classes.calendar"),
     /** Every task with its timeline. */
@@ -103,15 +108,19 @@ enum class TestPiece(val part: TestPart, val id: String) {
 /** A group as clearing offers it: its name, who served in it before (as said), and whether groups sit under it. */
 data class TestGroup(val id: String, val name: String, val past: List<String>, val hasGroupsUnder: Boolean)
 
+/** A class as clearing offers it, for [TestPiece.TEST_CLASSES]. */
+data class TestClass(val id: String, val name: String)
+
 /**
  * What to clear inside a part (owner, 2026-12-06: finer clearing): for [TestPiece.GROUP_PAST], by group id the
  * served-before people to take off (their places in the list; a group not named: none of them); for
  * [TestPiece.TEST_GROUPS], the groups to remove.
  */
-data class TestChoices(val pastOf: Map<String, Set<Int>> = emptyMap(), val wholeGroups: Set<String> = emptySet())
+data class TestChoices(val pastOf: Map<String, Set<Int>> = emptyMap(), val wholeGroups: Set<String> = emptySet(),
+                       val wholeClasses: Set<String> = emptySet())
 
 /** How much each part holds (accounts with a start, for [TestPiece.FINANCE_STARTS]); [groups]: the groups, for choosing. */
-data class TestCounts(val of: Map<TestPiece, Int>, val groups: List<TestGroup> = emptyList()) {
+data class TestCounts(val of: Map<TestPiece, Int>, val groups: List<TestGroup> = emptyList(), val classes: List<TestClass> = emptyList()) {
     fun of(piece: TestPiece): Int = of[piece] ?: 0
     fun of(part: TestPart): Int = part.pieces.sumOf { of(it) }
     /** Everything [pieces] would remove or reset, for "This removes 45 entries for good". */
@@ -231,11 +240,9 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.FINANCE_CONTACTS -> ids("$o/contacts")
             // Who was working on each report goes with it.
             TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports").flatMap { ids("${it.path}/presence") + it }
-            TestPiece.CLASSES -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/classes").flatMap { c ->
-                listOf("roster", "sessions", "tests", "changes", "excuses", "lessons", "answers", "mine").flatMap { ids("${c.path}/$it") } + c
-            }
+            TestPiece.CLASSES -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/classes").flatMap { wholeClass(it) }
             // Rewritten, or chosen one by one (see [clear]).
-            TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS, TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS -> emptyList()
+            TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS, TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS, TestPiece.TEST_CLASSES -> emptyList()
         }
     }
 
@@ -246,6 +253,10 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             ids("${r.path}/tally") + ids("${r.path}/handling") + ids("${r.path}/files").flatMap { f -> ids("${f.path}/pieces") + f } + r
         } + ids("${n.path}/count") + n
     }
+
+    /** A whole class with everything in it. */
+    private suspend fun wholeClass(c: DocumentReference): List<DocumentReference> =
+        listOf("roster", "sessions", "tests", "changes", "excuses", "lessons", "answers", "mine").flatMap { ids("${c.path}/$it") } + c
 
     /** A whole group with all its work, for [TestPiece.TEST_GROUPS]. */
     private suspend fun wholeGroup(g: DocumentReference): List<DocumentReference> {
@@ -293,7 +304,10 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             }
             TestGroup(d.id, d.getString("name").orEmpty(), past, groupDocs.any { it.getString("parent") == d.id })
         }.sortedBy { it.name.lowercase() }
-        TestCounts(groups = testGroups, of = mapOf(
+        val classList = if (classes) db.collection("$o/classes").get(Source.SERVER).await().documents
+            .map { TestClass(it.id, it.getString("name").orEmpty()) }.sortedBy { it.name.lowercase() } else emptyList()
+        TestCounts(groups = testGroups, classes = classList, of = mapOf(
+            TestPiece.TEST_CLASSES to classList.size,
             TestPiece.MEMBER_PRESENCE to size("$o/presence"),
             TestPiece.NOTICE_BOARD to if (notices) size("$o/notices") else 0,
             TestPiece.GROUP_NOTICES to if (notices) groups.sumOf { size("${it.path}/board") } else 0,
@@ -337,6 +351,12 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                     // Only the groups chosen, and never one with groups under it (they would be left with no group above).
                     TestPiece.TEST_GROUPS -> counts.groups.filter { it.id in choices.wholeGroups && !it.hasGroupsUnder }.forEach { g ->
                         wholeGroup(db.document("${org(orgId)}/groups/${g.id}")).chunked(BATCH).forEach { chunk ->
+                            db.batch().apply { chunk.forEach { delete(it) } }.commit().await()
+                        }
+                    }
+                    // Only the classes chosen, each with everything in it (all of them go with "Classes" itself).
+                    TestPiece.TEST_CLASSES -> if (TestPiece.CLASSES !in pieces) counts.classes.filter { it.id in choices.wholeClasses }.forEach { c ->
+                        wholeClass(db.document("${org(orgId)}/classes/${c.id}")).chunked(BATCH).forEach { chunk ->
                             db.batch().apply { chunk.forEach { delete(it) } }.commit().await()
                         }
                     }
