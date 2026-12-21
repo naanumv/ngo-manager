@@ -4,6 +4,13 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+TEST BUILD 2026-12-22: 0.1.268 (redesign; test download only, 266 stays published; no rules change since 266).
+Owner, 2026-12-22: backup is for later; focus on the app. NEXT (agreed): choosing only some holders of a position for a
+committee (needs a group field for excluded holders AND the rules' position check to honour it, with rules tests);
+the meetings redesign as agreed with the reviewer (claude/ngo-manager-meetings-design-agreed.md in the project);
+then class dashboards, class creation, lesson editor, committee dashboard, activity rows, assessment editor, remaining
+live forms, one student's test records in a real class.
+
 RELEASED 2026-12-21: 0.1.264 published as an important update (main = redesign 78c230b; update.json versionCode 264,
 notes in English and Dhivehi; the file's SHA-256 checked against update.json). Rules on main installed by run 50754352416.
 The owner chose to publish before the database backup (backup.yml still needs its robot account; setup_backup.sh).
