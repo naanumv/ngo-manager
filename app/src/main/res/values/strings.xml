@@ -6812,4 +6812,6 @@
     <string name="org_profile_edit_heading">Edit organisation profile</string>
     <string name="settings_tool_details">Say what each tool is for</string>
     <string name="settings_tool_details_description">On Home, screen readers say each tool\'s description after its name. Off: only the name, quicker to move through.</string>
+    <string name="me_access_show">Show what you can do</string>
+    <string name="me_access_hide">Hide what you can do</string>
 </resources>

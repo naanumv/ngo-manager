@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -103,10 +105,19 @@ fun PermissionChecks(
                     }
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                val counted = stringResource(R.string.perm_area_count, count, inArea.size + areaRoles.size)
-                Text(areaSummary[area]?.takeIf { it.isNotBlank() }?.let { "$counted, $it" } ?: counted, style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // A sign that it opens, turned over when open (reviewer, 2026-12-21: "clear visual expansion indicators");
+                // for screen readers its state is said in words (stateDescription above).
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium)
+                        val counted = stringResource(R.string.perm_area_count, count, inArea.size + areaRoles.size)
+                        Text(areaSummary[area]?.takeIf { it.isNotBlank() }?.let { "$counted, $it" } ?: counted, style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_expand), contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 12.dp).size(28.dp).graphicsLayer { rotationZ = if (open) 180f else 0f })
+                }
             }
             if (open) {
                 inArea.forEach { permission ->

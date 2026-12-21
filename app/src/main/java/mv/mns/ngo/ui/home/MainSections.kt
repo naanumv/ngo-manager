@@ -244,6 +244,7 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
     var passwordNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
+    var accessShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val open = stringResource(R.string.org_open)
     fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
     val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
@@ -253,13 +254,20 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
         actions.onMyAttendance?.let { add(item("me-attendance", stringResource(R.string.attendance_mine_heading), null, R.drawable.ic_tool_activities, toolAccent("activities"), it)) }
         actions.onCertificates?.let { add(item("me-certificates", stringResource(R.string.certificates_heading), null, R.drawable.ic_set_certificate, SettingColour.CERTIFICATES, it)) }
         actions.onSkills?.let { add(item("me-skills", stringResource(R.string.skills_find), null, R.drawable.ic_tool_people, toolAccent("people"), it)) }
-        // What this person may do here, so nobody has to ask.
+        // What this person may do here, so nobody has to ask: short (how many), and every permission on asking
+        // (reviewer, 2026-12-21: "a compact summary of effective permissions in Me as well").
         val names = membership.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
-        add(ClassicRow.Line("me-access", stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed)) + ": " + when {
-            membership.owner -> stringResource(R.string.menu_access_owner)
-            names.isEmpty() -> stringResource(R.string.menu_access_none)
-            else -> stringResource(R.string.access_can, names.joinToString(", "))
-        }))
+        val yourAccess = stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed))
+        when {
+            membership.owner -> add(ClassicRow.Line("me-access", "$yourAccess: " + stringResource(R.string.menu_access_owner)))
+            names.isEmpty() -> add(ClassicRow.Line("me-access", "$yourAccess: " + stringResource(R.string.menu_access_none)))
+            else -> {
+                add(ClassicRow.Item("me-access", yourAccess, pluralStringResource(R.plurals.access_effective_total, names.size, names.size),
+                    stringResource(if (accessShown) R.string.me_access_hide else R.string.me_access_show), R.drawable.ic_tool_access,
+                    toolAccent("access")) { accessShown = !accessShown })
+                if (accessShown) add(ClassicRow.Line("me-access-all", stringResource(R.string.access_can, names.joinToString(", "))))
+            }
+        }
 
         add(ClassicRow.Heading("h-settings", stringResource(R.string.settings_heading)))
         add(item("me-appearance", stringResource(R.string.settings_appearance), stringResource(R.string.settings_appearance_detail), R.drawable.ic_set_appearance, SettingColour.APPEARANCE) { actions.onSettings(SETTINGS_APPEARANCE) })

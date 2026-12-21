@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import mv.mns.ngo.data.Permission
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -73,5 +74,18 @@ class OrgSettingsTest {
     fun meWithoutOrganisationSettings() {
         compose.setContent { NgoTheme { MePage(person, bvism.copy(owner = false), MeActions()) } }
         assertFalse(compose.classicRows().any { it.startsWith("Organisation settings") })
+    }
+
+    /** Me says how much someone may do in one short line, and every permission only when asked (reviewer, 2026-12-21). */
+    @Test
+    fun meSaysAccessShortly_andAllOnAsking() {
+        val helper = bvism.copy(owner = false, permissions = listOf("people.list", "people.view"))
+        compose.setContent { NgoTheme { MePage(person, helper, MeActions()) } }
+        val short = compose.classicRows().first { it.startsWith("Your access in BVISM") }
+        assertTrue(short, short.contains("2 permissions in all"))
+        assertFalse(compose.classicRows().any { it.startsWith("Can: ") })
+        compose.tapRow("Your access in BVISM")
+        val all = compose.classicRows().first { it.startsWith("Can: ") }
+        assertTrue(all, all.contains(compose.activity.getString(Permission.byId("people.view")!!.title)))
     }
 }
