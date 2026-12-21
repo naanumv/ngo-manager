@@ -423,9 +423,16 @@ fun GroupPage(
                     }
                     // The organisation's own positions this group uses: whoever holds one is in the group by it.
                     val usedOrgPositions = orgPositions.filter { it.id in draft.orgPositions }
-                    if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
+                    // Positions already the seats of another group are said, not silently missing (owner, 2026-12-21:
+                    // "there's no way that I can add people position wise"); each position is one group's seats.
+                    val takenElsewhere = allPositions.filter { p -> orgPositions.none { it.id == p.id } }
+                    if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty() || takenElsewhere.isNotEmpty()) {
                         SectionTitle(stringResource(R.string.group_org_positions_heading))
                         Section {
+                            if (takenElsewhere.isNotEmpty()) Text(stringResource(R.string.group_positions_taken, takenElsewhere.joinToString(", ") { it.name }),
+                                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp))
+                            if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
                             MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
                                 draft.orgPositions.toSet(), enabled = edit) { picked ->
                                 val kept = orgPositions.map { it.id }.filter { it in picked }
@@ -442,6 +449,7 @@ fun GroupPage(
                                     if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
                                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
                             } }
+                            }
                         }
                     }
                     // Positions in the group: each opens its own page (name and what it can do).

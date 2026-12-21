@@ -6847,4 +6847,5 @@
     <string name="class_planned_short_h">That is %1$s fewer than the least of %2$s.</string>
     <string name="class_least_hours_held">%1$s held of at least %2$s this term.</string>
     <string name="unsaved_new_line">Not added yet. Press %1$s at the top to add it.</string>
+    <string name="group_positions_taken">Already the seats of another group, so not offered here: %1$s.</string>
 </resources>
