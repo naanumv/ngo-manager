@@ -265,7 +265,11 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
                 add(ClassicRow.Item("me-access", yourAccess, pluralStringResource(R.plurals.access_effective_total, names.size, names.size),
                     stringResource(if (accessShown) R.string.me_access_hide else R.string.me_access_show), R.drawable.ic_tool_access,
                     toolAccent("access")) { accessShown = !accessShown })
-                if (accessShown) add(ClassicRow.Line("me-access-all", stringResource(R.string.access_can, names.joinToString(", "))))
+                // By area, one labelled line each ("Members: ..."), not one long block (reviewer, 2026-12-21).
+                if (accessShown) membership.permissions.mapNotNull { Permission.byId(it) }.groupBy { it.area }.toSortedMap(compareBy { it.ordinal })
+                    .forEach { (area, inArea) ->
+                        add(ClassicRow.Line("me-access-${area.name}", inArea.map { stringResource(it.title) }.joinToString(", "), label = stringResource(area.title)))
+                    }
             }
         }
 

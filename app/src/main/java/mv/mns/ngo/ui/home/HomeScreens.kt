@@ -253,7 +253,13 @@ fun OrganisationHomeScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             logo?.let { androidx.compose.foundation.Image(it.asImageBitmap(), contentDescription = null,
                 modifier = Modifier.size(44.dp)) }
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { PageHeading(homeName) }
+            // A long name with no short name: a smaller size, so it takes two lines at most at the usual text size
+            // (reviewer, 2026-12-21: three lines was too much); it is never cut, so large text still shows it whole.
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                if (homeName.length > LONG_HOME_NAME) Text(homeName, style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+                else PageHeading(homeName)
+            }
         }
     }, rows = rows,
         // Finding a word: a tool, a waiting item (the approved design's search on Home).
@@ -415,6 +421,9 @@ fun MenuScreen(
         }
     }
 }
+
+/** Longer than this, the organisation's name at the top of Home is shown smaller. */
+private const val LONG_HOME_NAME = 24
 
 @Composable
 internal fun PageHeading(text: String) {

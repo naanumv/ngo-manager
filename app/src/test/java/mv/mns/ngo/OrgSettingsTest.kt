@@ -83,9 +83,10 @@ class OrgSettingsTest {
         compose.setContent { NgoTheme { MePage(person, helper, MeActions()) } }
         val short = compose.classicRows().first { it.startsWith("Your access in BVISM") }
         assertTrue(short, short.contains("2 permissions in all"))
-        assertFalse(compose.classicRows().any { it.startsWith("Can: ") })
+        assertFalse(compose.classicRows().any { it.startsWith(compose.activity.getString(Permission.byId("people.view")!!.area.title) + ": ") })
         compose.tapRow("Your access in BVISM")
-        val all = compose.classicRows().first { it.startsWith("Can: ") }
+        val area = compose.activity.getString(Permission.byId("people.view")!!.area.title)
+        val all = compose.classicRows().first { it.startsWith("$area: ") }
         assertTrue(all, all.contains(compose.activity.getString(Permission.byId("people.view")!!.title)))
     }
 }
