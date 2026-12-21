@@ -6784,4 +6784,16 @@
         <item quantity="one">%1$d ދަރިވަރަކު ކޯސް ފުރިހަމަނުކުރޭ، އެހެންވެ ސެޓްފިކެޓެއް ނުލިބޭނެ.</item>
         <item quantity="other">%1$d ދަރިވަރުން ކޯސް ފުރިހަމަނުކުރޭ، އެހެންވެ ސެޓްފިކެޓެއް ނުލިބޭނެ.</item>
     </plurals>
+    <string name="finance_budget_preview">%1$s: ޕްލޭންކުރީ %2$s، ޚަރަދުވީ %3$s (ފާސްކުރެވިފައި)، މި ފަހަރުގެ ފައިސާ %4$s.</string>
+    <string name="finance_budget_waiting_left">%1$s އިން ފާސްކުރުމުގެ އިންތިޒާރުގައިވާ އެހެން ފައިސާ: %2$s. އެ ފައިސާވެސް ފާސްވެއްޖެނަމަ، ބާކީ ހުންނާނީ %3$s.</string>
+    <string name="finance_budget_waiting_over">%1$s އިން ފާސްކުރުމުގެ އިންތިޒާރުގައިވާ އެހެން ފައިސާ: %2$s. އެ ފައިސާވެސް ފާސްވެއްޖެނަމަ، ޕްލޭންކުރި ވަރަށްވުރެ %3$s އިތުރުވާނެ.</string>
+    <string name="access_people_no_change">އެ ފަރާތްތަކަށް ކުރެވޭ ކަންކަމަކަށް ބަދަލެއް ނާންނާނެ: އެހެން ގޮތްގޮތުންވެސް އެ ފަރާތްތަކަށް މި ހުއްދަތައް ލިބިފައިވެއެވެ.</string>
+    <plurals name="access_person_gains">
+        <item quantity="one">%1$s އަށް އިތުރު %2$d ހުއްދަ ލިބޭނެ.</item>
+        <item quantity="other">%1$s އަށް އިތުރު %2$d ހުއްދަ ލިބޭނެ.</item>
+    </plurals>
+    <plurals name="access_person_loses">
+        <item quantity="one">%1$s އިން %2$d ހުއްދަ އުނިވާނެ.</item>
+        <item quantity="other">%1$s އިން %2$d ހުއްދަ އުނިވާނެ.</item>
+    </plurals>
 </resources>
