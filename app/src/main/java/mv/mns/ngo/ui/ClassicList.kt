@@ -231,11 +231,14 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     var filtering by rememberSaveable { mutableStateOf("") }
     val shown = if (filter && filtering.isNotBlank()) filterRows(listRows, filtering) else listRows
     CloseKeyboardOnShow()
+    // While searching, the page's own top (a heading, a logo) steps aside so the search and its results have the room
+    // (reviewer, 2026-12-21: with the keyboard open, a result was squeezed under a large heading). Back stays.
+    var searching by rememberSaveable { mutableStateOf(false) }
     PageFrame(top = {
         if (back != null) BackAtTop(back)
-        top()
+        if (!searching) top()
         status.forEach { StatusText(it.text, it.error) }
-    }, pinned = if (findable) ({ FindBar(listRows, filter, onQuery = { filtering = it }) { id -> jump = id; jumps++ } }) else null) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
+    }, pinned = if (findable) ({ FindBar(listRows, filter, searching, { searching = it }, onQuery = { filtering = it }) { id -> jump = id; jumps++ } }) else null) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
 }
 
 /**
@@ -313,8 +316,8 @@ internal fun filterRows(rows: List<ClassicRow>, query: String): List<ClassicRow>
  * to it), going round at the ends. Kept at the top, so the next one is always one tap away.
  */
 @Composable
-private fun ColumnScope.FindBar(rows: List<ClassicRow>, filter: Boolean, onQuery: (String) -> Unit, onMove: (String) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
+private fun ColumnScope.FindBar(rows: List<ClassicRow>, filter: Boolean, open: Boolean, onOpen: (Boolean) -> Unit,
+                                onQuery: (String) -> Unit, onMove: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable { mutableIntStateOf(-1) }
     val view = androidx.compose.ui.platform.LocalView.current
@@ -328,7 +331,7 @@ private fun ColumnScope.FindBar(rows: List<ClassicRow>, filter: Boolean, onQuery
         // Looks like a search box, as people know it (reviewer, 2026-12-21): a magnifying glass and "Find in this page"
         // in a rounded field. It is a button for screen readers, and pressing it opens the real box in its place.
         val c = MaterialTheme.colorScheme
-        androidx.compose.material3.Surface(onClick = { open = true }, shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        androidx.compose.material3.Surface(onClick = { onOpen(true) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
             color = c.surfaceContainerHigh, contentColor = c.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 .semantics { role = androidx.compose.ui.semantics.Role.Button }) {
@@ -351,20 +354,26 @@ private fun ColumnScope.FindBar(rows: List<ClassicRow>, filter: Boolean, onQuery
     // (no jumps), the count is said, and Done goes to the first found.
     TextInput(query, { query = it; at = -1; if (filter) onQuery(it) }, stringResource(R.string.page_find_label), kind = InputKind.Words,
         onDone = { if (filter) { at = -1; move(1) } else move(1) })
-    StatusText(when {
-        query.isBlank() -> stringResource(if (filter) R.string.page_filter_help else R.string.page_find_help)
-        found.isEmpty() -> stringResource(R.string.page_find_none)
-        at in found.indices && !filter -> stringResource(R.string.page_find_at, at + 1, found.size)
-        else -> pluralStringResource(R.plurals.page_find_found, found.size, found.size)
-    }, isError = false, live = query.isNotBlank())
+    // The count and Close share a line, to keep the search compact.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            StatusText(when {
+                query.isBlank() -> stringResource(if (filter) R.string.page_filter_help else R.string.page_find_help)
+                found.isEmpty() -> stringResource(R.string.page_find_none)
+                at in found.indices && !filter -> stringResource(R.string.page_find_at, at + 1, found.size)
+                else -> pluralStringResource(R.plurals.page_find_found, found.size, found.size)
+            }, isError = false, live = query.isNotBlank())
+        }
+        androidx.compose.material3.TextButton(onClick = { hideKeyboard(); onOpen(false); query = ""; at = -1; onQuery("") },
+            modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.page_find_close))
+        }
+    }
     if (!filter) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         androidx.compose.material3.OutlinedButton(onClick = { move(-1) }, enabled = found.isNotEmpty(),
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_previous)) }
         androidx.compose.material3.Button(onClick = { move(1) }, enabled = found.isNotEmpty(),
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_next)) }
-    }
-    androidx.compose.material3.TextButton(onClick = { hideKeyboard(); open = false; query = ""; at = -1; onQuery("") }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.page_find_close))
     }
 }
 

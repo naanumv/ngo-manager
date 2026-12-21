@@ -47,6 +47,18 @@ class FindInPageTest {
     }
 
     @Test
+    fun whileSearching_thePagesTopStepsAside() {
+        // Reviewer, 2026-12-21: with the keyboard open, a large heading left little room for the results.
+        compose.setContent { NgoTheme { ClassicPage(top = { androidx.compose.material3.Text("Blind and Visually Impaired Society of Maldives") },
+            rows = listOf(ClassicRow.Line("a", "Classes")), findable = true, filter = true) } }
+        compose.onNodeWithText("Blind and Visually Impaired Society of Maldives").assertExists()
+        compose.onNodeWithText("Find in this page").performClick()
+        compose.onNodeWithText("Blind and Visually Impaired Society of Maldives").assertDoesNotExist()
+        compose.onNodeWithText("Close the search").performClick()
+        compose.onNodeWithText("Blind and Visually Impaired Society of Maldives").assertExists()
+    }
+
+    @Test
     fun aSearchBoxThatIsAButton_opensTheBoxToTypeIn() {
         compose.setContent { NgoTheme { ClassicPage(top = {}, rows = listOf(ClassicRow.Line("a", "Appearance")), findable = true) } }
         compose.onNode(hasText("Find in this page") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assertExists().performClick()

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -93,8 +94,11 @@ fun MainFrame(section: MainSection, onSection: (MainSection) -> Unit, inboxCount
             }
         } else {
             Column(Modifier.fillMaxSize()) {
+                // While typing, the keyboard covers the bottom bar: it is left out so its room is not lost above the
+                // keyboard (reviewer, 2026-12-21: empty space there, and the search's results squeezed).
+                val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                 Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))) { content() }
-                NavigationBar {
+                if (!typing) NavigationBar {
                     places.forEach { (place, name, icon) ->
                         NavigationBarItem(selected = section == place, onClick = { onSection(place) },
                             icon = { Picture(place, icon) }, label = { Label(place, name) })

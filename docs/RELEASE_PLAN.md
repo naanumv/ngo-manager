@@ -1,3 +1,35 @@
+# Where things stand, and the next production update (2026-12-21)
+
+**Found while answering the reviewer:** the new security rules are already installed (main, 2026-12-20, with the
+features merge), but phones are still told about 0.1.246, which is older than those rules. By the table below, 246 is
+refused when it records or changes money, changes access, votes, or changes approved minutes or marks. Reading works.
+So the production update is not blocked by anything technical: it is overdue, and the only release step left from the
+plan is step 5 (publishing the new app), with the checks of step 7.
+
+**What blocks it now:** only the owner's go-ahead after a short real-phone check of the main workflows on the test
+build (below). The redesign's remaining items (member card, loading screens, other areas) are not release blockers:
+every screen works; they are being made better.
+
+**Milestone 1 (as soon as the owner agrees):** the redesign branch as it is when the owner's check passes (all of the
+security review, the in-app updates, stages 1-6 and the reviewed fixes), as an important update:
+1. Backup first (the "Back up the database" workflow, once its read-only robot account is set up; otherwise the app's
+   own exports: Finance Audit pack, Members export). No maintenance pause is needed: the rules are already the new
+   ones, and the new app works with them.
+2. The redesign branch merged into main (its rules are the same as main's, so the rules workflow reinstalls the same).
+3. The build on main published (publish.yml, not a test): phones offer it inside the app, signed with the same key.
+4. The owner checks on his phone: signing in, recording and approving money, changing someone's access, a vote,
+   minutes, Home, search. If something is wrong: maintenance mode at once (reads keep working), fixed, released again.
+5. The notification server: commit 0b8df83 (signature notifications) deployed on Render.
+
+**Owner's check before milestone 1 (about 15 minutes, on the test build, in BVISM while it is still trying the app):**
+sign in; Home and search; record a money entry, approve it from the second account, open its details; change one
+permission of a test person and save; start a vote in a test meeting and vote; open Me and Settings.
+
+**After milestone 1:** each area finished in the area-by-area pass is published as its own update when its tests, its
+pictures, the reviewer's comments and the owner's check are done; rule changes, if an area needs any, come with the
+same table and, where old phones would be refused, the maintenance pause above. The certificate history rule waits
+until phones have left 246 (most will update within days; the update is marked important).
+
 # Release plan: security review changes (rounds 1–3 and the self-audit)
 
 Nothing here is done until the auditor has reviewed the evidence and the owner agrees. The repository stays private.
