@@ -133,11 +133,11 @@ Done 2026-12-21: entry details as an amount card and labelled facts (build 262);
 
 Rule (owner, 2026-12-21): every screen is live. Lists and reading pages already follow the database as it changes. A
 form being filled in follows it too: someone else's change is taken in at once when nothing was changed here,
-otherwise it is said at once with "Show their version" (done for committees and teams, test
-someoneElsesChange_reachesTheOpenGroupPageAtOnce; the save's own check stays as the last safety). The same is to be
-done for the other forms that start from a saved record: access, positions, notes, notices, members and their set-up,
-finance set-up and bank roles, class set-up, sessions, tests, changes, excuses and calendar, annual report, people,
-connections.
+otherwise it is said at once with "Show their version". One way for every form: ui/LiveForm.kt (rememberLiveForm;
+tests LiveFormTest and someoneElsesChange_reachesTheOpenGroupPageAtOnce); the save's own check stays as the last
+safety. Done: committees and teams, meeting plans and minutes, notes, notices, member details. Still to do: access,
+positions, members set-up, finance set-up and bank roles, class set-up, sessions, tests, changes, excuses and
+calendar, annual report, people, connections, activities.
 
 Still open: the notice response form's "question twice" could not be reproduced from the code or a picture (the
 reviewer is asked for the screen where it showed);
