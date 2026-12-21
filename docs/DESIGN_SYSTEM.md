@@ -139,6 +139,24 @@ safety. Done: committees and teams, meeting plans and minutes, notes, notices, m
 positions, members set-up, finance set-up and bank roles, class set-up, sessions, tests, changes, excuses and
 calendar, annual report, people, connections, activities.
 
+Done after the reviewer's review of 266 (21 December, evening), waiting for rounds 28 and 29, then one build:
+- One search per page: a page with its own search never also offers Find (12 pages).
+- A success notice leaves the top of the page after 8 seconds (problems and waiting stay) (PassingNoticeTest).
+- Me: permissions by area, one labelled line each, on asking.
+- Home: a long organisation name with no short name is shown smaller, never cut.
+- Member card: never below 32 points; grows taller (to a square) before two columns; answers never cut with "…";
+  the band fits a two-line organisation name; tested with long names, long addresses and Thaana.
+- Classes: "1 hour" and "1.5 hours" said rightly in timetable and term summaries.
+- New committees and classes: the unsaved line says "Add", as the button does.
+- Meetings: an agenda item's own typed number is not shown twice ("2. 1."); a meeting over by the clock today leaves
+  Coming up and waits to be recorded.
+- Activities: report, import, export and set-up as one compact row of small buttons; the list comes sooner.
+- Clear test entries: classes made for testing chosen one by one.
+Still to do from that review: class dashboards by role and the role review; class creation as sections with a
+summary; lesson editor (drafts, preview); committee dashboard and settings sections; people picker; meetings round 3;
+activity form grouping; keep unfinished typing when viewing another's version; remaining live forms; one student's
+test records in a real class; the per-screen inventory columns (themes, languages, sizes, screen readers).
+
 Still open: the notice response form's "question twice" could not be reproduced from the code or a picture (the
 reviewer is asked for the screen where it showed);
 
