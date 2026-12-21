@@ -299,7 +299,7 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
             R.drawable.ic_set_updates, SettingColour.UPDATES) { actions.onSettings(SETTINGS_UPDATES) })
     }
     // Finding a word here searches this person's settings: only what they may change is listed (redesign stage 2).
-    ClassicPage(top = { PageHeading(name) }, rows = rows, focusId = focusId, findable = true)
+    ClassicPage(top = { PageHeading(name) }, rows = rows, focusId = focusId, findable = true, filter = true)
 }
 
 /** Me's row opening the organisation's settings; focus returns to it. */
@@ -365,5 +365,5 @@ fun OrgSettingsPage(orgName: String, actions: OrgSettingsActions, onBack: () -> 
             actions.onDeleteRecords?.let { add(ClassicRow.Action(OrgSettingsRow.DELETE_RECORDS, stringResource(R.string.delete_records_heading), ClassicRow.DANGER, onClick = it)) }
         }
     }
-    ClassicPage(top = { PageHeading(stringResource(R.string.me_org_settings)) }, rows = rows, focusId = focusId, findable = true)
+    ClassicPage(top = { PageHeading(stringResource(R.string.me_org_settings)) }, rows = rows, focusId = focusId, findable = true, filter = true)
 }

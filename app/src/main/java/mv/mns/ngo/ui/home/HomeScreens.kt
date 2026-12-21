@@ -246,7 +246,7 @@ fun OrganisationHomeScreen(
         }
     }, rows = rows,
         // Finding a word: a tool, a waiting item (the approved design's search on Home).
-        findable = true,
+        findable = true, filter = true,
         // Back from something done that has left Home: focus stays on the page instead of a gone row.
         focusId = focusTool?.takeIf { f -> rows.any { it.id == f || (it is ClassicRow.Tiles && it.tiles.any { t -> t.id == f }) } })
 }

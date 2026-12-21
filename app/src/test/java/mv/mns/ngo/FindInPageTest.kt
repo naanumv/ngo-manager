@@ -23,6 +23,30 @@ class FindInPageTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun aTileIsFoundItself_andFilteringKeepsOnlyWhatHasTheWord() {
+        // Owner, 2026-12-21: typing "cla" on Home should leave Classes, and focus should go to that tile.
+        val tiles = mv.mns.ngo.ui.tileRows("tools", listOf("Classes", "Finance", "People").map { ClassicRow.Tile(it.lowercase(), it, R.drawable.ic_search, 0) {} }, 2)
+        val rows = listOf(ClassicRow.Heading("h", "Your tools")) + tiles + ClassicRow.Line("x", "Clubs and classes")
+        org.junit.Assert.assertEquals(listOf("classes", "x"), mv.mns.ngo.ui.findIn(rows, "cla"))
+        val left = mv.mns.ngo.ui.filterRows(rows, "cla")
+        org.junit.Assert.assertEquals(listOf("tools-0", "x"), left.map { it.id })
+        org.junit.Assert.assertEquals(listOf("Classes"), (left[0] as ClassicRow.Tiles).tiles.map { it.name })
+    }
+
+    @Test
+    fun filtering_theListShowsOnlyWhatIsFound() {
+        compose.setContent { NgoTheme { ClassicPage(top = {}, rows = listOf(ClassicRow.Line("a", "Appearance"), ClassicRow.Line("b", "Language")),
+            findable = true, filter = true) } }
+        compose.onNodeWithText("Find in this page").performClick()
+        compose.type("Word to find", "lang")
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(listOf("Language"), compose.classicRows())
+        compose.onNodeWithText("Close the search").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(listOf("Appearance", "Language"), compose.classicRows())
+    }
+
+    @Test
     fun aSearchBoxThatIsAButton_opensTheBoxToTypeIn() {
         compose.setContent { NgoTheme { ClassicPage(top = {}, rows = listOf(ClassicRow.Line("a", "Appearance")), findable = true) } }
         compose.onNode(hasText("Find in this page") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assertExists().performClick()

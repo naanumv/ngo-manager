@@ -6811,4 +6811,5 @@
     <string name="finance_recent">Newest entries</string>
     <string name="access_changed_elsewhere">Someone else just changed this. If you save, nothing is replaced: you are shown their change first.</string>
     <string name="access_conflict">Not saved: someone else changed this while you were here. Their version is shown now. Check it, make your changes again, then save.</string>
+    <string name="page_filter_help">Type a word: only what has it stays below. Done goes to the first.</string>
 </resources>

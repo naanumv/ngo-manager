@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
@@ -197,7 +198,12 @@ sealed interface ClassicRow {
 @Composable
 fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0,
                 /** Offers finding a word in the page's words (a note, a notice, a policy), going from one place to the next. */
-                findable: Boolean = false) {
+                findable: Boolean = false,
+                /**
+                 * With [findable]: as a word is typed, only what has it stays in the list (owner, 2026-12-21: Home, Me
+                 * and settings, lists to choose from rather than pages to read); Done goes to the first.
+                 */
+                filter: Boolean = false) {
     // Back is at the top of every page, always in the same place (redesign, approved 2026-12-20: "a consistently
     // positioned Back, without scrolling to the bottom"); pages keep giving it as their row "back".
     val back = rows.firstOrNull { it is ClassicRow.Action && it.id == BACK } as ClassicRow.Action?
@@ -207,13 +213,15 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     // Where the find moved to, and a count changed by each move so a second move to the same row moves again.
     var jump by remember { mutableStateOf<String?>(null) }
     var jumps by remember { mutableIntStateOf(0) }
+    var filtering by rememberSaveable { mutableStateOf("") }
+    val shown = if (filter && filtering.isNotBlank()) filterRows(listRows, filtering) else listRows
     CloseKeyboardOnShow()
     PageFrame(top = {
         if (back != null) BackAtTop(back)
         top()
-        if (findable) FindBar(listRows) { id -> jump = id; jumps++ }
+        if (findable) FindBar(listRows, filter, onQuery = { filtering = it }) { id -> jump = id; jumps++ }
         status.forEach { StatusText(it.text, it.error) }
-    }) { modifier -> ClassicList(listRows, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
+    }) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
 }
 
 /**
@@ -256,9 +264,33 @@ internal fun findText(row: ClassicRow): String? = when (row) {
     else -> null
 }
 
-/** The rows of [rows] with [query] in their words, in order (case aside); none for an empty query. */
-internal fun findIn(rows: List<ClassicRow>, query: String): List<String> =
-    if (query.isBlank()) emptyList() else rows.filter { findText(it)?.contains(query.trim(), ignoreCase = true) == true }.map { it.id }
+/**
+ * Where [query] is in [rows], in order (case aside); none for an empty query. A tile is found itself, by its own id,
+ * so focus goes to that tile and not to its line (owner, 2026-12-21: on Home, focus did not move to the tool found).
+ */
+internal fun findIn(rows: List<ClassicRow>, query: String): List<String> {
+    if (query.isBlank()) return emptyList()
+    fun has(text: String?) = text?.contains(query.trim(), ignoreCase = true) == true
+    return rows.flatMap { row ->
+        if (row is ClassicRow.Tiles) row.tiles.filter { has(it.name) }.map { it.id } else if (has(findText(row))) listOf(row.id) else emptyList()
+    }
+}
+
+/**
+ * Only what has [query]: entries, lines and tiles with it (tiles kept in their lines, as many as found), nothing else;
+ * headings and buttons go while filtering, as a phone's settings search does.
+ */
+internal fun filterRows(rows: List<ClassicRow>, query: String): List<ClassicRow> {
+    val found = findIn(rows, query).toSet()
+    return rows.mapNotNull { row ->
+        when {
+            row is ClassicRow.Tiles -> row.tiles.filter { it.id in found }.takeIf { it.isNotEmpty() }?.let { row.copy(tiles = it) }
+            row is ClassicRow.Heading -> null
+            row.id in found -> row
+            else -> null
+        }
+    }
+}
 
 /**
  * Finding a word in a page (owner, 2026-12-13): "Find in this page" opens a box; as a word is typed, how many places
@@ -266,10 +298,17 @@ internal fun findIn(rows: List<ClassicRow>, query: String): List<String> =
  * to it), going round at the ends. Kept at the top, so the next one is always one tap away.
  */
 @Composable
-private fun ColumnScope.FindBar(rows: List<ClassicRow>, onMove: (String) -> Unit) {
+private fun ColumnScope.FindBar(rows: List<ClassicRow>, filter: Boolean, onQuery: (String) -> Unit, onMove: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable { mutableIntStateOf(-1) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    // The keyboard goes when finding ends or moves to a result (owner, 2026-12-21: it stayed open after closing).
+    fun hideKeyboard() {
+        (view.context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+            .hideSoftInputFromWindow(view.windowToken, 0)
+        view.findFocus()?.clearFocus()
+    }
     if (!open) {
         // Looks like a search box, as people know it (reviewer, 2026-12-21): a magnifying glass and "Find in this page"
         // in a rounded field. It is a button for screen readers, and pressing it opens the real box in its place.
@@ -290,22 +329,26 @@ private fun ColumnScope.FindBar(rows: List<ClassicRow>, onMove: (String) -> Unit
     fun move(step: Int) {
         if (found.isEmpty()) return
         at = if (at < 0) (if (step > 0) 0 else found.lastIndex) else (at + step).mod(found.size)
+        hideKeyboard()
         onMove(found[at])
     }
-    TextInput(query, { query = it; at = -1 }, stringResource(R.string.page_find_label), kind = InputKind.Words, onDone = { move(1) })
+    // Filtering: the list shows what is found as it is typed; the screen reader's focus stays in the box while typing
+    // (no jumps), the count is said, and Done goes to the first found.
+    TextInput(query, { query = it; at = -1; if (filter) onQuery(it) }, stringResource(R.string.page_find_label), kind = InputKind.Words,
+        onDone = { if (filter) { at = -1; move(1) } else move(1) })
     StatusText(when {
-        query.isBlank() -> stringResource(R.string.page_find_help)
+        query.isBlank() -> stringResource(if (filter) R.string.page_filter_help else R.string.page_find_help)
         found.isEmpty() -> stringResource(R.string.page_find_none)
-        at in found.indices -> stringResource(R.string.page_find_at, at + 1, found.size)
+        at in found.indices && !filter -> stringResource(R.string.page_find_at, at + 1, found.size)
         else -> pluralStringResource(R.plurals.page_find_found, found.size, found.size)
     }, isError = false, live = query.isNotBlank())
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    if (!filter) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         androidx.compose.material3.OutlinedButton(onClick = { move(-1) }, enabled = found.isNotEmpty(),
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_previous)) }
         androidx.compose.material3.Button(onClick = { move(1) }, enabled = found.isNotEmpty(),
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_next)) }
     }
-    androidx.compose.material3.TextButton(onClick = { open = false; query = ""; at = -1 }, modifier = Modifier.fillMaxWidth()) {
+    androidx.compose.material3.TextButton(onClick = { hideKeyboard(); open = false; query = ""; at = -1; onQuery("") }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.page_find_close))
     }
 }
@@ -361,9 +404,17 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
     val background = c.background.toArgb()
     val divider = c.outlineVariant.toArgb()
     AndroidView(
-        modifier = modifier,
+        // The list is drawn only inside its own place (reviewer, 2026-12-21, on a phone: rows covered the heading, the
+        // search box and buttons above or below them). Compose's holders of Android views let a view draw outside its
+        // bounds, and a list stretching at its ends (Android 12 and later) or scrolled by a screen reader did so.
+        modifier = modifier.clipToBounds(),
         factory = { context ->
             ListView(context).apply {
+                // Its holder clips it too, so nothing it draws, a stretch included, reaches the page around it.
+                addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) { (v.parent as? ViewGroup)?.clipChildren = true }
+                    override fun onViewDetachedFromWindow(v: View) {}
+                })
                 accessibilityDelegate = KeepFocusedRow()
                 adapter = RowsAdapter()
                 // Rows act through their own buttons and clicks: no list-wide selection colour.

@@ -603,7 +603,10 @@ fun SignedInArea(
                     meetsToday = mv.mns.ngo.data.HomeMeetings.laterToday(coming, today),
                     newNotices = newNotices.size,
                     onInbox = { section = MainSection.INBOX },
-                    onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true }) else null,
+                    // Their member record when there is one; otherwise (an organisation's own sign-in, not a person in Members) Me,
+                    // which holds this sign-in's details, access and settings (owner, 2026-12-21: it opened nothing).
+                    onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true })
+                        else ({ section = MainSection.ME }),
                     focusTool = backFromTool,
                     myPosition = myPosition,
                     myGroups = myGroups,
