@@ -71,7 +71,12 @@ sealed interface ClassicRow {
      * meaning ([GOOD] money to use, [WARN] money held), always next to words saying the same.
      */
     data class Line(override val id: String, val text: String, val error: Boolean = false, val live: Boolean = false,
-                    val tone: Int = PLAIN) : ClassicRow
+                    val tone: Int = PLAIN,
+                    /**
+                     * What [text] is ("Date", "Paid to"): shown small above it and said before it ("Date: 19 December"),
+                     * for a record's facts laid out as label and value (reviewer, 2026-12-21: a paragraph was hard to scan).
+                     */
+                    val label: String? = null) : ClassicRow
 
     /**
      * An entry: [line], then [detail] (smaller), read as one; [onClick] opens or acts on it. [icon]: a picture at its
@@ -268,7 +273,7 @@ internal fun findText(row: ClassicRow): String? = when (row) {
     is ClassicRow.Figures -> row.figures.joinToString(" ") { listOfNotNull(it.label, it.value, it.note).joinToString(" ") }
     is ClassicRow.Money -> row.spoken
     is ClassicRow.Chips -> null
-    is ClassicRow.Line -> row.text
+    is ClassicRow.Line -> listOfNotNull(row.label, row.text).joinToString(" ")
     is ClassicRow.Heading -> row.text
     is ClassicRow.Item -> listOfNotNull(row.line, row.detail).joinToString(" ")
     else -> null
@@ -595,7 +600,14 @@ private class RowsAdapter : BaseAdapter() {
                 compoundDrawablePadding = dp(this, 10)
             }
             is ClassicRow.Line -> (convertView as? TextView ?: textView(context)).apply {
-                same(this, row.text, look)
+                same(this, row.label?.let { label -> SpannableStringBuilder(label).apply {
+                    setSpan(RelativeSizeSpan(0.8125f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(ForegroundColorSpan(look.dim), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    append("\n")
+                    append(row.text)
+                } } ?: row.text, look)
+                // A label and its value are said as one: "Date: 19 December".
+                contentDescription = row.label?.let { "$it: ${row.text}" }
                 // What a highlight means is in its words; its colour and sign only help those who see it.
                 val (color, sign) = when {
                     row.error -> look.onErrorBack to R.drawable.ic_tone_error
@@ -804,9 +816,9 @@ private class RowsAdapter : BaseAdapter() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             minimumHeight = (64 * d).toInt()
-            addView(TextView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+            addView(TextView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; textAlignment = View.TEXT_ALIGNMENT_VIEW_START },
                 android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(TextView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; gravity = Gravity.END },
+            addView(TextView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; textAlignment = View.TEXT_ALIGNMENT_VIEW_END },
                 android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val words = box.getChildAt(0) as TextView
@@ -906,6 +918,7 @@ private class RowsAdapter : BaseAdapter() {
                 setPadding((18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt())
                 // One item for screen readers; the line breaks become pauses (", ").
                 contentDescription = listOfNotNull(f.label, f.value, f.note).joinToString(", ")
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
                 isFocusable = true
                 background = GradientDrawable().apply {
                     cornerRadius = 20 * d
@@ -1043,6 +1056,9 @@ private class RowsAdapter : BaseAdapter() {
 
     private fun textView(context: Context) = TextView(context).apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        // Aligned to the page's reading side, whatever its words' letters (2026-12-21: in Dhivehi, a name in English
+        // letters sat on the left under a label on the right).
+        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 

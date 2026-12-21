@@ -1622,7 +1622,6 @@
     <string name="finance_already_approved">You have approved it. It waits for another approval.</string>
     <string name="finance_refund_of">Money back for: %1$s</string>
     <string name="finance_refunded">Money given back: %1$s</string>
-    <string name="finance_reference_is">Reference: %1$s</string>
     <string name="finance_recorded_by">Recorded by %1$s.</string>
     <string name="finance_change">Change this entry</string>
     <string name="finance_record_refund">Record money given back for this payment</string>
@@ -3875,7 +3874,6 @@
     <string name="meetings_export_file">%1$s, meetings to import again, %2$s.xlsx</string>
     <string name="activity_export">Export activities</string>
     <string name="notice_respond_closed">Responses to this notice are closed, so nothing was sent.</string>
-    <string name="finance_entry_budget_is">Budget: %1$s</string>
     <string name="finance_budget_and_line">%1$s, line %2$s</string>
     <string name="finance_line_part_of">Of it, %1$s is on this line.</string>
     <string name="finance_split_total">Whole payment %1$s</string>

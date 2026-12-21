@@ -1408,7 +1408,6 @@
     <string name="finance_already_approved">ތިބާ ފާސްކުރައްވައިފި. އިތުރު ފާސްކުރުމަކަށް މަޑުކުރަނީ.</string>
     <string name="finance_refund_of">ފައިސާ އަނބުރާ ލިބުނީ މިއަށް: %1$s</string>
     <string name="finance_refunded">އަނބުރާ ލިބުނު ފައިސާ: %1$s</string>
-    <string name="finance_reference_is">ރެފަރެންސް: %1$s</string>
     <string name="finance_recorded_by">ލިޔުއްވީ %1$s.</string>
     <string name="finance_change">މި ލިޔުމަށް ބަދަލު ގެނައުމަށް</string>
     <string name="finance_record_refund">މި ފައިސާގެ ތެރެއިން އަނބުރާ ލިބުނު ފައިސާ ލިޔުމަށް</string>
@@ -3643,7 +3642,6 @@
     <string name="meetings_export_file">%1$s، އަލުން އިމްޕޯޓުކުރާނެ ބައްދަލުވުންތައް، %2$s.xlsx</string>
     <string name="activity_export">ހަރަކާތްތައް އެކްސްޕޯޓުކުރޭ</string>
     <string name="notice_respond_closed">މި ނޯޓިހަށް ޖަވާބުދިނުން ބަންދުކޮށްފައިވާތީ، އެއްވެސް އެއްޗެއް ނުފޮނުވުނު.</string>
-    <string name="finance_entry_budget_is">ބަޖެޓް: %1$s</string>
     <string name="finance_budget_and_line">%1$s، %2$s ލައިން</string>
     <string name="finance_line_part_of">މީގެ ތެރެއިން %1$s ވަނީ މި ލައިނުގައި.</string>
     <string name="finance_split_total">މުޅި ފައިސާ %1$s</string>

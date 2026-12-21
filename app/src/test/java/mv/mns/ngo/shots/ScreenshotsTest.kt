@@ -19,6 +19,7 @@ import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.home.HomeTool
 import mv.mns.ngo.ui.home.HomeWaiting
 import mv.mns.ngo.ui.home.MainFrame
@@ -187,6 +188,26 @@ class ScreenshotsTest {
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(Canvas(bmp)) }
         File("build/screenshots").apply { mkdirs() }.resolve("23 A confirmation dialog, text at 200 percent.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun entry(e: FinanceEntry, dark: Boolean = false, canApprove: Boolean = false) = compose.setContent { NgoTheme(dark = dark) {
+        mv.mns.ngo.ui.finance.EntryPage(e.copy(approvedBy = if (e.status == FinanceEntry.APPROVED) listOf("Mohamed Nahil") else emptyList(),
+            reference = if (e.id == "e2") "INV-2026-114" else "", recordedByName = "Aminath Ali"),
+            FinanceSettings(listOf(bank, cash)), entries, busy = false, notice = null, canApprove = canApprove, whyNotMe = null,
+            canChange = e.status == FinanceEntry.WAITING, canRemove = false, onApprove = {}, onNotApprove = {}, onReject = {}, onChange = {},
+            onRefund = null, onRemove = {}, onBack = {})
+    } }
+    @Test fun a24_entryApproved() { entry(entries[1]); shot("24 An entry's details, approved") }
+    @Test fun a25_entryWaiting() { entry(entries[2], canApprove = true); shot("25 An entry's details, waiting, for the approver") }
+    @Test fun a26_entryDark() { entry(entries[1], dark = true); shot("26 An entry's details, dark") }
+    @Test @Config(qualifiers = "dv-w390dp-h844dp-xxhdpi") fun a27_entryDhivehi() { entry(entries[1]); shot("27 An entry's details, Dhivehi") }
+    @Test fun a28_entryLargest() { RuntimeEnvironment.setFontScale(2f); entry(entries[1]); shot("28 An entry's details, text at 200 percent") }
+
+    @Test fun a29_noteContacts() {
+        val line = "For the camp, call Aminath at 7553755 or write to camps@example.mv."
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.ClassicPage(top = { androidx.compose.material3.Text("Camp contacts", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall) },
+            rows = listOf(ClassicRow.Line("l", line)) + mv.mns.ngo.ui.tapRows("t", line) {}) } }
+        shot("29 A note's phone number and email as small buttons")
     }
 
     @Test fun a19_inbox() {

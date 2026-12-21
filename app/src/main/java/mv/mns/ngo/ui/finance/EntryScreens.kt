@@ -28,6 +28,7 @@ import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.data.Money
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
@@ -310,20 +311,42 @@ internal fun EntryPage(
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-        // Its state has a line of its own just below, so the sentence does not say it twice.
-        add(ClassicRow.Line("sentence", entrySentence(e, s, withStatus = false)))
-        // Answers to the organisation's own questions, retired ones included, each on its own line.
-        s.questions.fields.forEach { field ->
-            mv.mns.ngo.ui.members.shownValue(field, e.values[field.id])?.let { add(ClassicRow.Line("q-${field.id}", "${field.shown}: $it")) }
-        }
+        // The amount large with its state above it and who it was for below (reviewer, 2026-12-21: the entry was one
+        // paragraph); then its facts, each a label and its value. A screen reader says the card as one item ("Approved
+        // by Ali, minus 1,500.00 MVR, Ever Fresh"), then each fact ("Date: 19 December 2026").
         val needed = s.ruleFor(e.type).needed.coerceAtLeast(1)
-        add(ClassicRow.Line("status", when (e.status) {
+        val state = when (e.status) {
             FinanceEntry.APPROVED -> if (e.approvedBy.isEmpty()) stringResource(R.string.finance_counted)
                 else stringResource(R.string.finance_approved_by, e.approvedBy.joinToString(", "))
             FinanceEntry.WAITING -> if (needed > 1) stringResource(R.string.finance_waiting_count, e.approvals.size, needed)
                 else stringResource(R.string.finance_status_waiting)
             else -> statusWords(e).orEmpty()
-        }, error = e.status in listOf(FinanceEntry.NOT_APPROVED, FinanceEntry.REJECTED, FinanceEntry.CANCELLED)))
+        }
+        val sign = when (e.type) { FinanceEntry.IN, FinanceEntry.REFUND -> "+"; FinanceEntry.TRANSFER -> ""; else -> "\u2212" }
+        val account = s.account(e.account)
+        val to = s.account(e.toAccount)
+        val stopped = e.status in listOf(FinanceEntry.NOT_APPROVED, FinanceEntry.REJECTED, FinanceEntry.CANCELLED)
+        add(ClassicRow.Figures("amount", listOf(ClassicRow.Figure(state, "$sign${Money.shown(e.amount)} $currency".trim(),
+            e.contactName.ifBlank { null })), main = e.status == FinanceEntry.APPROVED))
+        // Sent back, rejected or cancelled: said again plainly, in its warning colour, so it is never missed.
+        if (stopped) add(ClassicRow.Line("status", state, error = true))
+        add(ClassicRow.Line("date", Dates.shown(e.date), label = stringResource(R.string.finance_date)))
+        if (e.contactName.isNotBlank()) add(ClassicRow.Line("who", e.contactName,
+            label = stringResource(if (e.type == FinanceEntry.IN || e.type == FinanceEntry.REFUND) R.string.finance_received_from else R.string.finance_paid_to)))
+        if (e.type == FinanceEntry.TRANSFER) {
+            account?.let { add(ClassicRow.Line("account", it.name, label = stringResource(R.string.finance_from_account))) }
+            to?.let { add(ClassicRow.Line("to-account", it.name + if (e.toAmount > 0) " (${Money.shown(e.toAmount)} ${it.currency})" else "",
+                label = stringResource(R.string.finance_to_account))) }
+        } else account?.let { add(ClassicRow.Line("account", it.name, label = stringResource(R.string.finance_filter_account))) }
+        if (e.type != FinanceEntry.TRANSFER && e.lines.size == 1) {
+            val line = e.lines.single()
+            kindName(line.kind).takeIf { it.isNotBlank() }?.let { add(ClassicRow.Line("kind", it, label = stringResource(R.string.finance_kind))) }
+            line.purpose.takeIf { it.isNotBlank() }?.let { add(ClassicRow.Line("purpose", it, label = stringResource(R.string.finance_purpose))) }
+        }
+        // Answers to the organisation's own questions, retired ones included, each a label and its value.
+        s.questions.fields.forEach { field ->
+            mv.mns.ngo.ui.members.shownValue(field, e.values[field.id])?.let { add(ClassicRow.Line("q-${field.id}", it, label = field.shown)) }
+        }
         // Moves between budget lines it asked for (a virement): the approver hears them before approving; made on approval.
         if (e.lineMoves.isNotEmpty()) {
             val words = e.lineMoves.map { m ->
@@ -351,7 +374,7 @@ internal fun EntryPage(
         // classes): a single part says its budget and line (one waiting says it above, with what is left); a payment
         // in parts says each part's.
         if (e.type != FinanceEntry.TRANSFER && e.lines.size == 1 && budgetLines.isEmpty()) budgetPlace(e.lines.single(), budgets)?.let {
-            add(ClassicRow.Line("budget-place", stringResource(R.string.finance_entry_budget_is, it)))
+            add(ClassicRow.Line("budget-place", it, label = stringResource(R.string.finance_filter_budget)))
         }
         if (e.lines.size > 1) {
             add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_lines, e.lines.size, e.lines.size)))
@@ -373,8 +396,8 @@ internal fun EntryPage(
         // Money given back for this payment, which reduces it.
         all.filter { it.refundOf == e.id }.forEach { r -> add(ClassicRow.Line("refund-${r.id}", stringResource(R.string.finance_refunded, entrySentence(r, s)))) }
         bankWords(e)?.let { add(ClassicRow.Line("bank", it)) }
-        if (e.reference.isNotBlank()) add(ClassicRow.Line("reference", stringResource(R.string.finance_reference_is, e.reference)))
-        if (e.note.isNotBlank()) add(ClassicRow.Line("note", e.note))
+        if (e.reference.isNotBlank()) add(ClassicRow.Line("reference", e.reference, label = stringResource(R.string.finance_reference)))
+        if (e.note.isNotBlank()) add(ClassicRow.Line("note", e.note, label = stringResource(R.string.finance_note)))
         onReceipt?.let { add(ClassicRow.Action("receipt", stringResource(R.string.finance_receipt_open), onClick = it)) }
         addAll(papers)
         if (e.recordedByName.isNotBlank() || e.recordedBy.isNotBlank()) {
