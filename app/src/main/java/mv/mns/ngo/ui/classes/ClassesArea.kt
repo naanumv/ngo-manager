@@ -543,6 +543,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     // For one who learns here, the class's own page is reached from their page as a student, and Back returns there.
     val outOfClass: () -> Unit = if (learnsHere) ({ backFrom = PAGE_MINE; page = PAGE_MINE; onNotice(null) }) else onBack
     BackHandler(onBack = outOfClass)
+    val openWord = stringResource(R.string.org_open)
+    // One part of the class, opened: in the classes' colour, or the tasks' when something waits there.
+    fun go(id: String, icon: Int, text: String, waiting: Boolean = false, onClick: () -> Unit) =
+        ClassicRow.Item(id, text, null, openWord, icon, mv.mns.ngo.ui.home.toolAccent(if (waiting) "tasks" else "classes"), onClick)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Line("about", listOfNotNull(
@@ -591,49 +595,48 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 c.terms.reversed().map { t -> t.id to (if (t.id == nowTerm?.id) "${t.name}, $nowWord" else t.name) } +
                     (ALL_TERMS to stringResource(R.string.class_term_all)), termChoice ?: nowTerm?.id) { termChoice = it })
         }
-        // Its buttons in groups under headings (redesign stage 5), so a screen reader's headings jump between them.
+        // Its parts in groups under headings (redesign stage 5), so a screen reader's headings jump between them; each an
+        // entry with its picture, not a row of pill buttons (reviewer, 2026-12-21: "too many pill buttons").
         add(ClassicRow.Heading("h-class-work", stringResource(R.string.class_section_work)))
-        add(ClassicRow.Action(PAGE_SESSIONS, pluralStringResource(R.plurals.class_sessions_open, termSessions?.size ?: 0, termSessions?.size ?: 0),
-            ClassicRow.FILLED) { page = PAGE_SESSIONS; onNotice(null) })
+        add(go(PAGE_SESSIONS, R.drawable.ic_tool_classes, pluralStringResource(R.plurals.class_sessions_open, termSessions?.size ?: 0, termSessions?.size ?: 0)) { page = PAGE_SESSIONS; onNotice(null) })
         // The teachers' attendance, for classes that keep it (owner, 2026-12-07), next to the students' (owner, 2026-12-12).
         if (c.teacherAttendance && c.teachers.isNotEmpty())
-            add(ClassicRow.Action(PAGE_TEACHERS, stringResource(R.string.class_teachers_attendance)) { page = PAGE_TEACHERS; onNotice(null) })
-        add(ClassicRow.Action(PAGE_TESTS, pluralStringResource(R.plurals.class_tests_open, termTests?.size ?: 0, termTests?.size ?: 0)) {
+            add(go(PAGE_TEACHERS, R.drawable.ic_tool_people, stringResource(R.string.class_teachers_attendance)) { page = PAGE_TEACHERS; onNotice(null) })
+        add(go(PAGE_TESTS, R.drawable.ic_tool_reports, pluralStringResource(R.plurals.class_tests_open, termTests?.size ?: 0, termTests?.size ?: 0)) {
             page = PAGE_TESTS; onNotice(null)
         })
         // What each student has memorised, for recitation tests (organisations given them).
-        if (recitationOn && keeps) add(ClassicRow.Action(PAGE_MEMORISED, stringResource(R.string.recitation_memorised_open, memorisedNow.size, c.students.size)) {
+        if (recitationOn && keeps) add(go(PAGE_MEMORISED, R.drawable.ic_tool_notes, stringResource(R.string.recitation_memorised_open, memorisedNow.size, c.students.size)) {
             page = PAGE_MEMORISED; onNotice(null)
         })
         // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).
         if (keeps && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
-            add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
+            add(go(PAGE_GIVE, R.drawable.ic_action_edit, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         // Students asking to be excused, those waiting said (owner, 2026-12-03).
         if (keepsNow) {
             val waiting = excuses.orEmpty().count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
-            add(ClassicRow.Action(PAGE_EXCUSES, pluralStringResource(R.plurals.class_excuses_open, waiting, waiting),
-                if (waiting > 0) ClassicRow.FILLED else ClassicRow.OUTLINED) { page = PAGE_EXCUSES; onNotice(null) })
+            add(go(PAGE_EXCUSES, R.drawable.ic_tool_notices, pluralStringResource(R.plurals.class_excuses_open, waiting, waiting), waiting > 0) { page = PAGE_EXCUSES; onNotice(null) })
         }
         // Days cancelled, moved or added, counted (owner, 2026-12-03).
-        if (!ended) add(ClassicRow.Action(PAGE_CHANGES, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
+        if (!ended) add(go(PAGE_CHANGES, R.drawable.ic_tool_tasks, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
             page = PAGE_CHANGES; onNotice(null)
         })
         add(ClassicRow.Heading("h-class-results", stringResource(R.string.class_section_results)))
-        add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
+        add(go(PAGE_RESULTS, R.drawable.ic_tool_reports, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
         // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).
-        add(ClassicRow.Action(PAGE_LESSONS, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
+        add(go(PAGE_LESSONS, R.drawable.ic_tool_notes, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
         // The rules its teachers follow, kept by those who look after classes (owner, 2026-12-13).
-        if (!rules.isNullOrEmpty()) add(ClassicRow.Action(PAGE_RULES, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size)) {
+        if (!rules.isNullOrEmpty()) add(go(PAGE_RULES, R.drawable.ic_tool_policies, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size)) {
             page = PAGE_RULES; onNotice(null) })
         // Read by everyone in the class; changed in the class's settings by those who manage it.
-        if (role != ClassRole.MANAGER) add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        if (role != ClassRole.MANAGER) add(go(PAGE_PLAN, R.drawable.ic_tool_policies, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
         val stillIn = ct.currentStudents(clockDay).size
         add(ClassicRow.Heading("h-class-students", stringResource(R.string.class_section_students)))
-        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
+        add(go(PAGE_STUDENTS, R.drawable.ic_tool_members, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
             page = PAGE_STUDENTS; onNotice(null)
         })
         // The online link, changed by its teachers at any time, not only by those who manage the class (owner, 2026-12-05).
-        if (keepsNow && (c.onlineLink.isNotBlank() || c.slots.any { it.online })) add(ClassicRow.Action(PAGE_LINK,
+        if (keepsNow && (c.onlineLink.isNotBlank() || c.slots.any { it.online })) add(go(PAGE_LINK, R.drawable.ic_tap_link,
             c.joinLink?.let { stringResource(R.string.class_link_change, mv.mns.ngo.data.Minutes.serviceOf(it)) } ?: stringResource(R.string.class_link_add)) {
             page = PAGE_LINK; onNotice(null)
         })
@@ -643,7 +646,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         // Managing the class in one place: its details, how it is assessed, its terms, joining it into another.
         if (role == ClassRole.MANAGER) {
             add(ClassicRow.Heading("h-class-manage", stringResource(R.string.class_section_manage)))
-            add(ClassicRow.Action(PAGE_MANAGE, stringResource(R.string.class_settings_open)) { page = PAGE_MANAGE; onNotice(null) })
+            add(go(PAGE_MANAGE, R.drawable.ic_action_settings, stringResource(R.string.class_settings_open)) { page = PAGE_MANAGE; onNotice(null) })
         }
         add(ClassicRow.Action("back", stringResource(if (learnsHere) R.string.class_my_record_back else R.string.classes_back), onClick = outOfClass))
     }
