@@ -7,7 +7,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 BRANCH redesign (from features, 2026-12-20; the new look in stages, docs/REDESIGN.md; signed test downloads only,
 users stay on 246 until the owner and reviewer approve): stage 1 tested on a phone (build 257); certificates only for
 students who completed the course and the calendar's "Who it is for" (round 19 texts out); stages 2 to 6 built
-2026-12-21 (round 20 texts out), 802 tests passing but the translations check. Next: rounds 19 and 20 in, test build.
+2026-12-21; reviewed three times by the independent reviewer (7/10, then 8.1/10; target 9.5). Test build 259
+(2026-12-21, rounds 19-23 in, 842 tests passing): https://github.com/naanumv/mns-public/releases/download/ngo-test-259/NGO-Manager-0.1.259.apk
+Next: the owner's phone tests and screen recordings for the reviewer; round 3 designs; open items in docs/REDESIGN.md.
 
 BRANCH features (from security-review, 2026-12-18; tested locally, not built on GitHub until the January minutes):
 - 2026-12-20, round 17 texts in, BUILT 254: updates install inside the app again
