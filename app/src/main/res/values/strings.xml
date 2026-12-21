@@ -6835,4 +6835,6 @@
     <string name="group_conflict">Not saved: someone else changed this group, or the access of someone in it, while you were here. Go back and open it again to see their changes, then make yours.</string>
     <string name="member_card_share_check_title">Share your card?</string>
     <string name="member_card_share_check">Your card shows private details: %1$s. Everyone you share it with will see them.</string>
+    <string name="group_changed_meanwhile">Someone else has just changed this group. Your changes are kept and not saved yet; saving now would not be allowed. Show their version, then make your changes again.</string>
+    <string name="group_take_theirs">Show their version</string>
 </resources>

@@ -172,7 +172,9 @@ fun GroupPage(
     positionPast: List<PastPerson> = emptyList(),
     /** The member form and the members register, for choosing which members a group of all members takes (null: not offered). */
     memberForm: mv.mns.ngo.data.MemberForm? = null,
-    register: List<mv.mns.ngo.data.Person> = emptyList()
+    register: List<mv.mns.ngo.data.Person> = emptyList(),
+    /** Told the group this page now starts from, when someone else's change is taken in while it is open. */
+    onBase: (Group) -> Unit = {}
 ) {
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
     // Choosing which members a group of all members takes, by their answers, as the members list is filtered.
@@ -188,7 +190,14 @@ fun GroupPage(
         return
     }
     // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before Save.
-    val startDraft = remember { draft }
+    var startDraft by remember { mutableStateOf(draft) }
+    // Live, like everything else (owner, 2026-12-21: "every screen need to be live", as an edited WhatsApp message
+    // changes in the open chat): when someone else changes this group while it is open, their change is taken in at
+    // once if nothing was changed here; otherwise it is said at once, and their version is one tap away.
+    var base by remember { mutableStateOf(existing) }
+    val theirs = existing?.takeIf { it != base }
+    fun takeTheirs(g: Group) { draft = g; startDraft = g; base = g; onBase(g) }
+    LaunchedEffect(theirs) { if (theirs != null && draft == startDraft) takeTheirs(theirs) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     // Adding people on a page with one search box: members, those with access and everyone in People (owner, 2026-12-06).
@@ -734,7 +743,10 @@ fun GroupPage(
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-        if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
+        if (theirs != null && changed) {
+            add(ClassicRow.Line("theirs", stringResource(R.string.group_changed_meanwhile), error = true, live = true))
+            add(ClassicRow.Action("theirs-take", stringResource(R.string.group_take_theirs), enabled = !busy) { takeTheirs(theirs) })
+        } else if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
         if (draft.closed) add(ClassicRow.Line("closed", stringResource(R.string.group_closed_note)))
         val openLabel = stringResource(R.string.org_open)
         add(ClassicRow.Item(PART_PROFILE, stringResource(R.string.group_part_profile), listOfNotNull(draft.name.ifBlank { null },

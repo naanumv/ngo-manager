@@ -248,7 +248,7 @@ fun GroupsArea(
         // Keyed by the group, so opening another group starts from that group's own record.
         key(open) {
         // The group as this page opened: saving checks nobody changed it meanwhile (reviewer, 2026-12-21).
-        val openedAs = remember { group }
+        var openedAs by remember { mutableStateOf(group) }
         GroupPage(
             existing = group,
             all = all,
@@ -263,6 +263,7 @@ fun GroupsArea(
             people = candidates,
             memberForm = memberForm.takeIf { canListMembers },
             register = register,
+            onBase = { openedAs = it },
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
             busy = busy,
             notice = notice,

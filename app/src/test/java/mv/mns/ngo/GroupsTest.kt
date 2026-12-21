@@ -25,6 +25,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -315,5 +318,35 @@ class GroupsTest {
         // Most of the group, or no approval: nobody by place.
         assertEquals(emptyList<String>(), g.copy(approval = Group.MOST).approverFields()["approverEmails"])
         assertEquals(emptyList<String>(), g.copy(approval = Group.MOST).approverPlaces)
+    }
+
+    /** Owner, 2026-12-21: every screen live. Someone else's change reaches an open group page at once. */
+    @Test
+    fun someoneElsesChange_reachesTheOpenGroupPageAtOnce() {
+        var stored by mutableStateOf(exec)
+        var base: Group? = null
+        var saved: Group? = null
+        compose.setContent {
+            NgoTheme {
+                GroupPage(existing = stored, all = listOf(stored), aboveOptions = emptyList(), topAllowed = true, limit = { null },
+                    people = emptyList(), watchers = emptyList(), busy = false, notice = null,
+                    onSave = { saved = it }, onCancel = {}, onBase = { base = it })
+            }
+        }
+        // Nothing changed here: their change is simply taken in.
+        stored = exec.copy(purpose = "Runs the society day to day")
+        compose.waitForIdle()
+        assertEquals(stored, base)
+        assert("Show their version" !in compose.classicRows())
+        // Changed here, then theirs again: said at once, theirs one tap away.
+        compose.tapRow("Group profile")
+        compose.type("What it is for (optional)", "Mine")
+        compose.onNode(hasText("Done") and hasClickAction()).performScrollTo().performClick()
+        stored = stored.copy(name = "Executive board")
+        compose.waitForIdle()
+        assert("Show their version" in compose.classicRows()) { compose.classicRows() }
+        compose.tapRow("Show their version")
+        assertEquals("Executive board", base?.name)
+        assert("Show their version" !in compose.classicRows())
     }
 }
