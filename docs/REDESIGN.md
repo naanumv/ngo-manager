@@ -89,3 +89,17 @@ of the new screens, a narrow large-font example, tablet two-pane layouts (member
   whole dialog titles (Dialogs.WholeTitle), ToolTextsTest. Open: design rules written down (with round 3), budget
   pages and reports as money rows, conflict check for committee and team membership, certificate history rule
   (after 246), phone evidence. Round 23 (2 texts) with the translator, then build.
+- 2026-12-21, the reviewer's real-device review of 259 (owner's 30-minute recording; 7.8/10):
+  Fixed: lists drew outside their place (Compose's view holders do not clip; a list's stretch at its ends covered
+  headings, search boxes and buttons) - clipToBounds and the holder clips, ListStaysInItsPlaceTest; search on Home,
+  Me and settings filters live (filterRows), a found tile takes focus (findIn by tile), the keyboard closes; the
+  profile card opens Me for a sign-in with no member record (BVISM's owner sign-in).
+  Explained: the rejected entry removed in the recording was in the trying period (no settings/live yet), when the
+  app and the rules allow removing any entry; after real use starts only waiting or sent-back entries can be removed
+  (rules: finance delete). The removal stays in the history.
+  Next, in this order: (1) the design rules written down (docs/DESIGN_SYSTEM.md) and applied; (2) entry details as a
+  structured page; (3) People with access as short rows with a details page; (4) member card: title clipped in the
+  header, long names and Dhivehi, test the shared image, sensitive fields off by default with a privacy check;
+  (5) action hierarchy (primary, secondary, row, destructive), loading and empty states; (6) notice response form
+  without the repeated question; (7) member export as steps; (8) short organisation name on Home; (9) conflict check
+  for committee and team membership; then round 3 designs.
