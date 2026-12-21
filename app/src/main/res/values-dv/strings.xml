@@ -6810,7 +6810,7 @@
     <string name="member_card_layout_top">މަތީގައި ހުރަހަށް</string>
     <string name="member_card_layout_side">އަރިމަތީގައި ދިގަށް</string>
     <string name="member_card_fits">ޚިޔާރުކުރި ހުރިހާ ލައިނެއް ކާޑަށް ފެތޭ.</string>
-    <string name="member_card_no_sensitive">ޞިއްޙީ މަޢުލޫމާތު ފަދަ ޒާތީ މަޢުލޫމާތުތައް ދުވަހަކުވެސް ކާޑަކަށް ނާާރާނެއެވެ.</string>
+    <string name="member_card_no_sensitive">ޞިއްޙީ މަޢުލޫމާތު ފަދަ ޒާތީ މަޢުލޫމާތުތައް ދުވަހަކުވެސް ކާޑަކަށް ނާރާނެއެވެ.</string>
     <string name="member_card_share_check_title">ކާޑު ޙިއްޞާކުރަންވީތަ؟</string>
     <string name="member_card_share_check">ތިބާގެ ކާޑުން ޒާތީ މަޢުލޫމާތުތައް ފެނޭ: %1$s. މި ކާޑު ޙިއްޞާކުރާ ކޮންމެ މީހަކަށްވެސް އެ މަޢުލޫމާތުތައް ފެންނާނެއެވެ.</string>
     <string name="error_not_allowed_ask">މިކަން ކުރުމުގެ ހުއްދައެއް ތިބާއަކަށް ނެތް. ވެރިފަރާތަކަށް، ނުވަތަ އެކްސެސް ބަލަހައްޓާ މީހަކަށް \'އެކްސެސް އޮތް ފަރާތްތައް\' މި ބައިން ތިބާއަށް މި ހުއްދަ ދެވިދާނެއެވެ.</string>
