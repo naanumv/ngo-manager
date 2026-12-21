@@ -6,6 +6,23 @@ refused when it records or changes money, changes access, votes, or changes appr
 So the production update is not blocked by anything technical: it is overdue, and the only release step left from the
 plan is step 5 (publishing the new app), with the checks of step 7.
 
+**Evidence (checked 2026-12-21):**
+- Rules in production: installed by "Test and install database rules" run 50590634719 on main, 2026-12-20 06:24 UTC
+  (11:24 Maldives), commit 1a56f9e; the rules file's last change 864e1a3 (2026-12-20 11:04); compiled and released
+  successfully; RULES_MODE not set, so the real (not maintenance) rules. They include the whole security review
+  (money changes only with their history, access changes only with their history, one vote per person, approved
+  minutes and marks locked).
+- What 0.1.246 can no longer do under them (this plan's table, from the security review's tests with records shaped as
+  246 writes them): record or change money, change access, vote, change approved minutes or approved marks. Reading
+  everything, and the rest of its work, still go through.
+- The new app with those rules: every rules test runs the app's own write shapes (all pass on the redesign branch,
+  whose rules file is identical to main's), and the test builds 254-263 have been used against production by the owner.
+- Notification server: the audited version and commit 0b8df83 (signature notifications) are to be deployed on Render
+  by the owner; not confirmed yet.
+- Backup: the workflow is on main but has never run; its sign-in (a read-only robot account, borrowed without a stored
+  key) and passphrase are not set up yet. firebase/tools/setup_backup.sh does the Google part in one run of Cloud Shell.
+- Failures seen by users: unknown; only people still on 246 would see them (an error when saving the operations above).
+
 **What blocks it now:** only the owner's go-ahead after a short real-phone check of the main workflows on the test
 build (below). The redesign's remaining items (member card, loading screens, other areas) are not release blockers:
 every screen works; they are being made better.
