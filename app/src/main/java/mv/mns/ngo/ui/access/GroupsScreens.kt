@@ -175,7 +175,9 @@ fun GroupPage(
     memberForm: mv.mns.ngo.data.MemberForm? = null,
     register: List<mv.mns.ngo.data.Person> = emptyList(),
     /** Told the group this page now starts from, when someone else's change is taken in while it is open. */
-    onBase: (Group) -> Unit = {}
+    onBase: (Group) -> Unit = {},
+    /** The organisation has Tasks (platform set-up): only then is who gives tasks offered (owner, 2026-12-21). */
+    tasksOn: Boolean = true
 ) {
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
     // Choosing which members a group of all members takes, by their answers, as the members list is filtered.
@@ -423,16 +425,9 @@ fun GroupPage(
                     }
                     // The organisation's own positions this group uses: whoever holds one is in the group by it.
                     val usedOrgPositions = orgPositions.filter { it.id in draft.orgPositions }
-                    // Positions already the seats of another group are said, not silently missing (owner, 2026-12-21:
-                    // "there's no way that I can add people position wise"); each position is one group's seats.
-                    val takenElsewhere = allPositions.filter { p -> orgPositions.none { it.id == p.id } }
-                    if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty() || takenElsewhere.isNotEmpty()) {
+                    if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
                         SectionTitle(stringResource(R.string.group_org_positions_heading))
                         Section {
-                            if (takenElsewhere.isNotEmpty()) Text(stringResource(R.string.group_positions_taken, takenElsewhere.joinToString(", ") { it.name }),
-                                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth().padding(16.dp))
-                            if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
                             MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
                                 draft.orgPositions.toSet(), enabled = edit) { picked ->
                                 val kept = orgPositions.map { it.id }.filter { it in picked }
@@ -449,7 +444,6 @@ fun GroupPage(
                                     if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
                                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
                             } }
-                            }
                         }
                     }
                     // Positions in the group: each opens its own page (name and what it can do).
@@ -782,7 +776,7 @@ fun GroupPage(
                     else -> R.string.notice_audience_group
                 })).joinToString(". "), openLabel) { part = PART_NOTICES })
         }
-        add(ClassicRow.Item(PART_TASKS, stringResource(R.string.group_part_tasks), stringResource(when (draft.taskGivers) {
+        if (tasksOn) add(ClassicRow.Item(PART_TASKS, stringResource(R.string.group_part_tasks), stringResource(when (draft.taskGivers) {
             NoticeAudience.EVERYONE_IN -> R.string.group_task_givers_everyone
             NoticeAudience.PLACES -> R.string.group_notice_posters_places
             else -> R.string.group_notice_posters_chairs

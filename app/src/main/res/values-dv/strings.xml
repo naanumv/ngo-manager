@@ -6815,4 +6815,28 @@
         <item quantity="one">%d ލައިން ކާޑަކަށް ނުފެތޭ. މަދު މަޢުލޫމާތުތަކެއް ޚިޔާރުކުރައްވާ، ނުވަތަ އެންމެ ތިރީގައިވާ ލައިން ކުރުކޮށްލައްވާ.</item>
         <item quantity="other">%d ލައިން ކާޑަކަށް ނުފެތޭ. މަދު މަޢުލޫމާތުތަކެއް ޚިޔާރުކުރައްވާ، ނުވަތަ އެންމެ ތިރީގައިވާ ލައިން ކުރުކޮށްލައްވާ.</item>
     </plurals>
+    <string name="tests_piece_test_classes">ޓެސްޓްކުރުމަށް ހަދާފައިވާ ކްލާސްތައް، އޭގައިވާ ހުރިހާ ބައިތަކާ އެކު</string>
+    <string name="class_planned_short_h">އެއީ އެންމެ މަދުވެގެން ބޭނުންވާ %2$s އަށްވުރެ %1$s މަދު ޢަދަދެކެވެ.</string>
+    <string name="class_least_hours_held">މި ޓާމުގައި އެންމެ މަދުވެގެން ބޭނުންވާ %2$s ގެ ތެރެއިން ހިންގުނީ %1$s.</string>
+    <string name="unsaved_new_line">އަދި އިތުރެއް ނުވޭ. އިތުރުކުރުމަށްޓަކައި މަތީގައިވާ \'%1$s\' އަށް ފިތާލައްވާ.</string>
+    <plurals name="tests_count_classes_chosen">
+        <item quantity="one">%d ކްލާސް ޚިޔާރުކުރެވޭނެ</item>
+        <item quantity="other">%d ކްލާސް ޚިޔާރުކުރެވޭނެ</item>
+    </plurals>
+    <plurals name="class_hours">
+        <item quantity="one">%1$s ގަޑިއިރު</item>
+        <item quantity="other">%1$s ގަޑިއިރު</item>
+    </plurals>
+    <plurals name="class_planned_week_h">
+        <item quantity="one">ހަފްތާއަކު %1$d ކްލާސް، %2$s.</item>
+        <item quantity="other">ހަފްތާއަކު %1$d ކްލާސް، %2$s.</item>
+    </plurals>
+    <plurals name="class_planned_month_h">
+        <item quantity="one">%1$s: %2$d ކްލާސް، %3$s.</item>
+        <item quantity="other">%1$s: %2$d ކްލާސް، %3$s.</item>
+    </plurals>
+    <plurals name="class_planned_whole_h">
+        <item quantity="one">%1$s އިން %2$s އަށް: %3$d ކްލާސް، %4$s، އެކަޑަމިކް ކަލަންޑަރުގެ ބަންދު ދުވަސްތަކާއި ބަދަލުކުރެވުނު ދުވަސްތައް އުނިކުރުމަށްފަހު.</item>
+        <item quantity="other">%1$s އިން %2$s އަށް: %3$d ކްލާސް، %4$s، އެކަޑަމިކް ކަލަންޑަރުގެ ބަންދު ދުވަސްތަކާއި ބަދަލުކުރެވުނު ދުވަސްތައް އުނިކުރުމަށްފަހު.</item>
+    </plurals>
 </resources>

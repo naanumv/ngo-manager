@@ -264,6 +264,7 @@ fun GroupsArea(
             memberForm = memberForm.takeIf { canListMembers },
             register = register,
             onBase = { openedAs = it },
+            tasksOn = membership.has(Feature.Tasks),
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
             busy = busy,
             notice = notice,
@@ -285,7 +286,9 @@ fun GroupsArea(
                 }
             },
             onCancel = cancel,
-            orgPositions = positions.filter { p -> all.none { it.id != group?.id && p.id in it.orgPositions } },
+            // Every position may give seats in any number of groups (owner, 2026-12-21: the treasurer sits in another
+            // committee because they are the treasurer).
+            orgPositions = positions,
             allPositions = positions,
             // As a value, not a function, so the form is redrawn when the holders arrive.
             holders = holders.now,

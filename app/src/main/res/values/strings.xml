@@ -6847,5 +6847,11 @@
     <string name="class_planned_short_h">That is %1$s fewer than the least of %2$s.</string>
     <string name="class_least_hours_held">%1$s held of at least %2$s this term.</string>
     <string name="unsaved_new_line">Not added yet. Press %1$s at the top to add it.</string>
-    <string name="group_positions_taken">Already the seats of another group, so not offered here: %1$s.</string>
+    <string name="time_hour_24">Hour, 0 to 23</string>
+    <string name="time_hour_12">Hour, 1 to 12</string>
+    <string name="time_minutes">Minutes</string>
+    <string name="time_pm">In the afternoon or evening (PM)</string>
+    <string name="time_use_clock">Use the clock instead</string>
+    <string name="time_wrong_24">Write the hour from 0 to 23 and the minutes from 0 to 59.</string>
+    <string name="time_wrong_12">Write the hour from 1 to 12 and the minutes from 0 to 59.</string>
 </resources>

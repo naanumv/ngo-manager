@@ -100,7 +100,7 @@ data class Group(
     /**
      * Organisation positions ([Position.id]) whose holders are in this group by holding them (a
      * governing body whose seats are its membership). Optional: most groups choose their people
-     * one by one. Each organisation position belongs to at most one group.
+     * one by one. A position may give seats in several groups (owner, 2026-12-21).
      */
     val orgPositions: List<String> = emptyList(),
     /** When the current term began, "2026-01-01", or "". Said as it really was; saying it moves nobody. */

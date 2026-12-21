@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -216,28 +218,34 @@ fun DateChoice(label: String, value: String?, enabled: Boolean = true, error: St
 }
 
 /**
- * A time of day ("18:30"), picked on Android's own clock (12 or 24 hours, as the phone is set);
- * said as one, "Began at: 09:30". [onChange] gets null when it is cleared.
+ * A time of day ("18:30"). Typed first, as an hour and minutes (owner, 2026-12-21: the clock is hard for some, and
+ * read wrongly in Dhivehi), with AM or PM when the phone uses 12 hours; Android's own clock is one tap away for those
+ * who prefer it. Shown and said as the phone shows times ("6:30 PM" or "18:30"); stored as "18:30" whatever the phone.
+ * [onChange] gets null when it is cleared.
  */
 @Composable
 fun TimeChoice(label: String, value: String?, enabled: Boolean = true, error: String? = null, onChange: (String?) -> Unit) {
     val context = LocalContext.current
-    val shown = value?.ifBlank { null } ?: stringResource(R.string.member_not_given)
+    val twentyFour = android.text.format.DateFormat.is24HourFormat(context)
+    val shown = value?.ifBlank { null }?.let { Times.shown(it, twentyFour) } ?: stringResource(R.string.member_not_given)
     val changeLabel = stringResource(R.string.time_choose)
     val clear = stringResource(R.string.time_clear)
+    var typing by remember { mutableStateOf(false) }
+    fun clock() {
+        val (h, m) = Times.parts(value)
+        android.app.TimePickerDialog(context, { _, hour, minute -> onChange(Times.stored(hour, minute)) }, h, m, twentyFour).apply {
+            if (!value.isNullOrBlank()) setButton(android.content.DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange(null) }
+        }.show()
+    }
+    if (typing) TimeTyping(label, value, twentyFour, onDone = { typing = false; onChange(it) }, onClock = { typing = false; clock() },
+        onClear = if (value.isNullOrBlank()) null else ({ typing = false; onChange(null) }), onCancel = { typing = false })
     Column(Modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) {
-                    val (h, m) = Times.parts(value)
-                    android.app.TimePickerDialog(context, { _, hour, minute -> onChange(Times.stored(hour, minute)) }, h, m,
-                        android.text.format.DateFormat.is24HourFormat(context)).apply {
-                        if (!value.isNullOrBlank()) setButton(android.content.DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange(null) }
-                    }.show()
-                }
+                .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) { typing = true }
                 // The problem is part of what the field says, so moving back onto it tells why (independent review, 2026-11-17).
                 .clearAndSetSemantics { contentDescription = listOfNotNull("$label: $shown", error).joinToString(". ") }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -250,9 +258,68 @@ fun TimeChoice(label: String, value: String?, enabled: Boolean = true, error: St
     }
 }
 
+/** Typing a time: the hour, the minutes, and AM or PM on a 12-hour phone; or Android's clock instead. */
+@Composable
+private fun TimeTyping(label: String, value: String?, twentyFour: Boolean, onDone: (String) -> Unit, onClock: () -> Unit,
+                       onClear: (() -> Unit)?, onCancel: () -> Unit) {
+    val (h0, m0) = Times.parts(value)
+    var hour by remember { mutableStateOf(if (value.isNullOrBlank()) "" else (if (twentyFour) h0 else (h0 + 11) % 12 + 1).toString()) }
+    var minute by remember { mutableStateOf(if (value.isNullOrBlank()) "" else "%02d".format(Locale.ROOT, m0)) }
+    var pm by remember { mutableStateOf(h0 >= 12) }
+    var wrong by remember { mutableStateOf(false) }
+    val hourFocus = remember { InputFocus() }
+    val minuteFocus = remember { InputFocus() }
+    LaunchedEffect(Unit) { hourFocus.request() }
+    fun done() {
+        val t = Times.typed(hour, minute, if (twentyFour) null else pm)
+        if (t == null) wrong = true else onDone(t)
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(label) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextInput(hour, { hour = it.filter(Char::isDigit).take(2); wrong = false },
+                    stringResource(if (twentyFour) R.string.time_hour_24 else R.string.time_hour_12), kind = InputKind.Number,
+                    focus = hourFocus, onNext = { minuteFocus.request() })
+                TextInput(minute, { minute = it.filter(Char::isDigit).take(2); wrong = false }, stringResource(R.string.time_minutes),
+                    kind = InputKind.Number, focus = minuteFocus, onDone = { if (twentyFour) done() })
+                if (!twentyFour) {
+                    CheckRow(stringResource(R.string.time_pm), null, pm) { pm = it }
+                }
+                if (wrong) StatusText(stringResource(if (twentyFour) R.string.time_wrong_24 else R.string.time_wrong_12), isError = true)
+                TextButton(onClick = onClock, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.time_use_clock)) }
+                onClear?.let { TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.time_clear)) } }
+            }
+        },
+        confirmButton = { TextButton(onClick = { done() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.choice_done)) } },
+        dismissButton = { TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
 /** Times of day are stored as "18:30" (24 hours), the same whatever the phone shows. */
 object Times {
     fun stored(hour: Int, minute: Int): String = "%02d:%02d".format(Locale.ROOT, hour, minute)
+
+    /** A stored time as the phone shows times: "18:30", or "6:30 PM" on a 12-hour phone. */
+    fun shown(value: String, twentyFour: Boolean): String {
+        val (h, m) = parts(value)
+        if (twentyFour) return stored(h, m)
+        val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m) }
+        return java.text.SimpleDateFormat("h:mm a", Locale.getDefault()).format(cal.time)
+    }
+
+    /**
+     * A typed time as stored, or null when it is not a time: [hour] 0 to 23 with [pm] null (24 hours), or 1 to 12 with
+     * [pm] saying the afternoon; [minute] 0 to 59, empty meaning on the hour.
+     */
+    fun typed(hour: String, minute: String, pm: Boolean?): String? {
+        val h = hour.trim().toIntOrNull() ?: return null
+        val m = minute.trim().ifEmpty { "0" }.toIntOrNull() ?: return null
+        if (m !in 0..59) return null
+        return if (pm == null) { if (h in 0..23) stored(h, m) else null }
+        else if (h in 1..12) stored(h % 12 + (if (pm) 12 else 0), m) else null
+    }
 
     /** The hour and minute of a stored time, or 9:00 when there is none (a usual start). */
     fun parts(value: String?): Pair<Int, Int> {
