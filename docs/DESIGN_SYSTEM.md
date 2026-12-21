@@ -113,9 +113,10 @@ After it: the owner's real-phone recording with TalkBack and Jieshuo+.
 
 ## 11. Open, in order
 
-1. Entry details as a structured page (amount, state, who, date, account, kind and budget, method, papers, history).
-2. People with access: short rows (name, position, state, number of permissions) with a details page; the same
-   summary in Me; permission groups that open and close with a clear sign.
+Done 2026-12-21: entry details as an amount card and labelled facts (build 262); People with access as short rows
+(after 262). Still open:
+
+2. People with access: the same summary in Me; permission groups that open and close with a clear sign.
 3. Member card: a layout that grows (long names, Dhivehi, title under the header), more fields in one or two columns,
    portrait or landscape, sensitive fields off by default with a privacy check before sharing; the shared image tested.
 4. Loading, empty and error states (section 7) everywhere.
@@ -123,3 +124,12 @@ After it: the owner's real-phone recording with TalkBack and Jieshuo+.
 6. Organisation profile: a presentable page; a short name for Home; names in each language the app has.
 7. Conflict check for committee and team membership changes.
 8. Round 3 designs (meetings, committees, activities, notices, tasks, reports, calendar, Inbox, tablets).
+
+## 12. Every screen, not only the reviewed ones
+
+The app has about 250 screens in 20 areas (counted 2026-12-21: classes 59 page builds, finance 57, members 35,
+meetings 21, home 18, reports 17, policies 15, activities 14, access 13, people 11, tasks 9, platform 8, notices 8,
+notes 7, fees 5, certificates 5, welcome 4, documents 4, account 1). Fewer than 40 have been seen by the reviewer.
+Each area is brought up to these rules in turn, with its pictures (section 10) before review: after the open items
+above, area by area in this order: members, classes, meetings and committees (with round 3), activities, notices and
+notes, tasks, reports and certificates, policies, fees, people, platform administration, welcome and sign-in.
