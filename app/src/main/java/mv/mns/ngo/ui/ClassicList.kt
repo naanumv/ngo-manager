@@ -224,8 +224,12 @@ sealed interface ClassicRow {
  */
 @Composable
 fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0,
-                /** Offers finding a word in the page's words (a note, a notice, a policy), going from one place to the next. */
-                findable: Boolean = false,
+                /**
+                 * Offers finding a word in the page's words, going from one place to the next. Unsaid (null): offered
+                 * on every page with [FIND_FROM] or more lines and entries (reviewer, 2026-12-21: "search everywhere"),
+                 * not on short pages where it would only be in the way.
+                 */
+                findable: Boolean? = null,
                 /**
                  * With [findable]: as a word is typed, only what has it stays in the list (owner, 2026-12-21: Home, Me
                  * and settings, lists to choose from rather than pages to read); Done goes to the first.
@@ -242,6 +246,7 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     var jumps by remember { mutableIntStateOf(0) }
     var filtering by rememberSaveable { mutableStateOf("") }
     val shown = if (filter && filtering.isNotBlank()) filterRows(listRows, filtering) else listRows
+    val canFind = findable ?: (listRows.count { findText(it) != null } >= FIND_FROM)
     CloseKeyboardOnShow()
     // While searching, the page's own top (a heading, a logo) steps aside so the search and its results have the room
     // (reviewer, 2026-12-21: with the keyboard open, a result was squeezed under a large heading). Back stays.
@@ -250,7 +255,7 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
         if (back != null) BackAtTop(back)
         if (!searching) top()
         status.forEach { StatusText(it.text, it.error) }
-    }, pinned = if (findable) ({ FindBar(listRows, filter, searching, { searching = it }, onQuery = { filtering = it }) { id -> jump = id; jumps++ } }) else null) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
+    }, pinned = if (canFind) ({ FindBar(listRows, filter, searching, { searching = it }, onQuery = { filtering = it }) { id -> jump = id; jumps++ } }) else null) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
 }
 
 /**
@@ -286,6 +291,9 @@ internal fun breakable(text: String): String = buildString {
         if (c in "@./" && i + 1 < text.length && !text[i + 1].isWhitespace()) append('\u200B')
     }
 }
+
+/** Pages with at least this many lines and entries offer Find by themselves. */
+internal const val FIND_FROM = 12
 
 /** Kept apart from the turns a page gives itself, so a find's move never matches one of them. */
 private const val FIND_TURNS = 1_000_000
