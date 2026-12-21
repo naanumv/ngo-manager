@@ -225,7 +225,8 @@ fun OrganisationHomeScreen(
             // Columns by the width Home has (less the side rail on wide screens) and the text size in use.
             val screen = androidx.compose.ui.platform.LocalConfiguration.current
             val width = screen.screenWidthDp.toFloat().let { if (it >= 600f) it - 80f else it }
-            addAll(mv.mns.ngo.ui.tileRows("tiles", tools.map { t -> ClassicRow.Tile(t.id, stringResource(t.title), toolIcon(t.id), toolAccent(t.id), t.onOpen) },
+            addAll(mv.mns.ngo.ui.tileRows("tiles", tools.map { t ->
+                ClassicRow.Tile(t.id, stringResource(t.title), toolIcon(t.id), toolAccent(t.id), stringResource(t.detail).takeIf { mv.mns.ngo.ui.Display.toolDetails }, t.onOpen) },
                 mv.mns.ngo.ui.tileColumns(width, Display.textScale * screen.fontScale)))
         }
     }
@@ -468,6 +469,9 @@ fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
                 androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 CheckRow(stringResource(R.string.settings_sections_open), stringResource(R.string.settings_sections_open_description),
                     Display.sectionsOpen) { Display.setSectionsOpen(context, it) }
+                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.settings_tool_details), stringResource(R.string.settings_tool_details_description),
+                    Display.toolDetails) { Display.setToolDetails(context, it) }
             }
         }
         if (part == null && homeTools != null) {

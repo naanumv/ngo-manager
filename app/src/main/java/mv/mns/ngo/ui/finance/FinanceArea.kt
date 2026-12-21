@@ -462,6 +462,7 @@ fun FinanceArea(
             val entry = all.firstOrNull { it.id == shown.id }
             if (entry == null) { LaunchedEffect(Unit) { back() }; return }
             val about = entrySummary(entry, sv)
+            val removedAbout = entrySentence(entry, sv)
             mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.entryTopic(orgId, entry.id))
             EntryPage(entry, sv, all, busy, notice,
                 canApprove = canApprove && FinanceMath.mayApprove(s, entry, actor.email),
@@ -492,7 +493,9 @@ fun FinanceArea(
                         status = FinanceEntry.APPROVED, approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "",
                         recordedBy = actor.email, recordedByName = myName)))
                 }) else null,
-                onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = entryFrom ?: Place.Home } },
+                // The history keeps what was removed: its state, date, amount, who and account (reviewer, 2026-12-21: "someone
+                // removed something" alone helps little in an investigation).
+                onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, removedAbout) }) { returnTo = null; place = entryFrom ?: Place.Home } },
                 onReceipt = if (entry.receipt) ({ go(Place.Receipt(entry.id)) }) else null,
                 papers = paperRows(allPapers.filter { it.entry == entry.id },
                     fromRequest = if (entry.request.isEmpty()) emptyList() else allPapers.filter { it.request == entry.request },

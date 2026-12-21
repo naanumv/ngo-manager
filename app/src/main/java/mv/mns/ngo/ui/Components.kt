@@ -105,7 +105,14 @@ fun Page(
  * not be reached).
  */
 @Composable
-internal fun PageFrame(top: (@Composable ColumnScope.() -> Unit)?, body: @Composable ColumnScope.(Modifier) -> Unit) {
+internal fun PageFrame(top: (@Composable ColumnScope.() -> Unit)?,
+                       /**
+                        * Kept in view right above the body, never scrolled away with [top] (reviewer, 2026-12-21: with the
+                        * keyboard open, the room for the top shrank and the search box ended up below its visible part,
+                        * under the list). For what is typed into while the list below changes: a page's search.
+                        */
+                       pinned: (@Composable ColumnScope.() -> Unit)? = null,
+                       body: @Composable ColumnScope.(Modifier) -> Unit) {
     // A plain coloured background, not Material's Surface: Surface marks a reading group, and
     // screen readers other than TalkBack (Jieshuo) then read its parts out of order.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -129,6 +136,13 @@ internal fun PageFrame(top: (@Composable ColumnScope.() -> Unit)?, body: @Compos
                                 content = top
                             )
                         }
+                    }
+                    if (pinned != null) Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .padding(horizontal = 16.dp).padding(bottom = 12.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(), content = pinned)
                     }
                     body(Modifier.fillMaxWidth().weight(1f))
                 }

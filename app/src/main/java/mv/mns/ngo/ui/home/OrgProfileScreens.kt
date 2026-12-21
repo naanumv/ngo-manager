@@ -75,7 +75,7 @@ fun OrgProfileArea(membership: Membership, actor: Actor, onBack: () -> Unit, sou
     val scope = rememberCoroutineScope()
     val shown = profile
     if (editing && canChange && shown != null) {
-        OrgProfileEditPage(membership.name.orEmpty(), shown, busy, notice,
+        OrgProfileEditPage(shown, busy, notice,
             onSave = { changed ->
                 busy = true; notice = null
                 scope.launch {
@@ -135,11 +135,12 @@ internal fun OrgProfilePage(name: String, profile: OrgProfile?, counts: MemberCo
 
 /** Changing the profile: its words, then its achievements, each added, changed or taken off; saved together. */
 @Composable
-internal fun OrgProfileEditPage(name: String, start: OrgProfile, busy: Boolean, notice: Notice?, onSave: (OrgProfile) -> Unit, onCancel: () -> Unit) {
+internal fun OrgProfileEditPage(start: OrgProfile, busy: Boolean, notice: Notice?, onSave: (OrgProfile) -> Unit, onCancel: () -> Unit) {
     var p by remember { mutableStateOf(start) }
     BackHandler(enabled = !busy, onBack = onCancel)
     val paragraph = Modifier.padding(horizontal = 4.dp)
-    Page(top = { Heading(stringResource(R.string.org_profile_change_heading, name)) }) {
+    // A short heading (reviewer, 2026-12-21: the organisation's full name made it three lines); the name is on the page before.
+    Page(top = { Heading(stringResource(R.string.org_profile_edit_heading)) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(p.otherNames, { p = p.copy(otherNames = it) }, stringResource(R.string.org_profile_other_names), kind = InputKind.Lines,

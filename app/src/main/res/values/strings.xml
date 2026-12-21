@@ -395,7 +395,6 @@
     <string name="org_profile_empty">Nothing is written about the organisation yet.</string>
     <string name="org_profile_empty_manager">Nothing is written about the organisation yet. Add its mission, vision and achievements with Change the profile.</string>
     <string name="org_profile_change">Change the profile</string>
-    <string name="org_profile_change_heading">The profile of %1$s</string>
     <string name="org_profile_save">Save the profile</string>
     <string name="org_profile_saved">The profile is saved.</string>
     <string name="org_profile_back">Back to Home</string>
@@ -6812,4 +6811,7 @@
     <string name="access_changed_elsewhere">Someone else just changed this. If you save, nothing is replaced: you are shown their change first.</string>
     <string name="access_conflict">Not saved: someone else changed this while you were here. Their version is shown now. Check it, make your changes again, then save.</string>
     <string name="page_filter_help">Type a word: only what has it stays below. Done goes to the first.</string>
+    <string name="org_profile_edit_heading">Edit organisation profile</string>
+    <string name="settings_tool_details">Say what each tool is for</string>
+    <string name="settings_tool_details_description">On Home, screen readers say each tool\'s description after its name. Off: only the name, quicker to move through.</string>
 </resources>

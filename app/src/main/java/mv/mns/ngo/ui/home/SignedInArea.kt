@@ -212,6 +212,8 @@ fun SignedInArea(
         current?.let { self.watchMyMember(it.orgId, actor.email).collect { answer -> myMember = answer.getOrNull() } }
     }
     val mine = myMember
+    // Members is used and this sign-in is no one in it (an organisation's own account, as BVISM's owner sign-in).
+    val notAPerson = mine == null && current?.has(mv.mns.ngo.data.Feature.Members) == true && current.owner
     // This person's position and groups by name, for Home ("Your groups: Report committee").
     var myPosition by remember { mutableStateOf<String?>(null) }
     // The groups this person is in, and those of their meetings coming up (for Home).
@@ -641,9 +643,11 @@ fun SignedInArea(
                 MainSection.ME -> MePage(person, current, MeActions(
                     // My details belongs to Members: only while the organisation has it.
                     onMyDetails = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ myDetails = true }) else null,
-                    onMyAttendance = if (current.has(mv.mns.ngo.data.Feature.Meetings)) ({ myAttendance = true }) else null,
+                    // A sign-in that is not a person in Members (an organisation's own account) has no attendance or
+                    // certificates of its own: those are not offered (reviewer, 2026-12-21).
+                    onMyAttendance = if (current.has(mv.mns.ngo.data.Feature.Meetings) && !notAPerson) ({ myAttendance = true }) else null,
                     // Every member: their own certificates, and checking one by its number (owner, 2026-12-18).
-                    onCertificates = { certificatesPage = true },
+                    onCertificates = if (!notAPerson) ({ certificatesPage = true }) else null,
                     // Those who see members' details find skills in Members; everyone else here, when the organisation allows it.
                     onSkills = if (skillsForAll && !current.can(Permission.ViewPeople.id) && !current.can(Permission.EditPeople.id)) ({ skillSearch = true }) else null,
                     onSettings = { part -> settingsPart = part; settings = true },

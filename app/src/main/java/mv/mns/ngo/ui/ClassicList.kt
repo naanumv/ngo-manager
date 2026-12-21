@@ -141,7 +141,9 @@ sealed interface ClassicRow {
     data class Tiles(override val id: String, val tiles: List<Tile>, val columns: Int = tiles.size) : ClassicRow
 
     /** One tile: [accent] is the tool's colour (a picture's colour only), [icon] its picture. */
-    data class Tile(val id: String, val name: String, val icon: Int, val accent: Int, val onClick: () -> Unit)
+    data class Tile(val id: String, val name: String, val icon: Int, val accent: Int,
+                    /** Said after the name by screen readers, when given (Home's tools with Display.toolDetails). */
+                    val detail: String? = null, val onClick: () -> Unit)
 
     /**
      * Key figures as cards with large numbers (reviewer, 2026-12-21: Finance's balance and this year's money in and
@@ -150,6 +152,14 @@ sealed interface ClassicRow {
      */
     data class Figures(override val id: String, val figures: List<Figure>, val main: Boolean = false) : ClassicRow
     data class Figure(val label: String, val value: String, val note: String? = null)
+
+    /**
+     * Small buttons that go with the line above them, side by side and wrapping (reviewer, 2026-12-21: each phone
+     * number and email in a note took a full-width button): Call, Write, Open. Each is its own button for screen readers,
+     * at least 48 dp tall; [Chip.label] is what is seen and said.
+     */
+    data class Chips(override val id: String, val chips: List<Chip>) : ClassicRow
+    data class Chip(val id: String, val label: String, val icon: Int, val onClick: () -> Unit)
 
     /**
      * A money entry (reviewer, 2026-12-21: entries were dense sentences): who or what it was for, its amount at the end
@@ -219,9 +229,8 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     PageFrame(top = {
         if (back != null) BackAtTop(back)
         top()
-        if (findable) FindBar(listRows, filter, onQuery = { filtering = it }) { id -> jump = id; jumps++ }
         status.forEach { StatusText(it.text, it.error) }
-    }) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
+    }, pinned = if (findable) ({ FindBar(listRows, filter, onQuery = { filtering = it }) { id -> jump = id; jumps++ } }) else null) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
 }
 
 /**
@@ -258,6 +267,7 @@ internal fun findText(row: ClassicRow): String? = when (row) {
     is ClassicRow.Tiles -> row.tiles.joinToString(" ") { it.name }
     is ClassicRow.Figures -> row.figures.joinToString(" ") { listOfNotNull(it.label, it.value, it.note).joinToString(" ") }
     is ClassicRow.Money -> row.spoken
+    is ClassicRow.Chips -> null
     is ClassicRow.Line -> row.text
     is ClassicRow.Heading -> row.text
     is ClassicRow.Item -> listOfNotNull(row.line, row.detail).joinToString(" ")
@@ -350,6 +360,43 @@ private fun ColumnScope.FindBar(rows: List<ClassicRow>, filter: Boolean, onQuery
     }
     androidx.compose.material3.TextButton(onClick = { hideKeyboard(); open = false; query = ""; at = -1; onQuery("") }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.page_find_close))
+    }
+}
+
+/** Its children side by side, from the start, wrapping onto new lines; [gap] between them both ways. Mirrors for Dhivehi. */
+private class FlowLine(context: Context) : ViewGroup(context) {
+    var gap = 0
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val room = width - paddingStart - paddingEnd
+        var x = 0
+        var y = 0
+        var lineHeight = 0
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            child.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            if (x > 0 && x + child.measuredWidth > room) { x = 0; y += lineHeight + gap; lineHeight = 0 }
+            x += child.measuredWidth + gap
+            lineHeight = maxOf(lineHeight, child.measuredHeight)
+        }
+        setMeasuredDimension(width, paddingTop + y + lineHeight + paddingBottom)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val room = (r - l) - paddingStart - paddingEnd
+        val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        var x = 0
+        var y = paddingTop
+        var lineHeight = 0
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (x > 0 && x + child.measuredWidth > room) { x = 0; y += lineHeight + gap; lineHeight = 0 }
+            val left = if (rtl) (r - l) - paddingStart - x - child.measuredWidth else paddingStart + x
+            child.layout(left, y, left + child.measuredWidth, y + child.measuredHeight)
+            x += child.measuredWidth + gap
+            lineHeight = maxOf(lineHeight, child.measuredHeight)
+        }
     }
 }
 
@@ -490,9 +537,10 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Toggle -> listOf(row.text, row.detail, row.checked, row.enabled)
         is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
         is ClassicRow.MultiChoice -> listOf(row.label, row.options, row.selected)
-        is ClassicRow.Tiles -> listOf(row.columns, row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) })
+        is ClassicRow.Tiles -> listOf(row.columns, row.tiles.map { listOf(it.id, it.name, it.icon, it.accent, it.detail) })
         is ClassicRow.Figures -> row
         is ClassicRow.Money -> listOf(row.title, row.amount, row.direction, row.state, row.details, row.spoken, row.onClick != null)
+        is ClassicRow.Chips -> row.chips.map { listOf(it.id, it.label, it.icon) }
     }
 
     /**
@@ -506,7 +554,7 @@ private class RowsAdapter : BaseAdapter() {
     // Stable ids: the list stays on the same row when a live update adds one above it.
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
-    override fun getViewTypeCount() = 9
+    override fun getViewTypeCount() = 10
     override fun getItemViewType(position: Int) = viewType(rows[position])
 
     private fun viewType(row: ClassicRow) = when (row) {
@@ -519,6 +567,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Tiles -> 6
         is ClassicRow.Figures -> 7
         is ClassicRow.Money -> 8
+        is ClassicRow.Chips -> 9
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -669,6 +718,7 @@ private class RowsAdapter : BaseAdapter() {
             is ClassicRow.Tiles -> tiles(convertView, parent, row, look)
             is ClassicRow.Figures -> figures(convertView, parent, row, look)
             is ClassicRow.Money -> money(convertView, parent, row, look, position)
+            is ClassicRow.Chips -> chips(convertView, parent, row, look)
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
                 val id = row.id
                 setOnClickListener {
@@ -687,6 +737,58 @@ private class RowsAdapter : BaseAdapter() {
                 }
             }.parent as View
         }
+    }
+
+    /** Small buttons side by side, wrapping to the next line when the screen or the text is too narrow for them. */
+    private fun chips(convertView: View?, parent: ViewGroup, row: ClassicRow.Chips, look: Look): View {
+        val context = parent.context
+        val d = context.resources.displayMetrics.density
+        val key = listOf(row.chips.map { listOf(it.id, it.label, it.icon) }, look)
+        val flow = convertView as? FlowLine ?: FlowLine(context).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            gap = (8 * d).toInt()
+            setPaddingRelative((24 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
+        }
+        if (flow.tag == key) return flow
+        flow.tag = key
+        flow.removeAllViews()
+        row.chips.forEach { chip ->
+            flow.addView(TextView(context).apply {
+                // Found by the focus coming back, as a tile is.
+                tag = "tile:${chip.id}"
+                text = chip.label
+                setTextColor(if (look.strong) look.text else look.primary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f * look.scale)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = (48 * d).toInt()
+                setPaddingRelative((12 * d).toInt(), (6 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+                val glyph = androidx.core.content.ContextCompat.getDrawable(context, chip.icon)!!.mutate().apply {
+                    setTint(if (look.strong) look.text else look.primary)
+                    val size = (18 * d * look.scale.coerceIn(1f, 1.5f)).toInt()
+                    setBounds(0, 0, size, size)
+                }
+                setCompoundDrawablesRelative(glyph, null, null, null)
+                compoundDrawablePadding = (8 * d).toInt()
+                background = GradientDrawable().apply {
+                    cornerRadius = 12 * d
+                    setColor(look.card)
+                    setStroke((if (look.strong) 2 * d else 1 * d).toInt().coerceAtLeast(1), if (look.strong) look.text else look.outline)
+                }
+                isFocusable = true
+                isClickable = true
+                ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = android.widget.Button::class.java.name
+                    }
+                })
+                val id = chip.id
+                setOnClickListener { (rows.filterIsInstance<ClassicRow.Chips>().flatMap { it.chips }.firstOrNull { it.id == id } ?: chip).onClick() }
+            }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        return flow
     }
 
     /**
@@ -860,7 +962,7 @@ private class RowsAdapter : BaseAdapter() {
             val d = resources.displayMetrics.density
             tag = "tile:${tile.id}"
             text = tile.name
-            contentDescription = tile.name
+            contentDescription = tile.detail?.let { "${tile.name}, $it" } ?: tile.name
             setTextColor(look.text)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * look.scale)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

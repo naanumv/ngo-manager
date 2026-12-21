@@ -41,6 +41,27 @@ class HomeTilesTest {
     }
 
     @Test
+    fun toolDescriptions_saidOnlyWhenChosen() {
+        // Reviewer, 2026-12-21: short announcements by default; each tool's description for those who choose it.
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val person = mv.mns.ngo.auth.SignedInPerson("x@bvism.mv", "Naanu", emailConfirmed = true)
+        val m = mv.mns.ngo.data.Membership("org", "BVISM", owner = true, status = mv.mns.ngo.data.Membership.Status.Open)
+        val tools = listOf(mv.mns.ngo.ui.home.HomeTool("classes", R.string.classes_heading, R.string.classes_entry_detail) {})
+        compose.setContent { mv.mns.ngo.ui.theme.NgoTheme { mv.mns.ngo.ui.home.OrganisationHomeScreen(person, m, tools = tools) } }
+        fun said(): String {
+            compose.waitForIdle()
+            val list = compose.classicList()
+            val line = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }.first { tilesIn(it).isNotEmpty() }
+            return tilesIn(line).single().contentDescription.toString()
+        }
+        assertEquals("Classes", said())
+        try {
+            compose.runOnUiThread { mv.mns.ngo.ui.Display.setToolDetails(context, true) }
+            assertEquals("Classes, Teaching and learning: attendance, marks and results", said())
+        } finally { compose.runOnUiThread { mv.mns.ngo.ui.Display.setToolDetails(context, false) } }
+    }
+
+    @Test
     fun aLineNotFull_isAsTallAsAFullOne() {
         // Owner, 2026-12-20: Home's last line of tools (People with access, Activity history) was not there at all.
         val person = mv.mns.ngo.auth.SignedInPerson("x@bvism.mv", "Naanu", emailConfirmed = true)

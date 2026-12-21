@@ -26,6 +26,18 @@ object Display {
     var sectionsOpen by mutableStateOf(false)
         private set
 
+    /**
+     * Whether screen readers say each Home tool's description after its name (reviewer, 2026-12-21: tiles stay compact
+     * to the eye; short announcements by default, details for those who choose them).
+     */
+    var toolDetails by mutableStateOf(false)
+        private set
+
+    fun setToolDetails(context: Context, on: Boolean) {
+        toolDetails = on
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("toolDetails", on).apply()
+    }
+
     const val AS_PHONE = ""
     const val LIGHT = "light"
     const val DARK = "dark"
@@ -38,6 +50,7 @@ object Display {
         highContrast = prefs.getBoolean("highContrast", false)
         theme = prefs.getString("theme", AS_PHONE)?.takeIf { it in listOf(AS_PHONE, LIGHT, DARK) } ?: AS_PHONE
         sectionsOpen = prefs.getBoolean("sectionsOpen", false)
+        toolDetails = prefs.getBoolean("toolDetails", false)
     }
 
     fun setSectionsOpen(context: Context, open: Boolean) {

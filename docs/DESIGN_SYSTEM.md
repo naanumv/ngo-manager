@@ -1,0 +1,125 @@
+# NGO Manager design rules
+
+Written 2026-12-21, after the independent reviewer's real-device reviews of builds 259 and 260. Every new screen follows
+these rules, and every screen that is changed is brought up to them. The aim is one app that is equally good for
+sighted, blind and low-vision people: beautiful, independently usable with TalkBack and Jieshuo+, and comfortable at
+the largest text. Each rule says why.
+
+## 1. Principles
+
+1. **One app for everyone.** There is no "accessible version". Every visual choice has an equal for screen readers,
+   and every screen-reader choice has a visual equal.
+2. **The best screen is the standard.** Finance's first page (balance card, figures, tiles, money rows) is the
+   reference. A screen that looks like a plain list of full-width buttons is not finished.
+3. **Different screens, different shapes.** A dashboard, a settings page, a record and a form each use the row types
+   that fit them (section 5), not one card list for all.
+4. **Never smaller, never hidden.** Large text and narrow screens are handled by reflowing (side by side becomes one
+   under another), never by shrinking text, cutting words or hiding content.
+5. **Said and seen match.** What a screen reader says is what the eye sees, in the same order; extra spoken detail is
+   a choice the person makes (Accessibility settings), not a surprise.
+
+## 2. Colour
+
+- **Theme colours only**, from Material 3's scheme in `ui/theme` (light, dark, and both high-contrast). No colour is
+  written into a screen, except the named meaning colours below.
+- **Meaning colours** (each with its own lighter tint in the dark theme, made in one place):
+  - Tools: `toolAccent(id)` in `MainSections.kt`. Settings: `SettingColour`. Money: `MONEY_IN_COLOUR` (green),
+    `MONEY_OUT_COLOUR` (red), `MONEY_MOVED_COLOUR` (blue), in `ClassicList.kt`.
+  - States: `Tones.good`, `Tones.warn`, `error`, with their backgrounds.
+- **Never by colour alone.** A state is always also in words ("Waiting for approval"), an amount always has its sign.
+- **Contrast:** text at least 4.5:1, pictures and borders that carry meaning at least 3:1, in both themes and for every
+  meaning colour (`RowPictureContrastTest`). High contrast replaces tints with the text colour and thicker borders.
+
+## 3. Text
+
+- Material 3 type scale (`ui/theme/Theme.kt`): `headlineSmall` page headings, `titleMedium` (semi-bold) section titles
+  and row names, `bodyLarge` reading text and row details, `bodyMedium` secondary lines. Rows drawn as Android views
+  use 15-16 sp for names and 14 sp for secondary lines, times the app's text size.
+- Every size follows the phone's text size and the app's own (Settings, Appearance), up to 2x.
+- Headings are short. A page about one thing says what it is ("Edit organisation profile"), not the full name again;
+  the name is on the page before.
+- Plain words, no technical terms; Dhivehi written naturally (project rule 10).
+
+## 4. Space and shape
+
+- Spacing steps: 4, 8, 12, 16, 24 dp. Page sides 16 dp; between rows in a card none (a divider); between cards 8-12 dp.
+- Corners: 12 dp small controls (chips, fields), 16-20 dp cards and figures, 26-28 dp the search box and pill buttons.
+- Touch targets: at least 48 dp both ways; list rows at least 56-64 dp.
+- Elevation is not used for meaning; cards are set apart by colour and a thin outline.
+
+## 5. Row types (the shared list, `ClassicList.kt`)
+
+Choose by what the row is, not by habit:
+
+| Type | For | Spoken as |
+|---|---|---|
+| `Heading` | a group's name | a heading (screen readers jump between them) |
+| `Item` | something that opens a page (a tool, a setting, a person) | name, detail, then what a tap does |
+| `Toggle` | an option that changes at once | its name, on or off |
+| `Choice` | a value chosen from a list | its name and the value chosen |
+| `Action` | a command: FILLED for the page's main one (at most one), OUTLINED for others, QUIET for "Not now", DANGER for what cannot be undone | a button |
+| `Tiles` | a few equal choices that need to be seen at a glance (Home's tools, Finance's Record money) | each tile a button; its description too when chosen in Accessibility |
+| `Figures` | key numbers (a balance, totals) | one item: label, value, note |
+| `Money` | a money entry in a list | one item: the entry's sentence |
+| `Chips` | small actions that belong to the line above (Call, Write, Open) | each a button |
+| `Line` | reading text and short facts | the text |
+
+- Do not put several full-width buttons in a row for things of different kinds. Group them under a heading by purpose,
+  make the main one FILLED, and the rest OUTLINED, or use Tiles or Chips.
+- Settings: a row that opens a page has an arrow; an option that changes at once is a Toggle; a command is a button;
+  what cannot be undone is in a Danger zone, red, and asks again.
+
+## 6. Pages
+
+- Back is at the top of every page, in the same place (`BackAtTop`).
+- The top part (heading, status) scrolls on its own when long, up to 40% of the screen. What must stay in view while
+  typing (a page's search) is **pinned** right above the list, never inside the scrolling top (`PageFrame.pinned`;
+  `SearchStaysInViewTest`).
+- The list is drawn only inside its own place (`ListStaysInItsPlaceTest`).
+- Search: a box that looks like one, with a magnifying glass. On lists to choose from (Home, Me, settings) it filters as
+  you type and Done goes to the first; on pages to read (notices, notes, policies) it finds with Next and Previous.
+- Notices about someone else's change, and problems that stop a save, are said at the top, under the heading.
+
+## 7. States
+
+- **Loading:** a progress indicator with what is being loaded, said once to screen readers; never an empty page with a
+  single line (to be brought up to this: the organisations list after sign-in).
+- **Empty:** says what would be here and offers the first step ("No entries yet. Record money in").
+- **Error:** says what happened in plain words and what to do; offers trying again where it helps.
+- **Confirmation before what cannot be undone:** Android's dialog, the title whole at any text size (`Dialogs`), the
+  safe choice (Cancel) always there.
+- **Saved / done:** said once, politely, where the person is; focus is not moved away from where they were.
+
+## 8. Focus and reading order
+
+- One item per meaningful thing; parts of a card are not separate stops unless each can be acted on.
+- Coming back from a page puts focus on the row it was opened from.
+- Typing never moves focus away from the box; results are said as a count.
+- Reading order equals visual order, in both English and Dhivehi (mirrored layouts for Dhivehi).
+
+## 9. Dhivehi and other languages
+
+- Every text exists in both languages before a build (`TranslationsTest`); every text and plural is also filled in
+  Dhivehi as the app fills it (`DhivehiRuntimeTextsTest`).
+- Layouts mirror for Dhivehi; pictures that point a way are marked `autoMirrored`.
+- Things the organisation writes (its name, a form's questions) can be written in each language it uses, so nobody
+  types the same thing twice by guessing (to be built: section 11).
+
+## 10. Evidence for every screen changed
+
+Before a build is sent for review: pictures from `shots.ScreenshotsTest` in light and dark, English and Dhivehi, normal
+and 200% text, and with the keyboard's room where there is typing; the full test run; a list of what is still open.
+After it: the owner's real-phone recording with TalkBack and Jieshuo+.
+
+## 11. Open, in order
+
+1. Entry details as a structured page (amount, state, who, date, account, kind and budget, method, papers, history).
+2. People with access: short rows (name, position, state, number of permissions) with a details page; the same
+   summary in Me; permission groups that open and close with a clear sign.
+3. Member card: a layout that grows (long names, Dhivehi, title under the header), more fields in one or two columns,
+   portrait or landscape, sensitive fields off by default with a privacy check before sharing; the shared image tested.
+4. Loading, empty and error states (section 7) everywhere.
+5. Notice response form without the question twice; member export as steps (people, information, format, review).
+6. Organisation profile: a presentable page; a short name for Home; names in each language the app has.
+7. Conflict check for committee and team membership changes.
+8. Round 3 designs (meetings, committees, activities, notices, tasks, reports, calendar, Inbox, tablets).

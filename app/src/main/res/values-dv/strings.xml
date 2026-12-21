@@ -6504,7 +6504,6 @@
     <string name="org_profile_empty">ޖަމްޢިއްޔާއާ ބެހޭ އެއްވެސް މަޢުލޫމާތެއް އަދި ލިޔެފައެއް ނެތް.</string>
     <string name="org_profile_empty_manager">ޖަމްޢިއްޔާއާ ބެހޭ އެއްވެސް މަޢުލޫމާތެއް އަދި ލިޔެފައެއް ނެތް. މިޝަން، ވިޝަން އަދި ކާމިޔާބީތައް ލިޔުމަށް \"ޕްރޮފައިލް ބަދަލުކުރޭ\" ބޭނުންކުރައްވާ.</string>
     <string name="org_profile_change">ޕްރޮފައިލް ބަދަލުކުރޭ</string>
-    <string name="org_profile_change_heading">%1$s ގެ ޕްރޮފައިލް</string>
     <string name="org_profile_save">ޕްރޮފައިލް ރައްކާކުރޭ</string>
     <string name="org_profile_saved">ޕްރޮފައިލް ރައްކާކުރެވިއްޖެ.</string>
     <string name="org_profile_back">އަނބުރާ މައި ޞަފްޙާއަށް</string>
