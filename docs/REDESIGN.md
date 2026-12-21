@@ -83,3 +83,9 @@ of the new screens, a narrow large-font example, tablet two-pane layouts (member
   the same name). Round 22 with the translator. Arrange stays in Me only (owner's decision).
   Planned, not done: the database refusing a certificate written without its history entry (as for money); only
   after users have left 246, which writes certificates without an auditId.
+- 2026-12-21, after the reviewer's third review (8.1/10): money entry rows (ClassicRow.Money, entryRow), search box
+  look (FindBar), save-time conflict checks in a transaction for a person's access and positions (Conflicts,
+  AccessEntry.version = auditId; the page reopens with the stored version), someone else's change said at the top,
+  whole dialog titles (Dialogs.WholeTitle), ToolTextsTest. Open: design rules written down (with round 3), budget
+  pages and reports as money rows, conflict check for committee and team membership, certificate history rule
+  (after 246), phone evidence. Round 23 (2 texts) with the translator, then build.
