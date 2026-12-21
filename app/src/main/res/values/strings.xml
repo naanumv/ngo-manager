@@ -6814,4 +6814,13 @@
     <string name="settings_tool_details_description">On Home, screen readers say each tool\'s description after its name. Off: only the name, quicker to move through.</string>
     <string name="me_access_show">Show what you can do</string>
     <string name="me_access_hide">Hide what you can do</string>
+    <string name="member_card_layout_field">Where your name and logo go</string>
+    <string name="member_card_layout_top">Across the top</string>
+    <string name="member_card_layout_side">Down the side</string>
+    <string name="member_card_fits">Everything chosen fits on the card.</string>
+    <plurals name="member_card_left_out">
+        <item quantity="one">%d line does not fit on the card. Choose fewer answers or a shorter line at the bottom.</item>
+        <item quantity="other">%d lines do not fit on the card. Choose fewer answers or a shorter line at the bottom.</item>
+    </plurals>
+    <string name="member_card_no_sensitive">Sensitive answers, such as health details, are never put on the card.</string>
 </resources>

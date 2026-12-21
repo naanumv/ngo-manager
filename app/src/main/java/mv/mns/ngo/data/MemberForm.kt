@@ -546,12 +546,13 @@ data class FixedCondition(val id: String, val label: String, val options: List<P
  * member now (owner, 2026-12-20: "why can't the one who sets up members design it"): a [title] ("Membership card"; ""
  * the app's), the answers of chosen questions ([fields], in the form's order; none at first, since the card is shared
  * as a picture), the member's [photo], until when it is valid ([validUntil]: "" not said, [END_OF_YEAR], or a date
- * "2027-06-30") and a line on it ([back]: "If found, please return to…").
+ * "2027-06-30"), a line on it ([back]: "If found, please return to…") and where the organisation's band is ([layout]:
+ * "" across the top, [SIDE] down the side).
  */
 data class MemberCardDesign(val title: String = "", val fields: List<String> = emptyList(), val photo: Boolean = false,
-                            val validUntil: String = "", val back: String = "") {
+                            val validUntil: String = "", val back: String = "", val layout: String = "") {
     fun stored(): Map<String, Any> = mapOf("title" to title.trim().take(60), "fields" to fields.take(MOST_FIELDS), "photo" to photo,
-        "validUntil" to validUntil, "back" to back.trim().take(200))
+        "validUntil" to validUntil, "back" to back.trim().take(200), "layout" to layout)
 
     /** The day it is valid until, "2026-12-31", from [today]; null when not said. */
     fun validOn(today: String): String? = when {
@@ -562,13 +563,16 @@ data class MemberCardDesign(val title: String = "", val fields: List<String> = e
 
     companion object {
         const val END_OF_YEAR = "@year"
-        /** At most this many answers on a card, so each is large enough to read. */
-        const val MOST_FIELDS = 4
+        /** The band down the side of the card. */
+        const val SIDE = "side"
+        /** At most this many answers on a card; the card makes its words smaller and uses two columns to fit them. */
+        const val MOST_FIELDS = 8
 
         fun read(value: Any?): MemberCardDesign {
             val m = value as? Map<*, *> ?: return MemberCardDesign()
             return MemberCardDesign(m["title"] as? String ?: "", (m["fields"] as? List<*>).orEmpty().filterIsInstance<String>().take(MOST_FIELDS),
-                m["photo"] == true, m["validUntil"] as? String ?: "", m["back"] as? String ?: "")
+                m["photo"] == true, m["validUntil"] as? String ?: "", m["back"] as? String ?: "",
+                (m["layout"] as? String)?.takeIf { it == SIDE } ?: "")
         }
     }
 }

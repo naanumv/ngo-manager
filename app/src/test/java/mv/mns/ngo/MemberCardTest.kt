@@ -18,6 +18,7 @@ import mv.mns.ngo.ui.members.memberCardPicture
 import mv.mns.ngo.ui.members.membersFor
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,5 +107,70 @@ class MemberCardTest {
         compose.onNode(hasText("Island") and hasClickAction()).also { runCatching { it.performScrollTo() } }.performClick()
         compose.onNode(hasText("Save the card") and hasClickAction()).also { runCatching { it.performScrollTo() } }.performClick()
         assertEquals(listOf("is"), saved?.fields)
+    }
+
+    /** The designer offers the band's place, never a sensitive answer, and says whether everything fits. */
+    @Test
+    fun designingTheCard_layout_noSensitiveAnswers_andWhetherItFits() {
+        val health = FormField("h", "Health", FieldType.Text, sensitive = true)
+        val island = FormField("is", "Island", FieldType.Text, inList = true)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.members.MemberCardDesignPage("BVISM", MemberForm(listOf(number, island, health), numberField = "no"),
+            OrgLook(), busy = false, notice = null, onSave = {}, onBack = {}) } }
+        compose.onNodeWithText("Everything chosen fits on the card.").assertExists()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Where your name and logo go: Across the top")).assertExists()
+        compose.onNodeWithText("Sensitive answers, such as health details, are never put on the card.").assertExists()
+        compose.onNode(hasText("Health") and hasClickAction()).assertDoesNotExist()
+    }
+
+    private fun eight(answer: String) = (1..8).map { "Question $it" to answer }
+
+    /** Owner, 2026-12-21: "only 4 fields". Eight answers, the photo and a bottom line all fit, in either layout. */
+    @Test
+    fun theCardFitsItself_eightAnswers_photo_andALine_inBothLayouts() {
+        val photo = java.io.ByteArrayOutputStream().also {
+            android.graphics.Bitmap.createBitmap(10, 10, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(120, 140, 160)) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }.toByteArray()
+        for (side in listOf(false, true)) {
+            val card = MemberCardWords("Blind and Visually Impaired Society of Maldives", "Aishath Ali", "214", "2019", "Current member",
+                title = "Membership card", details = eight("Hithadhoo, Addu City"), validUntil = "31 Dec 2026",
+                back = "If found, please return to the office.", photo = photo, side = side)
+            val lines = listOf("Member No. 214", "Member since 2019", "Valid until 31 Dec 2026")
+            assertEquals("side=$side", 0, mv.mns.ngo.ui.members.memberCardLeftOut(card, OrgLook(), lines[0], lines[1], lines[2]))
+            val picture = memberCardPicture(card, OrgLook(), lines[0], lines[1], lines[2])
+            assertEquals(1012, picture.width)
+            assertTrue("side=$side ${picture.height}", picture.height in 639..1012)
+            java.io.File("build/shots").mkdirs()
+            java.io.FileOutputStream("build/shots/member-card-eight-${if (side) "side" else "top"}.png").use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        // A card with little on it keeps a bank card's shape.
+        assertEquals(638, memberCardPicture(MemberCardWords("BVISM", "Aishath Ali", "214", "2019", "Current member"), OrgLook(), "Member No. 214", "Member since 2019").height)
+    }
+
+    /** What truly cannot fit is counted, so the designer warns instead of the card quietly losing a line. */
+    @Test
+    fun whatCannotFit_isCounted() {
+        val long = "A very long answer that keeps going and going so that it needs two whole lines on the card at any size"
+        val card = MemberCardWords("BVISM", "Aishath Ali", "214", "2019", "Current member", details = eight(long) + eight(long),
+            back = "If found, please return to the office. Thank you for helping one of our members get it back.")
+        assertEquals(true, mv.mns.ngo.ui.members.memberCardLeftOut(card, OrgLook(), "Member No. 214", "Member since 2019") > 0)
+    }
+
+    /** A sensitive answer (health) is never put on a card, even if an older design chose it. */
+    @Test
+    fun aSensitiveAnswer_isNeverOnTheCard() {
+        val health = FormField("h", "Health", FieldType.Text, sensitive = true)
+        val island = FormField("is", "Island", FieldType.Text, inList = true)
+        val f = MemberForm(listOf(number, island, health), numberField = "no", card = mv.mns.ngo.data.MemberCardDesign(fields = listOf("is", "h")))
+        var card: MemberCardWords? = null
+        compose.setContent { NgoTheme { card = mv.mns.ngo.ui.members.memberCardOf("BVISM", aishath, mapOf("is" to "Hithadhoo", "h" to "Asthma"), f) } }
+        compose.waitForIdle()
+        assertEquals(listOf("Island" to "Hithadhoo"), card!!.details)
+    }
+
+    @Test
+    fun theLayoutIsKept_andOnlyKnownLayouts() {
+        val d = mv.mns.ngo.data.MemberCardDesign(layout = mv.mns.ngo.data.MemberCardDesign.SIDE)
+        assertEquals(d, mv.mns.ngo.data.MemberCardDesign.read(d.stored()))
+        assertEquals("", mv.mns.ngo.data.MemberCardDesign.read(mapOf("layout" to "diagonal")).layout)
     }
 }
