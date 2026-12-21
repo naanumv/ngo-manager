@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -241,6 +242,13 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     val withoutBack = if (back == null) rows else rows.filter { it !== back }
     val status = withoutBack.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
     val listRows = if (status.isEmpty()) withoutBack else withoutBack.drop(status.size)
+    // A success ("Group saved") is said at once and then leaves the top of the page after a few seconds, instead of
+    // taking its space for good (reviewer, 2026-12-21); problems and waiting stay while they are true.
+    val passing = status.filter { it.id == NOTICE && !it.error && it.tone != ClassicRow.WAIT }.map { it.text }
+    var gone by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(passing) {
+        if (passing.isEmpty()) gone = emptySet() else { kotlinx.coroutines.delay(NOTICE_SHOWN_MS); gone = gone + passing }
+    }
     // Where the find moved to, and a count changed by each move so a second move to the same row moves again.
     var jump by remember { mutableStateOf<String?>(null) }
     var jumps by remember { mutableIntStateOf(0) }
@@ -254,7 +262,7 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     PageFrame(top = {
         if (back != null) BackAtTop(back)
         if (!searching) top()
-        status.forEach { StatusText(it.text, it.error) }
+        status.filterNot { it.id == NOTICE && it.text in gone }.forEach { StatusText(it.text, it.error) }
     }, pinned = if (canFind) ({ FindBar(listRows, filter, searching, { searching = it }, onQuery = { filtering = it }) { id -> jump = id; jumps++ } }) else null) { modifier -> ClassicList(shown, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
 }
 
@@ -291,6 +299,10 @@ internal fun breakable(text: String): String = buildString {
         if (c in "@./" && i + 1 < text.length && !text[i + 1].isWhitespace()) append('\u200B')
     }
 }
+
+/** The id of a page's notice row; a success notice is shown this long (milliseconds), then leaves. */
+private const val NOTICE = "notice"
+private const val NOTICE_SHOWN_MS = 8000L
 
 /** Pages with at least this many lines and entries offer Find by themselves. */
 internal const val FIND_FROM = 12
