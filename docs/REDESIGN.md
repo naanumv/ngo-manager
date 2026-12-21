@@ -74,3 +74,12 @@ of the new screens, a narrow large-font example, tablet two-pane layouts (member
   Roles.updates (the save's own calculation); pictures of the built screens (shots/ScreenshotsTest, build/screenshots).
   Round 21 (8 texts) with the translator. Certificate eligibility by a server: options given to the reviewer (Cloud
   Functions needs the pay-as-you-go plan; the bot; or the app as now); the owner decides. Next: round 3 designs.
+- 2026-12-21, after the reviewer's visual review of 258 (7/10): row pictures and arrows had lost their colours (a
+  `compoundDrawableTintList = null` cleared them; black in every theme) - fixed, RowPictureContrastTest; meaningful
+  coloured icons for tools and settings (ClassicRow.Item.accent, SettingColour); Home: logo, profile card, Find in
+  this page, compact notifications offer (ClassicRow.QUIET), equal tile heights (EvenLine); Finance: figures cards
+  (ClassicRow.Figures), recording tiles, newest entries; previews against the live record; DhivehiRuntimeTextsTest
+  (found activity_people_count plural never translated; TranslationsTest now counts a plural apart from a text of
+  the same name). Round 22 with the translator. Arrange stays in Me only (owner's decision).
+  Planned, not done: the database refusing a certificate written without its history entry (as for money); only
+  after users have left 246, which writes certificates without an auditId.
