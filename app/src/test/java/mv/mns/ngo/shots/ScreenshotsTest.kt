@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.classicList
+import mv.mns.ngo.type
+import mv.mns.ngo.tapRow
 import mv.mns.ngo.data.EntryLine
 import mv.mns.ngo.data.FinanceAccount
 import mv.mns.ngo.data.FinanceEntry
@@ -25,6 +27,10 @@ import mv.mns.ngo.ui.home.HomeWaiting
 import mv.mns.ngo.ui.home.MainFrame
 import mv.mns.ngo.ui.home.MainSection
 import mv.mns.ngo.ui.theme.NgoTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.MemberForm
@@ -265,5 +271,40 @@ class ScreenshotsTest {
         }
         File("build/screenshots").apply { mkdirs() }.resolve("50 Dhivehi text, three sizes and three line spacings.png").outputStream()
             .use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The member card designer: eight answers chosen, band down the side, the "fits" line under the sample. */
+    @Test fun m01_cardDesigner() {
+        val fields = listOf(FormField("no", "Member number", FieldType.Text), FormField("island", "Island", FieldType.Text, inList = true),
+            FormField("atoll", "Atoll", FieldType.Text, inList = true), FormField("phone", "Phone", FieldType.Phone, inList = true),
+            FormField("health", "Health", FieldType.Text, sensitive = true))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.members.MemberCardDesignPage("Blind and Visually Impaired Society of Maldives",
+            MemberForm(fields, numberField = "no", card = mv.mns.ngo.data.MemberCardDesign(title = "Membership card",
+                fields = listOf("island", "atoll", "phone"), layout = mv.mns.ngo.data.MemberCardDesign.SIDE, back = "If found, please return to the office.")),
+            mv.mns.ngo.data.OrgLook(), busy = false, notice = null, onSave = {}, onBack = {}) } }
+        shot("41 Member card designer, band down the side")
+    }
+
+    /** The organisation's profile with its name in the other language and its short name. */
+    @Test fun p01_profileNames() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.OrgProfilePage("Blind and Visually Impaired Society of Maldives",
+            mv.mns.ngo.data.OrgProfile(names = mapOf("en" to "Blind and Visually Impaired Society of Maldives", "dv" to "ބީވިސަމް"),
+                shortName = "BVISM", mission = "Equal access to education, information and community life."),
+            null, canChange = true, notice = null, onChange = {}, onBack = {}) } }
+        shot("42 Organisation profile, names in each language and a short name")
+    }
+
+    /** A committee open for changes when someone else saves it: said at once, their version one tap away. */
+    @Test fun g01_groupChangedWhileOpen() {
+        val exec = mv.mns.ngo.data.Group("exec", "Executive committee")
+        var stored by androidx.compose.runtime.mutableStateOf(exec)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.access.GroupPage(existing = stored, all = listOf(stored), aboveOptions = emptyList(),
+            topAllowed = true, limit = { null }, people = emptyList(), watchers = emptyList(), busy = false, notice = null,
+            onSave = {}, onCancel = {}) } }
+        compose.tapRow("Group profile")
+        compose.type("What it is for (optional)", "Runs the society")
+        compose.onNode(androidx.compose.ui.test.hasText("Done") and androidx.compose.ui.test.hasClickAction()).performScrollTo().performClick()
+        stored = exec.copy(name = "Executive board")
+        shot("43 A committee changed by someone else while open: said at once")
     }
 }
