@@ -47,6 +47,7 @@ import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.VoteOption
 import mv.mns.ngo.data.messageForDatabaseError
+import mv.mns.ngo.ui.rememberLiveForm
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -315,7 +316,8 @@ fun MeetingsArea(
                         else -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor, busyOf(edited)) }) { closeAll() }
                     }
                 },
-                onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null }, followUpsAreTasks = tasks != null)
+                onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null }, followUpsAreTasks = tasks != null,
+                stored = notices.firstOrNull { it.id == n.id }?.meeting)
         }
         return
     }
@@ -415,7 +417,8 @@ fun MeetingsArea(
                     }
                 }),
                 minutesOf = { minutesOf(it, outside = false) },
-                onBack = { if (isNew) closeAll() else form = null }, followUpsAreTasks = tasks != null)
+                onBack = { if (isNew) closeAll() else form = null }, followUpsAreTasks = tasks != null,
+                stored = meetings.firstOrNull { it.id == opened.id })
         }
         return
     }
@@ -880,7 +883,12 @@ private fun MeetingPage(
     minutesOf: (Meeting) -> List<String>,
     onBack: () -> Unit,
     /** The organisation has Tasks: follow-ups are given as tasks from the meeting's page, never added here. */
-    followUpsAreTasks: Boolean = false
+    followUpsAreTasks: Boolean = false,
+    /**
+     * The meeting as saved now, followed live, when it differs from what the page opened with ("Record it" opens it
+     * marked as held); null: [meeting] itself.
+     */
+    stored: Meeting? = null
 ) {
     val recording = mode == FORM_RECORD
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
@@ -929,6 +937,21 @@ private fun MeetingPage(
         official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
         total = if (held) people.size else 0)
+    /** Puts a saved meeting's values on the page (opening it, or taking in someone else's change). */
+    fun load(m: Meeting) {
+        kind = m.kind; held = m.held; date = m.date; time = m.time; endTime = m.endTime; number = m.number; title = m.title
+        place = m.place; agenda = m.agenda.joinToString("\n")
+        present = m.present.ifEmpty { if (m.held) emptyList() else people.map { it.first } }
+        late = m.late; apologies = m.apologies; chair = m.chair; guests = m.guests.joinToString("\n"); decisions = m.decisions
+        minutes = m.minutes; closingNote = m.closingNote; followUps = m.followUps; corrections = m.corrections
+        official = m.official; link = m.link; where = m.whereKind; audience = m.audience
+    }
+    // Live (LiveForm): a planner or secretary saving this meeting while it is open here reaches this page at once.
+    var opened by remember { mutableStateOf(current()) }
+    val live = rememberLiveForm(stored ?: meeting, unchangedHere = { current() == opened }) { m ->
+        // Taken in as this page would have opened it: still being recorded as held when recording.
+        load(if (recording && !m.held) m.copy(held = true, present = people.map { it.first }) else m); opened = current()
+    }
     /**
      * Saves (or sends) what is on the page: a meeting is called for a time, and an official one with
      * its agenda; a chair asking may leave everything to the planners.
@@ -972,6 +995,7 @@ private fun MeetingPage(
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
+        live.Shown(busy, Modifier.padding(horizontal = 4.dp))
         if (mode == FORM_ASK) {
             Text(stringResource(R.string.meeting_ask_help), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
