@@ -6833,4 +6833,6 @@
     <string name="org_profile_also_known">Other names it is known by</string>
     <string name="org_profile_also_known_help">One on each line, for example an earlier name.</string>
     <string name="group_conflict">Not saved: someone else changed this group, or the access of someone in it, while you were here. Go back and open it again to see their changes, then make yours.</string>
+    <string name="member_card_share_check_title">Share your card?</string>
+    <string name="member_card_share_check">Your card shows private details: %1$s. Everyone you share it with will see them.</string>
 </resources>

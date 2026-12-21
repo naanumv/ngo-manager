@@ -4,6 +4,18 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+RELEASED 2026-12-21: 0.1.264 published as an important update (main = redesign 78c230b; update.json versionCode 264,
+notes in English and Dhivehi; the file's SHA-256 checked against update.json). Rules on main installed by run 50754352416.
+The owner chose to publish before the database backup (backup.yml still needs its robot account; setup_backup.sh).
+Found on the owner's phone the same day: the installer-session update said "Please confirm", then showed "Update?"
+and installed nothing. Fixed on redesign: AppUpdates opens Android's own installer screen (ACTION_INSTALL_PACKAGE with
+the file through the app's FileProvider, cache/update/), as Telegram and the Haluvi apps (hshareef77/haluvi-app-updates)
+do; InstallReceiver and the installer session removed; the button shows the download's progress. 264 itself: install
+once from Telegram. Bot: 0b8df83 (signature notifications) and 743d9fb (front page names the running commit) are
+committed in the workspace's MNS-TTS-Bot on features but not pushed: pushing to main (the live bot) was stopped by a
+safety check and waits for the owner's explicit go-ahead.
+Milestone after 264 (redesign, waiting for translation round 27, then one build): see docs/DESIGN_SYSTEM.md section 11.
+
 BRANCH redesign (from features, 2026-12-20; the new look in stages, docs/REDESIGN.md; signed test downloads only,
 users stay on 246 until the owner and reviewer approve): stage 1 tested on a phone (build 257); certificates only for
 students who completed the course and the calendar's "Who it is for" (round 19 texts out); stages 2 to 6 built

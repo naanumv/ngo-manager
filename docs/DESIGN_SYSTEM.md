@@ -114,22 +114,34 @@ After it: the owner's real-phone recording with TalkBack and Jieshuo+.
 ## 11. Open, in order
 
 Done 2026-12-21: entry details as an amount card and labelled facts (build 262); People with access as short rows
-(after 262). Still open:
+(after 262). Done after 264 (waiting for translations, then one build):
+- Me says a person's access in one short line, every permission on asking; permission groups show an arrow that
+  turns when open.
+- Member card: up to 8 answers; the words get smaller, then two columns, then the card grows taller (never past a
+  square); band across the top or down the side; sensitive answers never on it; the designer says whether everything
+  fits; sharing a card with private answers asks first; the exported picture is tested in both layouts.
+- States: waiting lines have a "pending" sign, empty lines an "inbox" sign (all 144 of them); a refused action says
+  who can give the permission.
+- Member export in four steps (Who, What information, The file, Check and export) with private columns said before
+  the one Export button.
+- Separator lines in notes and policies are a thin line, not an entry with an arrow.
+- Organisation profile: its name in each language and a short name for Home (rules changed, with tests).
+- Committees and teams: saving checks nobody changed the group, or the access of someone it reaches, meanwhile.
+- A class's page: its parts as entries with pictures, not pill buttons.
+- Contact buttons: a long email wraps at "@" and "."; Find on every page with 12 or more lines.
+- Updates: Android's own installer screen with the file (as Telegram does); the button shows the download's progress.
 
-2. People with access: the same summary in Me; permission groups that open and close with a clear sign.
-3. Member card: a layout that grows (long names, Dhivehi, title under the header), more fields in one or two columns,
-   portrait or landscape, sensitive fields off by default with a privacy check before sharing; the shared image tested.
-4. Loading, empty and error states (section 7) everywhere.
-5. Notice response form without the question twice; member export as steps (people, information, format, review).
-6. Organisation profile: a presentable page; a short name for Home; names in each language the app has.
-7. Conflict check for committee and team membership changes.
+Still open: the notice response form's "question twice" could not be reproduced from the code or a picture (the
+reviewer is asked for the screen where it showed);
+
 8. Round 3 designs (meetings, committees, activities, notices, tasks, reports, calendar, Inbox, tablets).
 
 ## 12. Every screen, not only the reviewed ones
 
-The app has about 250 screens in 20 areas (counted 2026-12-21: classes 59 page builds, finance 57, members 35,
-meetings 21, home 18, reports 17, policies 15, activities 14, access 13, people 11, tasks 9, platform 8, notices 8,
-notes 7, fees 5, certificates 5, welcome 4, documents 4, account 1). Fewer than 40 have been seen by the reviewer.
+The app has 285 screens in 20 areas, each listed in docs/SCREENS.md with its status (made from the code, 2026-12-21:
+finance 52, classes 48, members 34, meetings 18, home 17, reports 17, activities 14, people 14, access 13, policies 12,
+tasks 7, notes 7, notices 7, shared 5, certificates 5, fees 5, welcome 4, platform 3, documents 2, account 1; an earlier
+count of "about 250" was by hand and wrong). Fewer than 40 have been seen by the reviewer.
 Each area is brought up to these rules in turn, with its pictures (section 10) before review: after the open items
 above, area by area in this order: members, classes, meetings and committees (with round 3), activities, notices and
 notes, tasks, reports and certificates, policies, fees, people, platform administration, welcome and sign-in.

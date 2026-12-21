@@ -173,4 +173,16 @@ class MemberCardTest {
         assertEquals(d, mv.mns.ngo.data.MemberCardDesign.read(d.stored()))
         assertEquals("", mv.mns.ngo.data.MemberCardDesign.read(mapOf("layout" to "diagonal")).layout)
     }
+
+    /** A private answer on the card is known, so sharing asks first (reviewer, 2026-12-21). */
+    @Test
+    fun privateAnswersOnTheCard_areKnownBeforeSharing() {
+        val island = FormField("is", "Island", FieldType.Text, inList = true)
+        val idCard = FormField("id", "ID card number", FieldType.Text)
+        val f = MemberForm(listOf(number, island, idCard), numberField = "no", card = mv.mns.ngo.data.MemberCardDesign(fields = listOf("is", "id")))
+        var card: MemberCardWords? = null
+        compose.setContent { NgoTheme { card = mv.mns.ngo.ui.members.memberCardOf("BVISM", aishath, mapOf("is" to "Hithadhoo", "id" to "A123456"), f) } }
+        compose.waitForIdle()
+        assertEquals(listOf("ID card number"), card!!.privateShown)
+    }
 }

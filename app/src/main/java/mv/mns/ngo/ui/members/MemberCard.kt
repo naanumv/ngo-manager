@@ -56,7 +56,9 @@ internal data class MemberCardWords(val organisation: String, val name: String, 
                                      val title: String? = null, val details: List<Pair<String, String>> = emptyList(),
                                      val validUntil: String? = null, val back: String? = null, val photo: ByteArray? = null,
                                      /** The organisation's band down the side instead of across the top. */
-                                     val side: Boolean = false) {
+                                     val side: Boolean = false,
+                                     /** The questions on it whose answers are private (not in the members list), asked about before sharing. */
+                                     val privateShown: List<String> = emptyList()) {
     /** "Aishath Ali, member 214, since 2019, current member." As a screen reader says it, and as it is checked. */
     fun spoken(numberWord: (String) -> String, sinceWord: (String) -> String, validWord: (String) -> String = { it }): String =
         listOfNotNull(title, name, number?.let(numberWord), since?.let(sinceWord)).plus(details.map { (q, a) -> "$q: $a" })
@@ -64,8 +66,8 @@ internal data class MemberCardWords(val organisation: String, val name: String, 
 
     override fun equals(other: Any?): Boolean = other is MemberCardWords && organisation == other.organisation && name == other.name &&
         number == other.number && since == other.since && status == other.status && title == other.title && details == other.details &&
-        validUntil == other.validUntil && back == other.back && side == other.side && (photo?.contentEquals(other.photo ?: ByteArray(0)) ?: (other.photo == null))
-    override fun hashCode(): Int = listOf(organisation, name, number, since, status, title, details, validUntil, back, side, photo?.contentHashCode()).hashCode()
+        validUntil == other.validUntil && back == other.back && side == other.side && privateShown == other.privateShown && (photo?.contentEquals(other.photo ?: ByteArray(0)) ?: (other.photo == null))
+    override fun hashCode(): Int = listOf(organisation, name, number, since, status, title, details, validUntil, back, side, privateShown, photo?.contentHashCode()).hashCode()
 }
 
 /**
@@ -91,7 +93,9 @@ internal fun memberCardOf(organisation: String, person: Person, values: Map<Stri
         validUntil = design.validOn(mv.mns.ngo.data.Conditions.today())?.let { mv.mns.ngo.ui.Dates.shown(it) },
         back = design.back.trim().ifEmpty { null },
         photo = photo.takeIf { design.photo && form.photos },
-        side = design.layout == mv.mns.ngo.data.MemberCardDesign.SIDE)
+        side = design.layout == mv.mns.ngo.data.MemberCardDesign.SIDE,
+        privateShown = design.fields.mapNotNull { id -> form.field(id) }.filter { f -> !f.inList && !f.retired && !f.sensitive &&
+            !FormField.answerText(values[f.id] ?: person.listValues[f.id]).isNullOrBlank() }.map { it.shown })
 }
 
 /** A plain grey square standing for a member's photo on the designer's sample card. */
@@ -260,12 +264,23 @@ internal fun MemberCardSection(card: MemberCardWords, look: OrgLook, onNotice: (
     val validLine = card.validUntil?.let { stringResource(R.string.member_card_valid_line, it) }
     mv.mns.ngo.ui.SectionTitle(stringResource(R.string.member_card_heading))
     mv.mns.ngo.ui.documents.PagePreview(listOf(card, look), said) { memberCardPicture(card, look, numberLine, sinceLine, validLine) }
-    OutlinedButton(onClick = {
+    fun share() {
         val png = runCatching {
             ByteArrayOutputStream().also { memberCardPicture(card, look, numberLine, sinceLine, validLine).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         }.getOrNull()
         onNotice(if (png == null) Notice(R.string.export_failed) else mv.mns.ngo.ui.ShareFile.share(context, png,
             context.getString(R.string.member_card_file, card.name), "image/png"))
+    }
+    OutlinedButton(onClick = {
+        // A private answer on the card is said before the picture leaves the phone (reviewer, 2026-12-21: "a privacy
+        // check before sharing"); with none, sharing is one tap.
+        if (card.privateShown.isEmpty()) share()
+        else mv.mns.ngo.ui.Dialogs.builder(context)
+            .setTitle(context.getString(R.string.member_card_share_check_title))
+            .setMessage(context.getString(R.string.member_card_share_check, card.privateShown.joinToString(", ")))
+            .setPositiveButton(context.getString(R.string.member_card_share)) { _, _ -> share() }
+            .setNegativeButton(context.getString(R.string.cancel), null)
+            .show()
     }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.member_card_share)) }
 }
 
