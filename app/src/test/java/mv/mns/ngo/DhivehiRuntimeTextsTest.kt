@@ -38,7 +38,9 @@ class DhivehiRuntimeTextsTest {
         R.string::class.java.fields.forEach { f ->
             val id = f.getInt(null)
             val en = english(id, false)
-            runCatching { context.getString(id, *samples(en)) }.onFailure { problems += "${f.name}: ${it.message}" }
+            // A text without fill-ins is shown as it is (a lone "%" in "Share needed (%)" is not a fill-in).
+            val fill = samples(en)
+            runCatching { if (fill.isEmpty()) context.getString(id) else context.getString(id, *fill) }.onFailure { problems += "${f.name}: ${it.message}" }
         }
         R.plurals::class.java.fields.forEach { f ->
             val id = f.getInt(null)
