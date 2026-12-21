@@ -180,7 +180,7 @@ fun AccessListScreen(
         if (loaded != null && loaded.list.size > 1) {
             TextInput(query, { query = it }, stringResource(R.string.access_search), kind = InputKind.Words)
         }
-    }, rows = rows, focusId = focusAfterMore ?: returnTo)
+    }, rows = rows, focusId = focusAfterMore ?: returnTo, findable = false)
 }
 
 /** People with access in their sections, each A to Z by name; pure, so it is tested. */

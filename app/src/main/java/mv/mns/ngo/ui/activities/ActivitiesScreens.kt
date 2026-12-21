@@ -203,12 +203,20 @@ fun ActivitiesListScreen(
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        // Tools come before the list, so they are found without going through every row.
-        if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.activity_import_heading), onClick = onImport))
-        if (onExport != null && hasActivities) add(ClassicRow.Action("export", stringResource(R.string.activity_export), onClick = onExport))
-        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.activity_setup_heading), onClick = onKinds))
-        if (pastGuests > 0) add(ClassicRow.Action("past-guests", pluralStringResource(R.plurals.activity_past_guests_offer, pastGuests, pastGuests), onClick = onPastGuests))
-        if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups), onClick = onPartners))
+        // The other tools in one compact row of small buttons, before the list so they are found without going
+        // through every row, but not a column of big buttons above it (reviewer, 2026-12-21: the list was pushed off
+        // the screen).
+        val tools = listOfNotNull(
+            onReport?.takeIf { hasActivities }?.let { ClassicRow.Chip("report", stringResource(R.string.report_heading), R.drawable.ic_tool_reports, it) },
+            onImport?.let { ClassicRow.Chip("import", stringResource(R.string.activity_import_heading), R.drawable.ic_action_import, it) },
+            onExport?.takeIf { hasActivities }?.let { ClassicRow.Chip("export", stringResource(R.string.activity_export), R.drawable.ic_action_export, it) },
+            if (canSetUp) ClassicRow.Chip("setup", stringResource(R.string.activity_setup_heading), R.drawable.ic_action_settings, onKinds) else null)
+        if (tools.isNotEmpty()) add(ClassicRow.Chips("tools", tools))
+        // Offers to tidy, only while there is something to tidy.
+        if (pastGuests > 0) add(ClassicRow.Action("past-guests", pluralStringResource(R.plurals.activity_past_guests_offer, pastGuests, pastGuests),
+            ClassicRow.QUIET, onClick = onPastGuests))
+        if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups),
+            ClassicRow.QUIET, onClick = onPartners))
         when (state) {
             ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is ActivitiesList.Problem -> {
@@ -256,13 +264,8 @@ fun ActivitiesListScreen(
                 Text(stringResource(R.string.activities_add))
             }
         }
-        if (onReport != null && hasActivities) {
-            OutlinedButton(onClick = onReport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.report_heading))
-            }
-        }
         if (hasActivities) TextInput(query, { query = it }, stringResource(R.string.activities_search), kind = InputKind.Words)
-    }, rows = rows, focusId = if (backFromFilter) "filter" else returnTo)
+    }, rows = rows, focusId = if (backFromFilter) "filter" else returnTo, findable = false)
 }
 
 /** "2026-10" -> "October 2026" in the phone's language. */

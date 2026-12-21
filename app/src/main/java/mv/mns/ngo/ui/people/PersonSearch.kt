@@ -108,5 +108,5 @@ fun PersonFindPage(
         PageHeading(heading)
         if (asking == null) TextInput(query, { query = it }, stringResource(R.string.find_search), kind = InputKind.Words,
             help = stringResource(R.string.find_search_help))
-    }, rows = rows, focusId = askFocus)
+    }, rows = rows, focusId = askFocus, findable = false)
 }

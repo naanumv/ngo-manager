@@ -1291,7 +1291,7 @@ internal fun EveryoneScreen(
             LaunchedEffect(returnTo) { if (returnTo == "setup") runCatching { setUpFocus.requestFocus() } }
         }
         if (!everyone.isNullOrEmpty()) TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
-    }, rows = rows, focusId = returnTo)
+    }, rows = rows, focusId = returnTo, findable = false)
 }
 
 /**
@@ -1843,7 +1843,7 @@ internal fun RolesSetupScreen(
             nameError = PeopleRole.nameProblem(newName, roles, null)
             if (nameError == null) { onAdd(newName); newName = "" }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.roles_add)) }
-    }, rows = rows, focusId = returnTo)
+    }, rows = rows, focusId = returnTo, findable = false)
 }
 
 /** One role's set up: its name, whether it is in use, who may see its people, and the questions asked of it. */

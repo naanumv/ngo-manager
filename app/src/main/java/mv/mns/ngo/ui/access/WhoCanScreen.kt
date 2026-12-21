@@ -129,5 +129,5 @@ fun PermissionPeopleScreen(
         if (everyone.count { it.active && !it.owner } > 1) {
             TextInput(query, { query = it }, stringResource(R.string.access_search), kind = InputKind.Words)
         }
-    }, rows = rows)
+    }, rows = rows, findable = false)
 }

@@ -734,5 +734,5 @@ private fun JoinPage(categoryName: String, under: List<SortItem>, c: SectionChoi
     ClassicPage(top = {
         ChoiceHeading(stringResource(if (point == null) R.string.choose_join_heading else R.string.choose_join_change_heading))
         TextInput(name, { name = it }, stringResource(R.string.choose_join_name), help = stringResource(R.string.choose_join_name_help))
-    }, rows = rows, focusId = if (problem != null) "problem" else null)
+    }, rows = rows, focusId = if (problem != null) "problem" else null, findable = false)
 }

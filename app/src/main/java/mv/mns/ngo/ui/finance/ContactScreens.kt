@@ -107,7 +107,7 @@ internal fun ContactPage(title: String, contacts: List<Contact>, selected: Strin
         FinanceHeading(title)
         TextInput(query, { query = it }, stringResource(R.string.finance_contact_search), kind = InputKind.Words,
             help = stringResource(R.string.finance_contact_search_help))
-    }, rows = rows)
+    }, rows = rows, findable = false)
 }
 
 /** Adding someone new: their name and what tells them apart, asked for when someone has the same name. */
@@ -250,7 +250,7 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
         FinanceHeading(stringResource(R.string.finance_contacts))
         TextInput(query, { query = it }, stringResource(R.string.finance_contact_search), kind = InputKind.Words,
             help = stringResource(R.string.finance_contacts_search_help))
-    }, rows = rows, focusId = if (removing) "unused-sure" else if (checking) "checking" else focusId)
+    }, rows = rows, focusId = if (removing) "unused-sure" else if (checking) "checking" else focusId, findable = false)
 }
 
 /**
@@ -472,7 +472,7 @@ private fun MemberChoicePage(contactName: String, choices: List<Contact>, onPick
     ClassicPage(top = {
         FinanceHeading(stringResource(if (choices.any { it.person.isNotEmpty() }) R.string.finance_contact_which_person else R.string.finance_contact_which_member, contactName))
         TextInput(query, { query = it }, stringResource(R.string.finance_member_search), kind = InputKind.Words)
-    }, rows = rows)
+    }, rows = rows, findable = false)
 }
 
 /**

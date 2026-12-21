@@ -222,7 +222,7 @@ fun MembersListScreen(
         if (loaded != null && loaded.list.isNotEmpty()) {
             TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
         }
-    }, rows = rows, focusId = returnTo)
+    }, rows = rows, focusId = returnTo, findable = false)
 }
 
 /**

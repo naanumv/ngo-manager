@@ -416,7 +416,7 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                 PolicyHeading(stringResource(R.string.policy_search))
                 Column(Modifier.padding(horizontal = 16.dp)) { TextInput(query, { query = it }, stringResource(R.string.policy_search_box)) }
             }
-        }, rows = rows)
+        }, rows = rows, findable = false)
         return
     }
     // "Read all of it" (owner, 2026-12-05): the policy or a part with everything inside, line by line, in one go.
