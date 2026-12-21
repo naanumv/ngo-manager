@@ -8,6 +8,17 @@ package mv.mns.ngo.data
  * it; empty, it is removed. Only that line of the text changes; every other line stays exactly as it was.
  */
 object Paragraphs {
+    /**
+     * Whether [line] only separates parts of a text ("-----", "* * *", "____", "═══"): no letter or number in it, at
+     * least three marks. Shown as a thin line, not as words to read or a paragraph to open.
+     */
+    fun isSeparator(line: String): Boolean {
+        val marks = line.filter { !it.isWhitespace() }
+        return marks.length >= 3 && marks.all { it in SEPARATOR_MARKS }
+    }
+
+    private const val SEPARATOR_MARKS = "-_=*~•·.–—―─━═#+"
+
     /** The paragraphs of [text], in order. */
     fun of(text: String): List<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
 

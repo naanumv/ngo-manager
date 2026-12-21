@@ -46,6 +46,7 @@ import mv.mns.ngo.data.Policy
 import mv.mns.ngo.data.PolicyAck
 import mv.mns.ngo.data.PolicyDraft
 import mv.mns.ngo.data.PolicyInput
+import mv.mns.ngo.data.Paragraphs
 import mv.mns.ngo.data.PolicyText
 import mv.mns.ngo.data.PolicyVersion
 import mv.mns.ngo.ui.CheckRow
@@ -426,14 +427,14 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
         val lines = buildList {
             fun walk(q: PolicyText.Part) {
                 add(ClassicRow.Line("l-${q.path}", listOf(q.mark, q.title).filter { it.isNotBlank() }.joinToString(" ")))
-                q.body.forEachIndexed { i, line -> add(ClassicRow.Line("l-${q.path}-$i", line)) }
+                q.body.forEachIndexed { i, line -> add(textRow("l-${q.path}-$i", line)) }
                 q.parts.forEach { walk(it) }
             }
             if (whole == null) {
-                read.intro.forEachIndexed { i, line -> add(ClassicRow.Line("intro-$i", line)) }
+                read.intro.forEachIndexed { i, line -> add(textRow("intro-$i", line)) }
                 read.parts.forEach { walk(it) }
             } else {
-                whole.body.forEachIndexed { i, line -> add(ClassicRow.Line("l-${whole.path}-$i", line)) }
+                whole.body.forEachIndexed { i, line -> add(textRow("l-${whole.path}-$i", line)) }
                 whole.parts.forEach { walk(it) }
             }
             add(ClassicRow.Action("back", stringResource(R.string.policy_part_back), onClick = done))
@@ -501,7 +502,7 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                     }
                 })
             }
-            read.intro.forEachIndexed { i, line -> add(ClassicRow.Line("intro-$i", line)) }
+            read.intro.forEachIndexed { i, line -> add(textRow("intro-$i", line)) }
             if (read.parts.isEmpty() && read.intro.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.policy_empty), tone = ClassicRow.EMPTY))
             val empty = read.parts.isEmpty() && read.intro.isEmpty()
             // Nothing written yet: writing it is the one thing to do, at once.
@@ -545,7 +546,7 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
             // A part: its own lines one by one, then the parts inside it, each opening further in.
             // Each line, and what it refers to opening there ("see article 21", "21 ވަނަ މާއްދާ").
             (listOf(part.title) + part.body).forEachIndexed { i, line ->
-                if (i > 0) add(ClassicRow.Line("body-${i - 1}", line))
+                if (i > 0) add(textRow("body-${i - 1}", line))
                 addAll(tapRows("tap-$i", line) { notice = Notice(R.string.notice_tap_no_app) })
                 PolicyText.references(read, line, part.path).forEach { ref ->
                     add(ClassicRow.Item("ref-$i-${ref.path}", stringResource(R.string.policy_open_ref, listOf(ref.mark, ref.title).filter { it.isNotBlank() }.joinToString(" ")),
@@ -590,11 +591,14 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
  * system sub-points were easily missed); one without is read whole in the list, opened only to share or change it.
  */
 @Composable
-private fun partItem(part: PolicyText.Part, openWord: String, editable: Boolean, withPlace: String? = null, onOpen: () -> Unit): ClassicRow.Item {
+private fun partItem(part: PolicyText.Part, openWord: String, editable: Boolean, withPlace: String? = null, onOpen: () -> Unit): ClassicRow {
+    // Only a separator line ("-----"): drawn as a line, not an entry with an arrow (reviewer, 2026-12-21).
+    if (part.mark.isBlank() && part.title.isBlank() && part.parts.isEmpty() && part.body.isNotEmpty() && part.body.all { Paragraphs.isSeparator(it) })
+        return ClassicRow.Divider("part-${part.path}")
     val name = listOfNotNull(withPlace?.takeIf { it.contains('›') }?.substringBeforeLast(" › "),
         listOf(part.mark, part.title).filter { it.isNotBlank() }.joinToString(" ").ifBlank { part.body.firstOrNull().orEmpty() }).joinToString(" › ")
     if (part.parts.isEmpty()) {
-        val rest = if (part.title.isBlank()) part.body.drop(1) else part.body
+        val rest = (if (part.title.isBlank()) part.body.drop(1) else part.body).filterNot { Paragraphs.isSeparator(it) }
         return ClassicRow.Item("part-${part.path}", name, rest.joinToString(" "),
             stringResource(if (editable) R.string.policy_part_more else R.string.policy_part_share_word), onClick = onOpen)
     }
@@ -602,6 +606,9 @@ private fun partItem(part: PolicyText.Part, openWord: String, editable: Boolean,
     return ClassicRow.Item("part-${part.path}", name, pluralStringResource(R.plurals.policy_parts_inside_named, part.parts.size, part.parts.size,
         part.parts.first().mark, part.parts.last().mark), openWord, onClick = onOpen)
 }
+
+/** A line of a policy's text: a separator line is drawn as a line, never read out as marks. */
+private fun textRow(id: String, line: String): ClassicRow = if (Paragraphs.isSeparator(line)) ClassicRow.Divider(id) else ClassicRow.Line(id, line)
 
 /** "Chapter 1 › 2. › A." for a part's place, as said when it is shared. */
 private fun trail(read: PolicyText.Read, path: String): String {

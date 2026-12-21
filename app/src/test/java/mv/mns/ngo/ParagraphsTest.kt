@@ -3,6 +3,8 @@ package mv.mns.ngo
 import mv.mns.ngo.data.Paragraphs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** A note changed one paragraph at a time, never the wrong one, never two people's words lost (owner, 2026-12-05). */
@@ -38,5 +40,12 @@ class ParagraphsTest {
         assertEquals("Next meeting\n\nSaturday at 8.\nIn the office.\nBring the budget.\nAgenda below.",
             Paragraphs.addAfter(text, 1, "Saturday at 8.", "In the office."))
         assertEquals("Hello\nNext meeting\n\nSaturday at 8.\nBring the budget.\nAgenda below.", Paragraphs.addAfter(text, -1, "", "Hello"))
+    }
+
+    /** Separator lines are told apart from words (reviewer, 2026-12-21: no arrows on separator lines). */
+    @Test
+    fun separatorLines() {
+        listOf("-----", "* * *", "_____", "═══════", "- - - - -", "#####", "...").forEach { assertTrue(it, Paragraphs.isSeparator(it)) }
+        listOf("--", "- Item one", "1.", "Agenda ---", "ހ---", "***A***").forEach { assertFalse(it, Paragraphs.isSeparator(it)) }
     }
 }

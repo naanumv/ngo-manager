@@ -164,6 +164,12 @@ sealed interface ClassicRow {
      * at least 48 dp tall; [Chip.label] is what is seen and said.
      */
     data class Chips(override val id: String, val chips: List<Chip>) : ClassicRow
+
+    /**
+     * A thin line between parts of a text, where the text itself has one ("-----", "* * *"): drawn as a line, not
+     * an entry with an arrow (reviewer, 2026-12-21), and not a stop for screen readers, since it says nothing.
+     */
+    data class Divider(override val id: String) : ClassicRow
     data class Chip(val id: String, val label: String, val icon: Int, val onClick: () -> Unit)
 
     /**
@@ -561,6 +567,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Figures -> row
         is ClassicRow.Money -> listOf(row.title, row.amount, row.direction, row.state, row.details, row.spoken, row.onClick != null)
         is ClassicRow.Chips -> row.chips.map { listOf(it.id, it.label, it.icon) }
+        is ClassicRow.Divider -> row
     }
 
     /**
@@ -574,7 +581,7 @@ private class RowsAdapter : BaseAdapter() {
     // Stable ids: the list stays on the same row when a live update adds one above it.
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
-    override fun getViewTypeCount() = 10
+    override fun getViewTypeCount() = 11
     override fun getItemViewType(position: Int) = viewType(rows[position])
 
     private fun viewType(row: ClassicRow) = when (row) {
@@ -588,6 +595,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Figures -> 7
         is ClassicRow.Money -> 8
         is ClassicRow.Chips -> 9
+        is ClassicRow.Divider -> 10
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -750,6 +758,17 @@ private class RowsAdapter : BaseAdapter() {
             is ClassicRow.Figures -> figures(convertView, parent, row, look)
             is ClassicRow.Money -> money(convertView, parent, row, look, position)
             is ClassicRow.Chips -> chips(convertView, parent, row, look)
+            is ClassicRow.Divider -> (convertView ?: View(context).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }).apply {
+                layoutParams = android.widget.AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(this, 25))
+                // The line in the middle of the row's height, across the text's width.
+                val inset = dp(this, 24); val thin = dp(this, 1)
+                background = android.graphics.drawable.InsetDrawable(GradientDrawable().apply {
+                    setColor(look.dim); setSize(1, thin)
+                }, inset, dp(this, 12), inset, dp(this, 12))
+                isEnabled = false
+            }
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
                 val id = row.id
                 setOnClickListener {
