@@ -1,5 +1,13 @@
 package mv.mns.ngo.ui.home
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -146,6 +154,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
     var wholeGroups by remember { mutableStateOf(emptySet<String>()) }
     // Inside "classes made for testing": none until chosen (owner, 2026-12-21: one class, not the real ones).
     var wholeClasses by remember { mutableStateOf(emptySet<String>()) }
+    var opened by remember { mutableStateOf(emptySet<TestPart>()) }
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -172,13 +181,15 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                     TestPart.entries.forEach { part ->
                         val pieces = part.pieces.filter { c.of(it) > 0 }
                         val chosen = pieces.filter { it in ticked }
-                        // The module: ticked when any of its parts is; ticking it ticks every part that holds something.
-                        CheckRow(partName(part), partCount(part, c), chosen.isNotEmpty(), enabled = !busy && pieces.isNotEmpty()) { on ->
-                            sure = false
-                            ticked = if (on) ticked + pieces else ticked - part.pieces.toSet()
+                        // The module opens to show its parts; opening it ticks nothing (reviewer, 2026-12-21: choosing a
+                        // module must not choose real records with it; everything starts unticked). It says how many of
+                        // its parts are ticked.
+                        val isOpen = part in opened || chosen.isNotEmpty()
+                        ModuleRow(partName(part), partCount(part, c), chosen.size, pieces.size, isOpen, enabled = !busy && pieces.isNotEmpty()) {
+                            opened = if (part in opened) opened - part else opened + part
                         }
-                        // Its parts, right under it while it is ticked, so the owner keeps what they want.
-                        if (part.pieces.size > 1 && chosen.isNotEmpty()) {
+                        // Its parts, right under it while it is open, each ticked on its own.
+                        if (isOpen && pieces.isNotEmpty()) {
                             pieces.forEach { piece ->
                                 CheckRow(pieceName(piece), pieceCount(piece, c), piece in ticked, enabled = !busy,
                                     modifier = Modifier.padding(start = 24.dp)) { on ->
@@ -241,6 +252,26 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         Text(stringResource(if (ticked.isEmpty() && live) R.string.tests_start_real_use else R.string.tests_clear))
                     }
                 } else {
+                    // The review (reviewer, 2026-12-21): exactly what goes, part by part with what was chosen in it,
+                    // and that everything else stays; then the question, then the red button.
+                    if (ticked.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.tests_review_heading))
+                        Section {
+                            TestPiece.entries.filter { it in ticked }.forEach { piece ->
+                                val named = when (piece) {
+                                    TestPiece.TEST_CLASSES -> if (TestPiece.CLASSES in ticked) emptyList() else c.classes.filter { it.id in wholeClasses }.map { it.name }
+                                    TestPiece.TEST_GROUPS -> c.groups.filter { it.id in wholeGroups }.map { it.name }
+                                    TestPiece.GROUP_PAST -> c.groups.flatMap { g -> pastOf[g.id].orEmpty().mapNotNull { g.past.getOrNull(it) } }
+                                    else -> null
+                                }
+                                if (named == null || named.isNotEmpty()) Text(listOfNotNull(pieceName(piece),
+                                    named?.joinToString(", ") ?: pieceCount(piece, c)).joinToString(": "),
+                                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                            }
+                            Text(stringResource(R.string.tests_review_rest), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                        }
+                    }
                     // Asked again with what it means, in one sentence, before anything is removed.
                     StatusText(when {
                         ticked.isEmpty() -> stringResource(R.string.tests_sure_live_only)
@@ -337,5 +368,42 @@ private fun pieceCount(piece: TestPiece, c: TestCounts): String {
         TestPiece.TEST_GROUPS -> pluralStringResource(R.plurals.tests_count_groups, n, n)
         TestPiece.TASKS -> pluralStringResource(R.plurals.tests_count_tasks, n, n)
         TestPiece.FEE_PAYMENTS -> pluralStringResource(R.plurals.tests_count_fee_payments, n, n)
+    }
+}
+
+/**
+ * A module of the clearing page: its name, what it holds, and how many of its parts are ticked; it opens and closes
+ * its parts, and is never itself a tick (so opening it removes nothing).
+ */
+@Composable
+private fun ModuleRow(title: String, holds: String?, ticked: Int, of: Int, open: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    val state = when {
+        of == 0 -> null
+        ticked == 0 -> stringResource(R.string.tests_module_none)
+        ticked == of -> stringResource(R.string.tests_module_all)
+        else -> stringResource(R.string.tests_module_some, ticked, of)
+    }
+    val said = listOfNotNull(title, holds, state).joinToString(". ")
+    // Said as open or closed in words, as permission groups are (stateDescription), with expand and collapse.
+    val openWords = stringResource(if (open) R.string.perm_area_open else R.string.perm_area_closed)
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle)
+            .clearAndSetSemantics {
+                contentDescription = said; stateDescription = openWords
+                if (enabled) { if (open) collapse { onToggle(); true } else expand { onToggle(); true } }
+            }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            listOfNotNull(holds, state).joinToString(". ").takeIf { it.isNotEmpty() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (enabled) androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_expand), contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 12.dp).size(28.dp).graphicsLayer { rotationZ = if (open) 180f else 0f })
     }
 }

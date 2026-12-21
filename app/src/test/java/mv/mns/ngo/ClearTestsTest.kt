@@ -31,14 +31,15 @@ class ClearTestsTest {
         var cleared: Set<TestPiece>? = null
         compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _, _ -> cleared = p }, onBack = {}) } }
         val app = compose.activity
-        compose.onNodeWithText(app.getString(R.string.tests_finance)).performScrollTo().performClick()
-        // Its parts appear under it, each ticked; parts holding nothing are not offered.
-        compose.onNodeWithText(app.getString(R.string.tests_piece_entries)).performScrollTo().assertIsOn()
-        compose.onNodeWithText(app.getString(R.string.tests_piece_budgets)).performScrollTo().assertIsOn()
-        compose.onNodeWithText(app.getString(R.string.tests_piece_starts)).performScrollTo().assertIsOn()
-        // Keep the budgets.
-        compose.onNodeWithText(app.getString(R.string.tests_piece_budgets)).performClick().assertIsOff()
+        open(app.getString(R.string.tests_finance))
+        // Opening the module ticks nothing (reviewer, 2026-12-21); its parts appear under it, each unticked; parts
+        // holding nothing are not offered. The budgets are kept by not ticking them.
+        compose.onNodeWithText(app.getString(R.string.tests_piece_budgets)).performScrollTo().assertIsOff()
+        compose.onNodeWithText(app.getString(R.string.tests_piece_entries)).performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText(app.getString(R.string.tests_piece_starts)).performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
+        // The review says what goes, and that everything else stays.
+        compose.onNodeWithText(app.getString(R.string.tests_review_rest)).performScrollTo().assertExists()
         compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.FINANCE_ENTRIES, TestPiece.FINANCE_STARTS), cleared)
     }
@@ -54,7 +55,8 @@ class ClearTestsTest {
         compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null,
             onClear = { p, l, c -> cleared = p; live = l; choices = c }, onBack = {}) } }
         val app = compose.activity
-        compose.onNodeWithText(app.getString(R.string.tests_groups)).performScrollTo().performClick()
+        open(app.getString(R.string.tests_groups))
+        compose.onNodeWithText(app.getString(R.string.tests_piece_group_past)).performScrollTo().performClick()
         // Each person under the group, none ticked to begin with (owner, 2026-12-07); only the test person is chosen.
         compose.onNodeWithText("Real Person, Chair").performScrollTo().assertIsOff()
         compose.onNodeWithText("Test Person").performScrollTo().assertIsOff().performClick().assertIsOn()
@@ -74,7 +76,8 @@ class ClearTestsTest {
         var cleared: Set<TestPiece>? = null
         compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _, _ -> cleared = p }, onBack = {}) } }
         val app = compose.activity
-        compose.onNodeWithText(app.getString(R.string.tests_classes)).performScrollTo().performClick()
+        open(app.getString(R.string.tests_classes))
+        compose.onNodeWithText(app.getString(R.string.tests_piece_classes)).performScrollTo().performClick()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
         compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.CLASSES), cleared)
@@ -91,13 +94,21 @@ class ClearTestsTest {
         var choices: mv.mns.ngo.data.TestChoices? = null
         compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _, c -> cleared = p; choices = c }, onBack = {}) } }
         val app = compose.activity
-        compose.onNodeWithText(app.getString(R.string.tests_classes)).performScrollTo().performClick()
-        // Every class would go: that part is unticked, so the classes can be chosen one by one.
-        compose.onNodeWithText(app.getString(R.string.tests_piece_classes)).performScrollTo().performClick()
+        open(app.getString(R.string.tests_classes))
+        // "Every class" stays unticked; the test classes are chosen one by one.
+        compose.onNodeWithText(app.getString(R.string.tests_piece_classes)).performScrollTo().assertIsOff()
+        compose.onNodeWithText(app.getString(R.string.tests_piece_test_classes)).performScrollTo().performClick()
         compose.onNodeWithText("Trial class").performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
+        // The review names the class that goes.
+        compose.onNodeWithText(app.getString(R.string.tests_piece_test_classes) + ": Trial class").performScrollTo().assertExists()
         compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.TEST_CLASSES), cleared)
         assertEquals(setOf("try"), choices?.wholeClasses)
+    }
+
+    /** Opens a module (a row that says its name and state, never a tick). */
+    private fun open(module: String) {
+        compose.onNode(androidx.compose.ui.test.hasContentDescription(module, substring = true)).performScrollTo().performClick()
     }
 }
