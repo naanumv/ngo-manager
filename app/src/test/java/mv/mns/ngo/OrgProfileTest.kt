@@ -2,6 +2,7 @@ package mv.mns.ngo
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import mv.mns.ngo.data.Achievement
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
@@ -73,5 +74,45 @@ class OrgProfileTest {
         compose.setContent { NgoTheme { OrgProfilePage("BVISM", OrgProfile(), null, canChange = false, notice = null, onChange = {}, onBack = {}) } }
         assertTrue("Nothing is written about the organisation yet." in compose.classicRows())
         assertFalse(compose.classicRows().any { it.startsWith("Change the profile") })
+    }
+
+    /** Owner, 2026-12-21: names smart per language, like a member's name; a short name for Home. */
+    @Test
+    fun namesInEachLanguage_andAShortNameForHome() {
+        val p = OrgProfile(names = mapOf("en" to "Blind and Visually Impaired Society of Maldives", "dv" to "ބީވިސަމް"), shortName = "BVISM")
+        assertEquals(p, OrgProfileSource.read(OrgProfileSource.write(p)))
+        assertEquals("BVISM", p.homeName("dv", "Blind and visually impaired society of maldives BVISM"))
+        assertEquals("ބީވިސަމް", p.copy(shortName = "").homeName("dv", "sign-in name"))
+        assertEquals("sign-in name", OrgProfile().homeName("en", "sign-in name"))
+        // A name taken out is written empty, so the merging save takes it out too, and it reads back as not given.
+        assertEquals(mapOf("en" to "", "dv" to "ބީވިސަމް"), OrgProfileSource.write(p.copy(names = mapOf("dv" to "ބީވިސަމް")))["names"])
+        assertEquals(null, OrgProfileSource.read(OrgProfileSource.write(p.copy(names = mapOf("dv" to "ބީވިސަމް")))).nameIn("en"))
+    }
+
+    /** A profile saved before names per language: its Thaana line among the other names is its Dhivehi name. */
+    @Test
+    fun anEarlierProfile_itsThaanaNameBecomesItsDhivehiName() {
+        val old = OrgProfileSource.read(mapOf("otherNames" to "ބީވިސަމް\nBVISM Addu", "mission" to "Equal access."))
+        assertEquals("ބީވިސަމް", old.nameIn("dv"))
+        assertEquals("BVISM Addu", old.otherNames)
+        assertEquals("Equal access.", old.mission)
+    }
+
+    @Test
+    fun theProfileSaysItsNameInTheOtherLanguage_andTheShortName() {
+        val p = OrgProfile(names = mapOf("en" to "Blind Society", "dv" to "ބީވިސަމް"), shortName = "BVISM")
+        compose.setContent { NgoTheme { OrgProfilePage("BVISM", p, null, canChange = false, notice = null, onChange = {}, onBack = {}) } }
+        assertTrue(compose.classicRows().toString(), "ދިވެހި: ބީވިސަމް" in compose.classicRows())
+        assertTrue("Short name: BVISM" in compose.classicRows())
+    }
+
+    @Test
+    fun homeShowsTheShortName() {
+        val bvism = mv.mns.ngo.data.Membership("org_bvism", "Blind and visually impaired society of maldives BVISM", owner = true,
+            status = mv.mns.ngo.data.Membership.Status.Open)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.OrganisationHomeScreen(mv.mns.ngo.auth.SignedInPerson("owner@x.mv", "Owner", emailConfirmed = true), bvism,
+            profileGiven = OrgProfile(shortName = "BVISM")) } }
+        compose.onNodeWithText("BVISM").assertExists()
+        compose.onNodeWithText("Blind and visually impaired society of maldives BVISM").assertDoesNotExist()
     }
 }

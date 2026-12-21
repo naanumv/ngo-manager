@@ -1456,7 +1456,12 @@ service cloud.firestore {
               // kept up to date by anyone who may list members.
               || (name == 'profile' && can(org, 'org.manage')
                   && request.resource.data.keys().hasOnly(['otherNames', 'mission', 'vision', 'founded', 'registration', 'address', 'contacts',
-                       'achievements', 'counts', 'updatedBy', 'updatedAt'])
+                       'achievements', 'counts', 'updatedBy', 'updatedAt', 'names', 'shortName'])
+                  // Its name in each of the app's languages, and a short name for Home (2026-12-21).
+                  && request.resource.data.get('names', {}) is map && request.resource.data.get('names', {}).keys().hasOnly(['en', 'dv'])
+                  && request.resource.data.get('names', {}).get('en', '') is string && request.resource.data.get('names', {}).get('en', '').size() <= 150
+                  && request.resource.data.get('names', {}).get('dv', '') is string && request.resource.data.get('names', {}).get('dv', '').size() <= 150
+                  && request.resource.data.get('shortName', '') is string && request.resource.data.get('shortName', '').size() <= 20
                   && request.resource.data.get('achievements', []) is list && request.resource.data.get('achievements', []).size() <= 100
                   && request.resource.data.get('mission', '') is string && request.resource.data.get('mission', '').size() <= 1000
                   && request.resource.data.get('vision', '') is string && request.resource.data.get('vision', '').size() <= 1000)

@@ -195,7 +195,9 @@ fun OrganisationHomeScreen(
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() },
     /** The organisation's logo when already in hand (pictures of the screens); otherwise it is read from its look. */
-    logoGiven: android.graphics.Bitmap? = null
+    logoGiven: android.graphics.Bitmap? = null,
+    /** The organisation's profile as given (pictures and tests); otherwise read here, for the name Home shows. */
+    profileGiven: mv.mns.ngo.data.OrgProfile? = null
 ) {
     val open = stringResource(R.string.org_open)
     // Home as a dashboard (redesign, approved 2026-12-20): who you are, what needs you today (only yours, said once), and
@@ -238,12 +240,20 @@ fun OrganisationHomeScreen(
             }
         }
     }
+    // The short name, or the name in the app's language (reviewer and owner, 2026-12-21: the full name took three lines).
+    val profile by androidx.compose.runtime.produceState(profileGiven, membership.orgId) {
+        if (profileGiven == null && membership.orgId.isNotBlank()) runCatching {
+            mv.mns.ngo.data.OrgProfileSource().watch(membership.orgId).collect { r -> r.getOrNull()?.let { value = it } }
+        }
+    }
+    val signInName = membership.name ?: stringResource(R.string.org_unnamed)
+    val homeName = profile?.homeName(mv.mns.ngo.Languages.current(), signInName) ?: signInName
     ClassicPage(top = {
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             logo?.let { androidx.compose.foundation.Image(it.asImageBitmap(), contentDescription = null,
                 modifier = Modifier.size(44.dp)) }
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { PageHeading(membership.name ?: stringResource(R.string.org_unnamed)) }
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { PageHeading(homeName) }
         }
     }, rows = rows,
         // Finding a word: a tool, a waiting item (the approved design's search on Home).

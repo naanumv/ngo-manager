@@ -378,8 +378,6 @@
     <string name="org_profile_address_line">Address: %1$s.</string>
     <string name="org_profile_contacts">Phone, email and website</string>
     <string name="org_profile_contacts_help">One on each line.</string>
-    <string name="org_profile_other_names">Its name in other languages</string>
-    <string name="org_profile_other_names_help">One on each line, as it is written in each language.</string>
     <string name="org_profile_members">Members</string>
     <plurals name="org_profile_members_count">
         <item quantity="one">%d current member.</item>
@@ -6829,4 +6827,9 @@
     <string name="export_step_file">3. The file</string>
     <string name="export_step_check">4. Check and export</string>
     <string name="export_check_private">Private details are included: %1$s. Everyone the file is shared with will see them.</string>
+    <string name="org_profile_name_in">Its name in %1$s</string>
+    <string name="org_profile_short_name">Short name</string>
+    <string name="org_profile_short_name_help">Shown at the top of Home, for example BVISM. Leave it empty to show the full name.</string>
+    <string name="org_profile_also_known">Other names it is known by</string>
+    <string name="org_profile_also_known_help">One on each line, for example an earlier name.</string>
 </resources>

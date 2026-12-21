@@ -100,7 +100,14 @@ internal fun OrgProfilePage(name: String, profile: OrgProfile?, counts: MemberCo
         notice?.let { add(ClassicRow.Line("notice", it.spoken())) }
         if (profile == null) add(ClassicRow.Line("loading", stringResource(R.string.org_profile_loading)))
         else {
-            if (profile.otherNames.isNotBlank()) add(ClassicRow.Line("names", profile.otherNames.lines().filter { it.isNotBlank() }.joinToString(". ")))
+            // Its names in the other languages, each with its language, then any other names it is known by.
+            val here = mv.mns.ngo.Languages.current()
+            mv.mns.ngo.Languages.supported.filter { it.tag != here }.forEach { language ->
+                profile.nameIn(language.tag)?.let { add(ClassicRow.Line("name-${language.tag}", it, label = language.nativeName)) }
+            }
+            if (profile.shortName.isNotBlank()) add(ClassicRow.Line("short-name", profile.shortName, label = stringResource(R.string.org_profile_short_name)))
+            if (profile.otherNames.isNotBlank()) add(ClassicRow.Line("names", profile.otherNames.lines().filter { it.isNotBlank() }.joinToString(". "),
+                label = stringResource(R.string.org_profile_also_known)))
             if (profile.mission.isNotBlank()) { add(ClassicRow.Heading("h-mission", stringResource(R.string.org_profile_mission))); add(ClassicRow.Line("mission", profile.mission)) }
             if (profile.vision.isNotBlank()) { add(ClassicRow.Heading("h-vision", stringResource(R.string.org_profile_vision))); add(ClassicRow.Line("vision", profile.vision)) }
             val about = listOfNotNull(
@@ -130,7 +137,9 @@ internal fun OrgProfilePage(name: String, profile: OrgProfile?, counts: MemberCo
         if (canChange && profile != null) add(ClassicRow.Action("change", stringResource(R.string.org_profile_change), ClassicRow.FILLED, onClick = onChange))
         add(ClassicRow.Action("back", stringResource(R.string.org_profile_back), onClick = onBack))
     }
-    ClassicPage(top = { Heading(name.ifBlank { stringResource(R.string.org_unnamed) }) }, rows = rows, focusId = "notice".takeIf { notice != null })
+    // The heading in the app's language when the organisation gave its name in it.
+    val shownName = profile?.nameIn(mv.mns.ngo.Languages.current()) ?: name
+    ClassicPage(top = { Heading(shownName.ifBlank { stringResource(R.string.org_unnamed) }) }, rows = rows, focusId = "notice".takeIf { notice != null })
 }
 
 /** Changing the profile: its words, then its achievements, each added, changed or taken off; saved together. */
@@ -143,8 +152,15 @@ internal fun OrgProfileEditPage(start: OrgProfile, busy: Boolean, notice: Notice
     Page(top = { Heading(stringResource(R.string.org_profile_edit_heading)) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(p.otherNames, { p = p.copy(otherNames = it) }, stringResource(R.string.org_profile_other_names), kind = InputKind.Lines,
-                    help = stringResource(R.string.org_profile_other_names_help), enabled = !busy)
+                // Its name in each of the app's languages, as a person's name is given in each (owner, 2026-12-21).
+                mv.mns.ngo.Languages.supported.forEach { language ->
+                    TextInput(p.names[language.tag].orEmpty(), { typed -> p = p.copy(names = p.names + (language.tag to typed.take(OrgProfile.NAME_LIMIT))) },
+                        stringResource(R.string.org_profile_name_in, language.nativeName), enabled = !busy)
+                }
+                TextInput(p.shortName, { p = p.copy(shortName = it.take(OrgProfile.SHORT_NAME_LIMIT)) }, stringResource(R.string.org_profile_short_name),
+                    help = stringResource(R.string.org_profile_short_name_help), enabled = !busy)
+                TextInput(p.otherNames, { p = p.copy(otherNames = it) }, stringResource(R.string.org_profile_also_known), kind = InputKind.Lines,
+                    help = stringResource(R.string.org_profile_also_known_help), enabled = !busy)
                 TextInput(p.mission, { p = p.copy(mission = it.take(OrgProfile.TEXT_LIMIT)) }, stringResource(R.string.org_profile_mission), kind = InputKind.Lines, enabled = !busy)
                 TextInput(p.vision, { p = p.copy(vision = it.take(OrgProfile.TEXT_LIMIT)) }, stringResource(R.string.org_profile_vision), kind = InputKind.Lines, enabled = !busy)
                 TextInput(p.founded, { p = p.copy(founded = it) }, stringResource(R.string.org_profile_founded), help = stringResource(R.string.org_profile_founded_help), enabled = !busy)

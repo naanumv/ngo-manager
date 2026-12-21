@@ -14,7 +14,7 @@ import java.util.UUID
  * record: only numbers, never names.
  */
 data class OrgProfile(
-    /** Its name in other languages, one per line ("ބީވިސަމް"), besides the name it signs in with. */
+    /** Other names it is known by, one per line, besides its name in each language ([names]). */
     val otherNames: String = "",
     val mission: String = "",
     val vision: String = "",
@@ -25,13 +25,29 @@ data class OrgProfile(
     /** Phone, email, website, one per line. */
     val contacts: String = "",
     val achievements: List<Achievement> = emptyList(),
-    val counts: MemberCounts = MemberCounts()
+    val counts: MemberCounts = MemberCounts(),
+    /**
+     * Its name in each of the app's languages ("en", "dv"), as the member form gives a person's name in each (owner,
+     * 2026-12-21: "names smart per language"); the app shows the one in the language it is in.
+     */
+    val names: Map<String, String> = emptyMap(),
+    /** A short name for the top of Home ("BVISM"); empty: the name in the app's language. */
+    val shortName: String = ""
 ) {
-    val isEmpty: Boolean get() = listOf(otherNames, mission, vision, founded, registration, address, contacts).all { it.isBlank() } && achievements.isEmpty()
+    val isEmpty: Boolean get() = listOf(otherNames, mission, vision, founded, registration, address, contacts, shortName).all { it.isBlank() } &&
+        achievements.isEmpty() && names.values.all { it.isBlank() }
+
+    /** Its name in [language], or null when not given. */
+    fun nameIn(language: String): String? = names[language]?.trim()?.ifEmpty { null }
+
+    /** What the top of Home says: the short name, or the name in [language], or [signInName]. */
+    fun homeName(language: String, signInName: String): String = shortName.trim().ifEmpty { null } ?: nameIn(language) ?: signInName
 
     companion object {
         const val TEXT_LIMIT = 1000
         const val MOST_ACHIEVEMENTS = 100
+        const val NAME_LIMIT = 150
+        const val SHORT_NAME_LIMIT = 20
     }
 }
 
@@ -90,6 +106,9 @@ class OrgProfileSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             "vision" to p.vision.trim().take(OrgProfile.TEXT_LIMIT), "founded" to p.founded.trim().take(100),
             "registration" to p.registration.trim().take(200), "address" to p.address.trim().take(300),
             "contacts" to p.contacts.trim().take(500),
+            // Every language written, an empty one too: the save merges, so a name taken out must be written empty.
+            "names" to mv.mns.ngo.Languages.supported.associate { it.tag to (p.names[it.tag]?.trim()?.take(OrgProfile.NAME_LIMIT) ?: "") },
+            "shortName" to p.shortName.trim().take(OrgProfile.SHORT_NAME_LIMIT),
             "achievements" to p.achievements.take(OrgProfile.MOST_ACHIEVEMENTS).map {
                 mapOf("id" to it.id, "title" to it.title.trim().take(200), "date" to it.date.trim().take(100), "about" to it.about.trim().take(500))
             })
@@ -109,6 +128,19 @@ class OrgProfileSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                     (counts?.get("byCategory") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { c ->
                         (c["name"] as? String)?.let { it to ((c["n"] as? Number)?.toInt() ?: 0) }
                     }, counts?.get("on") as? String ?: ""))
+                .let { p -> withNames(p, (d["names"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { it to (v as? String ?: "") } }.toMap(),
+                    text("shortName")) }
+        }
+
+        /**
+         * [names] and [shortName] put in; a profile from before names were given per language (2026-12-21) had its
+         * Dhivehi name among its other names, so a line in Thaana there is its Dhivehi name until one is given.
+         */
+        private fun withNames(p: OrgProfile, names: Map<String, String>, shortName: String): OrgProfile {
+            if (names.isNotEmpty()) return p.copy(names = names.filterValues { it.isNotBlank() }, shortName = shortName)
+            val lines = p.otherNames.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val thaana = lines.firstOrNull { line -> line.any { it in '\u0780'..'\u07BF' } } ?: return p.copy(shortName = shortName)
+            return p.copy(names = mapOf("dv" to thaana), otherNames = (lines - thaana).joinToString("\n"), shortName = shortName)
         }
     }
 }

@@ -4338,6 +4338,16 @@ describe("the organisation's profile (2026-12-20)", () => {
     await assertFails(getDoc(doc(as(stranger), P)));
   });
 
+  it("its name in each language and a short name (2026-12-21); the earlier app's profile still saves", async () => {
+    await give(member.email, ["org.manage"]);
+    await assertSucceeds(setDoc(doc(as(member), P), words(member, { names: { en: "Blind and Visually Impaired Society of Maldives", dv: "ބީވިސަމް" }, shortName: "BVISM" })));
+    await assertSucceeds(setDoc(doc(as(member), P), words(member), { merge: true }));
+    await assertFails(setDoc(doc(as(member), P), words(member, { names: { fr: "Société" } })));
+    await assertFails(setDoc(doc(as(member), P), words(member, { names: { en: "x".repeat(151) } })));
+    await assertFails(setDoc(doc(as(member), P), words(member, { shortName: "x".repeat(21) })));
+    await assertFails(setDoc(doc(as(member), P), words(member, { names: "BVISM" })));
+  });
+
   it("its member counts (numbers only) are kept by those who may list members, who change nothing else", async () => {
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), P), words({ uid: "seed" }, { updatedAt: new Date() })));
     const counts = { total: 3, on: "2026-12-20", byCategory: [{ name: "General member", n: 2 }] };

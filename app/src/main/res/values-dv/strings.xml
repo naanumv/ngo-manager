@@ -6485,8 +6485,6 @@
     <string name="org_profile_address_line">އެޑްރެސް: %1$s.</string>
     <string name="org_profile_contacts">ފޯނު، އީމެއިލް އަދި ވެބްސައިޓް</string>
     <string name="org_profile_contacts_help">ކޮންމެ ފޮޅުވަތެއްގައި ވަކިން.</string>
-    <string name="org_profile_other_names">އެހެން ބަސްބަހުން ޖަމްޢިއްޔާގެ ނަން</string>
-    <string name="org_profile_other_names_help">ކޮންމެ ބަހަކުން ލިޔާ ގޮތަށް، ކޮންމެ ފޮޅުވަތެއްގައި ވަކިން.</string>
     <string name="org_profile_members">މެންބަރުން</string>
     <plurals name="org_profile_members_count">
         <item quantity="one">މިހާރުގެ %d މެންބަރު.</item>
