@@ -6804,4 +6804,29 @@
     <string name="org_profile_edit_heading">ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ބަދަލުކުރުން</string>
     <string name="settings_tool_details">ޓޫލްތައް ބޭނުންކުރާ ގޮތް ކިޔައިދިނުން</string>
     <string name="settings_tool_details_description">ފުރަތަމަ ސްކްރީނުގައި، ސްކްރީން ރީޑަރުން ކޮންމެ ޓޫލެއްގެ ނަމަށްފަހު އެ ޓޫލްގެ ތަފްޞީލު ކިޔައިދޭނެއެވެ. ނިއްވާލުމުން: ކިޔާނީ ހަމައެކަނި ނަން، އޭރުން އަވަހަށް ބަލައިލެވޭނެއެވެ.</string>
+    <string name="me_access_show">ތިބާއަށް ކުރެވޭ ކަންކަން ދައްކާ</string>
+    <string name="me_access_hide">ތިބާއަށް ކުރެވޭ ކަންކަން ފޮރުވާ</string>
+    <string name="member_card_layout_field">ނަމާއި ލޯގޯ އިންނާނެ ތަން</string>
+    <string name="member_card_layout_top">މަތީގައި ހުރަހަށް</string>
+    <string name="member_card_layout_side">އަރިމަތީގައި ދިގަށް</string>
+    <string name="member_card_fits">ޚިޔާރުކުރި ހުރިހާ ލައިނެއް ކާޑަށް ފެތޭ.</string>
+    <string name="member_card_no_sensitive">ޞިއްޙީ މަޢުލޫމާތު ފަދަ ޒާތީ މަޢުލޫމާތުތައް ދުވަހަކުވެސް ކާޑަކަށް ނާާރާނެއެވެ.</string>
+    <string name="member_card_share_check_title">ކާޑު ޙިއްޞާކުރަންވީތަ؟</string>
+    <string name="member_card_share_check">ތިބާގެ ކާޑުން ޒާތީ މަޢުލޫމާތުތައް ފެނޭ: %1$s. މި ކާޑު ޙިއްޞާކުރާ ކޮންމެ މީހަކަށްވެސް އެ މަޢުލޫމާތުތައް ފެންނާނެއެވެ.</string>
+    <string name="error_not_allowed_ask">މިކަން ކުރުމުގެ ހުއްދައެއް ތިބާއަކަށް ނެތް. ވެރިފަރާތަކަށް، ނުވަތަ އެކްސެސް ބަލަހައްޓާ މީހަކަށް \'އެކްސެސް އޮތް ފަރާތްތައް\' މި ބައިން ތިބާއަށް މި ހުއްދަ ދެވިދާނެއެވެ.</string>
+    <string name="export_step_who">ކޮން ބައެއް</string>
+    <string name="export_step_information">ކޮން މަޢުލޫމާތެއް</string>
+    <string name="export_step_file">ފައިލް</string>
+    <string name="export_step_check">ޗެކްކުރުން އަދި އެކްސްޕޯޓްކުރުން</string>
+    <string name="export_check_private">ޒާތީ މަޢުލޫމާތުތައް ހިމެނިފައިވޭ: %1$s. މި ފައިލް ޙިއްޞާކުރާ ކޮންމެ މީހަކަށްވެސް އެ މަޢުލޫމާތުތައް ފެންނާނެއެވެ.</string>
+    <string name="org_profile_name_in">%1$s ބަހުން ޖަމްޢިއްޔާގެ ނަން</string>
+    <string name="org_profile_short_name">ކުރު ނަން</string>
+    <string name="org_profile_short_name_help">ފުރަތަމަ ސްކްރީނުގެ މަތީގައި ފެންނާނީ މި ނަމެވެ. މިސާލަކަށް: BVISM. މުޅި ނަން ފެންނަން ބޭނުންނަމަ ހުސްކޮށް ބާއްވާށެވެ.</string>
+    <string name="org_profile_also_known">ޖަމްޢިއްޔާއަށް ކިޔާ އެހެން ނަންތައް</string>
+    <string name="org_profile_also_known_help">ކޮންމެ ލައިނެއްގައި ނަމެއް، މިސާލަކަށް ކުރީގެ ނަމެއް.</string>
+    <string name="group_conflict">ސޭވްއެއް ނުވި: ތިބާ މި ޞަފްޙާގައި އިންދާ އެހެން މީހަކު ވަނީ މި ގްރޫޕަށް ނުވަތަ މީގައި ހިމެނޭ މީހެއްގެ އެކްސެސްއަށް ބަދަލު ގެނެސްފައި. އެނބުރި ގޮސް އަލުން ހުޅުވާލުމަށްފަހު އެމީހަކު ގެނައި ބަދަލުތައް ބަލާ، ދެން ތިބާގެ ބަދަލުތައް ގެންނާށެވެ.</string>
+    <plurals name="member_card_left_out">
+        <item quantity="one">%d ލައިން ކާޑަކަށް ނުފެތޭ. މަދު މަޢުލޫމާތުތަކެއް ޚިޔާރުކުރައްވާ، ނުވަތަ އެންމެ ތިރީގައިވާ ލައިން ކުރުކޮށްލައްވާ.</item>
+        <item quantity="other">%d ލައިން ކާޑަކަށް ނުފެތޭ. މަދު މަޢުލޫމާތުތަކެއް ޚިޔާރުކުރައްވާ، ނުވަތަ އެންމެ ތިރީގައިވާ ލައިން ކުރުކޮށްލައްވާ.</item>
+    </plurals>
 </resources>
