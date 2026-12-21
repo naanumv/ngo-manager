@@ -233,4 +233,37 @@ class ScreenshotsTest {
     } }
 
     @Test @org.robolectric.annotation.Config(qualifiers = "w411dp-h2400dp") fun r01_respond() { respondForm(); shot("40 A notice's response form") }
+
+    /**
+     * Dhivehi at three sizes and three line spacings, the same paragraph each time, for the reviewer to choose from
+     * (review of 262: equal sizes do not give equal reading comfort in Thaana).
+     */
+    @Test @Config(qualifiers = "dv-w390dp-h844dp-xxhdpi") fun t01_dhivehiTypography() {
+        val words = compose.activity.getString(R.string.member_card_design_about)
+        val d = compose.activity.resources.displayMetrics
+        val sizes = listOf(16f, 18f, 20f); val spacings = listOf(1.0f, 1.2f, 1.4f)
+        val column = (320 * d.density).toInt(); val pad = (16 * d.density).toInt()
+        val layouts = spacings.map { sp -> sizes.map { size ->
+            val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = size * d.scaledDensity; color = android.graphics.Color.BLACK }
+            val label = "${size.toInt()} sp, ${"%.1f".format(java.util.Locale.ROOT, sp)}"
+            label to android.text.StaticLayout.Builder.obtain(words, 0, words.length, paint, column)
+                .setLineSpacing(0f, sp).setTextDirection(android.text.TextDirectionHeuristics.RTL).build()
+        } }
+        val rowHeights = layouts.map { row -> row.maxOf { it.second.height } + pad * 3 }
+        val bmp = Bitmap.createBitmap((column + pad * 2) * sizes.size, rowHeights.sum(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp); c.drawColor(android.graphics.Color.WHITE)
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12 * d.scaledDensity; color = android.graphics.Color.DKGRAY }
+        var y = 0
+        layouts.forEachIndexed { r, row ->
+            row.forEachIndexed { col, (label, layout) ->
+                val x = col * (column + pad * 2) + pad
+                c.drawText(label, x.toFloat(), (y + pad).toFloat(), labelPaint)
+                c.save(); c.translate(x.toFloat(), (y + pad * 2).toFloat()); layout.draw(c); c.restore()
+            }
+            y += rowHeights[r]
+        }
+        File("build/screenshots").apply { mkdirs() }.resolve("50 Dhivehi text, three sizes and three line spacings.png").outputStream()
+            .use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }
