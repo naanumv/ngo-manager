@@ -402,6 +402,13 @@ object Conflicts {
      */
     fun positions(stored: List<Position>, before: List<Position>, expected: Position?, reached: List<Pair<String?, String?>>): Boolean =
         stored != before || (expected != null && stored.firstOrNull { it.id == expected.id } != expected) || reached.any { (now, then) -> now != then }
+
+    /**
+     * A committee or team: it is stored differently from [opened] (the group as its page had it; null for a new one,
+     * which must not exist yet), or someone the change reaches was changed meanwhile ([reached], as in [positions]).
+     */
+    fun group(stored: Group?, opened: Group?, reached: List<Pair<String?, String?>>): Boolean =
+        stored != opened || reached.any { (now, then) -> now != then }
 }
 
 /** Someone else changed what was about to be saved (a person's access or a position); nothing was saved. */

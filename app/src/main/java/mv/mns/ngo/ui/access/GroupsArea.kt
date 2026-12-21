@@ -246,7 +246,10 @@ fun GroupsArea(
         val below = group?.let { Group.withBelow(it.id, all) }.orEmpty()
         val above = all.filter { !it.closed && it.id !in below && (topAllowed || actor.email in it.emails) }
         // Keyed by the group, so opening another group starts from that group's own record.
-        key(open) { GroupPage(
+        key(open) {
+        // The group as this page opened: saving checks nobody changed it meanwhile (reviewer, 2026-12-21).
+        val openedAs = remember { group }
+        GroupPage(
             existing = group,
             all = all,
             aboveOptions = above,
@@ -267,7 +270,7 @@ fun GroupsArea(
                 busy = true
                 notice = null
                 scope.launch {
-                    when (val result = source.save(orgId, saved, all, everyone, positions, actor, membership.can(Permission.ManageAccess.id))) {
+                    when (val result = source.save(orgId, saved, all, everyone, positions, actor, membership.can(Permission.ManageAccess.id), opened = openedAs)) {
                         ActionResult.Done -> {
                             notice = Notice(if (saved.closed && group?.closed != true) R.string.group_closed else R.string.group_saved, isError = false)
                             // Back on the group's own page, where the notice is said.

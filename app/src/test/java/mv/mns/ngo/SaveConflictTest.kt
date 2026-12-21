@@ -43,4 +43,19 @@ class SaveConflictTest {
         // A new position: only the list and the people are checked.
         assertFalse(Conflicts.positions(before, before, null, emptyList()))
     }
+
+    /** A committee or team changed meanwhile by someone else (reviewer, 2026-12-21): nothing is saved. */
+    @Test
+    fun aGroupChangedMeanwhile_isAConflict() {
+        val opened = mv.mns.ngo.data.Group("g1", "Education committee")
+        assertFalse(Conflicts.group(opened, opened, listOf("h1" to "h1")))
+        assertTrue(Conflicts.group(opened.copy(name = "Education and training committee"), opened, emptyList()))
+        // Someone it reaches was changed meanwhile.
+        assertTrue(Conflicts.group(opened, opened, listOf("h2" to "h1")))
+        // A new one: none stored yet; one with its id already saved by someone else.
+        assertFalse(Conflicts.group(null, null, emptyList()))
+        assertTrue(Conflicts.group(opened, null, emptyList()))
+        // Taken away meanwhile.
+        assertTrue(Conflicts.group(null, opened, emptyList()))
+    }
 }

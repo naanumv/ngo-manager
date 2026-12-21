@@ -416,7 +416,9 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         everyone: List<AccessEntry>,
         positions: List<Position>,
         actor: Actor,
-        canChangeAccess: Boolean
+        canChangeAccess: Boolean,
+        /** The group as its page was opened (null: a new one); the save checks it is still stored so. */
+        opened: Group? = before.firstOrNull { it.id == group0.id }
     ): ActionResult = try {
         // Someone from outside added by name becomes a person in People, in "In our committees" (owner, 2026-12-03:
         // never a bare name); their key in the group stays.
@@ -431,24 +433,35 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         } else {
             // Offline, a write would be queued silently and finish later; ask the server first.
             db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
-            val batch = db.batch()
-            batch.set(db.document("organizations/$orgId/groups/${group.id}"), write(group.copy(ancestors = Group.ancestorsOf(group.parent, after)), positions) + mapOf(
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            val groupDoc = db.document("organizations/$orgId/groups/${group.id}")
             val history = db.collection("organizations/$orgId/auditLog").document()
-            updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor, history.id)) }
-            named.forEach { p -> batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.OUTSIDE}/people/${ids.getValue(p.key)}"), outsider(p.name, actor)) }
+            val accounts = updates.map { db.document("organizations/$orgId/accounts/${it.email}") }
             val action = when {
                 existing == null -> "group.added"
                 group.closed && !existing.closed -> "group.closed"
                 else -> "group.saved"
             }
-            batch.set(history, historyEntry(actor, "member", action, group.name, updates.map { it.email }) +
-                ("records" to updates.map { "accounts/${it.email}" }))
-            batch.commit().await()
+            // Checked inside the save (reviewer, 2026-12-21: "committee and team conflict protection"), as positions
+            // are: the group as stored must still be the one this change was made from (none, for a new one), and each
+            // person whose permissions it changes as they were; otherwise nothing is saved and nobody's change is lost.
+            db.runTransaction { tx ->
+                val stored = tx.get(groupDoc).let { d -> if (d.exists()) read(d.id, d.data.orEmpty()) else null }
+                val versions = accounts.zip(updates).map { (account, person) ->
+                    tx.get(account).getString("auditId") to everyone.firstOrNull { it.email == person.email }?.version
+                }
+                if (Conflicts.group(stored, opened, versions)) throw AccessConflict()
+                tx.set(groupDoc, write(group.copy(ancestors = Group.ancestorsOf(group.parent, after)), positions) + mapOf(
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                accounts.zip(updates).forEach { (account, person) -> tx.update(account, roleFields(person, actor, history.id)) }
+                named.forEach { p -> tx.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.OUTSIDE}/people/${ids.getValue(p.key)}"), outsider(p.name, actor)) }
+                tx.set(history, historyEntry(actor, "member", action, group.name, updates.map { it.email }) +
+                    ("records" to updates.map { "accounts/${it.email}" }))
+            }.await()
             ActionResult.Done
         }
     } catch (error: Exception) {
-        ActionResult.Problem(messageForDatabaseError(error))
+        if (error.causedBy<AccessConflict>()) ActionResult.Problem(R.string.group_conflict)
+        else ActionResult.Problem(messageForDatabaseError(error))
     }
 
     /**

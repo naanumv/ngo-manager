@@ -6832,4 +6832,5 @@
     <string name="org_profile_short_name_help">Shown at the top of Home, for example BVISM. Leave it empty to show the full name.</string>
     <string name="org_profile_also_known">Other names it is known by</string>
     <string name="org_profile_also_known_help">One on each line, for example an earlier name.</string>
+    <string name="group_conflict">Not saved: someone else changed this group, or the access of someone in it, while you were here. Go back and open it again to see their changes, then make yours.</string>
 </resources>
