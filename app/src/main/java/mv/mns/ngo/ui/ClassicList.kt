@@ -279,6 +279,14 @@ private fun BackAtTop(back: ClassicRow.Action) {
     }
 }
 
+/** [text] with a hidden break chance after each "@", "." and "/" inside a word, so a long address wraps at its parts. */
+internal fun breakable(text: String): String = buildString {
+    text.forEachIndexed { i, c ->
+        append(c)
+        if (c in "@./" && i + 1 < text.length && !text[i + 1].isWhitespace()) append('\u200B')
+    }
+}
+
 /** Kept apart from the turns a page gives itself, so a find's move never matches one of them. */
 private const val FIND_TURNS = 1_000_000
 
@@ -807,7 +815,10 @@ private class RowsAdapter : BaseAdapter() {
             flow.addView(TextView(context).apply {
                 // Found by the focus coming back, as a tile is.
                 tag = "tile:${chip.id}"
-                text = chip.label
+                // A long email or link may break after "@", "." and "/" instead of anywhere (reviewer, 2026-12-21);
+                // screen readers get the words as they are.
+                text = breakable(chip.label)
+                contentDescription = chip.label
                 setTextColor(if (look.strong) look.text else look.primary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f * look.scale)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

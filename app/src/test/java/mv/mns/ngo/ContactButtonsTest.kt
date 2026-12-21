@@ -35,7 +35,8 @@ class ContactButtonsTest {
         val row = list.adapter.getView(1, null, list) as ViewGroup
         row.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val buttons = (0 until row.childCount).map { row.getChildAt(it) as TextView }
-        assertEquals(listOf("Call 7553755", "Write to aminath@example.mv"), buttons.map { it.text.toString() })
+        assertEquals(listOf("Call 7553755", "Write to aminath@example.mv"), buttons.map { it.contentDescription.toString() })
+        assertEquals(listOf("Call 7553755", "Write to aminath@example.mv"), buttons.map { it.text.toString().replace("\u200B", "") })
         val density = compose.activity.resources.displayMetrics.density
         buttons.forEach {
             assertTrue(it.isFocusable && it.isClickable)
@@ -46,5 +47,13 @@ class ContactButtonsTest {
         }
         // The row itself is not an item for screen readers: only its buttons are.
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, row.importantForAccessibility)
+    }
+
+    /** A long email wraps after "@" and "." rather than anywhere; screen readers hear it unchanged (reviewer, 2026-12-21). */
+    @Test
+    fun aLongEmailBreaksAtItsParts() {
+        assertEquals("Write to aminath.\u200Bibrahim.\u200Bhithadhoo@\u200Bexample.\u200Bmv",
+            mv.mns.ngo.ui.breakable("Write to aminath.ibrahim.hithadhoo@example.mv"))
+        assertEquals("End.", mv.mns.ngo.ui.breakable("End."))
     }
 }
