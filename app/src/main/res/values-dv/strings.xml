@@ -6848,4 +6848,9 @@
     <string name="time_use_clock">ގަޑި ބޭނުންކުރޭ</string>
     <string name="time_wrong_24">ގަޑި 0 އިން 23 އަށް، އަދި މިނެޓް 0 އިން 59 އަށް ލިޔުއްވާ.</string>
     <string name="time_wrong_12">ގަޑި 1 އިން 12 އަށް، އަދި މިނެޓް 0 އިން 59 އަށް ލިޔުއްވާ.</string>
+    <string name="tests_review_heading">ދާއިމަށް ފުހެލެވޭނެ ތަކެތި</string>
+    <string name="tests_review_rest">އެހެން ހުރިހާ އެއްޗެއް ހުންނާނެ.</string>
+    <string name="tests_module_none">އެއްވެސް އެއްޗެއް ޚިޔާރުނުކުރޭ</string>
+    <string name="tests_module_all">ހުރިހާ އެއްޗެއް ޚިޔާރުކޮށްފި</string>
+    <string name="tests_module_some">%2$d ގެ ތެރެއިން %1$d ޚިޔާރުކޮށްފި</string>
 </resources>
