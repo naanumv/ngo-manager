@@ -8,6 +8,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.classicList
@@ -45,10 +47,19 @@ class ScreenshotsTest {
 
     private val person = SignedInPerson("aminath@bvism.mv", "Aminath Ali", emailConfirmed = true)
     private val bvism = Membership("org_bvism", "BVISM", owner = true, status = Membership.Status.Open)
-    private val tools = listOf("members" to R.string.members_heading, "groups" to R.string.groups_heading, "classes" to R.string.classes_heading,
-        "finance" to R.string.finance_heading, "activities" to R.string.activities_heading, "notices" to R.string.notices_heading,
-        "tasks" to R.string.tasks_heading, "reports" to R.string.reports_heading, "access" to R.string.access_heading, "history" to R.string.history_heading)
-        .map { (id, title) -> HomeTool(id, title, R.string.people_entry_detail) {} }
+    // The app's own tools with their own titles and descriptions (as SignedInArea lists them).
+    private val tools = listOf(
+        Triple("people", R.string.people_heading, R.string.people_entry_detail),
+        Triple("groups", R.string.groups_heading, R.string.groups_entry_detail),
+        Triple("classes", R.string.classes_heading, R.string.classes_entry_detail),
+        Triple("finance", R.string.finance_heading, R.string.finance_entry_detail),
+        Triple("activities", R.string.activities_heading, R.string.activities_entry_detail),
+        Triple("notices", R.string.notices_heading, R.string.notices_entry_detail),
+        Triple("tasks", R.string.tasks_heading, R.string.tasks_entry_detail),
+        Triple("reports", R.string.reports_heading, R.string.reports_entry_detail),
+        Triple("access", R.string.access_heading, R.string.access_entry_detail),
+        Triple("history", R.string.history_heading, R.string.history_entry_detail))
+        .map { (id, title, detail) -> HomeTool(id, title, detail) {} }
 
     // One example organisation: two bank accounts, money in and out this year, two payments waiting.
     private val bank = FinanceAccount("bml", "BML current", bank = "BML", opening = 12_000_000, openingDate = "2026-01-01")
@@ -98,7 +109,7 @@ class ScreenshotsTest {
     @Test fun a03_homeDark() { notificationsDone(true); home(dark = true); shot("03 Home, dark") }
     @Test @Config(qualifiers = "dv-w390dp-h844dp-xxhdpi") fun a04_homeDhivehi() { notificationsDone(true); home(); shot("04 Home, Dhivehi") }
     @Test fun a05_homeLargest() { notificationsDone(true); RuntimeEnvironment.setFontScale(2f); home(); shot("05 Home, text at 200 percent") }
-    @Test fun a06_homeLargestTools() { notificationsDone(true); RuntimeEnvironment.setFontScale(2f); home(); scrollTo("Members"); shot("06 Home, text at 200 percent, scrolled to the tools") }
+    @Test fun a06_homeLargestTools() { notificationsDone(true); RuntimeEnvironment.setFontScale(2f); home(); scrollTo("People"); shot("06 Home, text at 200 percent, scrolled to the tools") }
 
     private fun tools(dark: Boolean = false) = compose.setContent { NgoTheme(dark = dark) { MainFrame(MainSection.TOOLS, {}, inboxCount = 2) {
         mv.mns.ngo.ui.home.ToolsPage(tools, "BVISM", onOrgProfile = {}) } } }
@@ -120,7 +131,9 @@ class ScreenshotsTest {
     private fun finance(dark: Boolean = false) = compose.setContent { NgoTheme(dark = dark) {
         mv.mns.ngo.ui.finance.FinanceHome(FinanceSettings(listOf(bank, cash)), entries, true, true, false, null, null, {}, {}, {}, {}, {}) } }
     @Test fun a13_finance() { finance(); shot("13 Finance") }
-    @Test fun a14_financeScrolled() { finance(); scrollTo("Accounts"); shot("14 Finance, scrolled: accounts and newest entries") }
+    @Test fun a14_financeScrolled() { finance(); scrollTo("Newest"); shot("14 Finance, scrolled: the newest entries") }
+    @Test fun a14b_financeEntriesLargest() { RuntimeEnvironment.setFontScale(2f); finance(); scrollTo("Newest"); shot("14b Finance, the newest entries at 200 percent") }
+    @Test fun a14c_financeEntriesDark() { finance(dark = true); scrollTo("Newest"); shot("14c Finance, the newest entries, dark") }
     @Test fun a15_financeDark() { finance(dark = true); shot("15 Finance, dark") }
     @Test fun a16_financeLargest() { RuntimeEnvironment.setFontScale(2f); finance(); shot("16 Finance, text at 200 percent") }
     @Test @Config(qualifiers = "dv-w390dp-h844dp-xxhdpi") fun a17_financeDhivehi() { finance(); shot("17 Finance, Dhivehi") }
@@ -132,6 +145,48 @@ class ScreenshotsTest {
         compose.setContent { NgoTheme { mv.mns.ngo.ui.access.AccessEditScreen(entry, listOf(entry), iAmOwner = true, busy = false, notice = null,
             onSave = {}, onCancel = {}, positions = listOf(treasurer)) } }
         shot("18 A person's access")
+    }
+
+    private val treasurer = mv.mns.ngo.data.Position("p1", "Treasurer", listOf(Permission.ViewFinance.id, Permission.RecordFinance.id))
+    private val ali = mv.mns.ngo.data.AccessEntry("ali@bvism.mv", true, false, Permission.withIncluded(listOf(
+        Permission.ViewFinance.id, Permission.RecordFinance.id, Permission.ViewHistory.id)), position = "p1", extras = listOf(Permission.ViewHistory.id), version = "h1")
+
+    @Test fun a20_accessLargest() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.access.AccessEditScreen(ali, listOf(ali), iAmOwner = true, busy = false, notice = null,
+            onSave = {}, onCancel = {}, positions = listOf(treasurer)) } }
+        shot("20 A person's access (a form), text at 200 percent")
+    }
+
+    @Test fun a21_accessChangedMeanwhile() {
+        // Someone else took the history away while this page was open: said, and what saving would do is worked out against theirs.
+        val theirs = ali.copy(permissions = Permission.withIncluded(listOf(Permission.ViewFinance.id, Permission.RecordFinance.id)), extras = emptyList(), version = "h2")
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.access.AccessEditScreen(ali, listOf(theirs), iAmOwner = true, busy = false,
+            notice = mv.mns.ngo.ui.Notice(R.string.access_changed_elsewhere, isError = false), onSave = {}, onCancel = {}, positions = listOf(treasurer), stored = theirs) } }
+        shot("21 Changed by someone else while open: the warning, at the top")
+        compose.onNodeWithText("Saving gives", substring = true).performScrollTo()
+        shot("21b Changed by someone else while open: what saving would give, against their version")
+    }
+
+    @Test fun a22_accessConflict() {
+        // Saved anyway: nothing is replaced; the page opens again with their version and says so.
+        val theirs = ali.copy(permissions = Permission.withIncluded(listOf(Permission.ViewFinance.id, Permission.RecordFinance.id)), extras = emptyList(), version = "h2")
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.access.AccessEditScreen(theirs, listOf(theirs), iAmOwner = true, busy = false,
+            notice = mv.mns.ngo.ui.Notice(R.string.access_conflict), onSave = {}, onCancel = {}, positions = listOf(treasurer)) } }
+        shot("22 Saved anyway: not saved, their version shown")
+    }
+
+    @Test fun a23_dialogLargest() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.ConfirmDialog(LocalContext.current.getString(R.string.platform_admin_remove_title, "ali@bvism.mv"),
+            LocalContext.current.getString(R.string.platform_admin_remove_body), LocalContext.current.getString(R.string.platform_admin_remove),
+            LocalContext.current.getString(R.string.cancel), {}, {}) } }
+        compose.waitForIdle()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val view = dialog.window!!.decorView
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(bmp)) }
+        File("build/screenshots").apply { mkdirs() }.resolve("23 A confirmation dialog, text at 200 percent.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun a19_inbox() {

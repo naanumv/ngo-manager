@@ -107,6 +107,8 @@ internal fun tilesIn(view: View): List<android.widget.TextView> = when {
 
 private fun readRow(view: View): String = when {
     tilesIn(view).isNotEmpty() -> tilesIn(view).joinToString(", ") { it.text.toString() }
+    // A row said as one item (a money entry): what screen readers say.
+    view is ViewGroup && view.contentDescription != null -> view.contentDescription.toString()
     view is ViewGroup -> (view.getChildAt(0) as android.widget.TextView).text.toString()
     else -> readText(view)
 }
@@ -141,7 +143,8 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.tapRow(text: String) {
         waitForIdle()
         return
     }
-    runOnUiThread { (if (view is ViewGroup) view.getChildAt(0) else view).performClick() }
+    // A button's holder passes the press to its button; a row that is pressed itself (a money entry) takes it.
+    runOnUiThread { (if (view is ViewGroup && !view.hasOnClickListeners()) view.getChildAt(0) else view).performClick() }
     waitForIdle()
 }
 

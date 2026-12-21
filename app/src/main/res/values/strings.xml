@@ -851,7 +851,7 @@
     <string name="access_in_groups">In: %1$s</string>
     <string name="access_in_groups_change">In the groups: %1$s. Who is in a group is changed in Groups.</string>
     <string name="groups_heading">Committees and teams</string>
-    <string name="groups_entry_detail">Committees and teams, who is in them, and what each can do.</string>
+    <string name="groups_entry_detail">Committees and teams, who is in them, and what each can do</string>
     <string name="groups_add">Add a group</string>
     <string name="groups_intro">Your organisation\'s own committees and teams, as a ladder: each can be set up by a group above it and never does more in the app than that group. Each group\'s work is its own.</string>
     <string name="groups_none">No groups yet.</string>
@@ -6809,4 +6809,6 @@
     <string name="finance_in_year">Money in, %1$s</string>
     <string name="finance_out_year">Money out, %1$s</string>
     <string name="finance_recent">Newest entries</string>
+    <string name="access_changed_elsewhere">Someone else just changed this. If you save, nothing is replaced: you are shown their change first.</string>
+    <string name="access_conflict">Not saved: someone else changed this while you were here. Their version is shown now. Check it, make your changes again, then save.</string>
 </resources>

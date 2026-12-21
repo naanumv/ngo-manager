@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.access
 
+import androidx.compose.runtime.key
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -157,13 +158,19 @@ fun AccessArea(
         }
     }
 
+    // A save stopped because someone else changed the same thing meanwhile: the page opens again with what is stored
+    // now, the problem said, so their change is seen before anything replaces it (reviewer, 2026-12-21).
+    var reviewAgain by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
         notice = null
         scope.launch {
             when (val result = action()) {
                 ActionResult.Done -> { notice = Notice(success, isError = false); then() }
-                is ActionResult.Problem -> notice = Notice(result.message)
+                is ActionResult.Problem -> {
+                    if (result.message == R.string.access_conflict) reviewAgain?.invoke()
+                    notice = Notice(result.message)
+                }
             }
             busy = false
         }
@@ -223,16 +230,18 @@ fun AccessArea(
             val stored = shown.entry?.let { e -> everyone.firstOrNull { it.email == e.email } }
             val atStart = remember(shown) { stored }
             val changedElsewhere = !busy && shown.entry != null && stored != atStart
-            AccessEditScreen(
+            reviewAgain = { place = Place.Edit(everyone.firstOrNull { it.email == shown.entry?.email } ?: shown.entry) }
+            key(shown) { AccessEditScreen(
                 existing = shown.entry,
                 stored = stored,
                 everyone = everyone,
                 iAmOwner = membership.owner,
                 busy = busy,
-                notice = notice ?: if (changedElsewhere) Notice(R.string.changed_elsewhere, isError = false) else null,
+                notice = notice ?: if (changedElsewhere) Notice(R.string.access_changed_elsewhere, isError = false) else null,
                 onSave = { entry ->
                     run(if (shown.entry == null) R.string.access_added else R.string.access_saved,
-                        { source.save(membership.orgId, entry, isNew = shown.entry == null, actor) }) {
+                        // Saved only if what is stored is still what this page was opened with.
+                        { source.save(membership.orgId, entry, isNew = shown.entry == null, actor, expected = shown.entry?.version) }) {
                         // Back to the list, which says what happened and puts focus on that person.
                         returnTo = entry.email
                         if (startEmail != null) onBack() else place = Place.List
@@ -261,7 +270,7 @@ fun AccessArea(
                         }
                     }
                 }
-            )
+            ) }
         }
         is Place.Member -> {
             mv.mns.ngo.ui.members.MembersArea(people, membership, actor, startAt = shown.person, fromAccess = true,
@@ -286,18 +295,19 @@ fun AccessArea(
             // As for a person: changed by someone else meanwhile is said, and what saving changes is said against now.
             val storedPosition = shown.position?.let { p -> positions.firstOrNull { it.id == p.id } }
             val positionAtStart = remember(shown) { storedPosition }
-            PositionEditScreen(
+            reviewAgain = { place = Place.PositionEdit(shown.position?.let { p -> positions.firstOrNull { it.id == p.id } } ?: shown.position) }
+            key(shown) { PositionEditScreen(
                 existing = shown.position,
                 stored = storedPosition,
                 others = positions.filter { it.id != shown.position?.id },
                 peopleInIt = everyone.count { shown.position != null && it.position == shown.position.id && !it.owner && it.email != actor.email },
                 busy = busy,
-                notice = notice ?: if (!busy && shown.position != null && storedPosition != positionAtStart) Notice(R.string.changed_elsewhere, isError = false) else null,
+                notice = notice ?: if (!busy && shown.position != null && storedPosition != positionAtStart) Notice(R.string.access_changed_elsewhere, isError = false) else null,
                 onSave = { position ->
                     val after = if (positions.any { it.id == position.id }) positions.map { if (it.id == position.id) position else it }
                         else positions + position
                     run(R.string.access_saved, {
-                        positionsSource.save(membership.orgId, positions, after, everyone, actor, position.name, groups = groups)
+                        positionsSource.save(membership.orgId, positions, after, everyone, actor, position.name, groups = groups, expected = shown.position)
                     }) {
                         positions = after
                         returnToPosition = position.id
@@ -308,7 +318,8 @@ fun AccessArea(
                     val position = shown.position ?: return@PositionEditScreen
                     val after = positions.filter { it.id != position.id }
                     run(R.string.position_removed, {
-                        positionsSource.save(membership.orgId, positions, after, everyone, actor, position.name, removed = true, groups = groups)
+                        positionsSource.save(membership.orgId, positions, after, everyone, actor, position.name, removed = true, groups = groups,
+                            expected = shown.position)
                     }) {
                         positions = after
                         returnToPosition = null
@@ -318,7 +329,7 @@ fun AccessArea(
                 onCancel = close,
                 // Worked out as the save does it (Roles.updates).
                 changesFor = { p -> mv.mns.ngo.data.PermissionChange.forPeople(p, positions, everyone, groups, actor.email) }
-            )
+            ) }
         }
     }
 }

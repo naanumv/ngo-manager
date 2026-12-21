@@ -275,11 +275,15 @@ fun AccessEditScreen(
             permissions = emptyList(), position = position.ifEmpty { null }).withRoles(positions, groups, extras))
     }
 
+    // A change by someone else (warning, or a save stopped by it) is said at the top, under the heading: the page opens
+    // again with their version, so it is the first thing seen and heard.
+    val atTop = notice?.text in SAID_AT_TOP
     Page {
         Heading(
             if (existing == null) stringResource(R.string.access_add)
             else stringResource(R.string.access_change_for, existing.email)
         )
+        if (atTop && !busy) StatusText(notice!!.spoken(), notice.isError)
         if (memberName != null) {
             if (onOpenMember != null) {
                 OutlinedButton(onClick = onOpenMember, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -386,7 +390,7 @@ fun AccessEditScreen(
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(notice.spoken(), notice.isError)
+            notice != null && !atTop -> StatusText(notice.spoken(), notice.isError)
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(backText ?: stringResource(R.string.back_to_people))
@@ -485,3 +489,6 @@ internal fun changeWords(change: PermissionChange.Counts): String? = if (change.
     pluralStringResource(R.plurals.access_save_gives, change.given, change.given).takeIf { change.given > 0 },
     pluralStringResource(R.plurals.access_save_takes, change.taken, change.taken).takeIf { change.taken > 0 }
 ).joinToString(" ")
+
+/** Notices about someone else's change: said at the top of a person's or a position's page. */
+internal val SAID_AT_TOP = setOf(R.string.access_changed_elsewhere, R.string.access_conflict)

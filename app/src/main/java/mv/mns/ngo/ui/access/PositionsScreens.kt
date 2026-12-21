@@ -145,8 +145,11 @@ fun PositionEditScreen(
         else onSave(Position(existing?.id ?: Position.newId(), name.trim().replace(Regex("\\s+"), " "), Permission.withIncluded(chosen), chairs, plans))
     }
 
+    val atTop = notice?.text in SAID_AT_TOP
     Page {
         Heading(existing?.name ?: stringResource(R.string.positions_add))
+        // Someone else's change, said first (as on a person's page).
+        if (atTop && !busy) StatusText(notice!!.spoken(), notice.isError)
         Section {
             Column(Modifier.padding(16.dp)) {
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.position_name),
@@ -195,7 +198,7 @@ fun PositionEditScreen(
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(notice.spoken(), notice.isError)
+            notice != null && !atTop -> StatusText(notice.spoken(), notice.isError)
         }
         if (existing != null) {
             if (!confirmingRemove) {

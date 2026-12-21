@@ -170,7 +170,12 @@ data class AccessEntry(
      * Permissions given to this person personally, on top of their position's and groups'. Null
      * for entries saved before positions kept the two apart; see [personal].
      */
-    val extras: List<String>? = null
+    val extras: List<String>? = null,
+    /**
+     * Which saved version this is (the id of the history entry its last change was written with), so a save can tell
+     * that someone else changed it meanwhile and stop instead of replacing their change (reviewer, 2026-12-21).
+     */
+    val version: String? = null
 ) {
     /** What their position and the groups they are in (and their places in them) give, each permission once. */
     fun fromRoles(positions: List<Position>, groups: List<Group>): List<String> =
@@ -243,22 +248,31 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 owner = it.getBoolean("owner") == true,
                 permissions = (it.get("permissions") as? List<String>).orEmpty(),
                 position = it.getString("position"),
-                extras = (it.get("extras") as? List<*>)?.filterIsInstance<String>()
+                extras = (it.get("extras") as? List<*>)?.filterIsInstance<String>(),
+                version = it.getString("auditId")
             )
         }.sortedWith(compareByDescending<AccessEntry> { it.active }.thenByDescending { it.owner }.thenBy { it.email })
     }
 
-    /** Adds a person ([isNew]) or changes their access, together with a history entry. */
-    suspend fun save(orgId: String, entry: AccessEntry, isNew: Boolean, actor: Actor): ActionResult = try {
+    /**
+     * Adds a person ([isNew]) or changes their access, together with a history entry. [expected]: the version the page
+     * was opened with; if the stored entry is another one now (someone else changed it, or added the same person),
+     * nothing is saved and the answer is [AccessConflict] (reviewer, 2026-12-21: never replace another administrator's
+     * change unseen). Checked inside the save itself, so a change made a moment before cannot slip between.
+     */
+    suspend fun save(orgId: String, entry: AccessEntry, isNew: Boolean, actor: Actor, expected: String? = entry.version): ActionResult = try {
         val email = AccessInput.cleanEmail(entry.email)
         // Offline, a write would be queued silently and finish later; ask the server first so a
         // change happens now or clearly not at all.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val org = db.document("organizations/$orgId")
+        val account = org.collection("accounts").document(email)
         // Written with its history entry, which it names (self-audit 2026-12-18: the rules require both, as for money).
         val history = org.collection("auditLog").document()
-        db.batch()
-            .set(org.collection("accounts").document(email), mapOf(
+        db.runTransaction { tx ->
+            val now = tx.get(account)
+            if (Conflicts.person(isNew, now.exists(), now.getString("auditId"), expected)) throw AccessConflict()
+            tx.set(account, mapOf(
                 "email" to email,
                 "active" to entry.active,
                 "owner" to entry.owner,
@@ -270,13 +284,14 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
-            .set(history, historyEntry(actor, "member", if (isNew) "access.added" else "access.changed", email) + records(email))
+            tx.set(history, historyEntry(actor, "member", if (isNew) "access.added" else "access.changed", email) + records(email))
             // This email may sign in (see SignInList).
-            .also { SignInList.add(it, orgId, email, db) }
-            .commit().await()
+            SignInList.writes(orgId, email, db).forEach { (doc, data, merge) -> if (merge) tx.set(doc, data, com.google.firebase.firestore.SetOptions.merge()) else tx.set(doc, data) }
+        }.await()
         ActionResult.Done
     } catch (error: Exception) {
-        ActionResult.Problem(messageForDatabaseError(error))
+        if (error.causedBy<AccessConflict>()) ActionResult.Problem(R.string.access_conflict)
+        else ActionResult.Problem(messageForDatabaseError(error))
     }
 
     /**
@@ -370,3 +385,27 @@ internal fun removedId(id: String, changed: com.google.firebase.Timestamp?): Str
     val at = changed ?: error("A record without its time of change cannot be removed")
     return "$id-removed-${at.seconds * 1000 + at.nanoseconds / 1_000_000}"
 }
+
+/**
+ * Whether a save would replace someone else's change (reviewer, 2026-12-21), decided inside the save from what is
+ * stored at that moment.
+ */
+object Conflicts {
+    /** A person's access: added meanwhile by someone else, or changed since the page was opened ([expected] version). */
+    fun person(isNew: Boolean, exists: Boolean, storedVersion: String?, expected: String?): Boolean =
+        if (isNew) exists else storedVersion != expected
+
+    /**
+     * Positions: the stored list is no longer the one the change was made from ([before]), or the position being saved
+     * ([expected], as its page opened; null for a new one) is stored differently now, or someone the change reaches was
+     * changed meanwhile ([reached]: each person's stored version against the one the change was worked out from).
+     */
+    fun positions(stored: List<Position>, before: List<Position>, expected: Position?, reached: List<Pair<String?, String?>>): Boolean =
+        stored != before || (expected != null && stored.firstOrNull { it.id == expected.id } != expected) || reached.any { (now, then) -> now != then }
+}
+
+/** Someone else changed what was about to be saved (a person's access or a position); nothing was saved. */
+class AccessConflict : Exception("changed by someone else")
+
+/** Whether [this] or one of its causes is a [T] (a transaction wraps what its body throws). */
+inline fun <reified T : Throwable> Throwable.causedBy(): Boolean = generateSequence(this) { it.cause }.any { it is T }

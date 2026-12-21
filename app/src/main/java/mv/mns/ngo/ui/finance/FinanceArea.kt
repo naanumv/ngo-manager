@@ -364,7 +364,7 @@ fun FinanceArea(
                 add(ClassicRow.Line("about", stringResource(R.string.finance_bills_missing_about, "${Money.shown(s.billOver)} $currency".trim())))
                 if (needingBills.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_bills_missing_none)))
                 needingBills.forEach { e ->
-                    add(ClassicRow.Item(e.id, entrySentence(e, sv), null, stringResource(R.string.org_open)) { returnTo = e.id; entryFrom = shown; go(Place.Entry(e.id)) })
+                    add(entryRow(e.id, e, sv, stringResource(R.string.org_open)) { returnTo = e.id; entryFrom = shown; go(Place.Entry(e.id)) })
                 }
                 add(ClassicRow.Action("back", stringResource(R.string.finance_back)) { go(Place.Home) })
             }, focusId = returnTo)
@@ -1169,6 +1169,36 @@ internal val READY_FINANCE_KINDS = mapOf(
 )
 
 /**
+ * An entry in a list (reviewer, 2026-12-21: a clear hierarchy, not a paragraph): who or what it was for, its amount
+ * with its sign, its state in words when not yet counted, and date, kind and account beneath; said as [entrySentence],
+ * as before, so screen reader users hear the same words.
+ */
+@Composable
+internal fun entryRow(id: String, e: FinanceEntry, s: FinanceSettings, clickLabel: String?, onClick: (() -> Unit)?): ClassicRow.Money {
+    val account = s.account(e.account)
+    val to = s.account(e.toAccount)
+    val kinds = e.lines.takeIf { e.type != FinanceEntry.TRANSFER }?.map { line ->
+        listOf(kindName(line.kind), line.purpose).filter { it.isNotBlank() }.joinToString(", ")
+    }?.distinct()?.joinToString("; ")?.ifBlank { null }
+    val title = when {
+        e.type == FinanceEntry.TRANSFER -> listOfNotNull(account?.name, to?.name).joinToString(" \u2192 ")
+        e.contactName.isNotBlank() -> e.contactName
+        else -> kinds ?: account?.name.orEmpty()
+    }
+    val direction = when (e.type) {
+        FinanceEntry.IN -> ClassicRow.IN
+        FinanceEntry.TRANSFER -> ClassicRow.MOVED
+        // A refund is money coming back in.
+        FinanceEntry.REFUND -> ClassicRow.IN
+        else -> ClassicRow.OUT
+    }
+    val details = listOfNotNull(Dates.shown(e.date), kinds.takeIf { e.contactName.isNotBlank() },
+        account?.name.takeIf { e.type != FinanceEntry.TRANSFER }).joinToString(" \u00b7 ")
+    return ClassicRow.Money(id, title, "${Money.shown(e.amount)} ${account?.currency.orEmpty()}".trim(), direction, statusWords(e), details,
+        entrySentence(e, s), clickLabel, onClick)
+}
+
+/**
  * An entry said as one sentence (owner, 2026-10-27): "Waiting for approval. 12 Dec 2025. Paid Ever
  * Fresh 150.00 MVR from Main account. Event supplies, B Atoll Awareness." Not yet counted is said
  * first, so it is heard while swiping (owner, 2026-11-02); approved entries say nothing about it.
@@ -1252,11 +1282,6 @@ internal fun statusWords(e: FinanceEntry): String? = when (e.status) {
 
 /** How many of the newest entries Finance's first page shows. */
 private const val RECENT_ENTRIES = 3
-
-/** Money in, out and moved: green, red and blue, as Home's tiles are coloured. */
-private const val MONEY_IN = 0xFF1B6B35.toInt()
-private const val MONEY_OUT = 0xFFA0154A.toInt()
-private const val MONEY_TRANSFER = 0xFF2C5378.toInt()
 
 /** The balances and totals at the top of Finance. */
 @Composable
@@ -1343,10 +1368,10 @@ internal fun FinanceHome(
                 // The three ways money moves, as tiles with their pictures (compact, as the approved design).
                 add(ClassicRow.Heading("h-record", stringResource(R.string.finance_record_heading)))
                 val ways = listOfNotNull(
-                    ClassicRow.Tile("record-in", stringResource(R.string.finance_record_in), R.drawable.ic_money_in, MONEY_IN) { onRecord(FinanceEntry.IN) },
-                    ClassicRow.Tile("record-out", stringResource(R.string.finance_record_out), R.drawable.ic_money_out, MONEY_OUT) { onRecord(FinanceEntry.OUT) },
+                    ClassicRow.Tile("record-in", stringResource(R.string.finance_record_in), R.drawable.ic_money_in, mv.mns.ngo.ui.MONEY_IN_COLOUR) { onRecord(FinanceEntry.IN) },
+                    ClassicRow.Tile("record-out", stringResource(R.string.finance_record_out), R.drawable.ic_money_out, mv.mns.ngo.ui.MONEY_OUT_COLOUR) { onRecord(FinanceEntry.OUT) },
                     if (s.openAccounts.size > 1) ClassicRow.Tile("record-transfer", stringResource(R.string.finance_record_transfer), R.drawable.ic_money_transfer,
-                        MONEY_TRANSFER) { onRecord(FinanceEntry.TRANSFER) } else null)
+                        mv.mns.ngo.ui.MONEY_MOVED_COLOUR) { onRecord(FinanceEntry.TRANSFER) } else null)
                 addAll(mv.mns.ngo.ui.tileRows("record", ways, if (wide) ways.size else 1))
             }
             add(ClassicRow.Heading("h-accounts", pluralStringResource(R.plurals.finance_accounts, s.accounts.size, s.accounts.size)))
@@ -1364,7 +1389,7 @@ internal fun FinanceHome(
             val recent = all.sortedWith(compareByDescending<FinanceEntry> { it.date }.thenByDescending { it.id }).take(RECENT_ENTRIES)
             if (recent.isNotEmpty()) {
                 add(ClassicRow.Heading("h-recent", stringResource(R.string.finance_recent)))
-                recent.forEach { e -> add(ClassicRow.Item("recent-${e.id}", entrySentence(e, s), null, openLabel) { onEntry(e.id) }) }
+                recent.forEach { e -> add(entryRow("recent-${e.id}", e, s, openLabel) { onEntry(e.id) }) }
             }
             add(ClassicRow.Heading("h-entries", stringResource(R.string.finance_entries_reports)))
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
@@ -1417,7 +1442,7 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
             money(moves.filter { it.toAccount == a.id }.sumOf { it.amount }), money(moves.filter { it.account == a.id }.sumOf { it.amount }))))
         if (a.openingDate.isNotEmpty()) add(ClassicRow.Line("opening", stringResource(R.string.finance_started, money(a.opening), Dates.shown(a.openingDate))))
         add(ClassicRow.Heading("h-entries", pluralStringResource(R.plurals.finance_entries, mine.size, mine.size)))
-        mine.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }
+        mine.forEach { e -> add(entryRow(e.id, e, s, stringResource(R.string.org_open)) { onEntry(e.id) }) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(a.name) }, rows = rows, focusId = focusId)

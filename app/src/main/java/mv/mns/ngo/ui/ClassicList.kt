@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -147,6 +150,24 @@ sealed interface ClassicRow {
     data class Figures(override val id: String, val figures: List<Figure>, val main: Boolean = false) : ClassicRow
     data class Figure(val label: String, val value: String, val note: String? = null)
 
+    /**
+     * A money entry (reviewer, 2026-12-21: entries were dense sentences): who or what it was for, its amount at the end
+     * with its sign, its state when not yet counted (in words, never by colour alone), and date, kind and account
+     * beneath. Said as one item, [spoken] (the sentence screen reader users know). [direction]: IN, OUT or MOVED.
+     * At large text the amount goes under the words instead of beside them.
+     */
+    data class Money(
+        override val id: String,
+        val title: String,
+        val amount: String,
+        val direction: Int,
+        val state: String?,
+        val details: String,
+        val spoken: String,
+        val clickLabel: String? = null,
+        val onClick: (() -> Unit)? = null
+    ) : ClassicRow
+
     companion object {
         /** [Line.tone]: no meaning colour; money that can be used (green); money held or to look at (amber). */
         const val PLAIN = 0
@@ -157,6 +178,10 @@ sealed interface ClassicRow {
         const val DANGER = 2
         /** A quiet choice beside a main one (Not now): words only, no fill, still a full-size button to touch. */
         const val QUIET = 3
+        /** Money's direction ([Money]). */
+        const val IN = 1
+        const val OUT = 2
+        const val MOVED = 3
     }
 }
 
@@ -224,6 +249,7 @@ private const val FIND_TURNS = 1_000_000
 internal fun findText(row: ClassicRow): String? = when (row) {
     is ClassicRow.Tiles -> row.tiles.joinToString(" ") { it.name }
     is ClassicRow.Figures -> row.figures.joinToString(" ") { listOfNotNull(it.label, it.value, it.note).joinToString(" ") }
+    is ClassicRow.Money -> row.spoken
     is ClassicRow.Line -> row.text
     is ClassicRow.Heading -> row.text
     is ClassicRow.Item -> listOfNotNull(row.line, row.detail).joinToString(" ")
@@ -245,8 +271,19 @@ private fun ColumnScope.FindBar(rows: List<ClassicRow>, onMove: (String) -> Unit
     var query by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable { mutableIntStateOf(-1) }
     if (!open) {
-        androidx.compose.material3.OutlinedButton(onClick = { open = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_open)) }
+        // Looks like a search box, as people know it (reviewer, 2026-12-21): a magnifying glass and "Find in this page"
+        // in a rounded field. It is a button for screen readers, and pressing it opens the real box in its place.
+        val c = MaterialTheme.colorScheme
+        androidx.compose.material3.Surface(onClick = { open = true }, shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            color = c.surfaceContainerHigh, contentColor = c.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .semantics { role = androidx.compose.ui.semantics.Role.Button }) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_search), contentDescription = null)
+                Text(stringResource(R.string.page_find_open), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
         return
     }
     val found = findIn(rows, query)
@@ -288,6 +325,11 @@ private class EvenLine(context: Context) : android.widget.LinearLayout(context) 
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
+
+/** Money in, out and moved: green, red and blue, everywhere money is shown (Finance's tiles and entries). */
+const val MONEY_IN_COLOUR = 0xFF1B6B35.toInt()
+const val MONEY_OUT_COLOUR = 0xFFA0154A.toInt()
+const val MONEY_MOVED_COLOUR = 0xFF2C5378.toInt()
 
 /** The colours and sizes a list's rows are drawn with, taken from the app's theme and settings. */
 private data class Look(
@@ -399,6 +441,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.MultiChoice -> listOf(row.label, row.options, row.selected)
         is ClassicRow.Tiles -> listOf(row.columns, row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) })
         is ClassicRow.Figures -> row
+        is ClassicRow.Money -> listOf(row.title, row.amount, row.direction, row.state, row.details, row.spoken, row.onClick != null)
     }
 
     /**
@@ -412,7 +455,7 @@ private class RowsAdapter : BaseAdapter() {
     // Stable ids: the list stays on the same row when a live update adds one above it.
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
-    override fun getViewTypeCount() = 8
+    override fun getViewTypeCount() = 9
     override fun getItemViewType(position: Int) = viewType(rows[position])
 
     private fun viewType(row: ClassicRow) = when (row) {
@@ -424,6 +467,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Toggle -> 5
         is ClassicRow.Tiles -> 6
         is ClassicRow.Figures -> 7
+        is ClassicRow.Money -> 8
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -573,6 +617,7 @@ private class RowsAdapter : BaseAdapter() {
             }.parent as View
             is ClassicRow.Tiles -> tiles(convertView, parent, row, look)
             is ClassicRow.Figures -> figures(convertView, parent, row, look)
+            is ClassicRow.Money -> money(convertView, parent, row, look, position)
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
                 val id = row.id
                 setOnClickListener {
@@ -591,6 +636,80 @@ private class RowsAdapter : BaseAdapter() {
                 }
             }.parent as View
         }
+    }
+
+    /**
+     * A money entry: its picture, who or what it was for (bold) with its state and details beneath, and the amount at
+     * the end; one item for screen readers, said as [ClassicRow.Money.spoken]. At large text, the amount is a line of
+     * its own under the words, so nothing is squeezed.
+     */
+    private fun money(convertView: View?, parent: ViewGroup, row: ClassicRow.Money, look: Look, position: Int): View {
+        val context = parent.context
+        val d = context.resources.displayMetrics.density
+        val box = convertView as? android.widget.LinearLayout ?: android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            minimumHeight = (64 * d).toInt()
+            addView(TextView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+                android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; gravity = Gravity.END },
+                android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val words = box.getChildAt(0) as TextView
+        val amountView = box.getChildAt(1) as TextView
+        val dark = android.graphics.Color.luminance(look.card) < 0.5f
+        val (accent, icon, sign) = when (row.direction) {
+            ClassicRow.IN -> Triple(MONEY_IN_COLOUR, R.drawable.ic_money_in, "+")
+            ClassicRow.OUT -> Triple(MONEY_OUT_COLOUR, R.drawable.ic_money_out, "\u2212")
+            else -> Triple(MONEY_MOVED_COLOUR, R.drawable.ic_money_transfer, "")
+        }
+        // Not yet counted (waiting, sent back...): the amount quieter and the state in words, so it is never taken for
+        // money already in or out.
+        val counted = row.state == null
+        val amountColour = when {
+            look.strong -> look.text
+            !counted -> look.dim
+            row.direction == ClassicRow.IN -> if (dark) androidx.core.graphics.ColorUtils.blendARGB(accent, android.graphics.Color.WHITE, 0.55f) else accent
+            else -> look.text
+        }
+        val amount = sign + row.amount
+        val large = look.scale * context.resources.configuration.fontScale >= 1.5f
+        words.text = android.text.SpannableStringBuilder().apply {
+            append(row.title, android.text.style.StyleSpan(android.graphics.Typeface.BOLD), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            row.state?.let { st ->
+                append("\n")
+                append(st, android.text.style.ForegroundColorSpan(if (look.strong) look.text else look.warn), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            append("\n")
+            append(row.details, android.text.style.ForegroundColorSpan(look.dim), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (large) {
+                append("\n")
+                append(amount, android.text.style.ForegroundColorSpan(amountColour), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        words.setTextColor(look.text)
+        words.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * look.scale)
+        words.setLineSpacing(3 * d, 1f)
+        words.setCompoundDrawablesRelative(iconBadge(words, icon, look, accent), null, null, null)
+        words.compoundDrawablePadding = dp(words, 14)
+        amountView.visibility = if (large) View.GONE else View.VISIBLE
+        amountView.text = amount
+        amountView.setTextColor(amountColour)
+        amountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
+        amountView.setTypeface(android.graphics.Typeface.DEFAULT, if (counted) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        amountView.setPaddingRelative(dp(amountView, 12), 0, 0, 0)
+        // One item: the sentence, and what a tap does.
+        box.contentDescription = row.spoken
+        box.isFocusable = true
+        val id = row.id
+        if (row.onClick != null) {
+            box.setOnClickListener { current<ClassicRow.Money>(id)?.onClick?.invoke() }
+            ViewCompat.replaceAccessibilityAction(box, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                row.clickLabel, null)
+        } else { box.setOnClickListener(null); box.isClickable = false }
+        card(box, position, look, clickable = row.onClick != null, top = 12, bottom = 12, start = 20)
+        return box
     }
 
     /** Key figures in cards, side by side, all as tall as the tallest; built afresh only when they change. */
@@ -832,7 +951,7 @@ private class RowsAdapter : BaseAdapter() {
     }
 
     /** Rows of text, grouped on a card between headings and buttons. */
-    private fun isCard(row: ClassicRow) = row is ClassicRow.Line || row is ClassicRow.Item || row is ClassicRow.Toggle
+    private fun isCard(row: ClassicRow) = row is ClassicRow.Line || row is ClassicRow.Item || row is ClassicRow.Toggle || row is ClassicRow.Money
 
     /** A highlight (good, to look at, a problem): on a card of its own, never grouped with the rows around it. */
     private fun isHighlight(row: ClassicRow) = row is ClassicRow.Line && (row.error || row.tone != ClassicRow.PLAIN)

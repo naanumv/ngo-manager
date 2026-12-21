@@ -78,9 +78,13 @@ class SignInList(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
 
         /** Adds to [batch]: organisation [orgId] added [email]. */
         fun add(batch: WriteBatch, orgId: String, email: String, db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
-            batch.set(db.document("signIn/${key(email)}"), mapOf(ADDED to true, OLD_LIST to FieldValue.delete(), OLD_BY to FieldValue.delete()), SetOptions.merge())
-            batch.set(db.document("signInBy/${key(email)}"), mapOf("by" to orgId, "at" to FieldValue.serverTimestamp()))
+            writes(orgId, email, db).forEach { (doc, data, merge) -> if (merge) batch.set(doc, data, SetOptions.merge()) else batch.set(doc, data) }
         }
+
+        /** What letting [email] sign in writes: each document, its fields, and whether merged into what is there. */
+        fun writes(orgId: String, email: String, db: FirebaseFirestore = FirebaseFirestore.getInstance()) = listOf(
+            Triple(db.document("signIn/${key(email)}"), mapOf(ADDED to true, OLD_LIST to FieldValue.delete(), OLD_BY to FieldValue.delete()), true),
+            Triple(db.document("signInBy/${key(email)}"), mapOf("by" to orgId, "at" to FieldValue.serverTimestamp()), false))
 
         /** Adds to [batch]: [email] is (or is no longer) a platform admin. */
         fun platform(batch: WriteBatch, email: String, on: Boolean, db: FirebaseFirestore = FirebaseFirestore.getInstance()) {

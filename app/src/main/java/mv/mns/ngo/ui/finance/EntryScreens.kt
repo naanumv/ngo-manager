@@ -150,7 +150,7 @@ internal fun EntriesPage(
         if (onLink != null && filter.budget.isNotEmpty() && budgets.isNotEmpty() && shown.any { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }) {
             add(ClassicRow.Action("link", stringResource(R.string.finance_link_entries), onClick = onLink))
         }
-        shown.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }
+        shown.forEach { e -> add(entryRow(e.id, e, s, stringResource(R.string.org_open)) { onEntry(e.id) }) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_entries_heading)) }, rows = rows, focusId = returnTo)

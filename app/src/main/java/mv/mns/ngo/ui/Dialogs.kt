@@ -12,7 +12,20 @@ import mv.mns.ngo.R
  * Android's dialog is kept for how screen readers read it; only its colours and shape change. Every dialog is made here.
  */
 object Dialogs {
-    fun builder(context: Context): AlertDialog.Builder = AlertDialog.Builder(ContextThemeWrapper(context, theme(context)))
+    fun builder(context: Context): AlertDialog.Builder = WholeTitle(ContextThemeWrapper(context, theme(context)))
+
+    /**
+     * A dialog whose title is shown whole, on as many lines as it needs (2026-12-21: at large text Android cut it to one
+     * line, "Remove ali@... from the platform ad...").
+     */
+    private class WholeTitle(context: Context) : AlertDialog.Builder(context) {
+        override fun create(): AlertDialog = super.create().apply {
+            setOnShowListener {
+                val id = context.resources.getIdentifier("alertTitle", "id", "android")
+                findViewById<android.widget.TextView>(id)?.apply { isSingleLine = false; maxLines = Int.MAX_VALUE; ellipsize = null }
+            }
+        }
+    }
 
     /** The dialog theme for the app's look now. */
     fun theme(context: Context): Int {
