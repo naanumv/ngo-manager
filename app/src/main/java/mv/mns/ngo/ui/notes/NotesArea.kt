@@ -41,6 +41,7 @@ import mv.mns.ngo.data.NoteInput
 import mv.mns.ngo.data.NotesSource
 import mv.mns.ngo.data.NoteChange
 import mv.mns.ngo.data.Paragraphs
+import mv.mns.ngo.ui.rememberLiveForm
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Dates
@@ -485,6 +486,12 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
     var text by rememberSaveable { mutableStateOf(existing?.text ?: start?.text.orEmpty()) }
     var meetingGroup by rememberSaveable { mutableStateOf(existing?.meetingGroup?.ifEmpty { null } ?: where) }
     var meetingId by rememberSaveable { mutableStateOf(existing?.meetingId.orEmpty()) }
+    // Live (LiveForm): someone else saving this note while it is being changed here reaches this page at once.
+    fun onPage() = listOf(title, text, meetingGroup, meetingId)
+    var startedWith by remember { mutableStateOf(onPage()) }
+    val live = rememberLiveForm(existing, unchangedHere = { onPage() == startedWith }) { n ->
+        title = n.title; text = n.text; meetingGroup = n.meetingGroup.ifEmpty { where }; meetingId = n.meetingId; startedWith = onPage()
+    }
     var checked by rememberSaveable { mutableStateOf(false) }
     var helping by rememberSaveable { mutableStateOf(false) }
     if (helping) { WritingHelpPage(forPolicy = false, onBack = { helping = false }); return }
@@ -498,6 +505,7 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
     // A meeting no longer listed (removed) keeps its name, so the note still says what it was for.
     val keptName = existing?.meetingName?.takeIf { existing.meetingId == meetingId && meetingId.isNotEmpty() && meetings.none { it.id == meetingId } }
     Page(top = { NotesHeading(stringResource(if (existing == null) R.string.note_write else R.string.note_change)) }) {
+        live.Shown(busy)
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.note_title), kind = InputKind.Words, enabled = !busy)

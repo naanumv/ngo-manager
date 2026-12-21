@@ -76,6 +76,17 @@ internal class RespondingDraft(start: Responding?) {
     var joinsClasses by mutableStateOf(start?.joinsClasses.orEmpty())
     var sharedWith by mutableStateOf(start?.sharedWith.orEmpty().toSet())
 
+    /** Everything set here, to tell whether anything was changed. */
+    fun state(): List<Any?> = listOf(on, fromRecord, questions, closesOn, most, canChange, files, filesAsk, fileRequired, joinsClasses, sharedWith)
+
+    /** Back to [r] as saved (someone else's change taken in while the notice was open). */
+    fun reset(r: Responding?) {
+        on = r != null; fromRecord = r?.fromRecord.orEmpty().toSet(); questions = r?.questions.orEmpty(); closesOn = r?.closesOn.orEmpty()
+        most = r?.most?.takeIf { it > 0 }?.toString().orEmpty(); canChange = r?.canChange ?: true; files = r?.files ?: 0
+        filesAsk = r?.filesAsk.orEmpty(); fileRequired = r?.fileRequired ?: false; joinsClasses = r?.joinsClasses.orEmpty()
+        sharedWith = r?.sharedWith.orEmpty().toSet()
+    }
+
     /** Starts from what an earlier notice asked (its details, questions and files); the last day and the most are its own. */
     fun copyFrom(r: Responding) {
         fromRecord = r.fromRecord.toSet(); questions = r.questions.filter { !it.retired }

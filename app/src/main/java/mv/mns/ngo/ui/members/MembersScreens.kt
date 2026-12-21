@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.rememberLiveForm
 import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
@@ -483,7 +484,9 @@ fun MemberEditScreen(
     startName: String = "",
     /** The heading and the add button's words, when not the usual ones (approving an application). */
     title: String? = null,
-    addLabel: Int? = null
+    addLabel: Int? = null,
+    /** The member and their answers as saved now, followed live; someone else's change reaches this form at once. */
+    storedNow: Pair<Person, Map<String, Any?>>? = null
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name ?: startName) }
     var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
@@ -491,6 +494,14 @@ fun MemberEditScreen(
     var reasonError by remember { mutableStateOf(false) }
     val answers = rememberSaveable(saver = answersSaver) {
         mutableStateMapOf<String, Any?>().apply { existingValues.forEach { (id, value) -> put(id, asAnswer(value)) } }
+    }
+    // Live (LiveForm): what is on the page, and the member as saved when the page started from it.
+    fun onPage() = listOf(name, current, leftReason, answers.toMap())
+    var startedWith by remember { mutableStateOf(onPage()) }
+    val live = rememberLiveForm(storedNow, unchangedHere = { onPage() == startedWith }) { (p, values) ->
+        name = p.name; current = p.current; leftReason = p.leftReason.orEmpty()
+        answers.clear(); values.forEach { (id, value) -> value?.let { answers[id] = asAnswer(it) } }
+        startedWith = onPage()
     }
     var nameError by remember { mutableStateOf<Int?>(null) }
     val errors = remember { mutableStateMapOf<String, Int>() }
@@ -615,6 +626,7 @@ fun MemberEditScreen(
             }
         }
         summary?.let { StatusText(it.spoken(), it.isError, modifier = Modifier.padding(horizontal = 4.dp)) }
+        live.Shown(busy, Modifier.padding(horizontal = 4.dp))
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(when {
                 selfService -> R.string.my_details_send

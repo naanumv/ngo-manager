@@ -49,6 +49,7 @@ import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Responding
 import mv.mns.ngo.data.SelfServiceSource
 import androidx.compose.ui.semantics.stateDescription
+import mv.mns.ngo.ui.rememberLiveForm
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -206,12 +207,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
         val live = notices?.firstOrNull { it.id == editing }
         val existing = remember(editing) { live }
         val gone = editing != null && existing != null && notices != null && live == null
-        val changedElsewhere = existing != null && live != null && live != existing
-        NoticeFormPage(existing, memberForm, busy, notice ?: when {
-            gone -> Notice(R.string.removed_elsewhere)
-            changedElsewhere -> Notice(R.string.changed_elsewhere, isError = false)
-            else -> null
-        },
+        // The form follows the notice as saved now (LiveForm), so a change made meanwhile is taken in or said at once.
+        NoticeFormPage(live ?: existing, memberForm, busy, notice ?: if (gone) Notice(R.string.removed_elsewhere) else null,
             onSave = { n ->
                 if (gone) return@NoticeFormPage
                 busy = true; notice = null
@@ -600,6 +597,14 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     var more by rememberSaveable { mutableStateOf(existing != null && (existing.pinned || existing.until.isNotEmpty() || existing.responding != null)) }
     // Asking for responses; kept here, before the question page below, so adding a question loses nothing.
     val draft = remember { RespondingDraft(existing?.responding) }
+    // Live (LiveForm): someone else changing this notice while it is being changed here reaches this page at once.
+    fun onPage() = listOf(audience, chosen, title, text, pinned, until, draft.state())
+    var startedWith by remember { mutableStateOf(onPage()) }
+    val live = rememberLiveForm(existing, unchangedHere = { onPage() == startedWith }) { n ->
+        audience = n.audience.takeIf { it in audiences } ?: NoticeAudience.GROUP
+        chosen = n.takeIf { it.audience == NoticeAudience.CHOSEN }?.targets.orEmpty().filter { it != home?.id }
+        title = n.title; text = n.text; pinned = n.pinned; until = n.until; draft.reset(n.responding); startedWith = onPage()
+    }
     var question by remember { mutableStateOf<String?>(null) }
     var backFromQuestion by remember { mutableStateOf(false) }
     question?.let { id ->
@@ -632,6 +637,7 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     var boardChosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val boardProblem = if (boardChooses && onlyGroups && boardChosen.isEmpty()) R.string.notice_only_groups_error else null
     Page(top = { NoticeHeading(stringResource(if (existing == null) R.string.notice_post else R.string.notice_change)) }) {
+        live.Shown(busy)
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.notice_title), kind = InputKind.Words, enabled = !busy,

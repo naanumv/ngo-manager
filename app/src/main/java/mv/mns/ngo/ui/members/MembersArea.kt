@@ -546,14 +546,14 @@ fun MembersArea(
             val today = mv.mns.ngo.data.Conditions.today()
             var joinedOn by remember(shown) { mutableStateOf(shown.person?.joinedOn ?: today) }
             var leftOn by remember(shown) { mutableStateOf(shown.person?.leftOn?.ifEmpty { null } ?: today) }
-            val changedElsewhere = !busy && shown.person != null && atStart != null &&
-                (answersNow != atStart || stored?.name != shown.person.name || stored?.current != shown.person.current)
             MemberEditScreen(
                 form = form,
                 existing = shown.person,
                 existingValues = beforeAnswers,
                 busy = busy,
-                notice = notice ?: if (changedElsewhere) Notice(R.string.changed_elsewhere, isError = false) else null,
+                notice = notice,
+                // The member as saved now, once their details are read: the form follows it live (LiveForm).
+                storedNow = stored?.takeIf { atStart != null }?.let { it to answersNow },
                 otherNames = if (form.nameCheck) everyone.filter { it.id != shown.person?.id }.map { it.name } else emptyList(),
                 onSave = { name, current, answers, leftReason ->
                     // New members need approval and this person does not approve them: sent as an application.
