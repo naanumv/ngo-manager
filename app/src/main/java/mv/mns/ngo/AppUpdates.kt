@@ -2,12 +2,10 @@ package mv.mns.ngo
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.annotation.SuppressLint
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -149,22 +147,22 @@ object AppUpdates {
 
     // ---- Download and install --------------------------------------------------------------------------------------
 
-    /** Where updating is: nothing yet, downloading ([percent]), handed to Android's installer, or a problem. */
+    /** Where updating is: nothing yet, downloading ([percent]), downloaded and checked ([Ready]), or a problem. */
     sealed interface Step {
         data object Idle : Step
         data class Downloading(val percent: Int) : Step
         /**
-         * Handed to Android's installer. [confirm] is Android's own confirmation screen once it asks for it: the app
-         * shows it from its page, because Android may silently refuse to open a screen from the background (the
-         * owner's phone, 2026-12-21: "Please confirm" was said, no screen came, and the button stayed unavailable).
+         * Downloaded and checked: Android's installer is opened with [file] from the page the person is looking at.
+         * [closed]: the installer was closed without installing (cancelled, or Android could not install it); the
+         * file is kept, so "Update now" opens the installer again without downloading again.
          */
-        data class Installing(val confirm: Intent? = null) : Step
+        data class Ready(val file: File, val closed: Boolean = false) : Step
         data class Failed(val problem: Problem) : Step
     }
 
     /**
      * NETWORK: the download did not finish; DAMAGED: the file is not the one published; NOT_GENUINE: it is not signed
-     * with NGO Manager's key; INSTALLER: Android's installer could not take it, or the person cancelled it.
+     * with NGO Manager's key; INSTALLER: Android's installer could not be opened.
      */
     enum class Problem { NETWORK, DAMAGED, NOT_GENUINE, INSTALLER }
 
@@ -189,7 +187,7 @@ object AppUpdates {
             val problem = download(info, file) { updating.value = Step.Downloading(it) }
                 ?: if (!isGenuine(app, file)) Problem.NOT_GENUINE else null
             if (problem != null) { file.delete(); updating.value = Step.Failed(problem); return@launch }
-            updating.value = if (install(app, file)) Step.Installing() else Step.Failed(Problem.INSTALLER)
+            updating.value = Step.Ready(file)
         }
     }
 
@@ -250,54 +248,25 @@ object AppUpdates {
         pm.getPackageArchiveInfo(file.path, 0)?.packageName == context.packageName && certificates.orEmpty().any { isOurCertificate(it) }
     }.getOrDefault(false)
 
-    /** Hands the file to Android's installer, which asks the person to confirm ([InstallReceiver] shows that). */
-    private fun install(context: Context, file: File): Boolean = runCatching {
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
-            setSize(file.length())
-        }
-        val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("ngo-manager.apk", 0, file.length()).use { output ->
-                file.inputStream().use { it.copyTo(output) }
-                session.fsync(output)
-            }
-            // Mutable: Android adds the session's answer (and the confirmation to show) to this intent.
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            session.commit(PendingIntent.getBroadcast(context, id, Intent(context, InstallReceiver::class.java), flags).intentSender)
-        }
-        true
-    }.getOrDefault(false)
-
     /**
-     * Shows Android's confirmation from [context], a screen the person is looking at (App updates or Home). Said as a
-     * problem when Android's screen cannot be opened at all.
+     * Android's own installer for [file], opened by the page (owner's phone, 2026-12-21: the installer session way
+     * showed "Update?" and then installed nothing, while Telegram's and a friend's apps' way, this one, works). It says
+     * when it is closed without installing (EXTRA_RETURN_RESULT); once installed, Android closes this app.
      */
-    fun confirm(context: Context, confirm: Intent) {
-        if (runCatching { context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure)
-            updating.value = Step.Failed(Problem.INSTALLER)
-    }
+    fun installerFor(context: Context, file: File): Intent =
+        Intent(Intent.ACTION_INSTALL_PACKAGE)
+            .setData(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file))
+            .putExtra(Intent.EXTRA_RETURN_RESULT, true)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-    /**
-     * Android's answers while an update installs. When it asks for the person's confirmation, that is kept for the page
-     * to show ([confirm]); when the update is installed, Android restarts the app, so success needs nothing more. A
-     * refusal or failure is said on App updates.
-     */
-    class InstallReceiver : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                    @Suppress("DEPRECATION")
-                    val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-                    else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-                    updating.value = if (confirm == null) Step.Failed(Problem.INSTALLER) else Step.Installing(confirm)
-                }
-                PackageInstaller.STATUS_SUCCESS -> updating.value = Step.Idle
-                else -> updating.value = Step.Failed(Problem.INSTALLER)
-            }
-        }
-    }
+    /** The installer was opened again: its answer is awaited. */
+    fun installerOpened() { (updating.value as? Step.Ready)?.let { updating.value = it.copy(closed = false) } }
+
+    /** The installer closed without installing (still this version): the file is kept to try again. */
+    fun installerClosed() { (updating.value as? Step.Ready)?.let { updating.value = it.copy(closed = true) } }
+
+    /** The installer could not be opened at all. */
+    fun installerMissing() { updating.value = Step.Failed(Problem.INSTALLER) }
 
     // ---- The one notification ---------------------------------------------------------------------------------------
 

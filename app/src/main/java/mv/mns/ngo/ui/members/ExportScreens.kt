@@ -1,6 +1,7 @@
 package mv.mns.ngo.ui.members
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -99,8 +100,9 @@ fun ExportScreen(
     }
 
     BackHandler(enabled = !busy, onBack = onBack)
-    Page(top = {
-        Heading(stringResource(LocalToolWords.current.exportHeading))
+    // In four steps, as the reviewer asked (2026-12-21: "people, information, format, review"), on one page, so nothing
+    // is hidden behind another screen: who, what information, the file, then a check of it all with the button.
+    val exportButton: @Composable () -> Unit = {
         Button(
             onClick = { onExport(choice, ExportTable.rows(form.inUse, columns, chosen, nameColumn, activeColumn, joinedColumn, leftColumn), share && choice.format != ExportChoice.TEXT) },
             enabled = !busy && everyone != null && chosen.isNotEmpty() && columns.isNotEmpty(),
@@ -111,12 +113,17 @@ fun ExportScreen(
                 pluralStringResource(LocalToolWords.current.exportCount, chosen.size, chosen.size),
                 pluralStringResource(R.plurals.export_columns, columns.size, columns.size)))
         }
-    }) {
+    }
+    // Private and sensitive answers in the file are said before it leaves the app.
+    val privateColumns = form.inUse.filter { it.id in columns && (it.sensitive || !it.inList) }.map { it.label }
+    // The button is in the last step, after the check, and nowhere else: one button, said once.
+    Page(top = { Heading(stringResource(LocalToolWords.current.exportHeading)) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
             everyone == null -> StatusText(stringResource(R.string.working), isError = false)
         }
+        SectionTitle(stringResource(R.string.export_step_who))
         if (quick.isNotEmpty()) {
             Section {
                 DropDownChoice(stringResource(R.string.export_quick), quick.map { it.first to it.first }, null, enabled = !busy) { name ->
@@ -140,17 +147,21 @@ fun ExportScreen(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ChoiceLine(
-                if (columns.size == allColumns.size) stringResource(R.string.export_columns_all, allColumns.size)
-                else stringResource(R.string.export_columns_some, allColumns.filter { it.first in columns }.joinToString(", ") { it.second }),
-                !busy
-            ) { page = "columns" }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ChoiceLine(
                 if (choice.leftOut.none { id -> inFilter.any { it.first.id == id } }) stringResource(R.string.export_people_all, inFilter.size)
                 else stringResource(R.string.export_people_some, chosen.size, inFilter.size),
                 !busy
             ) { page = "people" }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        SectionTitle(stringResource(R.string.export_step_information))
+        Section {
+            ChoiceLine(
+                if (columns.size == allColumns.size) stringResource(R.string.export_columns_all, allColumns.size)
+                else stringResource(R.string.export_columns_some, allColumns.filter { it.first in columns }.joinToString(", ") { it.second }),
+                !busy
+            ) { page = "columns" }
+        }
+        SectionTitle(stringResource(R.string.export_step_file))
+        Section {
             DropDownChoice(
                 stringResource(R.string.export_format),
                 listOf(
@@ -169,6 +180,13 @@ fun ExportScreen(
                     if (share) "share" else "save",
                     enabled = !busy
                 ) { share = it == "share" }
+            }
+        }
+        SectionTitle(stringResource(R.string.export_step_check))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (privateColumns.isNotEmpty()) StatusText(stringResource(R.string.export_check_private, privateColumns.joinToString(", ")), isError = true, live = false)
+                exportButton()
             }
         }
         SectionTitle(stringResource(R.string.export_quick_heading))

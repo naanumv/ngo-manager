@@ -385,7 +385,7 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
             SectionTitle(stringResource(R.string.notice_respond_files_heading))
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(listOfNotNull(r.filesAsk.ifBlank { null }, pluralStringResource(R.plurals.notice_respond_files_count, r.files, files.size, r.files),
+                    Text(listOfNotNull(r.filesAsk.trim().ifBlank { null }?.let { if (it.last() in ".?!:؟") it else "$it." }, pluralStringResource(R.plurals.notice_respond_files_count, r.files, files.size, r.files),
                         if (r.fileRequired) stringResource(R.string.notice_respond_file_required_said) else null).joinToString(" "),
                         style = MaterialTheme.typography.bodyLarge)
                     files.forEach { f ->

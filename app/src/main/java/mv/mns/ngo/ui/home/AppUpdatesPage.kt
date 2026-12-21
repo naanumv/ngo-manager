@@ -48,11 +48,19 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdates.TELEGRAM_LINK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { said = noTelegram }
     }
+    // Android's installer, opened from this page; its answer comes back here (closed without installing, or
+    // nothing, because Android closes the app once the update is installed).
+    val installer = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { AppUpdates.installerClosed() }
+    fun openInstaller(file: java.io.File) {
+        AppUpdates.installerOpened()
+        runCatching { installer.launch(AppUpdates.installerFor(context, file)) }.onFailure { AppUpdates.installerMissing() }
+    }
     fun updateNow() {
         val waiting = info ?: return
         said = null
-        // Android's confirmation is waiting: show it again (closed by mistake, or not shown the first time).
-        (step as? AppUpdates.Step.Installing)?.confirm?.let { AppUpdates.confirm(context, it); return }
+        // Downloaded already: Android's installer again, without downloading again.
+        (step as? AppUpdates.Step.Ready)?.let { openInstaller(it.file); return }
         AppUpdates.clearStep()
         if (AppUpdates.canInstall(context)) { askedToAllow = false; AppUpdates.update(context, waiting); return }
         askedToAllow = true
@@ -67,12 +75,12 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
             if (askedToAllow && AppUpdates.canInstall(context)) info?.let { askedToAllow = false; AppUpdates.update(context, it) }
         }
     }
-    // Android's confirmation is shown from this page, which the person is looking at, as soon as Android asks for it.
-    val asking = (step as? AppUpdates.Step.Installing)?.confirm
-    LaunchedEffect(asking) { asking?.let { AppUpdates.confirm(context, it) } }
+    // Android's installer opens from this page, which the person is looking at, as soon as the file is ready.
+    val ready = step as? AppUpdates.Step.Ready
+    LaunchedEffect(ready?.file) { if (ready != null && !ready.closed) openInstaller(ready.file) }
     val waiting = info
-    // Only while downloading: once the file is with Android, "Update now" shows its confirmation again or starts over,
-    // so the person is never left with a button that cannot be used.
+    // Only while downloading: once downloaded, "Update now" opens Android's installer again, so the person is never
+    // left with a button that cannot be used.
     val underWay = step is AppUpdates.Step.Downloading
     return buildList {
         if (!full && waiting == null) return@buildList
@@ -88,8 +96,9 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
         if (waiting != null) {
             // One line, said as it changes: how far the download is, what Android asks now, or what went wrong.
             when (val now = step) {
-                is AppUpdates.Step.Downloading -> stringResource(R.string.update_downloading, now.percent)
-                is AppUpdates.Step.Installing -> stringResource(R.string.update_confirm)
+                // While downloading, how far it is is said on the button itself.
+                is AppUpdates.Step.Downloading -> null
+                is AppUpdates.Step.Ready -> stringResource(if (now.closed) R.string.update_failed_installer else R.string.update_confirm)
                 is AppUpdates.Step.Failed -> stringResource(when (now.problem) {
                     AppUpdates.Problem.NETWORK -> R.string.update_failed_network
                     AppUpdates.Problem.DAMAGED -> R.string.update_failed_damaged
@@ -97,8 +106,12 @@ internal fun appUpdateRows(full: Boolean): List<ClassicRow> {
                     AppUpdates.Problem.INSTALLER -> R.string.update_failed_installer
                 })
                 AppUpdates.Step.Idle -> if (askedToAllow && !AppUpdates.canInstall(context)) stringResource(R.string.update_allow) else null
-            }?.let { add(ClassicRow.Line("u-step", it, error = step is AppUpdates.Step.Failed, live = true)) }
-            add(ClassicRow.Action("u-update", stringResource(R.string.update_install), ClassicRow.FILLED, enabled = !underWay) { updateNow() })
+            }?.let { add(ClassicRow.Line("u-step", it, error = step is AppUpdates.Step.Failed || (step as? AppUpdates.Step.Ready)?.closed == true, live = true)) }
+            // The button says what is happening: "Update now", or how far the download is (owner, 2026-12-21: while
+            // downloading it should not say Update).
+            val downloading = step as? AppUpdates.Step.Downloading
+            add(ClassicRow.Action("u-update", if (downloading != null) stringResource(R.string.update_downloading, downloading.percent)
+                else stringResource(R.string.update_install), ClassicRow.FILLED, enabled = !underWay) { updateNow() })
             add(ClassicRow.Line("u-how", stringResource(R.string.update_install_how)))
             add(ClassicRow.Action("u-telegram", stringResource(R.string.update_telegram)) { said = null; openTelegram() })
         }

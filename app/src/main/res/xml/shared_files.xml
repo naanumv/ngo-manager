@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files the app hands to another app when sharing an export: only this folder in the app's cache. -->
+<!-- Files the app hands to another app: an export being shared, and a downloaded update for Android's installer;
+     only these two folders in the app's cache. -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="update" path="update/" />
 </paths>

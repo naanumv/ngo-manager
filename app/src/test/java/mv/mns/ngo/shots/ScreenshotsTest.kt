@@ -25,6 +25,10 @@ import mv.mns.ngo.ui.home.HomeWaiting
 import mv.mns.ngo.ui.home.MainFrame
 import mv.mns.ngo.ui.home.MainSection
 import mv.mns.ngo.ui.theme.NgoTheme
+import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.FieldType
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.BoardNotice
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -215,4 +219,18 @@ class ScreenshotsTest {
             mv.mns.ngo.ui.home.InboxPage(waiting(), emptyList(), emptyList(), emptyList(), emptyList()) } } }
         shot("19 Inbox")
     }
+
+    /** A notice's response form: the member's details, a class to join, questions of each kind, a file. */
+    private fun respondForm(dark: Boolean = false) = compose.setContent { NgoTheme(dark = dark) {
+        val form = MemberForm(listOf(
+            FormField("why", "Why do you want to join?", FieldType.Text, required = true),
+            FormField("size", "T-shirt size", FieldType.Choice, choices = listOf("S", "M", "L", "XL")),
+            FormField("day", "Which day suits you?", FieldType.Date)))
+        mv.mns.ngo.ui.notices.NoticeRespondPage(BoardNotice("n1", "Braille course: sign up", "x"),
+            mv.mns.ngo.data.Responding(fromRecord = listOf("phone"), questions = form.fields, files = 1, filesAsk = "Your ID card"),
+            MemberForm(listOf(FormField("phone", "Phone", FieldType.Phone, inList = true))), mapOf("phone" to "7771234"), hasRecord = true,
+            mine = null, busy = false, notice = null, onSend = { _, _, _ -> }, onCancel = {})
+    } }
+
+    @Test @org.robolectric.annotation.Config(qualifiers = "w411dp-h2400dp") fun r01_respond() { respondForm(); shot("40 A notice's response form") }
 }
