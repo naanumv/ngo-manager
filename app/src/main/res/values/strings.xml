@@ -2462,7 +2462,6 @@
     <string name="notify_change_waiting_text">%1$s suggested changes to their details.</string>
     <string name="notify_change_approved">Your suggested change was approved</string>
     <string name="notify_change_not_approved">Your suggested change was not approved</string>
-    <string name="notify_offer_heading">Notifications</string>
     <string name="notify_offer_text">Get told on this phone when something waits for you or a meeting is planned.</string>
     <string name="notify_offer_turn_on">Turn on notifications</string>
     <string name="notify_offer_not_now">Not now</string>
@@ -6806,4 +6805,8 @@
         <item quantity="other">%1$s loses %2$d permissions.</item>
     </plurals>
     <string name="access_people_no_change">What they can do does not change: they have these permissions from elsewhere too.</string>
+    <string name="finance_balance_label">Approved balance</string>
+    <string name="finance_in_year">Money in, %1$s</string>
+    <string name="finance_out_year">Money out, %1$s</string>
+    <string name="finance_recent">Newest entries</string>
 </resources>

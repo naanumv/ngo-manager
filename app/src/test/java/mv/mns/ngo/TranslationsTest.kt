@@ -40,8 +40,11 @@ class TranslationsTest {
 
     @Test
     fun everyTextIsInBothLanguages() {
-        val english = marks("values/strings.xml").keys.filter { '.' !in it }.toSet()
-        val dhivehi = marks("values-dv/strings.xml").keys.filter { '.' !in it }.toSet()
+        // A text and a plural may share a name (activity_people_count): each is counted as its own (2026-12-21: the
+        // Dhivehi plural was missing and not noticed).
+        fun names(path: String) = marks(path).keys.map { if ('.' in it) "plural " + it.substringBefore('.') else it }.toSet()
+        val english = names("values/strings.xml")
+        val dhivehi = names("values-dv/strings.xml")
         assertEquals("Only in English: ${english - dhivehi}; only in Dhivehi: ${dhivehi - english}", english, dhivehi)
     }
 }

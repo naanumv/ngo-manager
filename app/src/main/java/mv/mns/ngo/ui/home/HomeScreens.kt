@@ -193,7 +193,9 @@ fun OrganisationHomeScreen(
     /** Opens My profile, for one whose record is linked to them: their name at the top opens it, as in most apps. */
     onProfile: (() -> Unit)? = null,
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
-    classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
+    classesNow: @Composable () -> List<ClassicRow> = { emptyList() },
+    /** The organisation's logo when already in hand (pictures of the screens); otherwise it is read from its look. */
+    logoGiven: android.graphics.Bitmap? = null
 ) {
     val open = stringResource(R.string.org_open)
     // Home as a dashboard (redesign, approved 2026-12-20): who you are, what needs you today (only yours, said once), and
@@ -203,7 +205,7 @@ fun OrganisationHomeScreen(
         val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
         val about = listOfNotNull(myPosition, myGroups.takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ")
             .ifBlank { roleText(membership.owner) }
-        if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, onClick = onProfile))
+        if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, SettingColour.PERSON, onProfile))
         else add(ClassicRow.Line("signed-in", "$name. $about"))
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
@@ -211,12 +213,12 @@ fun OrganisationHomeScreen(
         val today = liveNow.isNotEmpty() || meetsToday.isNotEmpty() || !waiting.isNullOrEmpty() || newNotices > 0
         if (today) {
             add(ClassicRow.Heading("h-today", stringResource(R.string.home_needs_you)))
-            liveNow.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_tool_groups, it.onOpen)) }
+            liveNow.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_tool_groups, onClick = it.onOpen)) }
             meetsToday.forEachIndexed { i, (group, time) -> add(ClassicRow.Line("today-meets-$i",
                 if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time))) }
-            waiting.orEmpty().forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_nav_inbox, it.onOpen)) }
+            waiting.orEmpty().forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_nav_inbox, onClick = it.onOpen)) }
             if (newNotices > 0 && onInbox != null) add(ClassicRow.Item("home-notices", pluralStringResource(R.plurals.today_notices, newNotices, newNotices),
-                stringResource(R.string.home_notices_in_inbox), open, R.drawable.ic_tool_notices, onInbox))
+                stringResource(R.string.home_notices_in_inbox), open, R.drawable.ic_tool_notices, onClick = onInbox))
         }
         if (tools.isNotEmpty()) {
             add(ClassicRow.Heading("h-tools", stringResource(R.string.home_your_tools)))
@@ -228,8 +230,8 @@ fun OrganisationHomeScreen(
         }
     }
     // The organisation's own logo beside its name (review, 2026-12-20), a picture only: the name says who it is.
-    val logo by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, membership.orgId) {
-        if (membership.orgId.isNotBlank()) runCatching {
+    val logo by androidx.compose.runtime.produceState(logoGiven, membership.orgId) {
+        if (logoGiven == null && membership.orgId.isNotBlank()) runCatching {
             mv.mns.ngo.data.LookSource().watch(membership.orgId).collect { r ->
                 value = r.getOrNull()?.logo?.let { b -> android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) }
             }
@@ -243,6 +245,8 @@ fun OrganisationHomeScreen(
             androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { PageHeading(membership.name ?: stringResource(R.string.org_unnamed)) }
         }
     }, rows = rows,
+        // Finding a word: a tool, a waiting item (the approved design's search on Home).
+        findable = true,
         // Back from something done that has left Home: focus stays on the page instead of a gone row.
         focusId = focusTool?.takeIf { f -> rows.any { it.id == f || (it is ClassicRow.Tiles && it.tiles.any { t -> t.id == f }) } })
 }
@@ -268,12 +272,13 @@ private fun notificationsOfferRows(): List<ClassicRow> {
     return buildList {
         if (denied) add(ClassicRow.Line("notify-denied", stringResource(R.string.notify_offer_denied), live = true))
         if (!hidden && android.os.Build.VERSION.SDK_INT >= 33) {
-            add(ClassicRow.Heading("h-notify", stringResource(R.string.notify_offer_heading)))
-            add(ClassicRow.Line("notify-text", stringResource(R.string.notify_offer_text)))
-            add(ClassicRow.Action("notify-on", stringResource(R.string.notify_offer_turn_on), ClassicRow.FILLED) {
+            // Compact (reviewer, 2026-12-21: the offer took half of Home at large text): one entry that turns them on,
+            // and a quiet Not now beneath it.
+            add(ClassicRow.Item("notify-on", stringResource(R.string.notify_offer_turn_on), stringResource(R.string.notify_offer_text),
+                stringResource(R.string.notify_offer_turn_on), R.drawable.ic_tool_notices, SettingColour.NOTIFICATIONS) {
                 ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             })
-            add(ClassicRow.Action("notify-later", stringResource(R.string.notify_offer_not_now)) {
+            add(ClassicRow.Action("notify-later", stringResource(R.string.notify_offer_not_now), ClassicRow.QUIET) {
                 prefs.edit().putBoolean("offer_done", true).apply(); hidden = true
             })
         }

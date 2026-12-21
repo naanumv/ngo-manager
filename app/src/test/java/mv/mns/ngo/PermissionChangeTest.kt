@@ -71,6 +71,19 @@ class PermissionChangeTest {
     }
 
     @Test
+    fun changedBySomeoneElseMeanwhile_savingIsSaidAgainstWhatIsStoredNow() {
+        // Opened with finance only; meanwhile another administrator also gave the history. Saving what is chosen here
+        // (finance only) takes the history away again, and the page says so.
+        val opened = AccessEntry("ali@bvism.mv", true, false, Permission.withIncluded(listOf(Permission.ViewFinance.id)),
+            extras = listOf(Permission.ViewFinance.id))
+        val now = opened.copy(permissions = Permission.withIncluded(listOf(Permission.ViewFinance.id, Permission.ViewHistory.id)),
+            extras = listOf(Permission.ViewFinance.id, Permission.ViewHistory.id))
+        compose.setContent { NgoTheme { AccessEditScreen(opened, listOf(now), iAmOwner = true, busy = false, notice = null, onSave = {}, onCancel = {},
+            stored = now) } }
+        compose.onNodeWithText("Saving takes away", substring = true).assertExists()
+    }
+
+    @Test
     fun aPositionSaysWhatSavingChanges() {
         val treasurer = Position("p1", "Treasurer", listOf(Permission.ViewFinance.id))
         compose.setContent { NgoTheme { PositionEditScreen(treasurer.copy(permissions = listOf(Permission.ViewFinance.id)), emptyList(), 1,

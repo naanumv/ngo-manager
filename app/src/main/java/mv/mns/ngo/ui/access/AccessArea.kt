@@ -225,6 +225,7 @@ fun AccessArea(
             val changedElsewhere = !busy && shown.entry != null && stored != atStart
             AccessEditScreen(
                 existing = shown.entry,
+                stored = stored,
                 everyone = everyone,
                 iAmOwner = membership.owner,
                 busy = busy,
@@ -282,12 +283,16 @@ fun AccessArea(
         is Place.PositionEdit -> {
             val close = { returnToPosition = shown.position?.id; go(Place.Positions) }
             BackHandler(enabled = !busy, onBack = close)
+            // As for a person: changed by someone else meanwhile is said, and what saving changes is said against now.
+            val storedPosition = shown.position?.let { p -> positions.firstOrNull { it.id == p.id } }
+            val positionAtStart = remember(shown) { storedPosition }
             PositionEditScreen(
                 existing = shown.position,
+                stored = storedPosition,
                 others = positions.filter { it.id != shown.position?.id },
                 peopleInIt = everyone.count { shown.position != null && it.position == shown.position.id && !it.owner && it.email != actor.email },
                 busy = busy,
-                notice = notice,
+                notice = notice ?: if (!busy && shown.position != null && storedPosition != positionAtStart) Notice(R.string.changed_elsewhere, isError = false) else null,
                 onSave = { position ->
                     val after = if (positions.any { it.id == position.id }) positions.map { if (it.id == position.id) position else it }
                         else positions + position

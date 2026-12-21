@@ -35,8 +35,8 @@ class FinanceHomeTest {
     fun theBalanceCountsApprovedMoney_andSaysWhatWaitsApart() {
         show(listOf(approved, waiting))
         val rows = compose.classicRows()
-        assertTrue(rows.toString(), rows.contains("In all accounts: 1,500.00 MVR"))
-        assertTrue(rows.toString(), rows.contains("After what is waiting is approved: 1,300.00 MVR"))
+        // The balance card: its label, the amount, and what waits said apart (one item, read in that order).
+        assertTrue(rows.toString(), rows.any { it.startsWith("Approved balance\n1,500.00 MVR\nAfter what is waiting is approved: 1,300.00 MVR") })
         assertTrue(compose.classicHeading("Needs attention"))
     }
 
@@ -44,17 +44,37 @@ class FinanceHomeTest {
     fun nothingWaiting_noSecondBalance_noAttention() {
         show(listOf(approved))
         val rows = compose.classicRows()
-        assertFalse(rows.any { it.startsWith("After what is waiting") })
+        assertTrue(rows.toString(), rows.any { it == "Approved balance\n1,500.00 MVR" })
         assertFalse(compose.classicHeading("Needs attention"))
     }
 
     @Test
     fun partsUnderHeadings_inOrder() {
         show(listOf(approved))
-        val headings = listOf("Record money", "Accounts: 1", "Entries and reports", "Contacts, importing and setting up")
+        val headings = listOf("Record money", "Accounts: 1", "Newest entries", "Entries and reports", "Contacts, importing and setting up")
         headings.forEach { assertTrue(it, compose.classicHeading(it)) }
         val rows = compose.classicRows()
         assertEquals(headings, rows.filter { it in headings })
+    }
+
+    @Test
+    fun theNewestEntriesOpen() {
+        var opened = ""
+        compose.setContent { NgoTheme { FinanceHome(FinanceSettings(listOf(bank)), listOf(approved, waiting), true, true, busy = false, notice = null,
+            returnTo = null, onAccount = {}, onRecord = {}, onEntries = {}, onSetup = {}, onBack = {}, onEntry = { opened = it }) } }
+        // Newest first: the waiting payment of 2 February, said as waiting.
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("Waiting for approval. ") })
+        compose.tapRow("Waiting for approval. ")
+        assertEquals("e2", opened)
+    }
+
+    @Test
+    fun recordingIsTiles() {
+        var recorded = ""
+        compose.setContent { NgoTheme { FinanceHome(FinanceSettings(listOf(bank)), listOf(approved), true, true, busy = false, notice = null,
+            returnTo = null, onAccount = {}, onRecord = { recorded = it }, onEntries = {}, onSetup = {}, onBack = {}) } }
+        compose.tapRow("Record money out")
+        assertEquals(FinanceEntry.OUT, recorded)
     }
 
     @Test

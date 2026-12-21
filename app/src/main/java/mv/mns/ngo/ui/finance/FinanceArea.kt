@@ -332,6 +332,7 @@ fun FinanceArea(
         Place.Home -> {
             BackHandler(onBack = onBack)
             FinanceHome(s, all, canRecord, canSetUp, busy, notice, returnTo,
+                onEntry = { id -> returnTo = "recent-$id"; entryFrom = shown; go(Place.Entry(id)) },
                 onBudgets = if (budgets.isNotEmpty() || canBudget) ({ returnTo = "budgets"; go(Place.Budgets) }) else null,
                 // The list of requests: while a way of asking is on, or while an earlier request is still open (so it can be finished).
                 requests = if (s.asking || requests.any { it.status == FinanceEntry.WAITING || it.status == FinanceEntry.APPROVED }) requests else null,
@@ -1249,6 +1250,14 @@ internal fun statusWords(e: FinanceEntry): String? = when (e.status) {
     else -> null
 }
 
+/** How many of the newest entries Finance's first page shows. */
+private const val RECENT_ENTRIES = 3
+
+/** Money in, out and moved: green, red and blue, as Home's tiles are coloured. */
+private const val MONEY_IN = 0xFF1B6B35.toInt()
+private const val MONEY_OUT = 0xFFA0154A.toInt()
+private const val MONEY_TRANSFER = 0xFF2C5378.toInt()
+
 /** The balances and totals at the top of Finance. */
 @Composable
 internal fun FinanceHome(
@@ -1278,9 +1287,13 @@ internal fun FinanceHome(
     onContacts: (() -> Unit)? = null,
     /** How many payments need a bill and have none (the bill rule), opened as a list. */
     needBills: Int = 0,
-    onNeedBills: () -> Unit = {}
+    onNeedBills: () -> Unit = {},
+    /** Opens one entry (the newest entries on this page). */
+    onEntry: (String) -> Unit = {}
 ) {
     val year = Conditions.today().take(4)
+    // Figures and the ways to record side by side, unless the text is large or the screen narrow.
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 340 }
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
@@ -1295,12 +1308,16 @@ internal fun FinanceHome(
             val shownTotal = s.openAccounts.groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { FinanceMath.shown(it, all) } }
             // Approved money apart from what still waits (redesign stage 3): the balance counts approved entries only;
             // what it would be once the waiting ones are approved is said on its own line.
-            add(ClassicRow.Line("total", stringResource(R.string.finance_total, amounts(shownTotal)), tone = ClassicRow.GOOD))
-            if (waiting.isNotEmpty()) add(ClassicRow.Line("total-after", stringResource(R.string.finance_after_waiting, amounts(
-                s.openAccounts.groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { FinanceMath.shown(it, all, withWaiting = true) } }))))
-            add(ClassicRow.Line("this-year", stringResource(R.string.finance_this_year,
-                amounts(FinanceMath.income(all, s.accounts, "$year-01-01", "$year-12-31")),
-                amounts(FinanceMath.spending(all, s.accounts, "$year-01-01", "$year-12-31")))))
+            // The balance large, on its own card, with what it would be once the waiting entries are approved; this
+            // year's money in and out on two cards beside each other, one above the other at large text (reviewer,
+            // 2026-12-21: presented as the approved design, not only said).
+            add(ClassicRow.Figures("total", listOf(ClassicRow.Figure(stringResource(R.string.finance_balance_label), amounts(shownTotal),
+                if (waiting.isEmpty()) null else stringResource(R.string.finance_after_waiting, amounts(
+                    s.openAccounts.groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { FinanceMath.shown(it, all, withWaiting = true) } })))), main = true))
+            val moneyIn = ClassicRow.Figure(stringResource(R.string.finance_in_year, year), amounts(FinanceMath.income(all, s.accounts, "$year-01-01", "$year-12-31")))
+            val moneyOut = ClassicRow.Figure(stringResource(R.string.finance_out_year, year), amounts(FinanceMath.spending(all, s.accounts, "$year-01-01", "$year-12-31")))
+            if (wide) add(ClassicRow.Figures("this-year", listOf(moneyIn, moneyOut)))
+            else { add(ClassicRow.Figures("this-year-in", listOf(moneyIn))); add(ClassicRow.Figures("this-year-out", listOf(moneyOut))) }
             val attention = buildList {
                 if (waiting.isNotEmpty()) {
                     add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting, waiting.size, waiting.size),
@@ -1323,10 +1340,14 @@ internal fun FinanceHome(
                 addAll(attention)
             }
             if (canRecord && s.openAccounts.isNotEmpty()) {
+                // The three ways money moves, as tiles with their pictures (compact, as the approved design).
                 add(ClassicRow.Heading("h-record", stringResource(R.string.finance_record_heading)))
-                add(ClassicRow.Action("record-out", stringResource(R.string.finance_record_out), ClassicRow.FILLED) { onRecord(FinanceEntry.OUT) })
-                add(ClassicRow.Action("record-in", stringResource(R.string.finance_record_in)) { onRecord(FinanceEntry.IN) })
-                if (s.openAccounts.size > 1) add(ClassicRow.Action("record-transfer", stringResource(R.string.finance_record_transfer)) { onRecord(FinanceEntry.TRANSFER) })
+                val ways = listOfNotNull(
+                    ClassicRow.Tile("record-in", stringResource(R.string.finance_record_in), R.drawable.ic_money_in, MONEY_IN) { onRecord(FinanceEntry.IN) },
+                    ClassicRow.Tile("record-out", stringResource(R.string.finance_record_out), R.drawable.ic_money_out, MONEY_OUT) { onRecord(FinanceEntry.OUT) },
+                    if (s.openAccounts.size > 1) ClassicRow.Tile("record-transfer", stringResource(R.string.finance_record_transfer), R.drawable.ic_money_transfer,
+                        MONEY_TRANSFER) { onRecord(FinanceEntry.TRANSFER) } else null)
+                addAll(mv.mns.ngo.ui.tileRows("record", ways, if (wide) ways.size else 1))
             }
             add(ClassicRow.Heading("h-accounts", pluralStringResource(R.plurals.finance_accounts, s.accounts.size, s.accounts.size)))
             s.accounts.forEach { a ->
@@ -1338,6 +1359,12 @@ internal fun FinanceHome(
                     if (waitingHere) stringResource(R.string.finance_after_waiting, "${Money.shown(FinanceMath.shown(a, all, withWaiting = true))} ${a.currency}") else null,
                     if (a.closed) stringResource(R.string.finance_account_closed) else null
                 ).joinToString(". "), openLabel) { onAccount(a.id) })
+            }
+            // The newest entries, each opening itself (approved design: recent transactions).
+            val recent = all.sortedWith(compareByDescending<FinanceEntry> { it.date }.thenByDescending { it.id }).take(RECENT_ENTRIES)
+            if (recent.isNotEmpty()) {
+                add(ClassicRow.Heading("h-recent", stringResource(R.string.finance_recent)))
+                recent.forEach { e -> add(ClassicRow.Item("recent-${e.id}", entrySentence(e, s), null, openLabel) { onEntry(e.id) }) }
             }
             add(ClassicRow.Heading("h-entries", stringResource(R.string.finance_entries_reports)))
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })

@@ -121,6 +121,8 @@ fun PositionEditScreen(
     onSave: (Position) -> Unit,
     onRemove: () -> Unit,
     onCancel: () -> Unit,
+    /** The position as stored now (live), so what saving changes is said against it (reviewer, 2026-12-21). */
+    stored: Position? = existing,
     /** For the position as it would be saved: each person in it whose access would change, and how. */
     changesFor: (Position) -> List<Pair<String, mv.mns.ngo.data.PermissionChange.Counts>> = { emptyList() }
 ) {
@@ -170,7 +172,7 @@ fun PositionEditScreen(
             areaSummary = mapOf(PermissionArea.Meetings to roles)
         ) { chosen = it }
         // Before saving, what saving changes in this position (redesign stage 4).
-        if (existing != null) changeWords(mv.mns.ngo.data.PermissionChange.of(existing.permissions, chosen))?.let {
+        if (existing != null) changeWords(mv.mns.ngo.data.PermissionChange.of((stored ?: existing).permissions, chosen))?.let {
             StatusText(it, isError = false, Modifier.padding(horizontal = 4.dp))
         }
         if (existing != null && peopleInIt > 0) {
@@ -178,7 +180,7 @@ fun PositionEditScreen(
             Text(pluralStringResource(R.plurals.position_reaches, peopleInIt, peopleInIt), style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 4.dp))
             // What each of them would really gain or lose, counting what they have from elsewhere.
-            if (Permission.withIncluded(chosen).toSet() != Permission.withIncluded(existing.permissions).toSet()) {
+            if (Permission.withIncluded(chosen).toSet() != Permission.withIncluded((stored ?: existing).permissions).toSet()) {
                 val people = changesFor(existing.copy(permissions = Permission.withIncluded(chosen)))
                 val res = androidx.compose.ui.platform.LocalContext.current.resources
                 val words = if (people.isEmpty()) stringResource(R.string.access_people_no_change)

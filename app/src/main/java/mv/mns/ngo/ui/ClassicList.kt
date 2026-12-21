@@ -79,6 +79,8 @@ sealed interface ClassicRow {
         val detail: String? = null,
         val clickLabel: String? = null,
         val icon: Int = 0,
+        /** The picture's own colour (as Home's tiles), 0 for the theme's: meaningful colours for tools and settings. */
+        val accent: Int = 0,
         val onClick: (() -> Unit)? = null
     ) : ClassicRow
 
@@ -137,6 +139,14 @@ sealed interface ClassicRow {
     /** One tile: [accent] is the tool's colour (a picture's colour only), [icon] its picture. */
     data class Tile(val id: String, val name: String, val icon: Int, val accent: Int, val onClick: () -> Unit)
 
+    /**
+     * Key figures as cards with large numbers (reviewer, 2026-12-21: Finance's balance and this year's money in and
+     * out, presented, not only said): side by side in one line, each one item read "label, value, note". Callers put
+     * fewer in a line at large text. [main]: the one figure of the page, on the theme's strong colour.
+     */
+    data class Figures(override val id: String, val figures: List<Figure>, val main: Boolean = false) : ClassicRow
+    data class Figure(val label: String, val value: String, val note: String? = null)
+
     companion object {
         /** [Line.tone]: no meaning colour; money that can be used (green); money held or to look at (amber). */
         const val PLAIN = 0
@@ -145,6 +155,8 @@ sealed interface ClassicRow {
         const val OUTLINED = 0
         const val FILLED = 1
         const val DANGER = 2
+        /** A quiet choice beside a main one (Not now): words only, no fill, still a full-size button to touch. */
+        const val QUIET = 3
     }
 }
 
@@ -211,6 +223,7 @@ private const val FIND_TURNS = 1_000_000
 /** The words of [row] a find looks in: its text, or an entry's line and detail; none for buttons and choices. */
 internal fun findText(row: ClassicRow): String? = when (row) {
     is ClassicRow.Tiles -> row.tiles.joinToString(" ") { it.name }
+    is ClassicRow.Figures -> row.figures.joinToString(" ") { listOfNotNull(it.label, it.value, it.note).joinToString(" ") }
     is ClassicRow.Line -> row.text
     is ClassicRow.Heading -> row.text
     is ClassicRow.Item -> listOfNotNull(row.line, row.detail).joinToString(" ")
@@ -257,6 +270,22 @@ private fun ColumnScope.FindBar(rows: List<ClassicRow>, onMove: (String) -> Unit
     }
     androidx.compose.material3.TextButton(onClick = { open = false; query = ""; at = -1 }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.page_find_close))
+    }
+}
+
+/**
+ * A line of tiles all as tall as its tallest (reviewer, 2026-12-21: uneven tiles in a line): each is measured for its
+ * own words first, then all are given the tallest's height. A filler for missing columns is left as it is, so a short
+ * last line keeps its tiles' height (2026-12-20: sizing to the line made them vanish).
+ */
+private class EvenLine(context: Context) : android.widget.LinearLayout(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val tiles = (0 until childCount).map { getChildAt(it) }.filter { it is TextView }
+        val tallest = tiles.maxOfOrNull { it.measuredHeight } ?: return
+        if (tiles.all { it.measuredHeight == tallest }) return
+        tiles.forEach { it.minimumHeight = tallest; (it as TextView).minHeight = tallest }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
 
@@ -369,6 +398,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
         is ClassicRow.MultiChoice -> listOf(row.label, row.options, row.selected)
         is ClassicRow.Tiles -> listOf(row.columns, row.tiles.map { listOf(it.id, it.name, it.icon, it.accent) })
+        is ClassicRow.Figures -> row
     }
 
     /**
@@ -382,7 +412,7 @@ private class RowsAdapter : BaseAdapter() {
     // Stable ids: the list stays on the same row when a live update adds one above it.
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
-    override fun getViewTypeCount() = 7
+    override fun getViewTypeCount() = 8
     override fun getItemViewType(position: Int) = viewType(rows[position])
 
     private fun viewType(row: ClassicRow) = when (row) {
@@ -393,6 +423,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Choice, is ClassicRow.MultiChoice -> 4
         is ClassicRow.Toggle -> 5
         is ClassicRow.Tiles -> 6
+        is ClassicRow.Figures -> 7
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -456,7 +487,7 @@ private class RowsAdapter : BaseAdapter() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 minHeight = dp(this, 56)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                val picture = if (row.icon != 0) iconBadge(this, row.icon, look) else null
+                val picture = if (row.icon != 0) iconBadge(this, row.icon, look, row.accent) else null
                 if (row.onClick != null) {
                     val id = row.id
                     setOnClickListener { current<ClassicRow.Item>(id)?.onClick?.invoke() }
@@ -473,7 +504,8 @@ private class RowsAdapter : BaseAdapter() {
                     isClickable = false
                     setCompoundDrawablesRelative(picture, null, null, null)
                 }
-                compoundDrawableTintList = null
+                // No compoundDrawableTintList here: setting even null re-tints the pictures and loses their colours
+                // (they were drawn black, in the dark theme too; reviewer, 2026-12-21).
                 compoundDrawablePadding = dp(this, if (picture != null) 14 else 8)
                 card(this, position, look, clickable = row.onClick != null, top = 12, bottom = 12)
             }
@@ -540,6 +572,7 @@ private class RowsAdapter : BaseAdapter() {
                 }
             }.parent as View
             is ClassicRow.Tiles -> tiles(convertView, parent, row, look)
+            is ClassicRow.Figures -> figures(convertView, parent, row, look)
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
                 val id = row.id
                 setOnClickListener {
@@ -558,6 +591,60 @@ private class RowsAdapter : BaseAdapter() {
                 }
             }.parent as View
         }
+    }
+
+    /** Key figures in cards, side by side, all as tall as the tallest; built afresh only when they change. */
+    private fun figures(convertView: View?, parent: ViewGroup, row: ClassicRow.Figures, look: Look): View {
+        val context = parent.context
+        val d = context.resources.displayMetrics.density
+        val key = listOf(row, look)
+        val line = convertView as? EvenLine ?: EvenLine(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+        }
+        if (line.tag == key) return line
+        line.tag = key
+        line.removeAllViews()
+        row.figures.forEach { f ->
+            val (back, words, dim) = when {
+                look.strong -> Triple(look.card, look.text, look.text)
+                row.main -> Triple(look.primary, look.onPrimary, look.onPrimary)
+                else -> Triple(look.card, look.text, look.dim)
+            }
+            // Label small, the value large and bold, the note small: one text, read in that order.
+            val text = android.text.SpannableStringBuilder().apply {
+                append(f.label, android.text.style.ForegroundColorSpan(dim), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                append("\n")
+                val start = length
+                append(f.value)
+                setSpan(android.text.style.RelativeSizeSpan(if (row.main) 1.75f else 1.4f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                f.note?.let { n ->
+                    append("\n")
+                    append(n, android.text.style.ForegroundColorSpan(dim), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+            line.addView(TextView(context).apply {
+                this.text = text
+                setTextColor(words)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * look.scale)
+                setLineSpacing(4 * d, 1f)
+                setPadding((18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt())
+                // One item for screen readers; the line breaks become pauses (", ").
+                contentDescription = listOfNotNull(f.label, f.value, f.note).joinToString(", ")
+                isFocusable = true
+                background = GradientDrawable().apply {
+                    cornerRadius = 20 * d
+                    setColor(back)
+                    setStroke(if (look.strong) (2 * d).toInt() else (1 * d).toInt().coerceAtLeast(1), if (look.strong) look.text else if (row.main) back else look.line)
+                }
+            }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+            })
+        }
+        return line
     }
 
     /** One line of tiles. Built afresh only when its tiles or columns change, so a tile in focus is not announced again. */
@@ -579,7 +666,7 @@ private class RowsAdapter : BaseAdapter() {
         box.removeAllViews()
         val dark = android.graphics.Color.luminance(look.card) < 0.5f
         row.tiles.chunked(columns).forEach { line ->
-            val lineView = android.widget.LinearLayout(context).apply {
+            val lineView = EvenLine(context).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
@@ -713,6 +800,7 @@ private class RowsAdapter : BaseAdapter() {
             ClassicRow.FILLED -> Triple(look.primary, look.primary, look.onPrimary)
             // Calm, not alarming: the soft red of problems, with a red edge and dark red words (2026-12-12 design pass).
             ClassicRow.DANGER -> Triple(look.errorBack, look.danger, look.onErrorBack)
+            ClassicRow.QUIET -> Triple(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT, look.primary)
             // Other actions are quiet (tonal), so the one main action of a page stands out (2026-11-17 review).
             else -> Triple(look.tonal, look.tonal, look.onTonal)
         }
@@ -829,16 +917,34 @@ private class RowsAdapter : BaseAdapter() {
      * An item's picture in a soft circle, as Home's tools (2026-11-17 review: text-only cards looked plain). It grows
      * with the app's text size, up to half again, so very large text keeps room for the words.
      */
-    private fun iconBadge(view: TextView, icon: Int, look: Look): android.graphics.drawable.Drawable {
+    private fun iconBadge(view: TextView, icon: Int, look: Look, accent: Int = 0): android.graphics.drawable.Drawable {
         val size = (dp(view, 44) * look.scale.coerceIn(1f, 1.5f)).toInt()
-        val glyph = androidx.core.content.ContextCompat.getDrawable(view.context, icon)!!.mutate().apply { setTint(look.onTonal) }
-        val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(look.tonal) }
+        val (glyphColor, circleColor) = badgeColours(look, accent)
+        val glyph = androidx.core.content.ContextCompat.getDrawable(view.context, icon)!!.mutate().apply { setTint(glyphColor) }
+        val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(circleColor)
+            if (look.strong && accent != 0) setStroke(dp(view, 2), look.text) }
         return android.graphics.drawable.LayerDrawable(arrayOf(circle, glyph)).apply {
             val inset = size / 4
             setLayerInset(1, inset, inset, inset, inset)
             setBounds(0, 0, size, size)
         }
     }
+
+    /**
+     * A picture's colour and its circle's: the theme's soft pair, or [accent] as Home's tiles have it (softened behind,
+     * brighter in the dark theme, plain in high contrast), so each tool and setting is told apart by more than words.
+     */
+    private fun badgeColours(look: Look, accent: Int): Pair<Int, Int> {
+        if (accent == 0) return look.onTonal to look.tonal
+        val dark = android.graphics.Color.luminance(look.card) < 0.5f
+        return when {
+            look.strong -> look.text to look.card
+            dark -> androidx.core.graphics.ColorUtils.blendARGB(accent, android.graphics.Color.WHITE, 0.55f) to
+                androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x55)
+            else -> accent to androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x22)
+        }
+    }
+
 
 }
 

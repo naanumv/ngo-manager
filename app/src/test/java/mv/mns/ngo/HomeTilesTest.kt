@@ -24,6 +24,23 @@ class HomeTilesTest {
     @get:org.junit.Rule val compose = androidx.compose.ui.test.junit4.createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     @Test
+    fun tilesInALine_areEquallyTall() {
+        // Reviewer, 2026-12-21: "Committees and teams" on two lines made its tile taller than the others in the line.
+        val person = mv.mns.ngo.auth.SignedInPerson("x@bvism.mv", "Naanu", emailConfirmed = true)
+        val m = mv.mns.ngo.data.Membership("org", "BVISM", owner = true, status = mv.mns.ngo.data.Membership.Status.Open)
+        compose.setContent { mv.mns.ngo.ui.theme.NgoTheme { mv.mns.ngo.ui.home.OrganisationHomeScreen(person, m, tools = listOf(
+            mv.mns.ngo.ui.home.HomeTool("members", R.string.members_heading, R.string.access_entry_detail) {},
+            mv.mns.ngo.ui.home.HomeTool("groups", R.string.groups_heading, R.string.access_entry_detail) {},
+            mv.mns.ngo.ui.home.HomeTool("classes", R.string.classes_heading, R.string.access_entry_detail) {})) } }
+        val list = compose.classicList()
+        val line = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }.first { tilesIn(it).isNotEmpty() }
+        line.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+        val heights = tilesIn(line).map { it.measuredHeight }
+        assertEquals(heights.toString(), 1, heights.distinct().size)
+    }
+
+    @Test
     fun aLineNotFull_isAsTallAsAFullOne() {
         // Owner, 2026-12-20: Home's last line of tools (People with access, Activity history) was not there at all.
         val person = mv.mns.ngo.auth.SignedInPerson("x@bvism.mv", "Naanu", emailConfirmed = true)

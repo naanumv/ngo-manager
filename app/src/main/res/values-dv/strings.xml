@@ -2246,7 +2246,6 @@
     <string name="notify_change_waiting_text">%1$s ވަނީ އެމީހެއްގެ މަޢުލޫމާތަށް ބަދަލުތަކެއް ހުށަހަޅާފައި.</string>
     <string name="notify_change_approved">ތިބާ ހުށަހެޅުއްވި ބަދަލަށް ހުއްދަ ލިބިއްޖެ</string>
     <string name="notify_change_not_approved">ތިބާ ހުށަހެޅުއްވި ބަދަލަށް ހުއްދަ ނުލިބުނު</string>
-    <string name="notify_offer_heading">ނޮޓިފިކޭޝަންތައް</string>
     <string name="notify_offer_text">ތިބާއަށް މަޑުކުރާ ކަމެއް އައިސްފިނަމަ ނުވަތަ ބައްދަލުވުމެއް ރާވައިފިނަމަ މި ފޯނަށް އެންގުން.</string>
     <string name="notify_offer_turn_on">ނޮޓިފިކޭޝަން ހުޅުވާ</string>
     <string name="notify_offer_not_now">މިހާރު ނޫން</string>

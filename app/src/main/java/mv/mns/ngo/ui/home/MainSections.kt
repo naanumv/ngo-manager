@@ -138,8 +138,24 @@ internal fun toolAccent(id: String): Int = when (id) {
     "finance", "fees" -> 0xFF1B6B35
     "tasks" -> 0xFF2C5378
     "reports", "policies" -> 0xFF5B3B9A
+    "access" -> 0xFF8C3A2E
+    "history" -> 0xFF3D5A6B
     else -> 0xFF454856
 }.toInt()
+
+/** The colours of settings' pictures, each its own, as the approved designs have them (reviewer, 2026-12-21). */
+internal object SettingColour {
+    const val PERSON = 0xFF2F4AA8.toInt()
+    const val CERTIFICATES = 0xFF8A5A00.toInt()
+    const val APPEARANCE = 0xFF7B3FA0.toInt()
+    const val ACCESSIBILITY = 0xFF0B61A4.toInt()
+    const val NOTIFICATIONS = 0xFFA0154A.toInt()
+    const val HOME = 0xFF006A60.toInt()
+    const val LANGUAGE = 0xFF1B6B35.toInt()
+    const val ORGANISATION = 0xFF9A4A00.toInt()
+    const val UPDATES = 0xFF2C5378.toInt()
+    const val SIGNATURES = 0xFF5B3B9A.toInt()
+}
 
 /** Tools, grouped by what they are for (redesign, 2026-12-20): people, work, information, and running the organisation. */
 private fun toolGroup(id: String): Int = when (id) {
@@ -163,9 +179,9 @@ fun ToolsPage(tools: List<HomeTool>, orgName: String, onOrgProfile: (() -> Unit)
             val profileHere = group == R.string.tools_group_information && onOrgProfile != null
             if (inGroup.isEmpty() && !profileHere) return@forEach
             add(ClassicRow.Heading("h-$group", stringResource(group)))
-            inGroup.forEach { t -> add(ClassicRow.Item(t.id, stringResource(t.title), stringResource(t.detail), open, toolIcon(t.id), t.onOpen)) }
+            inGroup.forEach { t -> add(ClassicRow.Item(t.id, stringResource(t.title), stringResource(t.detail), open, toolIcon(t.id), toolAccent(t.id), t.onOpen)) }
             if (profileHere) add(ClassicRow.Item("org-profile", stringResource(R.string.org_profile_row, orgName),
-                stringResource(R.string.org_profile_detail), open, R.drawable.ic_tool_groups, onClick = onOrgProfile))
+                stringResource(R.string.org_profile_detail), open, R.drawable.ic_set_organisation, onClick = onOrgProfile, accent = SettingColour.ORGANISATION))
         }
     }
     ClassicPage(top = { PageHeading(stringResource(R.string.nav_tools)) }, rows = rows, focusId = focusTool)
@@ -225,14 +241,14 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
     var sending by remember { mutableStateOf(false) }
     var passwordNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     val open = stringResource(R.string.org_open)
-    fun item(id: String, title: String, detail: String?, icon: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, onClick)
+    fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
     val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
     val rows = buildList {
         add(ClassicRow.Heading("h-mine", stringResource(R.string.me_yours)))
-        actions.onMyDetails?.let { add(item("me-details", stringResource(R.string.my_details_heading), stringResource(R.string.me_details_detail), R.drawable.ic_nav_me, it)) }
-        actions.onMyAttendance?.let { add(item("me-attendance", stringResource(R.string.attendance_mine_heading), null, R.drawable.ic_tool_groups, it)) }
-        actions.onCertificates?.let { add(item("me-certificates", stringResource(R.string.certificates_heading), null, R.drawable.ic_tool_reports, it)) }
-        actions.onSkills?.let { add(item("me-skills", stringResource(R.string.skills_find), null, R.drawable.ic_tool_people, it)) }
+        actions.onMyDetails?.let { add(item("me-details", stringResource(R.string.my_details_heading), stringResource(R.string.me_details_detail), R.drawable.ic_nav_me, SettingColour.PERSON, it)) }
+        actions.onMyAttendance?.let { add(item("me-attendance", stringResource(R.string.attendance_mine_heading), null, R.drawable.ic_tool_activities, toolAccent("activities"), it)) }
+        actions.onCertificates?.let { add(item("me-certificates", stringResource(R.string.certificates_heading), null, R.drawable.ic_set_certificate, SettingColour.CERTIFICATES, it)) }
+        actions.onSkills?.let { add(item("me-skills", stringResource(R.string.skills_find), null, R.drawable.ic_tool_people, toolAccent("people"), it)) }
         // What this person may do here, so nobody has to ask.
         val names = membership.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
         add(ClassicRow.Line("me-access", stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed)) + ": " + when {
@@ -242,11 +258,11 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
         }))
 
         add(ClassicRow.Heading("h-settings", stringResource(R.string.settings_heading)))
-        add(item("me-appearance", stringResource(R.string.settings_appearance), stringResource(R.string.settings_appearance_detail), R.drawable.ic_nav_home) { actions.onSettings(SETTINGS_APPEARANCE) })
-        add(item("me-accessibility", stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_detail), R.drawable.ic_nav_me) { actions.onSettings(SETTINGS_ACCESSIBILITY) })
-        add(item("me-notifications", stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_detail), R.drawable.ic_tool_notices) { actions.onSettings(SETTINGS_NOTIFICATIONS) })
-        if (actions.arrangeHome) add(item("me-home", stringResource(R.string.settings_home_navigation), stringResource(R.string.settings_home_navigation_detail), R.drawable.ic_nav_tools) { actions.onSettings(SETTINGS_HOME) })
-        add(item("me-language", stringResource(R.string.language_heading), mv.mns.ngo.Languages.supported.firstOrNull { it.tag == mv.mns.ngo.Languages.current() }?.nativeName, R.drawable.ic_tool_notes) { actions.onSettings(SETTINGS_LANGUAGE) })
+        add(item("me-appearance", stringResource(R.string.settings_appearance), stringResource(R.string.settings_appearance_detail), R.drawable.ic_set_appearance, SettingColour.APPEARANCE) { actions.onSettings(SETTINGS_APPEARANCE) })
+        add(item("me-accessibility", stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_detail), R.drawable.ic_set_accessibility, SettingColour.ACCESSIBILITY) { actions.onSettings(SETTINGS_ACCESSIBILITY) })
+        add(item("me-notifications", stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_detail), R.drawable.ic_tool_notices, SettingColour.NOTIFICATIONS) { actions.onSettings(SETTINGS_NOTIFICATIONS) })
+        if (actions.arrangeHome) add(item("me-home", stringResource(R.string.settings_home_navigation), stringResource(R.string.settings_home_navigation_detail), R.drawable.ic_nav_home, SettingColour.HOME) { actions.onSettings(SETTINGS_HOME) })
+        add(item("me-language", stringResource(R.string.language_heading), mv.mns.ngo.Languages.supported.firstOrNull { it.tag == mv.mns.ngo.Languages.current() }?.nativeName, R.drawable.ic_set_language, SettingColour.LANGUAGE) { actions.onSettings(SETTINGS_LANGUAGE) })
 
         add(ClassicRow.Heading("h-account", stringResource(R.string.me_account)))
         add(ClassicRow.Line("me-ways", stringResource(when {
@@ -274,13 +290,13 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
         // The organisation's settings and switching organisation together (approved design 14).
         if (actions.onOrgSettings != null || actions.onSwitch != null) {
             add(ClassicRow.Heading("h-org", stringResource(R.string.org_settings_organisation)))
-            actions.onOrgSettings?.let { add(item(ME_ORG_SETTINGS, stringResource(R.string.me_org_settings), stringResource(R.string.org_settings_detail), R.drawable.ic_tool_groups, it)) }
+            actions.onOrgSettings?.let { add(item(ME_ORG_SETTINGS, stringResource(R.string.me_org_settings), stringResource(R.string.org_settings_detail), R.drawable.ic_set_organisation, SettingColour.ORGANISATION, it)) }
             actions.onSwitch?.let { add(ClassicRow.Action("switch", stringResource(R.string.org_switch), onClick = it)) }
         }
 
         add(ClassicRow.Heading("h-about", stringResource(R.string.me_about)))
         add(item("me-updates", stringResource(R.string.update_heading), stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)),
-            R.drawable.ic_nav_inbox) { actions.onSettings(SETTINGS_UPDATES) })
+            R.drawable.ic_set_updates, SettingColour.UPDATES) { actions.onSettings(SETTINGS_UPDATES) })
     }
     // Finding a word here searches this person's settings: only what they may change is listed (redesign stage 2).
     ClassicPage(top = { PageHeading(name) }, rows = rows, focusId = focusId, findable = true)
@@ -324,23 +340,23 @@ object OrgSettingsRow {
 @Composable
 fun OrgSettingsPage(orgName: String, actions: OrgSettingsActions, onBack: () -> Unit, focusId: String? = null) {
     val open = stringResource(R.string.org_open)
-    fun item(id: String, title: String, detail: String?, icon: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, onClick)
+    fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
     val rows = buildList {
         add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.back_to_me), onClick = onBack))
         if (actions.onProfile != null || actions.onFeatures != null || actions.onLook != null) {
             add(ClassicRow.Heading("h-os-org", stringResource(R.string.org_settings_organisation)))
-            actions.onProfile?.let { add(item(OrgSettingsRow.PROFILE, stringResource(R.string.org_profile_row, orgName), stringResource(R.string.org_profile_detail), R.drawable.ic_tool_groups, it)) }
-            actions.onFeatures?.let { add(item(OrgSettingsRow.FEATURES, stringResource(R.string.features_heading), stringResource(R.string.org_settings_features_detail), R.drawable.ic_nav_tools, it)) }
-            actions.onLook?.let { add(item(OrgSettingsRow.LOOK, stringResource(R.string.design_look_heading), stringResource(R.string.org_settings_look_detail), R.drawable.ic_tool_reports, it)) }
+            actions.onProfile?.let { add(item(OrgSettingsRow.PROFILE, stringResource(R.string.org_profile_row, orgName), stringResource(R.string.org_profile_detail), R.drawable.ic_set_organisation, SettingColour.ORGANISATION, it)) }
+            actions.onFeatures?.let { add(item(OrgSettingsRow.FEATURES, stringResource(R.string.features_heading), stringResource(R.string.org_settings_features_detail), R.drawable.ic_nav_tools, SettingColour.HOME, it)) }
+            actions.onLook?.let { add(item(OrgSettingsRow.LOOK, stringResource(R.string.design_look_heading), stringResource(R.string.org_settings_look_detail), R.drawable.ic_set_appearance, SettingColour.APPEARANCE, it)) }
         }
         if (actions.onAccess != null || actions.onSignatures != null) {
             add(ClassicRow.Heading("h-os-people", stringResource(R.string.org_settings_people)))
-            actions.onAccess?.let { add(item(OrgSettingsRow.ACCESS, stringResource(R.string.access_heading), stringResource(R.string.access_entry_detail), R.drawable.ic_tool_people, it)) }
-            actions.onSignatures?.let { add(item(OrgSettingsRow.SIGNATURES, stringResource(R.string.signatures_heading), stringResource(R.string.org_settings_signatures_detail), R.drawable.ic_tool_notes, it)) }
+            actions.onAccess?.let { add(item(OrgSettingsRow.ACCESS, stringResource(R.string.access_heading), stringResource(R.string.access_entry_detail), R.drawable.ic_tool_access, toolAccent("access"), it)) }
+            actions.onSignatures?.let { add(item(OrgSettingsRow.SIGNATURES, stringResource(R.string.signatures_heading), stringResource(R.string.org_settings_signatures_detail), R.drawable.ic_set_signature, SettingColour.SIGNATURES, it)) }
         }
         actions.onHistory?.let {
             add(ClassicRow.Heading("h-os-records", stringResource(R.string.org_settings_records)))
-            add(item(OrgSettingsRow.HISTORY, stringResource(R.string.history_heading), stringResource(R.string.history_entry_detail), R.drawable.ic_tool_reports, it))
+            add(item(OrgSettingsRow.HISTORY, stringResource(R.string.history_heading), stringResource(R.string.history_entry_detail), R.drawable.ic_tool_history, toolAccent("history"), it))
         }
         if (actions.onClearTests != null || actions.onDeleteRecords != null) {
             add(ClassicRow.Heading("h-danger", stringResource(R.string.me_danger)))

@@ -232,6 +232,9 @@ fun AccessEditScreen(
     /** What Back says when this was opened from a member's page. */
     backText: String? = null,
     groups: List<Group> = emptyList(),
+    /** This person's access as stored now (live): what saving changes is said against it, even if someone else
+     *  changed it after this page opened (reviewer, 2026-12-21). */
+    stored: AccessEntry? = existing,
     /**
      * For an email added by mistake (a wrong or made-up address): move its access to the right
      * email, or remove it completely. Null where not allowed (owners, oneself, without Manage access).
@@ -370,7 +373,7 @@ fun AccessEditScreen(
             }
             // Before saving, what saving changes (an existing entry): said, so nothing changes by surprise.
             if (existing != null && !owner && !existing.owner) {
-                val change = PermissionChange.of(existing.permissions, AccessEntry(existing.email, active, false, emptyList(),
+                val change = PermissionChange.of((stored ?: existing).permissions, AccessEntry(existing.email, active, false, emptyList(),
                     position = position.ifEmpty { null }).withRoles(positions, groups, extras).permissions)
                 changeWords(change)?.let { StatusText(it, isError = false, Modifier.padding(horizontal = 4.dp)) }
             }
