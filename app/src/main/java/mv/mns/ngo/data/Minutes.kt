@@ -96,7 +96,7 @@ object Minutes {
         fun many(heading: String, values: List<String>) {
             if (values.isEmpty()) return
             if (heading.isNotBlank()) add(heading)
-            values.forEachIndexed { index, v -> add("${index + 1}. $v") }
+            values.forEachIndexed { index, v -> add(Meeting.agendaLine(index, v)) }
         }
         template.parts.filter { it.on && !(outside && it.part in MinutesTemplate.GROUP_ONLY) }.forEach { p ->
             when (p.part) {

@@ -425,9 +425,11 @@ fun MeetingsArea(
 
     BackHandler(onBack = onBack)
     val liveNow = meetings.filter { it.live }
-    val coming = meetings.filter { it.comingUp(today) && !it.live }.sortedWith(compareBy({ it.date }, { it.time }))
+    // Over by the clock, not only by the date: what ended earlier today waits to be recorded instead.
+    val now = remember(meetings) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date()) }
+    val coming = meetings.filter { it.comingUp(today, now) && !it.live }.sortedWith(compareBy({ it.date }, { it.time }))
     // Planned, its date passed, and neither recorded nor called off: for those responsible to answer.
-    val waiting = meetings.filter { it.waitingToBeRecorded(today) }.takeIf { rights.canPlan || rights.isChair || rights.canRecord }.orEmpty()
+    val waiting = meetings.filter { it.waitingToBeRecorded(today, now) }.takeIf { rights.canPlan || rights.isChair || rights.canRecord }.orEmpty()
     val calledOff = meetings.filter { it.notHeld }
     val held = meetings.filter { it.held }
     val openFollowUps = held.flatMap { m -> m.followUps.filter { !it.done }.map { it to m } }
@@ -642,7 +644,7 @@ private fun MeetingView(
         }
         if (meeting.agenda.isNotEmpty()) {
             add(ClassicRow.Heading("h-agenda", stringResource(R.string.meeting_agenda)))
-            meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", "${index + 1}. $item")) }
+            meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", Meeting.agendaLine(index, item))) }
         }
         if (meeting.held) {
             add(ClassicRow.Line("present", if (meeting.imported) pluralStringResource(R.plurals.meeting_present_only, meeting.present.size, meeting.present.size)
@@ -754,7 +756,7 @@ private fun NoticeView(
         meetingWhere(n.meeting)?.let { add(ClassicRow.Line("where", it)) }
         if (n.meeting.agenda.isNotEmpty()) {
             add(ClassicRow.Heading("h-agenda", stringResource(R.string.meeting_agenda)))
-            n.meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", "${index + 1}. $item")) }
+            n.meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", Meeting.agendaLine(index, item))) }
         }
         // A chair approves what a planner prepared; it then goes out to the group.
         if (n.state == MeetingNotice.WAITING && rights.isChair) {
@@ -1230,7 +1232,7 @@ internal fun DecisionPage(
         Section {
             if (agenda.isNotEmpty()) {
                 DropDownChoice(stringResource(R.string.decision_agenda_item), listOf("-1" to stringResource(R.string.decision_no_item)) +
-                    agenda.mapIndexed { index, item -> index.toString() to "${index + 1}. $item" }, d.agendaItem.toString(), canChange) { chosen ->
+                    agenda.mapIndexed { index, item -> index.toString() to Meeting.agendaLine(index, item) }, d.agendaItem.toString(), canChange) { chosen ->
                     val item = chosen.toInt()
                     // Picked from the agenda, its words are a start, tidied as needed.
                     d = d.copy(agendaItem = item, text = d.text.ifBlank { agenda.getOrNull(item).orEmpty() })

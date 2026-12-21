@@ -471,7 +471,7 @@ private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: 
         Section {
             if (agenda.isNotEmpty()) {
                 DropDownChoice(stringResource(R.string.decision_agenda_item), listOf("-1" to stringResource(R.string.decision_no_item)) +
-                    agenda.mapIndexed { index, item -> index.toString() to "${index + 1}. $item" }, vote.agendaItem.toString(), !busy) { chosen ->
+                    agenda.mapIndexed { index, item -> index.toString() to Meeting.agendaLine(index, item) }, vote.agendaItem.toString(), !busy) { chosen ->
                     val item = chosen.toInt()
                     vote = vote.copy(agendaItem = item, about = vote.about.ifBlank { agenda.getOrNull(item).orEmpty() })
                     aboutError = false

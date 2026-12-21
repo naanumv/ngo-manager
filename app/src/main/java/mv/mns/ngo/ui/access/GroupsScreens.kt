@@ -740,7 +740,9 @@ fun GroupPage(
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         addAll(live.rows(busy))
-        if (changed && live.theirs == null) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
+        // Said with the button's own word: Add for a new group, Save for one already there (reviewer, 2026-12-21).
+        if (changed && live.theirs == null) add(ClassicRow.Line("unsaved",
+            if (existing == null) stringResource(R.string.unsaved_new_line, stringResource(R.string.access_add_button)) else stringResource(R.string.unsaved_line)))
         if (draft.closed) add(ClassicRow.Line("closed", stringResource(R.string.group_closed_note)))
         val openLabel = stringResource(R.string.org_open)
         add(ClassicRow.Item(PART_PROFILE, stringResource(R.string.group_part_profile), listOfNotNull(draft.name.ifBlank { null },

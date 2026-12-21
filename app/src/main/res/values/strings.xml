@@ -4331,7 +4331,6 @@
     <string name="class_open_class">Open the class</string>
     <string name="class_planned_no_dates">Give the class its first and last day to see what this comes to each month and in all.</string>
     <string name="class_planned_short_classes">That is %1$d fewer than the least of %2$d classes.</string>
-    <string name="class_planned_short_hours">That is %1$s hours fewer than the least of %2$d hours.</string>
     <string name="class_planned_heading">What this timetable comes to</string>
     <string name="class_left_on">Left the class</string>
     <string name="class_left_on_said">Left the class on %1$s.</string>
@@ -4392,7 +4391,6 @@
     <string name="class_changes_count">Cancelled %1$d, moved %2$d, extra classes %3$d.</string>
     <string name="class_changes_by">%1$s: cancelled %2$d, moved %3$d, extra %4$d.</string>
     <string name="class_least_classes_said">%1$d classes held of at least %2$d this term.</string>
-    <string name="class_least_hours_said">%1$s hours held of at least %2$d this term.</string>
     <string name="class_change_cancel">Cancel a day</string>
     <string name="class_change_move">Move a day</string>
     <string name="class_change_extra">Add an extra class</string>
@@ -5862,18 +5860,6 @@
         <item quantity="one">%1$s: %2$d student waiting for your answer</item>
         <item quantity="other">%1$s: %2$d students waiting for your answer</item>
     </plurals>
-    <plurals name="class_planned_week">
-        <item quantity="one">%1$d class a week, %2$s hours.</item>
-        <item quantity="other">%1$d classes a week, %2$s hours.</item>
-    </plurals>
-    <plurals name="class_planned_whole">
-        <item quantity="one">From %1$s to %2$s: %3$d class, %4$s hours, after the academic calendar\'s breaks and the days changed.</item>
-        <item quantity="other">From %1$s to %2$s: %3$d classes, %4$s hours, after the academic calendar\'s breaks and the days changed.</item>
-    </plurals>
-    <plurals name="class_planned_month">
-        <item quantity="one">%1$s: %2$d class, %3$s hours.</item>
-        <item quantity="other">%1$s: %2$d classes, %3$s hours.</item>
-    </plurals>
     <plurals name="class_held_so_far">
         <item quantity="one">%1$d class held so far.</item>
         <item quantity="other">%1$d classes held so far.</item>
@@ -6842,4 +6828,23 @@
         <item quantity="one">%d class can be chosen</item>
         <item quantity="other">%d classes can be chosen</item>
     </plurals>
+    <plurals name="class_hours">
+        <item quantity="one">%1$s hour</item>
+        <item quantity="other">%1$s hours</item>
+    </plurals>
+    <plurals name="class_planned_week_h">
+        <item quantity="one">%1$d class a week, %2$s.</item>
+        <item quantity="other">%1$d classes a week, %2$s.</item>
+    </plurals>
+    <plurals name="class_planned_month_h">
+        <item quantity="one">%1$s: %2$d class, %3$s.</item>
+        <item quantity="other">%1$s: %2$d classes, %3$s.</item>
+    </plurals>
+    <plurals name="class_planned_whole_h">
+        <item quantity="one">From %1$s to %2$s: %3$d class, %4$s, after the academic calendar\'s breaks and the days changed.</item>
+        <item quantity="other">From %1$s to %2$s: %3$d classes, %4$s, after the academic calendar\'s breaks and the days changed.</item>
+    </plurals>
+    <string name="class_planned_short_h">That is %1$s fewer than the least of %2$s.</string>
+    <string name="class_least_hours_held">%1$s held of at least %2$s this term.</string>
+    <string name="unsaved_new_line">Not added yet. Press %1$s at the top to add it.</string>
 </resources>

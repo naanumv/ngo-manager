@@ -121,7 +121,7 @@ internal fun MemberCardWords.said(): String {
  *
  * It fits itself to what it holds (owner, 2026-12-21: "only 4 fields and no real design"; reviewer: "adaptive"): the
  * words get smaller, down to a size still easy to read, then the answers go into two columns, then the card grows
- * taller (up to a square); an answer longer than two lines ends with "…". Only what still does not fit is left out,
+ * taller (up to a square); an answer is never cut short. Only what still does not fit is left out,
  * and [memberCardLeftOut] says how many lines, so the designer warns before anyone shares a card that lost something.
  */
 internal fun memberCardPicture(card: MemberCardWords, look: OrgLook, numberLine: String?, sinceLine: String?, validLine: String? = null): Bitmap {
@@ -138,21 +138,28 @@ private const val CARD_WIDTH = 1012
 /** A bank card's shape; taller only when what it holds needs it, never past a square. */
 private const val CARD_HEIGHT = 638
 private const val TALLEST_CARD = 1012
-/** The words under the name start at this size and get smaller, down to [SMALLEST_LINE], before the card grows. */
-private const val LARGEST_LINE = 34f
-private const val SMALLEST_LINE = 28f
+/**
+ * The words under the name start at this size and get smaller, but never below [SMALLEST_LINE]: past it the card
+ * grows taller, then says what does not fit (reviewer, 2026-12-21: "do not silently shrink text to an unreadable size").
+ */
+private const val LARGEST_LINE = 36f
+private const val SMALLEST_LINE = 32f
 /** The photo's size at the foot of a side band. */
 private const val SIDE_PHOTO = 200f
 /** Narrower than this, two columns would cut most answers short. */
 private const val SMALLEST_COLUMN = 380f
 
 /** The card's height: a bank card's, or as much taller as its lines need. */
-private fun cardHeight(card: MemberCardWords, look: OrgLook, numberLine: String?, sinceLine: String?, validLine: String?): Int =
-    generateSequence(CARD_HEIGHT) { it + 40 }.takeWhile { it < TALLEST_CARD }.plus(TALLEST_CARD)
-        .firstOrNull { layOutCard(card, look, numberLine, sinceLine, validLine, it, null) == 0 } ?: TALLEST_CARD
+private fun cardHeight(card: MemberCardWords, look: OrgLook, numberLine: String?, sinceLine: String?, validLine: String?): Int {
+    val heights = generateSequence(CARD_HEIGHT) { it + 40 }.takeWhile { it < TALLEST_CARD }.plus(TALLEST_CARD).toList()
+    // Growing taller comes before two columns, which wrap each answer more.
+    return heights.firstOrNull { layOutCard(card, look, numberLine, sinceLine, validLine, it, null, columnsAllowed = false) == 0 }
+        ?: heights.firstOrNull { layOutCard(card, look, numberLine, sinceLine, validLine, it, null) == 0 } ?: TALLEST_CARD
+}
 
 /** Lays the card out at height [h], drawing it on [c] when given; returns how many lines did not fit. */
-private fun layOutCard(card: MemberCardWords, look: OrgLook, numberLine: String?, sinceLine: String?, validLine: String?, h: Int, c: Canvas?): Int {
+private fun layOutCard(card: MemberCardWords, look: OrgLook, numberLine: String?, sinceLine: String?, validLine: String?, h: Int, c: Canvas?,
+                       columnsAllowed: Boolean = true): Int {
     val w = CARD_WIDTH; val margin = 48f
     fun paint(size: Float, bold: Boolean, colour: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size; color = colour; typeface = Typeface.create(if (look.font == Looks.SERIF) Typeface.SERIF else Typeface.SANS_SERIF,
@@ -197,13 +204,17 @@ private fun layOutCard(card: MemberCardWords, look: OrgLook, numberLine: String?
         }
         left = bandWidth + margin; top = 48f
     } else {
-        c?.let { it.save(); it.clipRect(0f, 0f, w.toFloat(), 170f); it.drawRoundRect(RectF(0f, 0f, w.toFloat(), 340f), 36f, 36f, band); it.restore() }
-        var x = margin
-        if (look.logo != null) { drawLogo(x, 30f, 110f); x += 138f }
-        val bandTop = if (card.title != null) 30f else 55f
-        val afterName = draw(layout(card.organisation, paint(if (card.title != null) 40f else 44f, true, onBand), (w - x - margin).toInt(), if (card.title != null) 1 else 2), x, bandTop)
-        card.title?.let { draw(layout(it, paint(32f, false, onBand), (w - x - margin).toInt(), 1), x, afterName + 4f) }
-        left = margin; top = 200f
+        // The band is as tall as the organisation's name needs (up to two lines) with the card's title under it,
+        // so a long name is never cut short (reviewer, 2026-12-21).
+        val x = if (look.logo != null) margin + 138f else margin
+        val nameLayout = layout(card.organisation, paint(40f, true, onBand), (w - x - margin).toInt(), 2)
+        val titleLayout = card.title?.let { layout(it, paint(30f, false, onBand), (w - x - margin).toInt(), 1) }
+        val bandHeight = maxOf(170f, 30f + nameLayout.height + (titleLayout?.let { it.height + 4f } ?: 0f) + 26f)
+        c?.let { it.save(); it.clipRect(0f, 0f, w.toFloat(), bandHeight); it.drawRoundRect(RectF(0f, 0f, w.toFloat(), bandHeight * 2), 36f, 36f, band); it.restore() }
+        if (look.logo != null) drawLogo(margin, 30f, 110f)
+        val afterName = draw(nameLayout, x, 30f)
+        titleLayout?.let { draw(it, x, afterName + 4f) }
+        left = margin; top = bandHeight + 30f
     }
     logo?.recycle()
     // Across the top, the member's photo is at the end of their part.
@@ -229,18 +240,19 @@ private fun layOutCard(card: MemberCardWords, look: OrgLook, numberLine: String?
     fun height(size: Float, columns: Int): Float {
         val p = paint(size, false, Color.DKGRAY)
         val width = ((right - left - (columns - 1) * 24f) / columns).toInt()
-        val heights = lines.map { layout(it, p, width, 2).height + 4f }
+        val heights = lines.map { layout(it, p, width).height + 4f }
         return if (columns == 1) heights.sum() else heights.chunked(columns).sumOf { row -> row.max().toDouble() }.toFloat()
     }
     var size = LARGEST_LINE; var columns = 1
     while (size > SMALLEST_LINE && height(size, 1) > room) size -= 2f
     // Two columns only where each is still wide enough for an answer; otherwise the card grows taller instead.
-    if (height(size, 1) > room && lines.size > 1 && (right - left - 24f) / 2 >= SMALLEST_COLUMN) { columns = 2; size = LARGEST_LINE; while (size > SMALLEST_LINE && height(size, 2) > room) size -= 2f }
+    if (columnsAllowed && height(size, 1) > room && lines.size > 1 && (right - left - 24f) / 2 >= SMALLEST_COLUMN) { columns = 2; size = LARGEST_LINE; while (size > SMALLEST_LINE && height(size, 2) > room) size -= 2f }
     val p = paint(size, false, Color.DKGRAY)
     val columnWidth = (right - left - (columns - 1) * 24f) / columns
     var shown = 0
     for (row in lines.chunked(columns)) {
-        val laid = row.map { layout(it, p, columnWidth.toInt(), 2) }
+        // Each answer whole, never cut with "…": what does not fit is counted and said instead.
+        val laid = row.map { layout(it, p, columnWidth.toInt()) }
         val rowHeight = laid.maxOf { it.height } + 4f
         if (y + rowHeight > bottom) break
         laid.forEachIndexed { i, l -> draw(l, left + i * (columnWidth + 24f), y) }

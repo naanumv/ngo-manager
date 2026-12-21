@@ -491,7 +491,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (live) add(ClassicRow.Line("live", stringResource(R.string.design_live)))
-        else if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
+        else if (changed) add(ClassicRow.Line("unsaved",
+            if (existing == null) stringResource(R.string.unsaved_new_line, stringResource(R.string.class_add_now)) else stringResource(R.string.unsaved_line)))
         if ((checked || live) && (nameProblem != null || teacherProblem != null)) add(ClassicRow.Line("problem",
             stringResource(nameProblem ?: teacherProblem!!), error = true, live = true))
         add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.class_part_about), listOfNotNull(name.ifBlank { null },

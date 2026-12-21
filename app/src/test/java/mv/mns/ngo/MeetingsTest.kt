@@ -424,4 +424,24 @@ class MeetingsTest {
         // The position leaving the group takes its single holders with it.
         assertTrue(g.withoutPlace("pos_extra").chairs.isEmpty())
     }
+
+    /** Reviewer, 2026-12-21: "2. 1." when an item was typed with its own number; shown once, kept as typed. */
+    @Test
+    fun anAgendaItemsOwnNumberIsNotShownTwice() {
+        assertEquals("2. Budget", Meeting.agendaLine(1, "1. Budget"))
+        assertEquals("1. Trip", Meeting.agendaLine(0, "1) Trip"))
+        assertEquals("3. 2026 plan", Meeting.agendaLine(2, "2026 plan"))
+        assertEquals("1. 1.", Meeting.agendaLine(0, "1."))
+    }
+
+    /** Reviewer, 2026-12-21: a meeting earlier today was still "Coming up" in the evening. */
+    @Test
+    fun aMeetingOverByTheClock_isNoLongerComingUp() {
+        val m = Meeting(id = "m", date = "2026-12-21", time = "10:00", endTime = "11:30", held = false)
+        assertTrue(m.comingUp("2026-12-21", "09:00"))
+        assertFalse(m.comingUp("2026-12-21", "12:00"))
+        assertTrue(m.waitingToBeRecorded("2026-12-21", "12:00"))
+        assertTrue(m.comingUp("2026-12-21"))
+        assertTrue(m.comingUp("2026-12-20", "23:00"))
+    }
 }

@@ -4100,7 +4100,6 @@
     <string name="class_open_class">ކުލާސް ހުޅުވާ</string>
     <string name="class_planned_no_dates">ކޮންމެ މަހަކާއި ޖުމްލަ ކިހާވަރެއް ވާނެތޯ ބެލުމަށް، ކުލާހުގެ ފުރަތަމަ ދުވަހާއި ފަހު ދުވަސް ލިޔޭ.</string>
     <string name="class_planned_short_classes">އެއީ މަދުވެގެން ބޭނުންވާ %2$d ކުލާހަށް ވުރެ %1$d މަދު.</string>
-    <string name="class_planned_short_hours">އެއީ މަދުވެގެން ބޭނުންވާ %2$d ގަޑިއިރަށް ވުރެ %1$s ގަޑިއިރު މަދު.</string>
     <string name="class_planned_heading">މި ޓައިމްޓޭބަލުން ލިބޭނެ ކުލާސްތައް</string>
     <string name="class_left_on">ކުލާހުން ވަކިވި ދުވަސް</string>
     <string name="class_left_on_said">%1$s ގައި ކުލާހުން ވަކިވި.</string>
@@ -4161,7 +4160,6 @@
     <string name="class_changes_count">ކެންސަލްކުރި %1$d، ބަދަލުކުރި %2$d، އިތުރު ކުލާސް %3$d.</string>
     <string name="class_changes_by">%1$s: ކެންސަލް %2$d، ބަދަލު %3$d، އިތުރު %4$d.</string>
     <string name="class_least_classes_said">މި ޓާމުގައި ބާއްވަންޖެހޭ އެންމެ މަދު %2$d ކުލާހުގެ ތެރެއިން %1$d ބާއްވައިފި.</string>
-    <string name="class_least_hours_said">މި ޓާމުގައި ބާއްވަންޖެހޭ އެންމެ މަދު %2$d ގަޑިއިރުގެ ތެރެއިން %1$s ގަޑިއިރު ބާއްވައިފި.</string>
     <string name="class_change_cancel">ދުވަހެއް ކެންސަލްކުރޭ</string>
     <string name="class_change_move">ދުވަހެއް ބަދަލުކުރޭ</string>
     <string name="class_change_extra">އިތުރު ކުލާހެއް އިތުރުކުރޭ</string>
@@ -5534,18 +5532,6 @@
     <plurals name="class_excuses_home_line">
         <item quantity="one">%1$s: ޖަވާބަށް %2$d ދަރިވަރަކު އިންތިޒާރުކުރަނީ</item>
         <item quantity="other">%1$s: ޖަވާބަށް %2$d ދަރިވަރުން އިންތިޒާރުކުރަނީ</item>
-    </plurals>
-    <plurals name="class_planned_week">
-        <item quantity="one">ހަފްތާއަކު %1$d ކުލާސް، %2$s ގަޑިއިރު.</item>
-        <item quantity="other">ހަފްތާއަކު %1$d ކުލާސް، %2$s ގަޑިއިރު.</item>
-    </plurals>
-    <plurals name="class_planned_whole">
-        <item quantity="one">%1$s އިން %2$s އަށް: %3$d ކުލާސް، %4$s ގަޑިއިރު. އެކަޑަމިކް ކަލަންޑަރުގެ ބްރޭކްތަކާއި ބަދަލުކުރި ދުވަސްތައް ނުލާ.</item>
-        <item quantity="other">%1$s އިން %2$s އަށް: %3$d ކުލާސް، %4$s ގަޑިއިރު. އެކަޑަމިކް ކަލަންޑަރުގެ ބްރޭކްތަކާއި ބަދަލުކުރި ދުވަސްތައް ނުލާ.</item>
-    </plurals>
-    <plurals name="class_planned_month">
-        <item quantity="one">%1$s: %2$d ކުލާސް، %3$s ގަޑިއިރު.</item>
-        <item quantity="other">%1$s: %2$d ކުލާސް، %3$s ގަޑިއިރު.</item>
     </plurals>
     <plurals name="class_held_so_far">
         <item quantity="one">މިހާތަނަށް %1$d ކުލާސް ބާއްވައިފި.</item>

@@ -185,4 +185,18 @@ class MemberCardTest {
         compose.waitForIdle()
         assertEquals(listOf("ID card number"), card!!.privateShown)
     }
+
+    /** Reviewer, 2026-12-21: long names, long addresses, English and Thaana together, at a readable size. */
+    @Test
+    fun longNames_longAddresses_andThaana_fitAtAReadableSize() {
+        val card = MemberCardWords("ބީވިސަމް - Blind and Visually Impaired Society of Maldives", "Aishath Mohamed Ibrahim Didi Hithadhoo",
+            "1214", "2019", "Current member", title = "Membership card",
+            details = listOf("Address" to "Maavaidhoo, Magu 12, Hithadhoo, Addu City, Maldives", "ރަށް" to "ހިތަދޫ، އައްޑޫ",
+                "Phone" to "7771234", "Blood group" to "O+", "Emergency contact" to "Mohamed Ibrahim, 7779876", "Atoll" to "Seenu"),
+            validUntil = "31 Dec 2026", back = "If found, please return to the BVISM office in Hithadhoo.")
+        assertEquals(0, mv.mns.ngo.ui.members.memberCardLeftOut(card, OrgLook(), "Member No. 1214", "Member since 2019", "Valid until 31 Dec 2026"))
+        val picture = memberCardPicture(card, OrgLook(), "Member No. 1214", "Member since 2019", "Valid until 31 Dec 2026")
+        assertTrue(picture.height <= 1012)
+        java.io.FileOutputStream("build/shots/member-card-long-thaana.png").use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

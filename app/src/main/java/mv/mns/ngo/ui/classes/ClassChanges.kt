@@ -110,7 +110,7 @@ internal fun ChangesArea(orgId: String, c: SchoolClass, changes: List<ClassChang
                 tone = if (held.size >= c.leastClasses) ClassicRow.GOOD else ClassicRow.PLAIN))
             if (c.leastHours > 0) {
                 val (hours, known) = ClassCalendar.hoursHeld(c, held, list)
-                add(ClassicRow.Line("least-hours", listOfNotNull(stringResource(R.string.class_least_hours_said, mv.mns.ngo.data.ClassResults.mark(hours), c.leastHours),
+                add(ClassicRow.Line("least-hours", listOfNotNull(stringResource(R.string.class_least_hours_held, hoursSaid(hours), hoursSaid(c.leastHours.toDouble())),
                     if (known < held.size) pluralStringResource(R.plurals.class_least_hours_unknown, held.size - known, held.size - known) else null).joinToString(" "),
                     tone = if (hours >= c.leastHours) ClassicRow.GOOD else ClassicRow.PLAIN))
             }

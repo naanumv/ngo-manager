@@ -619,15 +619,16 @@ internal fun timetableWords(c: SchoolClass): String? =
 internal fun plannedLines(c: SchoolClass, entries: List<CalendarEntry>, changes: List<ClassChange>): List<String> {
     val slots = c.slots.filter { it.from.isNotEmpty() }
     if (slots.isEmpty()) return emptyList()
-    fun hours(minutes: Int) = mv.mns.ngo.data.ClassResults.mark(Math.round(minutes / 6.0) / 10.0)
+    // "1 hour", "1.5 hours", "2 hours" (reviewer, 2026-12-21: "1 hours" was said).
+    @Composable fun hours(minutes: Int): String = hoursSaid(Math.round(minutes / 6.0) / 10.0)
     val weekMinutes = slots.sumOf { ClassCalendar.minutes(it) ?: 0 }
-    val lines = mutableListOf(pluralStringResource(R.plurals.class_planned_week, slots.size, slots.size, hours(weekMinutes)))
+    val lines = mutableListOf(pluralStringResource(R.plurals.class_planned_week_h, slots.size, slots.size, hours(weekMinutes)))
     if (c.startsOn.isEmpty() || c.endsOn.isEmpty() || c.endsOn < c.startsOn) {
         lines += stringResource(R.string.class_planned_no_dates)
         return lines
     }
     val whole = ClassCalendar.planned(c, c.startsOn, c.endsOn, entries, changes)
-    lines += pluralStringResource(R.plurals.class_planned_whole, whole.count, Dates.shown(c.startsOn), Dates.shown(c.endsOn), whole.count, hours(whole.minutes))
+    lines += pluralStringResource(R.plurals.class_planned_whole_h, whole.count, Dates.shown(c.startsOn), Dates.shown(c.endsOn), whole.count, hours(whole.minutes))
     // Each month (up to a year), from its first day in the class's time to its last.
     var month = c.startsOn.take(7)
     var shown = 0
@@ -636,11 +637,11 @@ internal fun plannedLines(c: SchoolClass, entries: List<CalendarEntry>, changes:
         val next = ClassCalendar.plusDays("$month-28", 4).take(7)
         val to = minOf(ClassCalendar.plusDays("$next-01", -1), c.endsOn)
         val p = ClassCalendar.planned(c, from, to, entries, changes)
-        lines += pluralStringResource(R.plurals.class_planned_month, p.count, monthName(month), p.count, hours(p.minutes))
+        lines += pluralStringResource(R.plurals.class_planned_month_h, p.count, monthName(month), p.count, hours(p.minutes))
         month = next; shown++
     }
     if (c.leastClasses > 0 && whole.count < c.leastClasses) lines += stringResource(R.string.class_planned_short_classes, c.leastClasses - whole.count, c.leastClasses)
-    if (c.leastHours > 0 && whole.minutes < c.leastHours * 60) lines += stringResource(R.string.class_planned_short_hours, hours(c.leastHours * 60 - whole.minutes), c.leastHours)
+    if (c.leastHours > 0 && whole.minutes < c.leastHours * 60) lines += stringResource(R.string.class_planned_short_h, hours(c.leastHours * 60 - whole.minutes), hoursSaid(c.leastHours.toDouble()))
     return lines
 }
 
@@ -779,3 +780,8 @@ fun classesOnNowRows(orgId: String, orgName: String, actor: Actor, source: Class
 /** Who a calendar entry is for: everyone, or only some classes. */
 private const val FOR_EVERYONE = "everyone"
 private const val FOR_SOME = "some"
+
+/** A number of hours in words: "1 hour", "1.5 hours". */
+@Composable
+internal fun hoursSaid(hours: Double): String =
+    pluralStringResource(R.plurals.class_hours, if (hours == 1.0) 1 else 2, mv.mns.ngo.data.ClassResults.mark(hours))

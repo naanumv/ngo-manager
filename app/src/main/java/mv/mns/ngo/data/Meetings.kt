@@ -136,7 +136,8 @@ data class Meeting(
         absent, guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) }, votes)
 
     /** Waiting for its notice to be answered: its date has passed and it was neither held nor called off. */
-    fun waitingToBeRecorded(today: String): Boolean = !held && !live && !notHeld && date.isNotEmpty() && date < today
+    fun waitingToBeRecorded(today: String, now: String = ""): Boolean =
+        !held && !live && !notHeld && date.isNotEmpty() && (date < today || (date == today && overAt(now)))
 
     /** How [key] is marked: [PRESENT], [LATE] (present, came late), [APOLOGIES], [ABSENT], or [NOT_MARKED]. */
     fun markOf(key: String): String = when (key) {
@@ -162,8 +163,15 @@ data class Meeting(
         )
     }
 
-    /** Coming up: not held, not called off, not live, and its date is today or later. */
-    fun comingUp(today: String): Boolean = !held && !notHeld && (live || date >= today)
+    /**
+     * Coming up: not held, not called off, not live, and not over: its date is later than [today], or today and its end
+     * time (its start, with no end given) not yet passed at [now] ("14:30"; empty: not known, so all of today counts).
+     * Reviewer, 2026-12-21: a meeting earlier today was still "Coming up" in the evening.
+     */
+    fun comingUp(today: String, now: String = ""): Boolean = !held && !notHeld && (live || date > today || (date == today && !overAt(now)))
+
+    /** Today and already over at [now]: its end time, or its start with no end, is earlier. */
+    private fun overAt(now: String): Boolean = now.isNotEmpty() && endTime.ifEmpty { time }.let { it.isNotEmpty() && it < now }
 
     /**
      * This meeting as saved after changes made on [before]: if what approving covers changed, it
@@ -239,6 +247,14 @@ data class Meeting(
             val changed = inYear.filter { it.id != saved.id && it.number != numbers[it.id] }.associate { it.id to numbers.getValue(it.id) }
             return numbers.getValue(saved.id) to changed
         }
+
+        /**
+         * An agenda item as shown, numbered by its place: a number typed at its start ("1. Budget", "2) Trip") is not
+         * shown again (reviewer, 2026-12-21: "2. 1." on screen). What was typed is kept as it was.
+         */
+        fun agendaLine(index: Int, item: String): String = "${index + 1}. " + item.replaceFirst(TYPED_NUMBER, "").ifBlank { item }
+
+        private val TYPED_NUMBER = Regex("""^\s*[0-9٠-٩]{1,3}\s*[.)\-:]\s*""")
 
         /** Lines typed one per line, without empty ones: agenda items, decisions, guests. */
         fun lines(text: String): List<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
