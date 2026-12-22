@@ -117,6 +117,16 @@ while others have it open) shows at once for everyone who may see it, without le
 - What a student memorised before is chosen by surah and verse, from and up to, as each day is (owner: "Part 1,
   Part 3" did not match the days). The parts are worked out from them for recitation tests; a range kept by parts
   only stays as it was until changed. Kept with the range: startSurah/startVerse/endSurah/endVerse (rules unchanged).
+- NEXT BUILD (owner, 2026-12-22):
+  1. Teachers' attendance brought in for a class combined into another leaves out the days after it was combined,
+     as the students' import does (the form has Hifz batch 2 days on 20, 24, 27, 31 Aug and 7 Sep 2026, after its
+     students' last day there, 17 Aug). Until then the owner does not bring the form into Hifz batch 2.
+  2. Weak point: in a class's set-up, unticking a student already in the class takes them out silently (14 became 13),
+     with their days and marks no longer counted. A student already in the class is never removed by unticking: they
+     are marked as left on a day (kept in its history, as "left the class" does), and the set-up says so and asks
+     first; only someone just ticked and not yet saved is simply unticked. The same for teachers.
+  3. Offered, waiting for the owner: say the real amount memorised ("about 1 and a half juz, ending in juz 2") instead
+     of "Part 1 to 2" (new text for the translator).
 
 ## LIVE DOCUMENT DESIGNS, THE WAKE-UP IN MNS-PUBLIC (features, 2026-12-18)
  - Every document drawn by one painter (ui/documents/DocumentPdf.kt) in the organisation's look (data/Look.kt,
