@@ -107,11 +107,11 @@ while others have it open) shows at once for everyone who may see it, without le
 
 
 ## 2026-12-22 (after 0.1.271)
-- Reported: teachers' attendance missing from every class (one Arabic class lists days with no teacher marked). The
-  code reading and showing it was checked and is unchanged since it was brought in on 7 Dec; no step found that
-  removes it. Without read access to the database here the cause is not confirmed; the owner brings the form in again
-  (Class_teachers_attendance_marking_Responses.xlsx, the class managers' Google Form): days already there only get
-  the marks they miss.
+- Reported: teachers' attendance missing from classes. Found from the owner's screenshots: nothing was lost. Arabic
+  batch 1 has it exactly as the form (Ali Amjad 19 of 24, 79.2%, 5 on leave, brought in 7 Dec 13:24); the other three
+  classes say "no days marked yet": it was never brought in there. Their "Days" lists are the students' days, each
+  "No teacher marked", which looked like records without marks. Hifz batch 2 joined Hifz batch 1 on 9 Sep 2026 and its
+  last day in the form is 7 Sep, so all of it belongs to batch 2.
 - A class combined into another (Hifz batch 2) now also has its teachers' attendance brought in, marked and moved, as
   its students' past days are (it was blocked once the class was combined).
 - What a student memorised before is chosen by surah and verse, from and up to, as each day is (owner: "Part 1,
@@ -119,8 +119,10 @@ while others have it open) shows at once for everyone who may see it, without le
   only stays as it was until changed. Kept with the range: startSurah/startVerse/endSurah/endVerse (rules unchanged).
 - NEXT BUILD (owner, 2026-12-22):
   1. Teachers' attendance brought in for a class combined into another leaves out the days after it was combined,
-     as the students' import does (the form has Hifz batch 2 days on 20, 24, 27, 31 Aug and 7 Sep 2026, after its
-     students' last day there, 17 Aug). Until then the owner does not bring the form into Hifz batch 2.
+     as the students' import does (a guard; BVISM's form has none after Hifz batch 2's 9 Sep).
+  4. Teachers' attendance shown clearly: the class page says how many days are marked ("19 of 24 days"); the page
+     tells the days the teachers were marked apart from the students' days still waiting for them; the warning says
+     it covers the last 4 weeks and opens those days.
   2. Weak point: in a class's set-up, unticking a student already in the class takes them out silently (14 became 13),
      with their days and marks no longer counted. A student already in the class is never removed by unticking: they
      are marked as left on a day (kept in its history, as "left the class" does), and the set-up says so and asks
