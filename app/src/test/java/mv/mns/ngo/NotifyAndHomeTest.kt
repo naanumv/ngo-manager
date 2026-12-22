@@ -96,15 +96,18 @@ class NotifyAndHomeTest {
         assertEquals(listOf("a", "b"), HomeLayout.movedUp(listOf("a", "b"), "a"))
     }
 
-    /** Owner, 2026-12-22: hiding a tool on Home in one organisation must not hide it in another. */
+    /** Owner, 2026-12-22: Home's arrangement is each person's own, in each organisation. */
     @Test
     fun eachOrganisationKeepsItsOwnHome() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
-        HomeLayout.useFor(context, "org_a")
+        HomeLayout.useFor(context, "owner", "org_a")
         HomeLayout.setShown(context, "activities", false)
-        HomeLayout.useFor(context, "org_b")
+        HomeLayout.useFor(context, "owner", "org_b")
         assertEquals(false, "activities" in HomeLayout.hidden)
-        HomeLayout.useFor(context, "org_a")
+        // Another account on the same phone, in the same organisation, has its own (owner, 2026-12-22).
+        HomeLayout.useFor(context, "personal", "org_a")
+        assertEquals(false, "activities" in HomeLayout.hidden)
+        HomeLayout.useFor(context, "owner", "org_a")
         assertEquals(true, "activities" in HomeLayout.hidden)
         HomeLayout.setShown(context, "activities", true)
     }

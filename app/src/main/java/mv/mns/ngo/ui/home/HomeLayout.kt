@@ -7,8 +7,9 @@ import androidx.compose.runtime.setValue
 
 /**
  * How this person arranges Home's tools on this phone (Settings, Arrange Home; owner, 2026-11-11): their order, and
- * which are hidden, for each organisation on its own (owner, 2026-12-22: hiding a tool in one organisation hid it in
- * the other too). A tool not arranged yet (new, or newly allowed) keeps its place in the app's own order, after the
+ * which are hidden. Kept for each person in each organisation, with the person's own account, so it follows them to every
+ * phone at once and another account on the same phone has its own (owner, 2026-12-22: "as muting a group in Telegram
+ * applies on every device"). A copy on the phone shows it at once and when offline. A tool not arranged yet (new, or newly allowed) keeps its place in the app's own order, after the
  * arranged ones. Hiding only takes it off Home: what the person may do is unchanged.
  */
 object HomeLayout {
@@ -19,19 +20,60 @@ object HomeLayout {
     var hidden by mutableStateOf<Set<String>>(emptySet())
         private set
 
-    /** The organisation whose arrangement is in use ("" before one is open). */
+    /** Whose arrangement in which organisation is in use: "uid|orgId" ("" before one is open). */
     private var scope = ""
+    private var orgId = ""
+    private var uid = ""
+    private var following: com.google.firebase.firestore.ListenerRegistration? = null
 
     fun load(context: Context) = read(context)
 
     /**
-     * Uses [orgId]'s own arrangement. One kept from before arrangements were per organisation (one for the phone) is
-     * where each organisation starts, until it is changed there.
+     * Uses the signed-in person's arrangement in [orgId], and follows it as it changes on their other phones. One kept
+     * on this phone from before (one for the phone) is where they start, until they change it.
      */
     fun useFor(context: Context, orgId: String) {
-        if (orgId == scope) return
-        scope = orgId
+        val uid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
+        useFor(context, uid, orgId)
+    }
+
+    internal fun useFor(context: Context, uid: String, orgId: String) {
+        val next = "$uid|$orgId"
+        if (next == scope) return
+        scope = next; this.uid = uid; this.orgId = orgId
         read(context)
+        following?.remove(); following = null
+        if (uid.isEmpty() || orgId.isEmpty()) return
+        val app = context.applicationContext
+        following = runCatching {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().document("users/$uid").addSnapshotListener { snap, _ ->
+                if (scope != next || snap == null) return@addSnapshotListener
+                val saved = (snap.get("home") as? Map<*, *>)?.get(orgId) as? Map<*, *>
+                if (saved == null) {
+                    // Nothing kept with the account yet: what this phone has becomes the person's arrangement.
+                    if (order.isNotEmpty() || hidden.isNotEmpty()) keep()
+                    return@addSnapshotListener
+                }
+                order = movedIntoPeople((saved["order"] as? List<*>).orEmpty().filterIsInstance<String>())
+                hidden = movedIntoPeople((saved["hidden"] as? List<*>).orEmpty().filterIsInstance<String>()).toSet()
+                writeLocal(app)
+            }
+        }.getOrNull()
+    }
+
+    /** Saves the arrangement with the person's account (their own record, which only they may read and change). */
+    private fun keep() {
+        if (uid.isEmpty() || orgId.isEmpty()) return
+        runCatching {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().document("users/$uid")
+                .set(mapOf("home" to mapOf(orgId to mapOf("order" to order, "hidden" to hidden.toList()))),
+                    com.google.firebase.firestore.SetOptions.merge())
+        }
+    }
+
+    private fun writeLocal(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(key("order"), order.joinToString(",")).putStringSet(key("hidden"), hidden).apply()
     }
 
     private fun read(context: Context) {
@@ -70,11 +112,11 @@ object HomeLayout {
 
     fun setOrder(context: Context, ids: List<String>) {
         order = ids
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key("order"), ids.joinToString(",")).apply()
+        writeLocal(context); keep()
     }
 
     fun setShown(context: Context, id: String, shown: Boolean) {
         hidden = if (shown) hidden - id else hidden + id
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(key("hidden"), hidden).apply()
+        writeLocal(context); keep()
     }
 }
