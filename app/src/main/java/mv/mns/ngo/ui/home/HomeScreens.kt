@@ -246,6 +246,9 @@ fun OrganisationHomeScreen(
             mv.mns.ngo.data.OrgProfileSource().watch(membership.orgId).collect { r -> r.getOrNull()?.let { value = it } }
         }
     }
+    // This organisation's own arrangement of Home.
+    val layoutContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(membership.orgId) { HomeLayout.useFor(layoutContext, membership.orgId) }
     val signInName = membership.name ?: stringResource(R.string.org_unnamed)
     val homeName = profile?.homeName(mv.mns.ngo.Languages.current(), signInName) ?: signInName
     ClassicPage(top = {

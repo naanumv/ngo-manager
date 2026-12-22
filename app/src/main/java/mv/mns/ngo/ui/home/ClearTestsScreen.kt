@@ -170,12 +170,15 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
             result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
             else -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
         }
-        Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        // Two stages (reviewer, 2026-12-22): choosing, then the review and the red button alone on the page; "Keep
+        // them" goes back to the choices as they were.
+        if (!sure) Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         val c = counts?.getOrNull()
         when {
             counts == null -> StatusText(stringResource(R.string.working), isError = false, paragraph)
             c == null -> StatusText(stringResource(R.string.tests_unreadable), isError = true, paragraph)
             else -> {
+                if (!sure) {
                 SectionTitle(stringResource(R.string.tests_what))
                 Section {
                     TestPart.entries.forEach { part ->
@@ -239,6 +242,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                     Section {
                         CheckRow(stringResource(R.string.tests_live), stringResource(R.string.tests_live_help), live, !busy) { live = it; sure = false }
                     }
+                }
                 }
                 // What is chosen inside the finer parts counts, not all they hold.
                 val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> pastOf[g.id].orEmpty().size } else 0
