@@ -11,14 +11,20 @@ import kotlin.random.Random
  * each takes off. It is a feature an organisation is given ([Feature.Recitation]); without it, none of this is seen.
  */
 
-/** How much a student has memorised: parts [from] to [to] (either way round: some memorise from the last part). */
-data class Memorised(val from: Int, val to: Int) {
+/**
+ * How much a student has memorised: parts [from] to [to] (either way round: some memorise from the last part), and,
+ * when it was chosen by surah and verse as each day is (owner, 2026-12-22: "make it same"), where it begins and ends.
+ */
+data class Memorised(val from: Int, val to: Int, val start: Quran.Place? = null, val end: Quran.Place? = null) {
     val low: Int get() = minOf(from, to)
     val high: Int get() = maxOf(from, to)
     val count: Int get() = high - low + 1
     val parts: List<Int> get() = (low..high).toList()
 
     companion object {
+        /** From [start] to [end] (either way round), with the parts they are in. */
+        fun of(start: Quran.Place, end: Quran.Place) = Memorised(Quran.partOf(start.surah, start.verse), Quran.partOf(end.surah, end.verse), start, end)
+
         /** "1-7", "1 to 7", "7" (one part), "26–30": as written in a sheet. */
         fun read(text: String): Memorised? {
             val n = Regex("\\d+").findAll(text).map { it.value.toInt() }.toList()

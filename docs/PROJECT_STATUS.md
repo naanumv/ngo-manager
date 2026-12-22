@@ -105,6 +105,19 @@ BEFORE a build, and the build waits for the corrections (owner, 2026-12-13).
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
+
+## 2026-12-22 (after 0.1.271)
+- Reported: teachers' attendance missing from every class (one Arabic class lists days with no teacher marked). The
+  code reading and showing it was checked and is unchanged since it was brought in on 7 Dec; no step found that
+  removes it. Without read access to the database here the cause is not confirmed; the owner brings the form in again
+  (Class_teachers_attendance_marking_Responses.xlsx, the class managers' Google Form): days already there only get
+  the marks they miss.
+- A class combined into another (Hifz batch 2) now also has its teachers' attendance brought in, marked and moved, as
+  its students' past days are (it was blocked once the class was combined).
+- What a student memorised before is chosen by surah and verse, from and up to, as each day is (owner: "Part 1,
+  Part 3" did not match the days). The parts are worked out from them for recitation tests; a range kept by parts
+  only stays as it was until changed. Kept with the range: startSurah/startVerse/endSurah/endVerse (rules unchanged).
+
 ## LIVE DOCUMENT DESIGNS, THE WAKE-UP IN MNS-PUBLIC (features, 2026-12-18)
  - Every document drawn by one painter (ui/documents/DocumentPdf.kt) in the organisation's look (data/Look.kt,
    settings/look) and its kind's design (layout, parts shown). Pages: the look (Menu), letters' design (Set up members),

@@ -31,6 +31,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ClassResults
 import mv.mns.ngo.data.ClassTest
 import mv.mns.ngo.data.Memorised
+import mv.mns.ngo.data.Quran
 import mv.mns.ngo.data.MistakeKind
 import mv.mns.ngo.data.RecitationQuestion
 import mv.mns.ngo.data.RecitationRules
@@ -58,6 +59,13 @@ private fun placeWord(r: RecitationRules) = r.placeName.ifBlank { stringResource
 @Composable
 internal fun memorisedWords(r: RecitationRules?, m: Memorised?): String = if (m == null) stringResource(R.string.recitation_range_none)
 else stringResource(if (m.from == m.to) R.string.recitation_range_one else R.string.recitation_range, r?.let { partWord(it) } ?: stringResource(R.string.recitation_part_default), m.from, m.to)
+
+/** "An-Naba, verse 1 to An-Nas, verse 6": where what they memorised begins and ends, when it was chosen so. */
+internal fun passageWords(res: android.content.res.Resources, m: Memorised?): String? {
+    val (a, b) = (m?.start ?: return null) to (m.end ?: return null)
+    val (first, last) = if (a <= b) a to b else b to a
+    return recitedWords(res, Quran.Recited(first.surah, first.verse, last.verse, last.surah))
+}
 
 /** A question as the examiner says it: "Question 3: Juz 4, page 12 (number 7)". */
 @Composable
@@ -396,8 +404,21 @@ internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<
     var importing by rememberSaveable { mutableStateOf(false) }
     val student = c.students.firstOrNull { it.key == open }
     if (student != null) {
-        var from by rememberSaveable(student.key) { mutableStateOf(ranges[student.key]?.from?.toString().orEmpty()) }
-        var to by rememberSaveable(student.key) { mutableStateOf(ranges[student.key]?.to?.toString().orEmpty()) }
+        // Chosen by surah and verse, as each day is (owner, 2026-12-22): where it begins and where it ends; the parts
+        // follow from them. Either way round, as some memorise from the end.
+        val kept = ranges[student.key]
+        var startSurah by rememberSaveable(student.key) { mutableStateOf(kept?.start?.surah?.toString().orEmpty()) }
+        var startVerse by rememberSaveable(student.key) { mutableStateOf(kept?.start?.verse?.toString().orEmpty()) }
+        var endSurah by rememberSaveable(student.key) { mutableStateOf(kept?.end?.surah?.toString().orEmpty()) }
+        var endVerse by rememberSaveable(student.key) { mutableStateOf(kept?.end?.verse?.toString().orEmpty()) }
+        fun place(surah: String, verse: String) = surah.toIntOrNull()?.let { n -> verse.trim().toIntOrNull()?.let { Quran.Place(n, it) } }?.takeIf { it.fits }
+        val start = place(startSurah, startVerse)
+        val end = place(endSurah, endVerse)
+        val chosen = if (start != null && end != null) Memorised.of(start, end) else null
+        val surahs = Quran.SURAHS.map { it.number.toString() to "${it.number}. ${it.name}" }
+        @Composable
+        fun verseError(surah: String, verse: String) = surah.toIntOrNull()?.takeIf { verse.isNotBlank() && place(surah, verse) == null }
+            ?.let { stringResource(R.string.class_recited_verses_wrong, Quran.SURAHS[it - 1].verses) }
         BackHandler { open = null }
         Page(top = { ClassHeading(student.name) }) {
             // Filled from the days as they are marked; changed here for what they memorised before (owner, 2026-12-13).
@@ -405,14 +426,24 @@ internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<
                 modifier = Modifier.padding(horizontal = 4.dp), live = false)
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextInput(from, { from = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.recitation_from, rules?.let { partWord(it) } ?: stringResource(R.string.recitation_part_default)), kind = InputKind.Number)
-                    TextInput(to, { to = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.recitation_to, rules?.let { partWord(it) } ?: stringResource(R.string.recitation_part_default)), kind = InputKind.Number)
+                    DropDownChoice(stringResource(R.string.recitation_from, stringResource(R.string.class_recited_surah)), surahs, startSurah, !busy, search = true) {
+                        startSurah = it; if (startVerse.isBlank()) startVerse = "1"
+                    }
+                    TextInput(startVerse, { startVerse = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.class_recited_from),
+                        kind = InputKind.Number, enabled = !busy, error = verseError(startSurah, startVerse))
+                    DropDownChoice(stringResource(R.string.recitation_to, stringResource(R.string.class_recited_surah)), surahs, endSurah, !busy, search = true) {
+                        endSurah = it; if (endVerse.isBlank()) endVerse = it.toIntOrNull()?.let { n -> Quran.SURAHS[n - 1].verses.toString() }.orEmpty()
+                    }
+                    TextInput(endVerse, { endVerse = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.class_recited_to),
+                        kind = InputKind.Number, enabled = !busy, error = verseError(endSurah, endVerse))
+                    // What it comes to, said as it is chosen: the parts recitation tests ask from.
+                    Text(memorisedWords(rules, chosen ?: kept), style = MaterialTheme.typography.bodyLarge)
                 }
             }
+            val nothing = startSurah.isEmpty() && endSurah.isEmpty()
             Button(onClick = {
-                val m = from.toIntOrNull()?.let { f -> to.toIntOrNull()?.let { t -> Memorised(f, t) } }
-                onSave(if (m == null) ranges - student.key else ranges + (student.key to m)); open = null
-            }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
+                onSave(if (chosen != null) ranges + (student.key to chosen) else ranges - student.key); open = null
+            }, enabled = !busy && (chosen != null || nothing), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
             OutlinedButton(onClick = { open = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
         }
         return
@@ -427,7 +458,7 @@ internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Action("import", stringResource(R.string.recitation_import_open)) { importing = true })
         add(ClassicRow.Line("from-days", stringResource(R.string.recitation_from_days)))
-        c.students.forEach { s -> add(ClassicRow.Item("mr-${s.key}", s.name, listOfNotNull(memorisedWords(rules, ranges[s.key]), lastWords(s.key)).joinToString(" "),
+        c.students.forEach { s -> add(ClassicRow.Item("mr-${s.key}", s.name, listOfNotNull(passageWords(res, ranges[s.key]), memorisedWords(rules, ranges[s.key]), lastWords(s.key)).joinToString(". "),
             openWord) { open = s.key }) }
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
     }

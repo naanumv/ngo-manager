@@ -543,13 +543,16 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         (d.get("ranges") as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) ->
             val m = v as? Map<*, *> ?: return@mapNotNull null
             val from = (m["from"] as? Number)?.toInt(); val to = (m["to"] as? Number)?.toInt()
-            if (k is String && from != null && to != null) k to Memorised(from, to) else null
+            fun place(s: String, v: String) = (m[s] as? Number)?.toInt()?.let { a -> (m[v] as? Number)?.toInt()?.let { b -> Quran.Place(a, b) } }
+            if (k is String && from != null && to != null) k to Memorised(from, to, place("startSurah", "startVerse"), place("endSurah", "endVerse")) else null
         }.toMap()
     }
 
     /** Keeps how much each student has memorised (teachers and those who look after the class); [ranges] replaces it whole. */
     suspend fun saveMemorised(orgId: String, c: SchoolClass, ranges: Map<String, Memorised>, actor: Actor): ActionResult = attempt(orgId, actor) {
-        memorised(orgId, c.id).set(mapOf("ranges" to ranges.mapValues { mapOf("from" to it.value.from, "to" to it.value.to) }) + stamp(actor)).await()
+        memorised(orgId, c.id).set(mapOf("ranges" to ranges.mapValues { (_, m) -> mapOf("from" to m.from, "to" to m.to) +
+            listOfNotNull(m.start, m.end).takeIf { it.size == 2 }?.let { mapOf("startSurah" to m.start!!.surah, "startVerse" to m.start.verse,
+                "endSurah" to m.end!!.surah, "endVerse" to m.end.verse) }.orEmpty() }) + stamp(actor)).await()
         ActionResult.Done
     }
 

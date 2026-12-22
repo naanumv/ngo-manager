@@ -56,7 +56,7 @@ class QuranTest {
             mv.mns.ngo.data.ClassSession("s2", "2026-12-12", present = setOf("a", "b"), notes = mapOf("a" to "Al-Mulk, verses 11 to 20", "b" to "worked on tajweed")))
         assertEquals(listOf("2026-12-12" to Quran.Recited(67, 11, 20), "2026-12-09" to Quran.Recited(78, 1, 40)), mv.mns.ngo.data.MemorisedDays.recited("a", days))
         val kept = mapOf("b" to mv.mns.ngo.data.Memorised(30, 30))
-        assertEquals(mapOf("a" to mv.mns.ngo.data.Memorised(29, 30), "b" to mv.mns.ngo.data.Memorised(30, 30)),
+        assertEquals(mapOf("a" to mv.mns.ngo.data.Memorised(29, 30, Quran.Place(67, 11), Quran.Place(78, 40)), "b" to mv.mns.ngo.data.Memorised(30, 30)),
             mv.mns.ngo.data.MemorisedDays.ranges(kept, days, listOf("a", "b", "c")))
     }
 
@@ -88,6 +88,23 @@ class QuranTest {
         assertEquals(Quran.Recited(2, 11, 11), Quran.next(span))
         // What they have memorised reaches the part its end is in.
         val days = listOf(mv.mns.ngo.data.ClassSession("d1", "2026-12-16", notes = mapOf("a" to "Al-Fatihah, verse 1 to Al-Baqarah, verse 150")))
-        assertEquals(mapOf("a" to mv.mns.ngo.data.Memorised(1, 2)), mv.mns.ngo.data.MemorisedDays.ranges(emptyMap(), days, listOf("a")))
+        assertEquals(mapOf("a" to mv.mns.ngo.data.Memorised(1, 2, Quran.Place(1, 1), Quran.Place(2, 150))), mv.mns.ngo.data.MemorisedDays.ranges(emptyMap(), days, listOf("a")))
+    }
+
+    @Test
+    fun whatWasMemorisedBeforeIsChosenBySurahAndVerse_asEachDayIs() {
+        // Owner, 2026-12-22: a student's page chose parts ("Part 1 to 3") while each day chose the surah and verses.
+        val before = mv.mns.ngo.data.Memorised.of(Quran.Place(78, 1), Quran.Place(114, 6))
+        assertEquals(mv.mns.ngo.data.Memorised(30, 30, Quran.Place(78, 1), Quran.Place(114, 6)), before)
+        // Either way round: some memorise from the end.
+        assertEquals(29, mv.mns.ngo.data.Memorised.of(Quran.Place(114, 6), Quran.Place(67, 1)).to)
+        assertFalse(Quran.Place(1, 8).fits)
+        assertTrue(Quran.Place(2, 286).fits)
+        // A day goes beyond it: both the parts and where it begins widen.
+        val days = listOf(mv.mns.ngo.data.ClassSession("d1", "2026-12-20", notes = mapOf("a" to "Al-Mulk, verses 1 to 30", "b" to "Al-Mulk, verses 1 to 30")))
+        val ranges = mv.mns.ngo.data.MemorisedDays.ranges(mapOf("a" to before, "b" to mv.mns.ngo.data.Memorised(30, 30)), days, listOf("a", "b"))
+        assertEquals(mv.mns.ngo.data.Memorised(29, 30, Quran.Place(67, 1), Quran.Place(114, 6)), ranges["a"])
+        // Noted before by parts only: where it begins is not known, so only the parts are said.
+        assertEquals(mv.mns.ngo.data.Memorised(29, 30), ranges["b"])
     }
 }

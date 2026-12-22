@@ -33,6 +33,12 @@ object Quran {
      * What was recited: from verse [from] of surah [surah] to verse [to] of surah [toSurah] (numbers). Most days stay in
      * one surah; one can run on into the next ones (owner, 2026-12-16: from Al-Fatihah 2 to Al-Baqarah 10).
      */
+    /** A verse of a surah, in the Quran's order. */
+    data class Place(val surah: Int, val verse: Int) : Comparable<Place> {
+        val fits: Boolean get() = surah in 1..SURAHS.size && verse in 1..SURAHS[surah - 1].verses
+        override fun compareTo(other: Place): Int = compareValuesBy(this, other, { it.surah }, { it.verse })
+    }
+
     data class Recited(val surah: Int, val from: Int, val to: Int, val toSurah: Int = surah) {
         /** Whether it is a real stretch: each verse within its surah, and the end not before the start. */
         val fits: Boolean get() = surah in 1..SURAHS.size && toSurah in surah..SURAHS.size && from in 1..SURAHS[surah - 1].verses &&
@@ -90,8 +96,11 @@ object MemorisedDays {
     /** Each of [keys]' memorised parts: [kept] (noted before) widened by the parts of their days; none for neither. */
     fun ranges(kept: Map<String, Memorised>, sessions: List<ClassSession>, keys: List<String>): Map<String, Memorised> =
         keys.mapNotNull { k ->
-            val parts = recited(k, sessions).flatMap { (_, r) -> listOf(Quran.partOf(r.surah, r.from), Quran.partOf(r.toSurah, r.to)) } +
-                kept[k]?.let { listOf(it.low, it.high) }.orEmpty()
-            if (parts.isEmpty()) null else k to Memorised(parts.min(), parts.max())
+            val days = recited(k, sessions).flatMap { (_, r) -> listOf(Quran.Place(r.surah, r.from), Quran.Place(r.toSurah, r.to)) }
+            val before = kept[k]
+            val parts = days.map { Quran.partOf(it.surah, it.verse) } + before?.let { listOf(it.low, it.high) }.orEmpty()
+            // Where it begins and ends is known when what was noted before says it too (or nothing was noted before).
+            val places = if (before == null || before.start != null && before.end != null) days + listOfNotNull(before?.start, before?.end) else emptyList()
+            if (parts.isEmpty()) null else k to Memorised(parts.min(), parts.max(), places.minOrNull(), places.maxOrNull())
         }.toMap()
 }

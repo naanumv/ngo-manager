@@ -471,9 +471,11 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             // Marked by those chosen to, else by those who look after it and do not teach it; brought in by those who look after it.
             val mine = c.teachers.firstOrNull { it.email == actor.email }?.key
             val marks = if (c.teacherMarkers.isNotEmpty()) actor.email in c.teacherMarkers else role == ClassRole.MANAGER && mine == null && !learnsHere
-            TeacherAttendanceArea(orgId, c, allDays, actor, source, onBack = leave, marks = marks && !ended,
-                onlyOf = mine.takeIf { role == ClassRole.TEACHER }, imports = role == ClassRole.MANAGER && !learnsHere && c.attendanceImport && !ended,
-                moves = role == ClassRole.MANAGER && !learnsHere && !ended)
+            // A class joined into another keeps its teachers' days to fill in, as its students' past days are (owner,
+            // 2026-12-22: the teachers' attendance brought in again for every class, the combined one too).
+            TeacherAttendanceArea(orgId, c, allDays, actor, source, onBack = leave, marks = marks,
+                onlyOf = mine.takeIf { role == ClassRole.TEACHER }, imports = role == ClassRole.MANAGER && !learnsHere && c.attendanceImport,
+                moves = role == ClassRole.MANAGER && !learnsHere)
             return
         }
         PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
