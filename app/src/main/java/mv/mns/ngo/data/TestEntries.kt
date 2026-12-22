@@ -264,7 +264,8 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         val rules = ids("${g.path}/rules")
         return meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") + it } + ids("${g.path}/busy") +
             ids("${g.path}/notices") + noticesIn("${g.path}/board") +
-            rules.flatMap { p -> listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p } + ids("${g.path}/policyComments") +
+            rules.flatMap { p -> listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p } + ids("${g.path}/removedRules") +
+            ids("${g.path}/policyComments") +
             ids("${g.path}/notes").flatMap { n -> ids("${n.path}/changes") + ids("${n.path}/reads") + n } + g
     }
 

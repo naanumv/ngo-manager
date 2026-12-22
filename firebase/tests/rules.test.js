@@ -145,6 +145,35 @@ describe("clearing test entries before real use", () => {
     await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/test/notes`)));
   });
 
+  it("while trying the app, the owner reads every part of a group made for testing, as clearing it does (owner, 2026-12-22)", async () => {
+    await notLive();
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "meetings", "notices", "notes", "policies"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/tg`), { name: "Test team", parent: null, ancestors: [], emails: [member.email],
+        monitors: [], permissions: [], reach: [], people: [], positions: [], closed: false, updatedBy: "seed", updatedAt: new Date() });
+    });
+    const g = `organizations/${ORG}/groups/tg`;
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      const seed = { updatedBy: "seed", updatedAt: new Date() };
+      await setDoc(doc(db, `${g}/meetings/m1`), { date: "2026-12-01", held: true, status: "draft", ...seed });
+      await setDoc(doc(db, `${g}/rules/r1`), { title: "Rule", ...seed });
+      await setDoc(doc(db, `${g}/notes/n1`), { title: "T", text: "x", author: member.email, ...seed });
+      await setDoc(doc(db, `${g}/notices/x1`), { title: "N", from: "tg", postedBy: member.email, ...seed });
+      await setDoc(doc(db, `${g}/board/x1`), { title: "N", from: "tg", postedBy: member.email, ...seed });
+    });
+    // Each list TestEntries.wholeGroup reads, one by one, so a refusal names its place.
+    for (const path of ["meetings", "meetings/m1/voters", "meetings/m1/ballots", "busy", "notices", "board", "board/x1/reads",
+      "board/x1/responses", "board/x1/count", "rules", "rules/r1/draft", "rules/r1/versions", "rules/r1/acks", "removedRules",
+      "policyComments", "notes", "notes/n1/changes", "notes/n1/reads"]) {
+      try { await assertSucceeds(getDocs(collection(as(owner), `${g}/${path}`))); }
+      catch (e) { throw new Error(`refused: ${path}`); }
+    }
+    // Only the owner, and only while trying the app.
+    await assertFails(getDocs(collection(as(treasurer), `${g}/policyComments`)));
+  });
+
   it("while trying the app, the owner counts every kind of test entry (Settings, Test entries)", async () => {
     await notLive();
     await env.withSecurityRulesDisabled(async (c) => {

@@ -948,18 +948,18 @@ service cloud.firestore {
           // Who has seen a group's notice, and when: everyone in the group that posted it, as its work is shared
           // (owner, 2026-12-06); each person their own.
           match /reads/{reader} {
-            allow read: if managesHome() || (member(org) && reader == myEmail()) || (member(org) && inGroup(group));
+            allow read: if clearingTests(org) || (managesHome() || (member(org) && reader == myEmail()) || (member(org) && inGroup(group)));
             allow create: if reader == myEmail() && reaches(request.resource.data.via)
               && request.resource.data.name is string && request.resource.data.on is string && request.resource.data.at == request.time;
             allow update: if false;
             allow delete: if managesHome() || clearingTests(org);
           }
           match /responses/{reader} {
-            allow read: if (member(org) && reader == myEmail()) || managesHome()
-                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+            allow read: if clearingTests(org) || ((member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
             match /handling/{name} {
-              allow read: if (member(org) && reader == myEmail()) || managesHome()
-                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+              allow read: if clearingTests(org) || ((member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
               allow create, update: if name == 'status' && validHandling()
                 && (managesHome() || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
               allow delete: if managesHome() || clearingTests(org);
@@ -981,8 +981,8 @@ service cloud.firestore {
               return existsAfter(groupFilePath(ids[ids.size() - 1])) && !exists(groupFilePath(ids[ids.size() - 1]));
             }
             match /tally/{name} {
-              allow read: if (member(org) && reader == myEmail()) || managesHome()
-                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+              allow read: if clearingTests(org) || ((member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
               allow create: if member(org) && reader == myEmail() && name == 'files' && groupResponding() != null
                 && request.resource.data.keys().hasOnly(['ids'])
                 && tallyGrows([], request.resource.data.ids, groupResponding().get('files', 0)) && groupFileAdded(request.resource.data.ids);
@@ -1001,8 +1001,8 @@ service cloud.firestore {
                   && f.type in ['image/jpeg', 'application/pdf'] && f.size is int && f.size > 0 && f.size <= 5000000
                   && f.pieces is int && f.pieces >= 1 && f.pieces <= 7 && f.on is string && f.at == request.time && reaches(f.via);
               }
-              allow read: if (member(org) && reader == myEmail()) || managesHome()
-                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+              allow read: if clearingTests(org) || ((member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
               allow create: if member(org) && reader == myEmail() && groupResponding() != null
                 && groupResponding().get('files', 0) > 0 && validGroupFile() && stillOpen(groupResponding())
                 && (groupResponding().get('canChange', true) == true || !exists(myGroupResponsePath()))
@@ -1015,8 +1015,8 @@ service cloud.firestore {
                 function groupFileDoc() {
                   return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/board/$(notice)/responses/$(reader)/files/$(file);
                 }
-                allow read: if (member(org) && reader == myEmail()) || managesHome()
-                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
+                allow read: if clearingTests(org) || ((member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding())));
                 allow create: if member(org) && reader == myEmail() && existsAfter(groupFileDoc()) && !exists(groupFileDoc())
                   && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes
                   && request.resource.data.data.size() <= 800000;
@@ -1026,7 +1026,7 @@ service cloud.firestore {
             }
           }
           match /count/{name} {
-            allow read: if member(org) && featureOn(org, 'notices.read');
+            allow read: if clearingTests(org) || (member(org) && featureOn(org, 'notices.read'));
             allow create: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
               && request.resource.data.n == 1 && existsAfter(myGroupResponsePath()) && !exists(myGroupResponsePath());
             allow update: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
@@ -1040,13 +1040,14 @@ service cloud.firestore {
         //    by the groups it reaches (and everyone, through a copy among the organisation's policies). --
         // Where the group's people find a policy of the organisation open for their comments (owner, 2026-12-13).
         match /policyComments/{policy} {
-          allow read: if inGroup(group) && featureOn(org, 'policies.read');
+          // The owner clearing a group made for testing reads them to remove them (owner, 2026-12-22: refused before).
+          allow read: if (inGroup(group) && featureOn(org, 'policies.read')) || clearingTests(org);
           allow write: if can(org, 'policies.manage');
           allow delete: if clearingTests(org);
         }
         // Ids of the group's rules removed, as for policies.
         match /removedRules/{rule} {
-          allow read: if keepsRulesOf(org, group);
+          allow read: if keepsRulesOf(org, group) || clearingTests(org);
           allow create: if keepsRulesOf(org, group) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
             && exists(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/rules/$(rule))
             && !existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/rules/$(rule));
