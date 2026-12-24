@@ -120,6 +120,9 @@ while others have it open) shows at once for everyone who may see it, without le
 - NEXT BUILD (owner, 2026-12-22):
   1. Teachers' attendance brought in for a class combined into another leaves out the days after it was combined,
      as the students' import does (a guard; BVISM's form has none after Hifz batch 2's 9 Sep).
+  5. A group's post sent with a notification (a notice) is changed paragraph by paragraph like a quiet post (owner,
+     2026-12-24): today its paragraphs are plain lines and only "Change the notice" changes it, whole. Not a broken
+     feature: notices never had it (since 2026-11-12), only notes (2026-12-05). Same rules for who may change it.
   4. Teachers' attendance shown clearly: the class page says how many days are marked ("19 of 24 days"); the page
      tells the days the teachers were marked apart from the students' days still waiting for them; the warning says
      it covers the last 4 weeks and opens those days.
