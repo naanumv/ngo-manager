@@ -378,14 +378,14 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
 private const val WHOLE = "whole"
 private const val HISTORY = "history"
 private const val SHARE = "share"
-private const val ADD_START = "add-start"
+internal const val ADD_START = "add-start"
 
 /**
  * One paragraph changed on its own: a new line written in it makes two paragraphs there; all its words taken out
  * removes it; joined onto the one above; or a new paragraph put after it ([adding]: a new one at the start).
  */
 @Composable
-private fun ParagraphPage(was: String, adding: Boolean, canJoin: Boolean, busy: Boolean, notice: Notice?, onSave: (String) -> Unit,
+internal fun ParagraphPage(was: String, adding: Boolean, canJoin: Boolean, busy: Boolean, notice: Notice?, onSave: (String) -> Unit,
                           onAddAfter: (String) -> Unit, onJoin: () -> Unit, onCancel: () -> Unit) {
     var text by rememberSaveable(was) { mutableStateOf(if (adding) "" else was) }
     var after by rememberSaveable(was) { mutableStateOf("") }

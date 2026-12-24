@@ -42,6 +42,7 @@ import mv.mns.ngo.data.NoticeKinds
 import mv.mns.ngo.data.NoticeRights
 import mv.mns.ngo.data.NoticeRead
 import mv.mns.ngo.data.NoticeText
+import mv.mns.ngo.data.Paragraphs
 import mv.mns.ngo.data.NoticesSource
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.NoticeResponse
@@ -263,6 +264,27 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
             // Who has seen a group's notice: everyone in the group that posted it, its work being shared (owner, 2026-12-06).
             seesReads = rights.manages(shown) || (shown.group != null && rights.mine.any { it.id == shown.group }),
             onChange = { editing = shown.id; writing = true; notice = null },
+            onChangeText = { change, done ->
+                // Applied to the notice as it is saved now, so someone else's change meanwhile is never overwritten.
+                val now = notices?.firstOrNull { it.id == shown.id }
+                val after = now?.let { change(it.text) }
+                when {
+                    now == null -> { notice = Notice(R.string.removed_elsewhere); done(false) }
+                    after == null -> { notice = Notice(R.string.note_changed_meanwhile); done(false) }
+                    after.isBlank() -> { notice = Notice(R.string.notice_error_text); done(false) }
+                    else -> {
+                        busy = true; notice = null
+                        scope.launch {
+                            val changed = now.copy(text = after.trim(), changedOn = today, changedByName = myName, changedAt = System.currentTimeMillis())
+                            when (val result = source.of(now).save(orgId, changed, now, actor)) {
+                                ActionResult.Done -> { notice = Notice(R.string.notice_saved, isError = false); done(true) }
+                                is ActionResult.Problem -> { notice = Notice(result.message); done(false) }
+                            }
+                            busy = false
+                        }
+                    }
+                }
+            },
             onRemove = {
                 busy = true; notice = null
                 scope.launch {
@@ -393,7 +415,37 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                        /** Everyone's responses (see NoticeRights.seesResponses), and whether people are added to its classes from them. */
                        seesResponses: Boolean, addsToClasses: Boolean,
                        onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource, via: String?,
-                       memberForm: MemberForm, onRespond: () -> Unit) {
+                       memberForm: MemberForm, onRespond: () -> Unit,
+                       /**
+                        * Changes its text as it is saved now with [change] (null: changed meanwhile), then [done] with
+                        * whether it was saved: a paragraph at a time, as a quiet post (owner, 2026-12-13: with a
+                        * notification or quietly is only how it reaches people, never what can be done with it).
+                        */
+                       onChangeText: (change: (String) -> String?, done: (Boolean) -> Unit) -> Unit) {
+    var paragraphOpen by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
+    var opened by rememberSaveable(n.id) { mutableStateOf("") }
+    var paragraphBack by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
+    val page = paragraphOpen
+    if (page != null && canChange) {
+        val i = page.removePrefix("p-").toIntOrNull() ?: -1
+        val was = opened
+        fun changeText(focus: String, change: (String) -> String?) = onChangeText(change) { saved -> if (saved) { paragraphOpen = null; paragraphBack = focus } }
+        mv.mns.ngo.ui.notes.ParagraphPage(was, adding = page == mv.mns.ngo.ui.notes.ADD_START, canJoin = i > 0, busy, notice,
+            onSave = { written ->
+                if (page == mv.mns.ngo.ui.notes.ADD_START) changeText("add-start") { now -> Paragraphs.addAfter(now, -1, "", written) }
+                else changeText(page) { now -> Paragraphs.change(now, i, was, written) }
+            },
+            onAddAfter = { written -> changeText(page) { now -> Paragraphs.addAfter(now, i, was, written) } },
+            onJoin = {
+                changeText("p-${i - 1}") { now ->
+                    val ps = Paragraphs.of(now)
+                    val k = ps.indexOf(was).takeIf { ps.count { it == was } == 1 } ?: i
+                    Paragraphs.joinAbove(now, k, was, ps.getOrElse(k - 1) { "" })
+                }
+            },
+            onCancel = { paragraphOpen = null; paragraphBack = page })
+        return
+    }
     val context = LocalContext.current
     val today = Conditions.today()
     // A group's notice is marked read through a group of theirs it reaches (a monitor only reading it marks nothing).
@@ -503,10 +555,14 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             n.until.ifBlank { null }?.let { stringResource(R.string.notice_until, Dates.shown(it)) },
             seenBy
         ).joinToString(" ")))
+        val changeWord = stringResource(R.string.note_paragraph_change)
         NoticeText.paragraphs(n.text).forEachIndexed { i, p ->
-            add(ClassicRow.Line("p-$i", p))
+            if (Paragraphs.isSeparator(p)) { add(ClassicRow.Divider("p-$i")); return@forEachIndexed }
+            if (canChange) add(ClassicRow.Item("p-$i", p, null, changeWord) { opened = p; paragraphOpen = "p-$i" })
+            else add(ClassicRow.Line("p-$i", p))
             addAll(tapRows("t-$i", p) { tapNotice = Notice(R.string.notice_tap_no_app) })
         }
+        if (canChange) add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; paragraphOpen = mv.mns.ngo.ui.notes.ADD_START })
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
         val table = if (asking != null) everyone?.let { responsesTable(it, asking, memberForm) } else null
         val sheetName = stringResource(R.string.notice_export_sheet)
@@ -552,7 +608,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         }
         add(ClassicRow.Action("back", stringResource(R.string.notices_back), onClick = onBack))
     }
-    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = backFrom?.takeIf { it.startsWith("resp-") }, findable = true)
+    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = paragraphBack ?: backFrom?.takeIf { it.startsWith("resp-") }, findable = true)
 }
 
 /** Opens a number, an email or a link in the phone's own app; false when no app on this phone can (said to the person). */
