@@ -153,4 +153,19 @@ class ClassPlanningTest {
         // A class not read yet says nothing rather than a wrong count.
         assertEquals(emptyList<Any>(), mv.mns.ngo.ui.classes.attentionOf(listOf(c), emptyMap(), emptyMap(), "2026-12-05", emptyList(), emptyMap()))
     }
+
+    @Test
+    fun classManagersFiguresCountEachPersonOnceAndTellMembersApart() {
+        // Owner, 2026-12-26: one teacher in two classes is one teacher; students who left are not counted.
+        val aishath = mv.mns.ngo.data.ClassPerson("m:a", "Aishath", memberId = "a")
+        val one = c.copy(id = "c1", teachers = listOf(aishath), students = listOf(mv.mns.ngo.data.ClassPerson("m:s", "Sara", memberId = "s"),
+            mv.mns.ngo.data.ClassPerson("n:x", "Visitor"), mv.mns.ngo.data.ClassPerson("n:l", "Left", leftOn = "2026-10-01")))
+        val two = c.copy(id = "c2", teachers = listOf(aishath, mv.mns.ngo.data.ClassPerson("p:t", "Tutor", personId = "t")),
+            students = listOf(mv.mns.ngo.data.ClassPerson("m:s", "Sara", memberId = "s")))
+        val done = c.copy(id = "c3", finished = true, teachers = listOf(mv.mns.ngo.data.ClassPerson("n:o", "Old")))
+        val f = mv.mns.ngo.data.ClassStats.of(listOf(one, two, done), emptyMap())
+        assertEquals(2, f.classes)
+        assertEquals(mv.mns.ngo.data.ClassStats.Count(2, 1), f.teachers)
+        assertEquals(mv.mns.ngo.data.ClassStats.Count(2, 1), f.students)
+    }
 }

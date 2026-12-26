@@ -990,6 +990,7 @@ private fun MeetingPage(
     // marked here with the group's own, each person once.
     var jointWith by remember { mutableStateOf(meeting.jointWith) }
     var outsideOrgs by rememberSaveable { mutableStateOf(meeting.outsideOrgs.joinToString("\n")) }
+    var movedGuests by remember { mutableStateOf<List<String>>(emptyList()) }
     val people = (groupPeople + jointPeople(jointWith)).distinctBy { it.first }
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
     var held by rememberSaveable { mutableStateOf(meeting.held) }
@@ -1192,11 +1193,23 @@ private fun MeetingPage(
                     MultiDropDownChoice(stringResource(R.string.meeting_joint_groups), otherGroups.filter { !it.closed }.map { it.id to it.name },
                         jointWith.toSet(), enabled = edit) { picked ->
                         // In the order chosen, up to the most the database checks.
+                        val before = jointWith
                         jointWith = (jointWith.filter { it in picked } + picked.filter { it !in jointWith }).take(Meeting.MOST_JOINT)
-                        // Those of a committee just added are present by default, as the group's own are when recording.
-                        if (held) present = (present + jointPeople(jointWith).map { it.first }.filter { k -> groupPeople.none { it.first == k } }
-                            .filter { it !in apologies }).distinct()
+                        val added = jointPeople(jointWith.filter { it !in before }).filter { k -> groupPeople.none { it.first == k.first } }
+                        if (held && added.isNotEmpty()) {
+                            // A meeting recorded before as one committee's, with the other's people typed as guests (owner,
+                            // 2026-12-26): those guests become present as that committee's people, and nobody else is
+                            // marked. A meeting with no such guests marks the committee present, as the group's own.
+                            val (wereGuests, stillGuests) = guestsAmong(Meeting.lines(guests), added)
+                            if (wereGuests.isNotEmpty()) {
+                                present = (present + wereGuests.map { it.first }).distinct()
+                                guests = stillGuests.joinToString("\n")
+                                movedGuests = wereGuests.map { it.second }
+                            } else present = (present + added.map { it.first }.filter { it !in apologies }).distinct()
+                        }
                     }
+                    if (movedGuests.isNotEmpty()) StatusText(stringResource(R.string.meeting_joint_guests_moved, movedGuests.joinToString(", ")),
+                        isError = false, Modifier, live = true)
                     Text(stringResource(R.string.meeting_joint_groups_help, Meeting.MOST_JOINT), style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextInput(outsideOrgs, { outsideOrgs = it }, stringResource(R.string.meeting_joint_outside), kind = InputKind.Lines,
@@ -1371,6 +1384,16 @@ private fun MeetingPage(
 }
 
 /** Something discussed or noted: a title (from the agenda or written) and notes. Never a decision, never shared. */
+/**
+ * Of [people] (key, name), those written among [guests] (by name, spaces and capitals aside), and the guests left;
+ * for a committee added to a meeting recorded with its people as guests.
+ */
+internal fun guestsAmong(guests: List<String>, people: List<Pair<String, String>>): Pair<List<Pair<String, String>>, List<String>> {
+    fun plain(s: String) = s.trim().replace(Regex("\\s+"), " ").lowercase()
+    val were = people.filter { p -> guests.any { plain(it) == plain(p.second) } }
+    return were to guests.filter { g -> were.none { plain(it.second) == plain(g) } }
+}
+
 @Composable
 internal fun DiscussedPage(start: Discussed, agenda: List<String>, isNew: Boolean, canChange: Boolean,
                            onDone: (Discussed) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {

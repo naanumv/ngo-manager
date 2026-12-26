@@ -450,3 +450,28 @@ class CalendarSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             open = d["open"] == true, noClasses = d["kind"] == CalendarEntry.EXAMS && (d["noClasses"] as? Boolean ?: true))
     }
 }
+
+/**
+ * Class managers' figures across the classes running (owner, 2026-12-26): each teacher and student counted once even
+ * when in several classes, and how many of them are members. A student who has left a class is not counted in it.
+ */
+object ClassStats {
+    data class Count(val all: Int, val members: Int) { val others: Int get() = all - members }
+    data class Figures(val classes: Int, val teachers: Count, val students: Count)
+
+    /** One person whatever the class: their member record, their People record, their email, or their name. */
+    private fun identity(p: ClassPerson): String = p.memberId?.let { "m:$it" } ?: p.personId?.let { "p:$it" }
+        ?: p.email?.lowercase()?.let { "e:$it" } ?: "n:" + p.name.trim().lowercase().replace(Regex("\\s+"), " ")
+
+    private fun count(people: List<ClassPerson>): Count {
+        val once = people.groupBy { identity(it) }.values.map { same -> same.firstOrNull { it.memberId != null } ?: same.first() }
+        return Count(once.size, once.count { it.memberId != null })
+    }
+
+    /** [rosters]: each class's students by class id (the class's own list where its roster is not read). */
+    fun of(classes: List<SchoolClass>, rosters: Map<String, List<ClassPerson>>): Figures {
+        val running = classes.filter { !it.finished && it.joinedInto == null }
+        return Figures(running.size, count(running.flatMap { it.teachers }),
+            count(running.flatMap { c -> (rosters[c.id] ?: c.students).filter { it.leftOn.isEmpty() } }))
+    }
+}

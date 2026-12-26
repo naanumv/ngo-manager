@@ -474,4 +474,13 @@ class MeetingsTest {
         assertEquals(emptyList<mv.mns.ngo.data.Discussed>(), old.discussed)
         assertEquals("", old.followUps.single().decision)
     }
+
+    @Test
+    fun guestsWhoAreTheAddedCommitteesPeopleBecomeItsPeople() {
+        // Owner, 2026-12-26: a meeting recorded as one committee's, the other's people typed as guests.
+        val (were, left) = mv.mns.ngo.ui.meetings.guestsAmong(listOf("Ali  Hassan", "Ministry officer"),
+            listOf("m:1" to "Ali Hassan", "m:2" to "Aishath Ahmed"))
+        assertEquals(listOf("m:1" to "Ali Hassan"), were)
+        assertEquals(listOf("Ministry officer"), left)
+    }
 }

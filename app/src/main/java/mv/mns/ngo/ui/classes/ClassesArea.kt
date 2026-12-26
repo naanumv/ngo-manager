@@ -196,8 +196,23 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
     val kept = running.filter { c -> c.joinedInto == null && !c.finished && c.students.none { it.email == actor.email && it.leftOn.isEmpty() } &&
         roleIn(c, membership, me, groups.orEmpty()).let { it == ClassRole.MANAGER || it == ClassRole.TEACHER } }
     val attention = rememberAttention(orgId, kept, source, clockDay, entries, rememberChanges(orgId, kept, source))
+    // Class managers' figures (owner, 2026-12-26): teachers and students once each, members told apart, as cards.
+    val rosters = if (manages) rememberRosters(orgId, running.filter { it.joinedInto == null }, source) else emptyMap()
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 340 }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (manages && running.isNotEmpty()) {
+            val f = mv.mns.ngo.data.ClassStats.of(running, rosters)
+            add(ClassicRow.Heading("h-glance", stringResource(R.string.classes_glance)))
+            add(ClassicRow.Figures("glance-classes", listOf(ClassicRow.Figure(stringResource(R.string.classes_stat_classes), f.classes.toString(),
+                stringResource(R.string.classes_stat_once))), main = true))
+            val teachers = ClassicRow.Figure(stringResource(R.string.classes_stat_teachers), f.teachers.all.toString(),
+                stringResource(R.string.classes_stat_members, f.teachers.members, f.teachers.others))
+            val students = ClassicRow.Figure(stringResource(R.string.classes_stat_students), f.students.all.toString(),
+                stringResource(R.string.classes_stat_members, f.students.members, f.students.others))
+            if (wide) add(ClassicRow.Figures("glance-people", listOf(teachers, students)))
+            else { add(ClassicRow.Figures("glance-teachers", listOf(teachers))); add(ClassicRow.Figures("glance-students", listOf(students))) }
+        }
         if (attention.isNotEmpty()) {
             add(ClassicRow.Heading("h-attention", stringResource(R.string.classes_attention)))
             attention.forEach { a ->
@@ -234,6 +249,18 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
         add(ClassicRow.Action("back", stringResource(R.string.notices_back_home), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.classes_heading)) }, rows = rows, focusId = returnTo)
+}
+
+/** Each class's students, live, by class id (a class not read yet is left out, and its own list counts instead). */
+@Composable
+private fun rememberRosters(orgId: String, classes: List<SchoolClass>, source: ClassesSource): Map<String, List<mv.mns.ngo.data.ClassPerson>> {
+    var rosters by remember(orgId) { mutableStateOf<Map<String, List<mv.mns.ngo.data.ClassPerson>>>(emptyMap()) }
+    classes.forEach { c ->
+        androidx.compose.runtime.key(c.id) {
+            LaunchedEffect(c.id) { source.watchRoster(orgId, c.id).collect { a -> a.getOrNull()?.let { rosters = rosters + (c.id to it) } } }
+        }
+    }
+    return rosters
 }
 
 /** One thing needing attention in a class: [page] where it is done, and how many. */

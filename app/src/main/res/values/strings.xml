@@ -6944,4 +6944,11 @@
     </plurals>
     <string name="meeting_to_activity">Add to Activities</string>
     <string name="meeting_in_activities">This meeting is in Activities.</string>
+    <string name="classes_glance">At a glance</string>
+    <string name="classes_stat_classes">Classes running</string>
+    <string name="classes_stat_once">Each teacher and student counted once, even when in several classes.</string>
+    <string name="classes_stat_teachers">Teachers</string>
+    <string name="classes_stat_students">Students</string>
+    <string name="classes_stat_members">Members: %1$d. Not members: %2$d.</string>
+    <string name="meeting_joint_guests_moved">Marked present as members of the committee taking part, no longer as guests: %1$s.</string>
 </resources>
