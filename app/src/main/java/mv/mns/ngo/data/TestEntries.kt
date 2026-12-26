@@ -345,22 +345,30 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                       choices: TestChoices = TestChoices()): Cleared {
         val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
         val done = mutableSetOf<TestPiece>()
-        for (piece in TestPiece.entries.filter { it in pieces }) {
+        val order = TestPiece.entries.filter { it in pieces }
+        // Everything to remove is read first (reviewer, 2026-12-22): a part that can't be read stops the clearing before
+        // anything at all is removed, so nothing is left half done by a refused read.
+        val toRemove = mutableMapOf<TestPiece, List<DocumentReference>>()
+        for (piece in order) {
             try {
-                refs(orgId, piece).chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
-                when (piece) {
+                toRemove[piece] = refs(orgId, piece) + when (piece) {
                     // Only the groups chosen, and never one with groups under it (they would be left with no group above).
-                    TestPiece.TEST_GROUPS -> counts.groups.filter { it.id in choices.wholeGroups && !it.hasGroupsUnder }.forEach { g ->
-                        wholeGroup(db.document("${org(orgId)}/groups/${g.id}")).chunked(BATCH).forEach { chunk ->
-                            db.batch().apply { chunk.forEach { delete(it) } }.commit().await()
-                        }
-                    }
+                    TestPiece.TEST_GROUPS -> counts.groups.filter { it.id in choices.wholeGroups && !it.hasGroupsUnder }
+                        .flatMap { g -> wholeGroup(db.document("${org(orgId)}/groups/${g.id}")) }
                     // Only the classes chosen, each with everything in it (all of them go with "Classes" itself).
-                    TestPiece.TEST_CLASSES -> if (TestPiece.CLASSES !in pieces) counts.classes.filter { it.id in choices.wholeClasses }.forEach { c ->
-                        wholeClass(db.document("${org(orgId)}/classes/${c.id}")).chunked(BATCH).forEach { chunk ->
-                            db.batch().apply { chunk.forEach { delete(it) } }.commit().await()
-                        }
-                    }
+                    TestPiece.TEST_CLASSES -> if (TestPiece.CLASSES in pieces) emptyList()
+                        else counts.classes.filter { it.id in choices.wholeClasses }.flatMap { c -> wholeClass(db.document("${org(orgId)}/classes/${c.id}")) }
+                    else -> emptyList()
+                }
+            } catch (error: Exception) {
+                Log.w("TestEntries", "Reading ${piece.id} failed", error)
+                return Cleared(emptySet(), piece, messageForDatabaseError(error))
+            }
+        }
+        for (piece in order) {
+            try {
+                toRemove[piece].orEmpty().chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
+                when (piece) {
                     // Who served before: all of it, or the people chosen, in each group; the group and its work stay.
                     TestPiece.GROUP_PAST -> counts.groups.filter { it.past.isNotEmpty() && it.id !in choices.wholeGroups }.forEach { g ->
                         val ref = db.document("${org(orgId)}/groups/${g.id}")

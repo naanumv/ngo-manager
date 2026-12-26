@@ -40,7 +40,7 @@ class ClearTestsTest {
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
         // The review says what goes, and that everything else stays.
         compose.onNodeWithText(app.getString(R.string.tests_review_rest)).performScrollTo().assertExists()
-        compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_remove_permanently)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.FINANCE_ENTRIES, TestPiece.FINANCE_STARTS), cleared)
     }
 
@@ -61,13 +61,15 @@ class ClearTestsTest {
         compose.onNodeWithText("Real Person, Chair").performScrollTo().assertIsOff()
         compose.onNodeWithText("Test Person").performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
-        compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_remove_permanently)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.GROUP_PAST), cleared)
         assertEquals(mapOf("edu" to setOf(1)), choices?.pastOf)
         assertEquals(false, live)
-        // Nothing ticked and real use ticked: the button says so.
-        compose.onNodeWithText(app.getString(R.string.tests_live)).performScrollTo().performClick()
-        compose.onNodeWithText(app.getString(R.string.tests_start_real_use)).performScrollTo().assertExists()
+        // Real use is its own step (reviewer, 2026-12-22): its own question and button, nothing cleared with it.
+        compose.onNodeWithText(app.getString(R.string.tests_start_real_use)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_real_use_now)).performScrollTo().performClick()
+        assertEquals(emptySet<TestPiece>(), cleared)
+        assertEquals(true, live)
     }
 
     @Test
@@ -79,7 +81,7 @@ class ClearTestsTest {
         open(app.getString(R.string.tests_classes))
         compose.onNodeWithText(app.getString(R.string.tests_piece_classes)).performScrollTo().performClick()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
-        compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_remove_permanently)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.CLASSES), cleared)
         // People cleared, activities kept: the people an activity had chosen are its typed guests again, each once.
         assertEquals(listOf("Ali", "Aminath Sofaa"), mv.mns.ngo.data.TestLinks.guestsAgain(listOf("Ali", " "), listOf("Aminath Sofaa", "ali")))
@@ -102,7 +104,7 @@ class ClearTestsTest {
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
         // The review names the class that goes.
         compose.onNodeWithText(app.getString(R.string.tests_piece_test_classes) + ": Trial class").performScrollTo().assertExists()
-        compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_remove_permanently)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.TEST_CLASSES), cleared)
         assertEquals(setOf("try"), choices?.wholeClasses)
     }

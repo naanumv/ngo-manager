@@ -55,18 +55,22 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
     var reading by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<mv.mns.ngo.data.Cleared?>(null) }
+    // What was asked last, so a clearing stopped partway can be tried again for the rest.
+    var asked by remember { mutableStateOf<Triple<Set<TestPiece>, Boolean, TestChoices>?>(null) }
     LaunchedEffect(reading) { counts = null; counts = source.counts(membership.orgId) }
-    ClearTestsPage(counts, busy, result,
-        onClear = { parts, live, choices ->
-            val c = counts?.getOrNull() ?: return@ClearTestsPage
-            busy = true; onBusy(true); result = null
-            scope.launch {
-                result = source.clear(membership.orgId, parts, c, live, Conditions.today(), actor, choices)
-                busy = false; onBusy(false)
-                // Read again, so the page shows what is left.
-                reading++
-            }
-        },
+    fun run(parts: Set<TestPiece>, live: Boolean, choices: TestChoices) {
+        val c = counts?.getOrNull() ?: return
+        busy = true; onBusy(true); result = null; asked = Triple(parts, live, choices)
+        scope.launch {
+            result = source.clear(membership.orgId, parts, c, live, Conditions.today(), actor, choices)
+            busy = false; onBusy(false)
+            // Read again, so the page shows what is left.
+            reading++
+        }
+    }
+    ClearTestsPage(counts, busy, result, onClear = ::run,
+        // Stopped partway (reviewer, 2026-12-22): the parts not yet cleared, tried again as asked.
+        onRetry = asked?.takeIf { result?.failedAt != null }?.let { (parts, live, choices) -> { run(parts - result!!.cleared, live, choices) } },
         onBack = onBack, afterRealUse = afterRealUse)
 }
 
@@ -146,7 +150,8 @@ internal fun DeleteRecordsScreen(membership: Membership, actor: Actor, onBusy: (
  */
 @Composable
 internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: mv.mns.ngo.data.Cleared?,
-                            onClear: (Set<TestPiece>, Boolean, TestChoices) -> Unit, onBack: () -> Unit, afterRealUse: Boolean = false) {
+                            onClear: (Set<TestPiece>, Boolean, TestChoices) -> Unit, onBack: () -> Unit, afterRealUse: Boolean = false,
+                            onRetry: (() -> Unit)? = null) {
     var ticked by remember { mutableStateOf(emptySet<TestPiece>()) }
     // Inside "who served before": the people to take off in each group, by group id (owner, 2026-12-06: only those
     // added for testing); all of them unless some are unticked. Inside "groups made for testing": none until chosen.
@@ -169,6 +174,9 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                 result.reason?.let { stringResource(it) }).joinToString(" "), isError = true, paragraph)
             result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
             else -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
+        }
+        if (onRetry != null && !busy) Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.tests_retry))
         }
         // Two stages (reviewer, 2026-12-22): choosing, then the review and the red button alone on the page; "Keep
         // them" goes back to the choices as they were.
@@ -236,13 +244,6 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         }
                     }
                 }
-                // Real use already started: not asked again.
-                if (!afterRealUse) {
-                    SectionTitle(stringResource(R.string.tests_real_use))
-                    Section {
-                        CheckRow(stringResource(R.string.tests_live), stringResource(R.string.tests_live_help), live, !busy) { live = it; sure = false }
-                    }
-                }
                 }
                 // What is chosen inside the finer parts counts, not all they hold.
                 val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> pastOf[g.id].orEmpty().size } else 0
@@ -250,10 +251,15 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                 val chosenClasses = if (TestPiece.TEST_CLASSES in ticked && TestPiece.CLASSES !in ticked) wholeClasses.size else 0
                 val total = c.total(ticked - setOf(TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS, TestPiece.TEST_CLASSES)) + chosenPast + chosenGroups + chosenClasses
                 if (!sure) {
-                    // Nothing ticked: it only starts real use, and says so (owner, 2026-12-06).
-                    Button(onClick = { sure = true }, enabled = !busy && (ticked.isNotEmpty() || live),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(if (ticked.isEmpty() && live) R.string.tests_start_real_use else R.string.tests_clear))
+                    Button(onClick = { live = false; sure = true }, enabled = !busy && ticked.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_clear)) }
+                    // Real use as its own step (reviewer, 2026-12-22), never ticked along with a clearing: its own page,
+                    // its own question. Real use already started: not offered again.
+                    if (!afterRealUse) {
+                        SectionTitle(stringResource(R.string.tests_real_use))
+                        Text(stringResource(R.string.tests_live_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                        OutlinedButton(onClick = { ticked = emptySet(); live = true; sure = true }, enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_start_real_use)) }
                     }
                 } else {
                     // The review (reviewer, 2026-12-21): exactly what goes, part by part with what was chosen in it,
@@ -277,16 +283,16 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         }
                     }
                     // Asked again with what it means, in one sentence, before anything is removed.
-                    StatusText(when {
-                        ticked.isEmpty() -> stringResource(R.string.tests_sure_live_only)
-                        live -> pluralStringResource(R.plurals.tests_sure_and_live, total, total)
-                        else -> pluralStringResource(R.plurals.tests_sure, total, total)
-                    }, isError = true, paragraph)
+                    StatusText(if (live) stringResource(R.string.tests_sure_live_only) else pluralStringResource(R.plurals.tests_sure, total, total),
+                        isError = true, paragraph)
                     Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups, wholeClasses)); ticked = emptySet(); pastOf = emptyMap()
                         wholeGroups = emptySet(); wholeClasses = emptySet() },
                         enabled = !busy,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_clear_yes)) }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        // Says exactly what it does (reviewer, 2026-12-22: "Yes, go ahead" did not).
+                        Text(stringResource(if (live) R.string.tests_real_use_now else R.string.tests_remove_permanently))
+                    }
                     OutlinedButton(onClick = { sure = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.tests_clear_keep))
                     }

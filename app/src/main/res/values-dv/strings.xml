@@ -2924,11 +2924,9 @@
     <string name="tests_groups_whole_help">ހަމައެކަނި ޓެސްޓަށް ހެދި ކޮންމެ ގްރޫޕަކަށް ޓިކް ޖައްސަވާ. ދަށުގައި ގްރޫޕު ހުންނަ ގްރޫޕެއް ނުދައްކާނެ.</string>
     <string name="tests_start_real_use">ހަޤީޤީ ބޭނުން ފަށާ</string>
     <string name="tests_real_use">ހަގީގީ ބޭނުން</string>
-    <string name="tests_live">ހަގީގީ ބޭނުން މިހާރު ފެށޭ</string>
     <string name="tests_live_help">މީގެ ފަހުން، އެއްވެސް މީހަކަށް ޓެސްޓް އެންޓްރީތައް ދެން ނުފޮހެވޭނެ. އެންމެ ފަހުގެ ފޮހެލުމާއެކު މިއަށް ފާހަގަ ޖައްސަވާ.</string>
     <string name="tests_clear">ފާހަގަކުރި އެއްޗެހި ފޮހެލާ</string>
     <string name="tests_sure_live_only">ހަގީގީ ބޭނުން މިހާރު ފެށޭނެ: ދެން ޓެސްޓް އެންޓްރީތައް ދުވަހަކުވެސް ނުފޮހެވޭނެ. ޔަގީންތޯ؟</string>
-    <string name="tests_clear_yes">އާން، ކުރިއަށް ގެންދާ</string>
     <string name="tests_clear_keep">ނޫން، ހުރިހާ އެއްޗެއް ބަހައްޓާ</string>
     <string name="tests_back">މެނިއުއަށް އެނބުރި</string>
     <string name="delete_records_heading">ރެކޯޑުތައް ފޮހެލުން</string>
@@ -2949,10 +2947,6 @@
     <plurals name="tests_sure">
         <item quantity="one">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން. ޔަގީންތޯ؟</item>
         <item quantity="other">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން. ޔަގީންތޯ؟</item>
-    </plurals>
-    <plurals name="tests_sure_and_live">
-        <item quantity="one">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން، އަދި ހަގީގީ ބޭނުން ފެށޭނެ: ދެން ޓެސްޓް އެންޓްރީތައް ދުވަހަކުވެސް ނުފޮހެވޭނެ. ޔަގީންތޯ؟</item>
-        <item quantity="other">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން، އަދި ހަގީގީ ބޭނުން ފެށޭނެ: ދެން ޓެސްޓް އެންޓްރީތައް ދުވަހަކުވެސް ނުފޮހެވޭނެ. ޔަގީންތޯ؟</item>
     </plurals>
     <plurals name="tests_count_members">
         <item quantity="one">ރެކޯޑު %d</item>
