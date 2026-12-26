@@ -448,7 +448,7 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
 
 /** One year's report: its sections in order, each with how far it is, and reading the whole. */
 @Composable
-private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, returnTo: String?,
+internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, returnTo: String?,
                        /** Who else is working on a section now. */
                        busyWith: (String) -> List<mv.mns.ngo.data.ReportPresence>,
                        onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?, onBack: () -> Unit) {
@@ -457,18 +457,29 @@ private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retur
     val done = stringResource(R.string.reports_section_done)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        // A completion dashboard (reviewer, 2026-12-27): done, being written and not started as cards; the next section
+        // to work on one tap away; each section marked by its state in colour and words.
+        val started = r.sections.count { it.id !in r.done && r.text(it.id).isNotBlank() }
+        val notStarted = r.sections.size - r.doneCount - started
         add(ClassicRow.Line("progress", stringResource(R.string.reports_progress, r.doneCount, r.sections.size), live = true))
-        add(ClassicRow.Action("read", stringResource(R.string.reports_read), ClassicRow.FILLED, onClick = onRead))
+        add(ClassicRow.Figures("glance", listOf(
+            ClassicRow.Figure(done, r.doneCount.toString()),
+            ClassicRow.Figure(stringResource(R.string.reports_in_progress), started.toString()),
+            ClassicRow.Figure(notYet, notStarted.toString()))))
+        val next = r.sections.firstOrNull { it.id !in r.done }
+        if (canEdit && next != null) add(ClassicRow.Action("next", stringResource(R.string.reports_next_section, next.title), ClassicRow.FILLED) { onSection(next.id) })
+        add(ClassicRow.Action("read", stringResource(R.string.reports_read), if (next == null || !canEdit) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onRead))
         add(ClassicRow.Heading("h-sections", stringResource(R.string.reports_sections)))
         r.sections.forEachIndexed { i, s ->
             val text = r.text(s.id)
-            val state = when {
-                s.id in r.done -> done
-                text.isBlank() -> notYet
-                else -> stringResource(R.string.reports_in_progress)
+            val (state, accent) = when {
+                s.id in r.done -> done to 0xFF1B6B35.toInt()
+                text.isBlank() -> notYet to 0xFF5F6B73.toInt()
+                else -> stringResource(R.string.reports_in_progress) to 0xFF8A5A00.toInt()
             }
             add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOfNotNull(state, presenceWords(busyWith(s.id)), text.take(160).replace('\n', ' '))
-                .filter { it.isNotBlank() }.joinToString(". "), open) { onSection(s.id) })
+                .filter { it.isNotBlank() }.joinToString(". "), open,
+                if (s.id in r.done) R.drawable.ic_action_done else R.drawable.ic_action_edit, accent) { onSection(s.id) })
         }
         onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_this_format), onClick = it)) }
         add(ClassicRow.Action("back", stringResource(R.string.reports_back), onClick = onBack))

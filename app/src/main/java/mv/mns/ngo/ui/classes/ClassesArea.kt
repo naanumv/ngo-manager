@@ -199,8 +199,25 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
     // Class managers' figures (owner, 2026-12-26): teachers and students once each, members told apart, as cards.
     val rosters = if (manages) rememberRosters(orgId, running.filter { it.joinedInto == null }, source) else emptyMap()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 340 }
+    // A student's dashboard (reviewer, 2026-12-27): each class they learn in as a card, their attendance large and
+    // their released result under it; known from their own view of each class (none for anyone else).
+    val mine = rememberMyRecords(orgId, running.filter { it.joinedInto == null }, actor.email, source)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (mine.isNotEmpty()) {
+            add(ClassicRow.Heading("h-mine", stringResource(R.string.classes_mine_heading)))
+            val cards = mine.map { entry ->
+                val c = entry.first
+                val rec = entry.second
+                val (attended, counted) = mv.mns.ngo.data.ClassResults.attendance(c.plan, rec.second, rec.first.sessions)
+                ClassicRow.Figure(c.name, if (counted == 0) "-" else mv.mns.ngo.data.ClassResults.percent(attended * 100.0 / counted),
+                    listOfNotNull(
+                        if (counted == 0) stringResource(R.string.class_my_none) else stringResource(R.string.class_my_attended, attended, counted),
+                        rec.first.report?.grade?.ifBlank { null }?.let { stringResource(R.string.class_my_grade, it) }
+                    ).joinToString(" "))
+            }
+            cards.chunked(if (wide) 2 else 1).forEachIndexed { i, line -> add(ClassicRow.Figures("mine-$i", line)) }
+        }
         if (manages && running.isNotEmpty()) {
             val f = mv.mns.ngo.data.ClassStats.of(running, rosters)
             add(ClassicRow.Heading("h-glance", stringResource(R.string.classes_glance)))
@@ -249,6 +266,24 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
         add(ClassicRow.Action("back", stringResource(R.string.notices_back_home), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.classes_heading)) }, rows = rows, focusId = returnTo)
+}
+
+/** The classes [email] learns in now, with their own record and key (a class that is not theirs says nothing). */
+@Composable
+private fun rememberMyRecords(orgId: String, classes: List<SchoolClass>, email: String, source: ClassesSource):
+    List<Pair<SchoolClass, Pair<mv.mns.ngo.data.MyClassRecord, String>>> {
+    var records by remember(orgId, email) { mutableStateOf<Map<String, Pair<mv.mns.ngo.data.MyClassRecord, String>>>(emptyMap()) }
+    classes.forEach { c ->
+        androidx.compose.runtime.key(c.id) {
+            LaunchedEffect(c.id) {
+                source.watchMyRecord(orgId, c.id, email).collect { a ->
+                    val r = a.getOrNull()?.takeIf { it.second.isNotEmpty() && it.first.leftOn.isEmpty() }
+                    records = if (r != null) records + (c.id to r) else records - c.id
+                }
+            }
+        }
+    }
+    return classes.mapNotNull { c -> records[c.id]?.let { c to it } }
 }
 
 /** Each class's students, live, by class id (a class not read yet is left out, and its own list counts instead). */

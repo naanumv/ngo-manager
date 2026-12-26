@@ -6964,4 +6964,9 @@
         <item quantity="one">%d follow-up action not done yet</item>
         <item quantity="other">%d follow-up actions not done yet</item>
     </plurals>
+    <string name="classes_mine_heading">Your learning</string>
+    <string name="class_my_attended">Attended %1$d of %2$d classes.</string>
+    <string name="class_my_none">No classes marked yet.</string>
+    <string name="class_my_grade">Result: %1$s.</string>
+    <string name="reports_next_section">Continue: %1$s</string>
 </resources>

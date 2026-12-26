@@ -84,4 +84,24 @@ class LiveReportWritingTest {
         assertEquals("My words.", compose.field("The section's words").text.toString())
         compose.onNode(hasText("Their saved words")).assertExists()
     }
+
+    @Test
+    fun theReportPageOpensWithItsCompletionAndTheNextSectionToWorkOn() {
+        // Reviewer, 2026-12-27: a completion dashboard, incomplete sections easy to find.
+        val sections = listOf(ReportSection("a", "About us"), ReportSection("b", "Activities"), ReportSection("c", "Finance"))
+        val r = AnnualReport("2026", sections, texts = mapOf("a" to "Done words.", "b" to "Some words."), done = listOf("a"))
+        var opened: String? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.reports.ReportPage(r, canEdit = true, notice = null, returnTo = null, busyWith = { emptyList() },
+            onSection = { opened = it }, onRead = {}, onFormat = null, onBack = {}) } }
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.startsWith("Done\n1") })
+        assertTrue(rows.toString(), "2. Activities. Being written. Some words." in rows && "3. Finance. Not written yet" in rows)
+        compose.runOnUiThread {
+            val list = compose.classicList()
+            val row = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) as android.view.View }
+                .first { it is android.view.ViewGroup && ((it.getChildAt(0) as? android.widget.TextView)?.text?.toString() == "Continue: Activities") }
+            (row as android.view.ViewGroup).getChildAt(0).performClick()
+        }
+        assertEquals("b", opened)
+    }
 }
