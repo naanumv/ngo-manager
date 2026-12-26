@@ -106,7 +106,12 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
-## 2026-12-26, later (on redesign, waiting for translation round 33)
+## TEST BUILD 274 (2026-12-26, main a3b9972): rounds 32-34 in; notifications by role, Open with, class leaving, teachers'
+attendance shown clearly, notices' changes and sharing, joint meetings (a vote may be one committee's), position holders.
+Rules installed on the live database (backward compatible). Helper server 890b75d on main (joint meetings, left-out
+holders, MV SMS publishing). Production stays 271 until the owner publishes.
+
+## 2026-12-26, later
 - Joint meetings (agreed with the reviewer 2026-12-21; owner needs one recorded): one record kept by the organising
   committee (Meeting.jointWith up to 3 committees, outsideOrgs by name); their people marked present with the group's,
   each once; each committee's own attendance and quorum on the meeting; "Held together with ..." on it and under the
