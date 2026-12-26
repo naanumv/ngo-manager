@@ -106,6 +106,24 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-26, evening (on redesign; waiting for translator round 35 before the next build)
+Toward real use on 1 January (owner, 21:21):
+- Clear test entries: everything to remove is read before anything is removed (a refused read stops it with nothing
+  removed); "Start real use" is its own step and question; the red buttons say exactly what they do; a clearing stopped
+  partway offers "Try the rest again" for the parts not yet removed.
+- Meetings (reviewer's agreed design): "Discussed or noted" is its own kind of proceeding (title, notes, agenda item; group
+  only, never shared, never counted as a decision; in the minutes under Notes); follow-ups can be linked to the decision
+  they carry out; kinds of meeting per group (general assembly 3, main committee 2, groups under another 1 so no
+  question); a held official meeting offers "Add to Activities" once (date, title, place, outside organisations only;
+  linked by fromMeeting, so never twice; back to the meeting after).
+- Annual report: a meetings section counts main committees only (new default), all groups or chosen groups, with a
+  preview; sections saved before keep their meaning. A joint meeting is kept by one group, so it counts once.
+- Classes: "Needs your attention" for teachers and managers (days not marked in 4 weeks, teachers' days, requests to be
+  excused), each opening where it is done; "1 mark" and "1 question" said correctly.
+- Verified by a test: Settings' "long sections open" opens a member's sections when ticked and keeps the summary when not.
+- Still to do: meeting workspace by stage, approval per committee at joint meetings, class creation in sections, lesson
+  and assessment editors, committee dashboard, activity rows and form, Me and Home summaries.
+
 ## TEST BUILD 274 (2026-12-26, main a3b9972): rounds 32-34 in; notifications by role, Open with, class leaving, teachers'
 attendance shown clearly, notices' changes and sharing, joint meetings (a vote may be one committee's), position holders.
 Rules installed on the live database (backward compatible). Helper server 890b75d on main (joint meetings, left-out
