@@ -615,7 +615,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_STUDENTS -> {
-            StudentsPage(ct, withJoined.orEmpty(), testsWithJoined.orEmpty(), onBack = leave, busy = busy, notice = notice,
+            // Sessions still planned to its end, so a target beyond them is said as out of reach.
+            val today = mv.mns.ngo.data.Conditions.today()
+            val remaining = ct.endsOn.takeIf { it.isNotEmpty() && it > today }
+                ?.let { ClassCalendar.planned(ct, ClassCalendar.plusDays(today, 1), it, entries, changes.orEmpty()).count }
+                ?: if (ct.endsOn.isNotEmpty()) 0 else null
+            StudentsPage(ct, withJoined.orEmpty(), testsWithJoined.orEmpty(), onBack = leave, remaining = remaining, busy = busy, notice = notice,
                 onSaveSession = if (keeps) ({ s ->
                     busy = true; onNotice(null)
                     scope.launch {

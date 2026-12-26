@@ -5173,8 +5173,6 @@
     <string name="teacher_not_marked">Not marked</string>
     <string name="teacher_totals">Totals</string>
     <string name="teacher_your_attendance">Your attendance</string>
-    <string name="teacher_total">%1$s: present %2$d of %3$d days, %4$s. Absent %5$d, on leave %6$d.</string>
-    <string name="teacher_total_none">%1$s: no days marked yet.</string>
     <string name="teacher_mark_day">Mark the teachers for a day</string>
     <string name="teacher_import_open">Bring in teachers\' attendance from a file</string>
     <string name="teacher_import_heading">Bring in teachers\' attendance: %1$s</string>
@@ -6955,4 +6953,6 @@
     <string name="tests_result_not_removed">Not removed: %1$s.</string>
     <string name="notice_actions_share">Share</string>
     <string name="notice_actions_manage">Changes and history</string>
+    <string name="teacher_total_note">Present %1$d of %2$d days. Absent: %3$d. On leave: %4$d.</string>
+    <string name="teacher_total_nothing">Not marked yet.</string>
 </resources>

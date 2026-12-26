@@ -844,7 +844,9 @@ object ClassResults {
      * [sessions] held and the [tests] as the viewer sees them; let sit with a reason ([allowed]) whatever they stand at.
      */
     fun standing(plan: AssessmentPlan, part: String, key: String, sessions: List<ClassSession>, tests: List<ClassTest> = emptyList(),
-                 allowed: String? = null): SitStanding? {
+                 allowed: String? = null,
+                 /** Sessions still planned before the class ends, when known: a target beyond them cannot be reached (reviewer, 2026-12-27). */
+                 remaining: Int? = null): SitStanding? {
         val rule = plan.sitRules.firstOrNull { it.part == part }?.takeIf { it.conditions.isNotEmpty() } ?: return null
         val (attended, held) = attendance(plan, key, sessions)
         val conditions = rule.conditions.map { c ->
@@ -853,6 +855,7 @@ object ClassResults {
             } else plan.parts.firstOrNull { it.id == c.source }?.let { score(plan, it, key, sessions, tests) })
         }
         val toGo = rule.conditions.filter { it.source == SitCondition.ATTENDANCE }.maxOfOrNull { it.min }?.let { sessionsToReach(attended, held, it) }
+            ?.takeIf { remaining == null || it <= remaining }
         return SitStanding(part, conditions, allowed, toGo)
     }
 

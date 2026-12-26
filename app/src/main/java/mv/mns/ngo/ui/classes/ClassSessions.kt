@@ -413,6 +413,8 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
  */
 @Composable
 internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>, onBack: () -> Unit,
+                          /** Sessions still planned before the class ends, when known (its end date and timetable). */
+                          remaining: Int? = null,
                           /** Changes one session's attendance (teachers and those who look after the class); null to see only. */
                           onSaveSession: ((ClassSession) -> Unit)? = null, busy: Boolean = false, notice: Notice? = null,
                           /** Saves the day a student left ("" still in it); null when this person cannot. */
@@ -421,7 +423,7 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     val student = c.students.firstOrNull { it.key == open }
     if (student != null) {
-        StudentAttendancePage(c, student, sessions, onSaveSession, busy, notice, onLeft = onLeft?.let { save -> { on: String -> save(student.key, on) } },
+        StudentAttendancePage(c, student, sessions, onSaveSession, busy, notice, tests = tests, remaining = remaining, onLeft = onLeft?.let { save -> { on: String -> save(student.key, on) } },
             onBack = { backFrom = "p-${student.key}"; open = null })
         return
     }
@@ -436,18 +438,19 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
             if (p.key == former.firstOrNull()?.key)
                 add(ClassicRow.Heading("h-former", pluralStringResource(R.plurals.class_former_students, former.size, former.size)))
             val (attended, held) = ClassResults.attendance(c.plan, p.key, sessions)
+            // Short rows (reviewer, 2026-12-27): attendance, then where they stand to sit each part in a few words; the
+            // day-by-day detail and the path to a part are on the student's own page.
             val about = listOfNotNull(
                 if (held == 0) stringResource(R.string.class_no_sessions_yet)
                 else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held),
-                ClassResults.lastNote(p.key, sessions)?.let { (day, note) -> stringResource(R.string.class_last_lesson, Dates.shown(day), note) },
                 c.cameFrom(p)?.let { stringResource(R.string.class_came_from, it.name, Dates.shown(it.on)) },
                 c.movedTo(p)?.let { stringResource(R.string.class_moved_to, it.name, Dates.shown(it.on)) }
                     ?: p.leftOn.ifBlank { null }?.let { stringResource(R.string.class_left_on_said, Dates.shown(it)) }
             )
-            // Only what needs the teacher's eye: a part they may not sit yet, or are close to missing.
-            val warnings = if (p in former) emptyList() else c.plan.sitRules.flatMap { rule ->
-                val st = ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) ?: return@flatMap emptyList()
-                if (ClassResults.warns(st)) standingLines(c.plan, st, forStudent = false) else emptyList()
+            // Only what needs the teacher's eye: a part they may not sit yet, or are close to missing; its first line.
+            val warnings = if (p in former) emptyList() else c.plan.sitRules.mapNotNull { rule ->
+                val st = ClassResults.standing(c.plan, rule.part, p.key, sessions, tests, remaining = remaining) ?: return@mapNotNull null
+                if (ClassResults.warns(st)) standingLines(c.plan, st, forStudent = false).first() else null
             }
             // Each opens their attendance day by day (owner, 2026-12-03: change it from the student too).
             add(ClassicRow.Item("p-${p.key}", p.name, (about + warnings).joinToString(" "), openWord) { open = p.key })
@@ -467,7 +470,7 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
  */
 @Composable
 private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson, sessions: List<ClassSession>, onSave: ((ClassSession) -> Unit)?,
-                                  busy: Boolean, notice: Notice?, onLeft: ((String) -> Unit)?, onBack: () -> Unit) {
+                                  busy: Boolean, notice: Notice?, tests: List<ClassTest> = emptyList(), remaining: Int? = null, onLeft: ((String) -> Unit)?, onBack: () -> Unit) {
     var choosingLeft by rememberSaveable(p.key) { mutableStateOf(false) }
     if (choosingLeft && onLeft != null) {
         LeftPage(p, busy, onSave = { on -> onLeft(on); choosingLeft = false }, onCancel = { choosingLeft = false })
@@ -490,6 +493,13 @@ private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson
             else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
         // The day they left (owner, 2026-12-05), said to all; changed by those who look after the class.
         val leftWords = p.leftOn.ifBlank { null }?.let { Dates.shown(it) } ?: stringResource(R.string.class_still_in)
+        // Where they stand to sit each part, in full: the path to it, or that it is out of reach before the class ends.
+        c.plan.sitRules.forEach { rule ->
+            ClassResults.standing(c.plan, rule.part, p.key, sessions, tests, remaining = remaining)?.let { st ->
+                add(ClassicRow.Line("sit-${rule.part}", standingLines(c.plan, st, forStudent = false).joinToString(" "), error = !st.meets))
+            }
+        }
+        ClassResults.lastNote(p.key, sessions)?.let { (day, note) -> add(ClassicRow.Line("last-note", stringResource(R.string.class_last_lesson, Dates.shown(day), note))) }
         if (onLeft != null) add(ClassicRow.Action("left", stringResource(R.string.class_left_on) + ": " + leftWords, enabled = !busy) { choosingLeft = true })
         else if (p.leftOn.isNotBlank()) add(ClassicRow.Line("left", stringResource(R.string.class_left_on_said, leftWords)))
         // As the points of its weight, as on the results (owner, 2026-12-06: "Participation 100%" was unclear).
@@ -725,17 +735,21 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
     val openWord = stringResource(R.string.org_open)
     val words = teacherWords().toMap()
     val shown = c.teachers.filter { onlyOf == null || it.key == onlyOf }
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 340 }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (sessions == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         else {
             add(ClassicRow.Heading("h-totals", stringResource(if (onlyOf != null) R.string.teacher_your_attendance else R.string.teacher_totals)))
-            TeacherAttendance.totals(shown, sessions).forEach { t ->
+            // Scorecards (reviewer, 2026-12-27): each teacher's attendance large, with present, absent and leave days
+            // under it; two side by side where there is room. Read as "name, percent, the days".
+            val cards = TeacherAttendance.totals(shown, sessions).map { t ->
                 val name = shown.first { it.key == t.key }.name
-                add(ClassicRow.Line("total-${t.key}", t.percent?.let { p ->
-                    stringResource(R.string.teacher_total, name, t.present, t.days, mv.mns.ngo.data.ClassResults.percent(p), t.absent, t.onLeave)
-                } ?: stringResource(R.string.teacher_total_none, name)))
+                t.percent?.let { p -> ClassicRow.Figure(name, mv.mns.ngo.data.ClassResults.percent(p),
+                    stringResource(R.string.teacher_total_note, t.present, t.days, t.absent, t.onLeave)) }
+                    ?: ClassicRow.Figure(name, "-", stringResource(R.string.teacher_total_nothing))
             }
+            cards.chunked(if (wide) 2 else 1).forEachIndexed { i, pair -> add(ClassicRow.Figures("total-$i", pair)) }
         }
         if (marks && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.teacher_mark_day), ClassicRow.FILLED) {
             date = Conditions.today(); open = NEW; notice = null

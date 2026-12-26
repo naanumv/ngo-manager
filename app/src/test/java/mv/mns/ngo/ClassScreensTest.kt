@@ -3,6 +3,7 @@ package mv.mns.ngo
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -64,7 +65,8 @@ class ClassScreensTest {
         val sessions = listOf(ClassSession("s1", "2026-03-01", present = setOf("m:1", "n:ibrahim")), ClassSession("s2", "2026-03-08", present = setOf("m:1")))
         compose.setContent { NgoTheme { StudentsPage(c, sessions, emptyList(), onBack = {}) } }
         val rows = compose.classicRows()
-        assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "May not sit Final exam yet." in it && "Attendance at least 75% (now 50%)." in it && "Attending the next 2 sessions in a row reaches it." in it })
+        // Short in the list (reviewer, 2026-12-27): where they stand; the conditions and the path on their own page.
+        assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "May not sit Final exam yet." in it && "reaches it" !in it })
         // Said once at the end, not on every line (owner, 2026-12-05).
         assertTrue(rows.toString(), "1 of them does not use the app yet." in rows && rows.none { "Does not use the app." in it })
         assertTrue(rows.toString(), rows.any { it.startsWith("Aisha.") && "Attendance 100% (2 of 2 sessions)." in it })
@@ -159,5 +161,19 @@ class ClassScreensTest {
         compose.onNodeWithText(compose.activity.getString(mv.mns.ngo.R.string.class_left_save)).performClick()
         assertEquals("m:1", left?.first)
         assertEquals(mv.mns.ngo.data.Conditions.today(), left?.second)
+    }
+
+    @Test
+    fun aStudentsOwnPageSaysThePathOrThatItIsOutOfReachBeforeTheClassEnds() {
+        val sessions = listOf(ClassSession("s1", "2026-03-01", present = setOf("m:1", "n:ibrahim")), ClassSession("s2", "2026-03-08", present = setOf("m:1")))
+        var left by mutableStateOf<Int?>(null)
+        compose.setContent { NgoTheme { StudentsPage(c, sessions, emptyList(), onBack = {}, remaining = left) } }
+        compose.runOnUiThread { compose.classicItem("Ibrahim").performClick() }
+        compose.waitForIdle()
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { "Attending the next 2 sessions in a row reaches it." in it })
+        // Only one session left before the class ends: 2 in a row can no longer happen.
+        left = 1
+        compose.waitForIdle()
+        assertTrue(compose.classicRows().toString(), compose.classicRows().none { "reaches it" in it })
     }
 }
