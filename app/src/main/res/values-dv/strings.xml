@@ -6889,4 +6889,53 @@
     <string name="live_vote_who_all">ހާޒިރުވެ ތިބި އެންމެން</string>
     <string name="live_vote_who_committee">ހާޒިރުވެ ތިބި %1$s ގެ މެންބަރުން</string>
     <string name="live_vote_by_committee">ވޯޓުލެވޭނީ ހާޒިރުވެ ތިބި %1$s ގެ މެންބަރުންނަށް އެކަނި.</string>
+    <string name="tests_remove_permanently">ޚިޔާރުކުރެވުނު ރެކޯޑުތައް އެއްކޮށް ފޮހެލާ</string>
+    <string name="tests_real_use_now">އަސްލު ބޭނުންކުރަން މިހާރު ފަށާ</string>
+    <string name="tests_retry">ބާކީބައި އަލުން ފޮހެވޭތޯ ބަލާ</string>
+    <plurals name="meeting_discussed_count">
+        <item quantity="one">މަޝްވަރާކުރެވުނު ނުވަތަ ފާހަގަކުރެވުނު ކަންކަން: %d</item>
+        <item quantity="other">މަޝްވަރާކުރެވުނު ނުވަތަ ފާހަގަކުރެވުނު ކަންކަން: %d</item>
+    </plurals>
+    <string name="meeting_discussed_none">އަދި އެއްވެސް ކަމެއް ފާހަގަކޮށްފައެއް ނުވެއެވެ.</string>
+    <string name="discussed_add">މަޝްވަރާކުރެވުނު ކަމެއް ލިޔެލާ</string>
+    <string name="discussed_heading">މަޝްވަރާކުރެވުނު ނުވަތަ ފާހަގަކުރެވުނު ކަންކަން</string>
+    <string name="discussed_title">މަޝްވަރާކުރެވުނު ކަންތައް</string>
+    <string name="error_discussed_title">މަޝްވަރާކުރެވުނު ކަންތައް ލިޔުއްވާ.</string>
+    <string name="discussed_notes">ނޯޓު (އިޚްތިޔާރީ)</string>
+    <string name="discussed_notes_help">ފެންނާނީ ހަމައެކަނި މި ގްރޫޕަށެވެ. މިއީ ނިންމުމެއްގެ ގޮތުގައެއް ނުގުނޭނެއެވެ.</string>
+    <string name="discussed_remove">މިއައިޓަމް ފޮހެލާ</string>
+    <string name="follow_up_for">ނިންމުމަކާ ގުޅުވުމަށް</string>
+    <string name="follow_up_on_its_own">ވަކި ނިންމުމަކާ ނުގުޅުވައި</string>
+    <string name="follow_up_for_decision">ނިންމުން %1$d އާ ގުޅޭ</string>
+    <string name="live_noted_saved">ފާހަގަކޮށްފީމެވެ.</string>
+    <string name="group_meeting_kinds">ބާއްވާ ބައްދަލުވުމުގެ ބާވަތްތައް</string>
+    <string name="group_meeting_kinds_help">އެއް ބާވަތް ހޮވާފައިވާނަމަ، ބައްދަލުވުން ހަދާއިރު އެ ސުވާލެއް ނާހާނެއެވެ.</string>
+    <string name="reports_meetings_whose">ގުނާނީ ކޮން ބައްދަލުވުންތަކެއް</string>
+    <string name="reports_meetings_main">މައި ކޮމިޓީތައް އެކަނި</string>
+    <string name="reports_meetings_all">ހުރިހާ ގްރޫޕެއް</string>
+    <string name="reports_meetings_chosen">ޚިޔާރުކުރެވޭ ގްރޫޕްތައް</string>
+    <string name="reports_meetings_from">ބައްދަލުވުންތައް ގުނާނީ: %1$s.</string>
+    <string name="reports_meetings_from_none">އަދި އެއްވެސް ގްރޫޕެއް ޚިޔާރުނުކުރެއެވެ.</string>
+    <string name="one_mark">1 މާކްސް</string>
+    <string name="class_work_questions_worth">ސުވާލު: %1$d، ޖުމްލަ %2$s</string>
+    <plurals name="questions_total_worth">
+        <item quantity="one">%1$d ސުވާލު، ޖުމްލަ %2$s</item>
+        <item quantity="other">%1$d ސުވާލު، ޖުމްލަ %2$s</item>
+    </plurals>
+    <string name="classes_attention">ތިބާގެ ސަމާލުކަމަށް ބޭނުންވާ ކަންކަން</string>
+    <string name="classes_attention_none">ތިބާގެ ކުލާސްތަކުގައި ސަމާލުކަންދޭންޖެހޭ އެއްވެސް ކަމެއް މިވަގުތަކު ނެތެވެ.</string>
+    <plurals name="classes_attention_days">
+        <item quantity="one">%1$s: ވޭތުވެދިޔަ 4 ހަފުތާގައި %2$d ދުވަހުގެ ހާޒިރީ ފާހަގަނުކުރޭ</item>
+        <item quantity="other">%1$s: ވޭތުވެދިޔަ 4 ހަފުތާގައި %2$d ދުވަހުގެ ހާޒިރީ ފާހަގަނުކުރޭ</item>
+    </plurals>
+    <plurals name="classes_attention_teachers">
+        <item quantity="one">%1$s: %2$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކޮށްފައެއް ނުވެއެވެ</item>
+        <item quantity="other">%1$s: %2$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކޮށްފައެއް ނުވެއެވެ</item>
+    </plurals>
+    <plurals name="classes_attention_excuses">
+        <item quantity="one">%1$s: ސަލާމް ބުނެފައިވާ %2$d ކުއްޖަކަށް ޖަވާބުދޭން އެބައޮތް</item>
+        <item quantity="other">%1$s: ސަލާމް ބުނެފައިވާ %2$d ކުއްޖަކަށް ޖަވާބުދޭން އެބައޮތް</item>
+    </plurals>
+    <string name="meeting_to_activity">ހަރަކާތްތަކުގެ ތެރެއަށް އިތުރުކުރޭ</string>
+    <string name="meeting_in_activities">މި ބައްދަލުވުން ވަނީ ހަރަކާތްތަކުގެ ތެރެއަށް އިތުރުކުރެވިފައެވެ.</string>
 </resources>
