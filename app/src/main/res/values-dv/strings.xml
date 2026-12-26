@@ -6933,4 +6933,29 @@
     <string name="classes_stat_students">ދަރިވަރުން</string>
     <string name="classes_stat_members">މެންބަރުން: %1$d. މެންބަރުން ނޫން: %2$d.</string>
     <string name="meeting_joint_guests_moved">މެހެމާނުންގެ ބަދަލުގައި، ބައިވެރިވާ ކޮމިޓީގެ މެންބަރުންގެ ގޮތުގައި ހާޒިރުވިކަމަށް ފާހަގަކުރެވިއްޖެ: %1$s.</string>
+    <string name="signature_none_signs">އަދި ސޮއެއް ލާފައެއް ނެތެވެ. ތިބާ ސޮއިކުރާ ލިޔުންތަކަށް ސޮޔެއް އިތުރުކުރައްވާ.</string>
+    <string name="discussed_topic">މަޢުޟޫޢު</string>
+    <string name="discussed_topic_help">ކުރު ސުރުޚީއެއް، މިސާލަކަށް އެޖެންޑާގެ އައިޓަމް.</string>
+    <string name="discussed_details">ދެކެވުނު ވާހަކަ (އިޚްތިޔާރީ)</string>
+    <string name="discussed_details_help">ތަފްޞީލު، މި ގްރޫޕުގެ ޔައުމިއްޔާއަށް. ނޯޓިސް ބޯޑަކަށް ނުލާނެއެވެ. އަދި ނިންމުމެއްގެ ގޮތުގައެއް ނުގުނޭނެއެވެ.</string>
+    <string name="tests_intro_short">ފޮހެލަންވީ ޓެސްޓް އެންޓްރީތައް ޚިޔާރުކުރައްވާ. ޓިކް ނުކުރާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ޚިޔާރެއް ނުވާނެއެވެ. އަދި އަސްލު ރެކޯޑުތައް ހުންނާނީ ފޮހެނުލައެވެ.</string>
+    <string name="tests_real_use_help">ޓެސްޓް އެންޓްރީތައް ފޮހެލުމަށްފަހު އަސްލު ބޭނުންކުރަން ފައްޓަވާ. އޭގެ ފަހުން، ޓެސްޓެއްގެ ގޮތުގައި އެންޓްރީތަކެއް ނުފޮހެވޭނެއެވެ.</string>
+    <string name="tests_classes_help">ޓިކްކުރައްވާނީ ހަމައެކަނި ޓެސްޓްކުރުމަށް ހެދި ކުލާސްތަކުގައެވެ. ޓިކް ނުކުރާހާ ހިނދަކު އަސްލު ކުލާސްތައް ފޮހެނުލައި ހުންނާނެއެވެ.</string>
+    <string name="tests_sure_listed">މަތީގައި ލިސްޓުކޮށްފައިވާ ހުރިހާ އެއްޗެއް އެއްކޮށް ފޮހެލަންވީތޯ؟ މިކަން އަނބުރައެއް ނޭޅުވޭނެއެވެ.</string>
+    <string name="tests_result_heading">ވީގޮތް</string>
+    <string name="tests_result_removed">ފޮހެލެވިއްޖެ: %1$s</string>
+    <string name="tests_result_not_removed">ނުފޮހެވުނު: %1$s.</string>
+    <string name="notice_actions_share">ޙިއްޞާކުރުން</string>
+    <string name="notice_actions_manage">ގެނެވުނު ބަދަލުތަކާއި ތާރީޚު</string>
+    <string name="teacher_total_note">ހާޒިރުވީ %2$d ދުވަހުގެ ތެރެއިން %1$d ދުވަހު. ސަލާމުގައި: %4$d. ޣައިރުޙާޒިރު: %3$d.</string>
+    <string name="teacher_total_nothing">އަދި ފާހަގަކޮށްފައެއް ނުވެއެވެ.</string>
+    <string name="group_glance">ޚުލާޞާ</string>
+    <string name="group_stat_people">މެންބަރުން</string>
+    <string name="group_stat_meetings">%1$s ގައި ބޭއްވި ބައްދަލުވުންތައް</string>
+    <string name="group_stat_decisions">%1$s ގައި ނިންމި ނިންމުންތައް</string>
+    <string name="group_next_meeting">ދެން އޮންނަ ބައްދަލުވުން: %1$s</string>
+    <plurals name="group_follow_ups_open">
+        <item quantity="one">އަދި ނުނިމި ހުރި ފޮލޯއަޕް މަސައްކަތް: %d</item>
+        <item quantity="other">އަދި ނުނިމި ހުރި ފޮލޯއަޕް މަސައްކަތް: %d</item>
+    </plurals>
 </resources>
