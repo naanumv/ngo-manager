@@ -264,6 +264,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
             // Who has seen a group's notice: everyone in the group that posted it, its work being shared (owner, 2026-12-06).
             seesReads = rights.manages(shown) || (shown.group != null && rights.mine.any { it.id == shown.group }),
             onChange = { editing = shown.id; writing = true; notice = null },
+            postsIn = myGroups.filter { it.postsNotices(rights.me) },
+            fromName = (rights.all + rights.mine).firstOrNull { it.id == shown.group }?.name ?: shown.groupName.ifBlank { stringResource(R.string.notices_heading) },
             onChangeText = { change, done ->
                 // Applied to the notice as it is saved now, so someone else's change meanwhile is never overwritten.
                 val now = notices?.firstOrNull { it.id == shown.id }
@@ -421,7 +423,36 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                         * whether it was saved: a paragraph at a time, as a quiet post (owner, 2026-12-13: with a
                         * notification or quietly is only how it reaches people, never what can be done with it).
                         */
-                       onChangeText: (change: (String) -> String?, done: (Boolean) -> Unit) -> Unit) {
+                       onChangeText: (change: (String) -> String?, done: (Boolean) -> Unit) -> Unit,
+                       /** The groups this person posts in, to share a copy into (as a quiet post's), and where it is shared from. */
+                       postsIn: List<Group> = emptyList(), fromName: String = "") {
+    var postPage by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
+    var postBack by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
+    val pageScope = androidx.compose.runtime.rememberCoroutineScope()
+    var sharing by remember(n.id) { mutableStateOf(false) }
+    var shareNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
+    if (postPage == HISTORY_PAGE && seesReads) {
+        var changes by remember(n.id) { mutableStateOf<List<mv.mns.ngo.data.NoteChange>?>(null) }
+        LaunchedEffect(n.id) { source.watchChanges(orgId, n.id).collect { a -> a.getOrNull()?.let { changes = it } } }
+        mv.mns.ngo.ui.notes.ChangesPage(stringResource(R.string.note_changes_heading, n.title), changes,
+            stringResource(R.string.notice_back_to_notice)) { postPage = null; postBack = "history" }
+        return
+    }
+    if (postPage == SHARE_PAGE) {
+        val today0 = Conditions.today()
+        mv.mns.ngo.ui.notes.ShareToGroupPage(n.title, postsIn.filter { it.id != n.group }, sharing, shareNotice, onShare = { g ->
+            sharing = true; shareNotice = null
+            pageScope.launch {
+                val copy = mv.mns.ngo.data.Note(mv.mns.ngo.data.Note.newId(), n.title, n.text)
+                when (val r = mv.mns.ngo.data.NotesSource().shareTo(orgId, copy, g.id, fromName, actor, myName, today0)) {
+                    ActionResult.Done -> { postPage = null; postBack = "to-group"; shareNotice = Notice(R.string.note_shared_to, args = listOf(g.name), isError = false) }
+                    is ActionResult.Problem -> shareNotice = Notice(r.message)
+                }
+                sharing = false
+            }
+        }, onCancel = { postPage = null; postBack = "to-group" })
+        return
+    }
     var paragraphOpen by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
     var opened by rememberSaveable(n.id) { mutableStateOf("") }
     var paragraphBack by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
@@ -564,6 +595,9 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         }
         if (canChange) add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; paragraphOpen = mv.mns.ngo.ui.notes.ADD_START })
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
+        shareNotice?.let { add(ClassicRow.Line("share-notice", it.spoken(), it.isError, live = true)) }
+        if (postsIn.any { it.id != n.group }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { postPage = SHARE_PAGE; shareNotice = null })
+        if (seesReads) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { postPage = HISTORY_PAGE })
         val table = if (asking != null) everyone?.let { responsesTable(it, asking, memberForm) } else null
         val sheetName = stringResource(R.string.notice_export_sheet)
         val fileName = stringResource(R.string.notice_export_file, n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-"))
@@ -608,7 +642,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         }
         add(ClassicRow.Action("back", stringResource(R.string.notices_back), onClick = onBack))
     }
-    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = paragraphBack ?: backFrom?.takeIf { it.startsWith("resp-") }, findable = true)
+    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = postBack ?: paragraphBack ?: backFrom?.takeIf { it.startsWith("resp-") }, findable = true)
 }
 
 /** Opens a number, an email or a link in the phone's own app; false when no app on this phone can (said to the person). */
@@ -937,3 +971,6 @@ internal object PostsOrder {
         return pinned + rest.sortedWith(compareByDescending<Triple<String, Long, Any>> { it.first }.thenByDescending { it.second }).map { it.third }
     }
 }
+
+private const val HISTORY_PAGE = "history"
+private const val SHARE_PAGE = "share"

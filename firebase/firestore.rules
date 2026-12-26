@@ -141,6 +141,14 @@ service cloud.firestore {
         && h.byName is string && h.byName.size() <= 200 && h.at == request.time;
     }
 
+    // A notice's change as kept (owner, 2026-12-24): who, when, and its words before and after.
+    function validNoticeChange() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['byEmail', 'byName', 'on', 'before', 'after', 'at']) && d.byEmail == myEmail()
+        && d.byName is string && d.byName.size() <= 200 && d.on is string && d.on.size() <= 10
+        && d.before is string && d.before.size() <= 100000 && d.after is string && d.after.size() <= 100000 && d.at == request.time;
+    }
+
     function stamped() {
       return request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
@@ -944,6 +952,15 @@ service cloud.firestore {
             let r = request.resource.data;
             return r.name is string && r.record is list && r.record.size() <= 100 && r.values is map && r.on is string
               && r.changedOn is string && r.at == request.time && reaches(r.via);
+          }
+          // Each change kept with who and when (owner, 2026-12-24, as a quiet post's): written only in the same step as a
+          // change of the notice itself by the same person, which the rules above allow; read by the group that posted it.
+          match /changes/{change} {
+            allow read: if clearingTests(org) || (featureOn(org, 'notices.read') && (managesHome() || (member(org) && inGroup(group))));
+            allow create: if validNoticeChange() && getAfter(mainPath(group)).data.updatedAt == request.time
+              && getAfter(mainPath(group)).data.updatedBy == request.auth.uid;
+            allow update: if false;
+            allow delete: if managesHome() || clearingTests(org);
           }
           // Who has seen a group's notice, and when: everyone in the group that posted it, as its work is shared
           // (owner, 2026-12-06); each person their own.
@@ -2254,6 +2271,16 @@ service cloud.firestore {
         allow update: if validNotice() && (can(org, 'notices.post')
           || (resource.data.postedBy == myEmail() && request.resource.data.postedBy == myEmail() && postsKind(request.resource.data)));
         allow delete: if can(org, 'notices.post') || (resource.data.postedBy == myEmail() && postsKind(resource.data)) || clearingTests(org);
+        // Each change kept with who and when (owner, 2026-12-24): only in the same step as a change of the notice by the
+        // same person, which the rules above allow.
+        match /changes/{change} {
+          allow read: if (member(org) && featureOn(org, 'notices.read')) || clearingTests(org);
+          allow create: if validNoticeChange()
+            && getAfter(/databases/$(database)/documents/organizations/$(org)/notices/$(notice)).data.updatedAt == request.time
+            && getAfter(/databases/$(database)/documents/organizations/$(org)/notices/$(notice)).data.updatedBy == request.auth.uid;
+          allow update: if false;
+          allow delete: if can(org, 'notices.post') || clearingTests(org) || postedIt();
+        }
         match /reads/{reader} {
           allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail()) || postedIt();
           allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail()

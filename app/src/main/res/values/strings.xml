@@ -3563,7 +3563,6 @@
     <string name="home_arrange_up">Move %1$s up</string>
     <string name="settings_back">Back to settings</string>
     <string name="notify_choose">Choose notifications</string>
-    <string name="notify_always">These always come, so you never miss them: a meeting of your group announced, and a meeting starting now.</string>
     <string name="notify_part_money_waiting">Money waiting for your approval</string>
     <string name="notify_part_money_waiting_about">Entries and requests for money you approve. They also wait for you on Home.</string>
     <string name="notify_part_money_answers">Answers to your entries and requests</string>
@@ -3574,8 +3573,6 @@
     <string name="notify_part_member_changes_about">Changes members suggest to their details, and answers to the ones you suggested.</string>
     <string name="notify_part_features">Features asked for</string>
     <string name="notify_part_features_about">An organisation asking for a feature (for the platform\'s admins).</string>
-    <string name="notify_part_classes">Work, marks and requests</string>
-    <string name="notify_part_classes_about">Work given, your marks, work due tomorrow, marks to approve, and requests to be excused and their answers.</string>
     <string name="notify_group_finance">Finance</string>
     <string name="notify_group_meetings">Meetings</string>
     <string name="notify_group_members">Members</string>
@@ -5193,7 +5190,6 @@
     <string name="teacher_your_attendance">Your attendance</string>
     <string name="teacher_total">%1$s: present %2$d of %3$d days, %4$s. Absent %5$d, on leave %6$d.</string>
     <string name="teacher_total_none">%1$s: no days marked yet.</string>
-    <string name="teacher_days">Days</string>
     <string name="teacher_mark_day">Mark the teachers for a day</string>
     <string name="teacher_import_open">Bring in teachers\' attendance from a file</string>
     <string name="teacher_import_heading">Bring in teachers\' attendance: %1$s</string>
@@ -5867,14 +5863,6 @@
     <plurals name="class_to_come">
         <item quantity="one">%1$d more on the timetable until %2$s.</item>
         <item quantity="other">%1$d more on the timetable until %2$s.</item>
-    </plurals>
-    <plurals name="class_not_marked_days">
-        <item quantity="one">%1$d day on the timetable not marked: %2$s.</item>
-        <item quantity="other">%1$d days on the timetable not marked: %2$s.</item>
-    </plurals>
-    <plurals name="teacher_not_marked_days">
-        <item quantity="one">Teachers\' attendance not marked on %1$d day on the timetable: %2$s.</item>
-        <item quantity="other">Teachers\' attendance not marked on %1$d days on the timetable: %2$s.</item>
     </plurals>
     <plurals name="class_give_will">
         <item quantity="one">%1$d mark will be given, on %2$d days.</item>
@@ -6859,4 +6847,43 @@
     <string name="tests_module_none">Nothing chosen</string>
     <string name="tests_module_all">All chosen</string>
     <string name="tests_module_some">%1$d of %2$d chosen</string>
+    <string name="notify_part_class_mine">Your work and marks</string>
+    <string name="notify_part_class_mine_about">Work given to you, work due tomorrow, your marks, and the answer when you ask to be excused.</string>
+    <string name="notify_part_class_excuses">Requests to be excused</string>
+    <string name="notify_part_class_excuses_about">A student of a class you teach or look after asks to be excused.</string>
+    <string name="notify_part_class_attendance">Attendance and marks to check</string>
+    <string name="notify_part_class_attendance_about">Attendance not marked after a class, days still not marked, and marks waiting for your approval.</string>
+    <string name="notify_always_intro">These always come, so you never miss them</string>
+    <string name="notify_always_meetings">A meeting of your group announced, or starting now.</string>
+    <string name="notify_always_notices">A notice sent to you with a notification.</string>
+    <string name="notify_always_classes">A class of yours cancelled or moved.</string>
+    <string name="notify_nothing_else">Nothing else sends you notifications yet. When you are given work that does, its choices show here.</string>
+    <string name="class_leave_ask_title">Mark %1$s as left the class?</string>
+    <string name="class_leave_keep">Keep in the class</string>
+    <string name="class_teacher_remove_title">Remove %1$s as a teacher of this class?</string>
+    <string name="class_teacher_remove_body">They will no longer teach this class. Their attendance marked so far stays kept.</string>
+    <string name="class_teacher_remove_confirm">Remove as teacher</string>
+    <string name="class_not_marked_open">Open the days to mark them</string>
+    <string name="teacher_not_marked_open">Open the teachers\' attendance</string>
+    <plurals name="class_not_marked_recent">
+        <item quantity="one">In the last 4 weeks, %1$d day on the timetable is not marked: %2$s.</item>
+        <item quantity="other">In the last 4 weeks, %1$d days on the timetable are not marked: %2$s.</item>
+    </plurals>
+    <plurals name="teacher_not_marked_recent">
+        <item quantity="one">In the last 4 weeks, the teachers\' attendance is not marked on %1$d day on the timetable: %2$s.</item>
+        <item quantity="other">In the last 4 weeks, the teachers\' attendance is not marked on %1$d days on the timetable: %2$s.</item>
+    </plurals>
+    <plurals name="class_teachers_attendance_count">
+        <item quantity="one">Teachers\' attendance: %1$d of %2$d day marked</item>
+        <item quantity="other">Teachers\' attendance: %1$d of %2$d days marked</item>
+    </plurals>
+    <plurals name="teacher_days_marked">
+        <item quantity="one">%1$d day marked</item>
+        <item quantity="other">%1$d days marked</item>
+    </plurals>
+    <plurals name="teacher_days_waiting">
+        <item quantity="one">%1$d day of the class still waiting for the teachers\' marks</item>
+        <item quantity="other">%1$d days of the class still waiting for the teachers\' marks</item>
+    </plurals>
+    <string name="notice_back_to_notice">Back to the notice</string>
 </resources>

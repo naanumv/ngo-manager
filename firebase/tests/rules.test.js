@@ -2244,6 +2244,19 @@ describe("notice board", () => {
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/notices/n3`), { ...notice, title: "", ...stamp(owner) }));
   });
 
+  it("each change of a board notice is kept only with the change itself, and read by the organisation (owner, 2026-12-24)", async () => {
+    await assertSucceeds(setDoc(doc(as(owner), path), { ...notice, ...stamp(owner) }));
+    const change = { byEmail: owner.email, byName: "O", on: "2026-12-24", before: "a", after: "b", at: serverTimestamp() };
+    await assertFails(setDoc(doc(as(owner), `${path}/changes/c0`), change));
+    const o = as(owner);
+    const b = writeBatch(o);
+    b.update(doc(o, path), { text: "Changed", ...stamp(owner) });
+    b.set(doc(o, `${path}/changes/c1`), change);
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDocs(collection(as(treasurer), `${path}/changes`)));
+    await assertFails(getDocs(collection(as(stranger), `${path}/changes`)));
+  });
+
   it("each reader marks their own read once; only those who post see who read", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), notice));
     const read = { name: "Treasurer", on: "2026-11-12", at: serverTimestamp() };
@@ -2447,6 +2460,27 @@ describe("group notices", () => {
     await assertFails(updateDoc(doc(as(member), main), { postedBy: member.email, ...stamp(member) }));
     await assertFails(deleteDoc(doc(as(member), main)));
     await assertFails(updateDoc(doc(as(owner), main), { text: "Outside", ...stamp(owner) }));
+  });
+
+  it("each change of a group's notice is kept with who and when, only in the same step as the change itself (owner, 2026-12-24)", async () => {
+    await assertSucceeds(setDoc(doc(as(treasurer), main), notice(treasurer)));
+    const change = (person) => ({ byEmail: person.email, byName: "T", on: "2026-12-24", before: "Class rules\nA", after: "Class rules\nB", at: serverTimestamp() });
+    // Alone, without changing the notice, it is refused: nobody writes a change that did not happen.
+    await assertFails(setDoc(doc(as(treasurer), `${main}/changes/c0`), change(treasurer)));
+    const t = as(treasurer);
+    const b = writeBatch(t);
+    b.update(doc(t, main), { text: "B", changedByName: "T", ...stamp(treasurer) });
+    b.set(doc(t, `${main}/changes/c1`), change(treasurer));
+    await assertSucceeds(b.commit());
+    // Not as someone else, and never changed afterwards.
+    const c = writeBatch(t);
+    c.update(doc(t, main), { text: "C", changedByName: "T", ...stamp(treasurer) });
+    c.set(doc(t, `${main}/changes/c2`), change(member));
+    await assertFails(c.commit());
+    await assertFails(updateDoc(doc(as(treasurer), `${main}/changes/c1`), { after: "X" }));
+    // The group reads them; someone outside it does not.
+    await assertSucceeds(getDocs(collection(as(member), `${main}/changes`)));
+    await assertFails(getDocs(collection(as(stranger), `${main}/changes`)));
   });
 
   it("a notice for the groups above is copied to them in the same step, and read there", async () => {

@@ -249,7 +249,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     /** Notices kept at [path] with everything under each: who read it, responses with their tallies and files, counts. */
     private suspend fun noticesIn(path: String): List<DocumentReference> = ids(path).flatMap { n ->
         val responses = ids("${n.path}/responses")
-        ids("${n.path}/reads") + responses.flatMap { r ->
+        ids("${n.path}/reads") + ids("${n.path}/changes") + responses.flatMap { r ->
             ids("${r.path}/tally") + ids("${r.path}/handling") + ids("${r.path}/files").flatMap { f -> ids("${f.path}/pieces") + f } + r
         } + ids("${n.path}/count") + n
     }

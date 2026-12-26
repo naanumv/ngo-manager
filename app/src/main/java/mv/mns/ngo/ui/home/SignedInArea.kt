@@ -351,7 +351,8 @@ fun SignedInArea(
     } else if (settings) {
         BackHandler { settings = false; settingsPart = null }
         SettingsScreen(onBack = { settings = false; settingsPart = null },
-            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, part = settingsPart)
+            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, part = settingsPart,
+            notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) })
     } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = {
             myDetails = false
@@ -817,4 +818,38 @@ private fun KeepSayingOnline(orgId: String, email: String, source: PresenceSourc
             }
         }
     }
+}
+
+/**
+ * What may reach this person, for the notification choices (owner, 2026-12-26), as the helper server decides who hears:
+ * from what they may do in each organisation of theirs, the groups they record, plan or chair meetings in, and their
+ * classes in the one open ([m]). Classes are read only while the choices are open.
+ */
+@Composable
+private fun rememberNotifyRoles(m: Membership, all: List<Membership>, email: String, groups: List<mv.mns.ngo.data.Group>,
+                                isMember: Boolean, platformAdmin: Boolean): mv.mns.ngo.data.NotifyRules.Roles {
+    val open = all.filter { it.status == Membership.Status.Open }.ifEmpty { listOf(m) }
+    fun anyCan(p: mv.mns.ngo.data.Permission) = open.any { it.can(p.id) }
+    val me = mv.mns.ngo.data.AccessEntry(email, true, m.owner, emptyList(), position = m.position)
+    var classes by remember(m.orgId) { mutableStateOf<List<mv.mns.ngo.data.SchoolClass>>(emptyList()) }
+    if (m.has(mv.mns.ngo.data.Feature.Classes)) {
+        val source = remember { mv.mns.ngo.data.ClassesSource() }
+        LaunchedEffect(m.orgId, groups.map { it.id }) {
+            source.watchMine(m.orgId, email, m.position, groups.map { it.id }).collect { a -> a.getOrNull()?.let { classes = it } }
+        }
+    }
+    val roles = classes.map { mv.mns.ngo.ui.classes.roleIn(it, m, me, groups) }
+    val keeps = m.can(mv.mns.ngo.data.Permission.ManageClasses.id) && m.has(mv.mns.ngo.data.Feature.Classes)
+    return mv.mns.ngo.data.NotifyRules.Roles(
+        approvesMoney = anyCan(mv.mns.ngo.data.Permission.ApproveFinance),
+        recordsOrAsksMoney = anyCan(mv.mns.ngo.data.Permission.RecordFinance) || anyCan(mv.mns.ngo.data.Permission.AskForMoney),
+        recordsMeetings = anyCan(mv.mns.ngo.data.Permission.RecordMeetings) || groups.any { it.holds(it.chairs + it.planners + it.minuteTakers, me) },
+        memberOrApprover = isMember || anyCan(mv.mns.ngo.data.Permission.EditPeople) || anyCan(mv.mns.ngo.data.Permission.ApproveMembers),
+        platformAdmin = platformAdmin,
+        tasksOn = open.any { it.has(mv.mns.ngo.data.Feature.Tasks) },
+        inGroups = groups.isNotEmpty(),
+        studies = roles.any { it == mv.mns.ngo.ui.classes.ClassRole.STUDENT },
+        teachesOrKeeps = keeps || roles.any { it == mv.mns.ngo.ui.classes.ClassRole.MANAGER || it == mv.mns.ngo.ui.classes.ClassRole.TEACHER },
+        marksOrKeeps = keeps || roles.any { it == mv.mns.ngo.ui.classes.ClassRole.MANAGER || it == mv.mns.ngo.ui.classes.ClassRole.TEACHER ||
+            it == mv.mns.ngo.ui.classes.ClassRole.MARKER })
 }

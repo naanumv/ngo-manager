@@ -148,7 +148,9 @@ object TeacherAttendance {
         /** Days kept already, with the teachers' marks the file adds (or changes, when chosen). */
         val kept: List<ClassSession>,
         /** Where the file says otherwise than a day kept (changed only when chosen). */
-        val differences: List<ClassAttendanceImport.Difference>
+        val differences: List<ClassAttendanceImport.Difference>,
+        /** Days after the class ended (joined into another): left out, as the students' import does. */
+        val afterEnd: Int = 0
     )
 
     /**
@@ -157,12 +159,14 @@ object TeacherAttendance {
      * mark; one marked otherwise is listed in [Check.differences] and changed only with [change].
      */
     fun build(sheet: ClassAttendanceImport.Sheet, teachers: List<ClassPerson>, who: Map<String, String>, meaning: Map<String, String>,
-              existing: List<ClassSession>, change: Boolean, newId: () -> String): Check {
+              existing: List<ClassSession>, change: Boolean, lastDay: String = "", newId: () -> String): Check {
         val keys = teachers.map { it.key }.toSet()
         val onDay = existing.groupBy { it.date }.mapValues { (_, same) -> same.firstOrNull { !it.teachersOnly } ?: same.first() }
         val fresh = mutableListOf<ClassSession>(); val kept = mutableListOf<ClassSession>()
         val differences = mutableListOf<ClassAttendanceImport.Difference>()
+        var afterEnd = 0
         for (d in sheet.days) {
+            if (lastDay.isNotEmpty() && d.date > lastDay) { afterEnd++; continue }
             val marks = d.marks.mapNotNull { (name, word) ->
                 val key = who[name]?.takeIf { it in keys } ?: return@mapNotNull null
                 val mark = (meaning[word] ?: known(word))?.takeIf { it != ClassAttendanceImport.AWAY } ?: return@mapNotNull null
@@ -187,6 +191,6 @@ object TeacherAttendance {
             }
             if (s != old) kept.add(s)
         }
-        return Check(fresh, kept, differences)
+        return Check(fresh, kept, differences, afterEnd)
     }
 }

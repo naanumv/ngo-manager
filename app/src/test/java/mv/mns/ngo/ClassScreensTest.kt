@@ -140,4 +140,24 @@ class ClassScreensTest {
         assertEquals("Reading and writing", compose.field("About the class").text.toString())
         assertEquals("Braille level 1", compose.field("Name of the class").text.toString())
     }
+
+    @Test
+    fun aStudentAlreadyInTheClassIsNeverTakenOutByUnticking() {
+        // Owner, 2026-12-22: unticking a student in the class's set-up took them out silently (14 became 13).
+        val ali = ClassPerson("m:1", "Ali Ahmed", "1")
+        val sara = ClassPerson("m:2", "Sara Ibrahim", "2", "sara@x.mv")
+        var live: SchoolClass? = null
+        var left: Pair<String, String>? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.ClassSetupPage(SchoolClass("c1", "Braille", teachers = listOf(sara), students = listOf(ali)),
+            listOf(ali, sara), emptyList(), emptyList(), emptyList(), busy = false, notice = null, onSave = {}, onCancel = {},
+            onLiveSave = { _, after -> live = after }, onStudentLeft = { k, on -> left = k to on }) } }
+        compose.tapRow("Teachers and students")
+        compose.tickInDropDown("Students", "Ali Ahmed")
+        compose.waitForIdle()
+        // Still in the class, and asked for the day they left.
+        assertTrue(live?.students.orEmpty().any { it.key == "m:1" } || live == null)
+        compose.onNodeWithText(compose.activity.getString(mv.mns.ngo.R.string.class_left_save)).performClick()
+        assertEquals("m:1", left?.first)
+        assertEquals(mv.mns.ngo.data.Conditions.today(), left?.second)
+    }
 }

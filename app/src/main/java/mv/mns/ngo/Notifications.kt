@@ -298,7 +298,11 @@ object NotifyChoices {
 
     fun load(context: Context): NotifyRules.Choices {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val off = p.getStringSet("off", emptySet()).orEmpty().mapNotNull { name -> NotifyRules.Part.entries.firstOrNull { it.name == name } }.toSet()
+        val off = p.getStringSet("off", emptySet()).orEmpty().flatMap { name ->
+            // Classes were one part until 2026-12-26: turned off then, its three parts stay off.
+            if (name == "CLASSES") listOf(NotifyRules.Part.CLASS_MINE, NotifyRules.Part.CLASS_EXCUSES, NotifyRules.Part.CLASS_ATTENDANCE)
+            else listOfNotNull(NotifyRules.Part.entries.firstOrNull { it.name == name })
+        }.toSet()
         return NotifyRules.Choices(off, p.getBoolean("quietOn", false), p.getString("quietFrom", null) ?: "22:00", p.getString("quietTo", null) ?: "07:00")
     }
 

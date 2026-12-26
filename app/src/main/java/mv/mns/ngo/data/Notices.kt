@@ -492,9 +492,25 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 before?.targets.orEmpty().filter { it != group && it !in notice.targets }.forEach { t -> delete(copies(orgId, t).document(notice.id)) }
             }
             set(history(orgId), historyEntry(actor, "member", if (before == null) "notice.posted" else "notice.changed", notice.title.trim()))
+            // Each change kept with who and when, as a quiet post's (owner, 2026-12-24: with a notification or quietly is
+            // only how a post reaches people). Its title is its first line, so a new title shows as changed too.
+            if (before != null && (before.title != notice.title || before.text != notice.text))
+                set(notices(orgId).document(notice.id).collection("changes").document(), mapOf("byEmail" to actor.email,
+                    "byName" to notice.changedByName, "on" to notice.changedOn, "before" to changeText(before), "after" to changeText(notice),
+                    "at" to FieldValue.serverTimestamp()))
         }.commit().await()
         ActionResult.Done
     }
+
+    private fun changeText(n: BoardNotice) = n.title.trim() + "\n" + n.text.trim()
+
+    /** A notice's changes, newest first: who, when, and its words before and after. */
+    fun watchChanges(orgId: String, id: String): Flow<Result<List<NoteChange>>> =
+        notices(orgId).document(id).collection("changes").watch { s ->
+            s.documents.map { d -> NoteChange(d.getString("byName").orEmpty().ifBlank { d.getString("byEmail").orEmpty() }, d.getString("on").orEmpty(),
+                d.getString("before").orEmpty(), d.getString("after").orEmpty(), d.getTimestamp("at")?.seconds ?: 0L) }
+                .sortedByDescending { it.at }
+        }
 
     /** Takes [notice] off the board for good, with who read it and the responses. */
     suspend fun remove(orgId: String, notice: BoardNotice, actor: Actor): ActionResult = attempt(orgId, actor) {
@@ -504,7 +520,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         // Each file with its pieces in one batch: the database rules take pieces off only with their file (round 4).
         val withPieces = sent.map { f -> f.reference.collection("pieces").get().await().documents.map { it.reference } + f.reference }
         withPieces.chunked(40).forEach { some -> db.batch().apply { some.flatten().forEach { delete(it) } }.commit().await() }
-        val read = (reads(orgId, notice.id).get().await().documents + answered).map { it.reference } +
+        val read = (reads(orgId, notice.id).get().await().documents + answered +
+            notices(orgId).document(notice.id).collection("changes").get().await().documents).map { it.reference } +
             answered.map { tally(orgId, notice.id, it.id) }
         read.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
         db.batch().apply {

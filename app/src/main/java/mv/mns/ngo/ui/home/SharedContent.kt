@@ -22,8 +22,15 @@ object SharedContent {
     var waiting by mutableStateOf<Shared?>(null)
         private set
 
-    /** Takes text or a document from a share [intent]; true when it was something this app reads. */
+    /** Takes text or a document from a share [intent], or one opened with this app; true when it was something this app reads. */
     fun take(context: Context, intent: Intent?): Boolean {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            // Opened with NGO Manager (owner, 2026-12-26): the file itself, then the same choices as sharing it in.
+            val uri = intent.data ?: return false
+            val type = intent.type ?: context.contentResolver.getType(uri).orEmpty()
+            waiting = runCatching { readFile(context, uri, type) }.getOrNull() ?: return false
+            return true
+        }
         if (intent?.action != Intent.ACTION_SEND) return false
         val type = intent.type.orEmpty()
         if (type.startsWith("image/")) return false

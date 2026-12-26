@@ -3339,7 +3339,6 @@
     <string name="home_arrange_up">%1$s މައްޗަށް</string>
     <string name="settings_back">ސެޓިންގްސްއަށް އެނބުރި</string>
     <string name="notify_choose">ނޮޓިފިކޭޝަންތައް ހޮވުން</string>
-    <string name="notify_always">މިއީ އަބަދުވެސް ލިބޭނެ ނޮޓިފިކޭޝަންތަކެވެ، ދޫނުވެދާނެހެން: ތިބާގެ ގްރޫޕުގެ ބައްދަލުވުމެއް އިޢުލާނުކުރުމާއި، ބައްދަލުވުމެއް މިހާރު ފެށުން.</string>
     <string name="notify_part_money_waiting">ތިބާގެ ފާސްކުރުމަށް އިންތިޒާރުކުރާ ފައިސާ</string>
     <string name="notify_part_money_waiting_about">ތިބާ ފާސްކުރާ ލިޔުންތަކާއި ފައިސާއަށް އެދުންތައް. މިތަކެތި ހޯމްގައިވެސް ތިބާއަށް އިންތިޒާރުކުރާނެ.</string>
     <string name="notify_part_money_answers">ތިބާގެ ލިޔުންތަކާއި އެދުންތަކަށް ޖަވާބު</string>
@@ -3350,8 +3349,6 @@
     <string name="notify_part_member_changes_about">މެންބަރުން އެމީހުންގެ މަޢުލޫމާތަށް ހުށަހަޅާ ބަދަލުތަކާއި، ތިބާ ހުށަހެޅި ބަދަލުތަކަށް ޖަވާބު.</string>
     <string name="notify_part_features">އެދިފައިވާ ފީޗަރުތައް</string>
     <string name="notify_part_features_about">ޖަމްޢިއްޔާއެއް ފީޗަރަކަށް އެދުން (ޕްލެޓްފޯމްގެ އެޑްމިނުންނަށް).</string>
-    <string name="notify_part_classes">މަސައްކަތާއި މާކްސް އަދި އެދުންތައް</string>
-    <string name="notify_part_classes_about">ދޫކުރާ މަސައްކަތް، ތިޔަބޭފުޅާގެ މާކްސް، މާދަމާ ހަވާލުކުރަންޖެހޭ މަސައްކަތް، އެޕްރޫވްކުރަންޖެހޭ މާކްސް، އަދި ނުކުމެވޭނެ ކަމަށް އެދުންތަކާއި ޖަވާބުތައް.</string>
     <string name="notify_group_finance">ފައިސާގެ ހިސާބު</string>
     <string name="notify_group_meetings">ބައްދަލުވުންތައް</string>
     <string name="notify_group_members">މެންބަރުން</string>
@@ -4866,7 +4863,6 @@
     <string name="teacher_your_attendance">ތިޔަބޭފުޅާގެ ހާޒިރީ</string>
     <string name="teacher_total">%1$s: %3$d ދުވަހުން %2$d ދުވަހު ހާޒިރު، %4$s. ނާދޭ %5$d، ޗުއްޓީގައި %6$d.</string>
     <string name="teacher_total_none">%1$s: އަދި އެއްވެސް ދުވަހެއްގެ ހާޒިރީ ލާފައެއް ނެތް.</string>
-    <string name="teacher_days">ދުވަސްތައް</string>
     <string name="teacher_mark_day">ދުވަހެއްގެ ޓީޗަރުންގެ ހާޒިރީ ލާ</string>
     <string name="teacher_import_open">ފައިލަކުން ޓީޗަރުންގެ ހާޒިރީ ގެނޭ</string>
     <string name="teacher_import_heading">ޓީޗަރުންގެ ހާޒިރީ ގެނައުން: %1$s</string>
@@ -5540,14 +5536,6 @@
     <plurals name="class_to_come">
         <item quantity="one">%2$s އަށް ޓައިމްޓޭބަލުގައި %1$d ކުލާސް އިތުރަށް.</item>
         <item quantity="other">%2$s އަށް ޓައިމްޓޭބަލުގައި %1$d ކުލާސް އިތުރަށް.</item>
-    </plurals>
-    <plurals name="class_not_marked_days">
-        <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
-        <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
-    </plurals>
-    <plurals name="teacher_not_marked_days">
-        <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކްކޮށްފައެއް ނެތް: %2$s.</item>
-        <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކްކޮށްފައެއް ނެތް: %2$s.</item>
     </plurals>
     <plurals name="class_give_will">
         <item quantity="one">%2$d ދުވަހަށް %1$d މާކް ދެވޭނެ.</item>

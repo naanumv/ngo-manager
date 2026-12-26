@@ -89,6 +89,17 @@ class TeacherAttendanceTest {
     }
 
     @Test
+    fun aClassCombinedIntoAnotherTakesNoDaysAfterIt() {
+        // Owner, 2026-12-22: the days after combining belong to the class it joined, as the students' import does.
+        val sheet = TeacherAttendance.sheet(TeacherAttendance.form(table)!!, setOf("Hifz class bech 1"))
+        val who = mapOf("abdhuh rasheedh mohamed" to abdhuh.key, "sibghathullah ahmed" to sibghath.key)
+        val meaning = mapOf("haaziru" to ClassAttendanceImport.PRESENT, "salaam" to ClassAttendanceImport.EXCUSED)
+        val check = TeacherAttendance.build(sheet, listOf(abdhuh, sibghath), who, meaning, emptyList(), change = false, lastDay = "2026-02-01") { "n" }
+        assertEquals(listOf("2026-01-24"), (check.fresh + check.kept).map { it.date })
+        assertEquals(1, check.afterEnd)
+    }
+
+    @Test
     fun totalsCountOnlyTheDaysMarkedEachDateOnce() {
         val days = listOf(
             ClassSession("a", "2026-01-24", teachersPresent = setOf("t:a"), teachersExcused = setOf("t:s")),

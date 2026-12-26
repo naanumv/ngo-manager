@@ -106,6 +106,22 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-26 (on redesign, waiting for translation round 32; then one build from main)
+- Notifications by role (owner, 2026-12-26): Settings, Notifications offers only what can reach this person
+  (NotifyRules.Roles / receivable, from their permissions in each organisation, the groups they record, plan or chair
+  meetings in, and their classes' roles in the one open); what always comes is listed as it can come to them. Classes
+  in three parts: CLASS_MINE (students), CLASS_EXCUSES (teachers and class managers, turned off on its own),
+  CLASS_ATTENDANCE; "CLASSES" turned off before stays off in all three. The bot already sends excuse requests to the
+  class's teachers and keepers; notices with a notification to everyone they are for (checked, no change).
+- "Open with NGO Manager" for text and Word files (VIEW intent): the same choices as sharing in.
+- A student already in a class is never taken out by unticking: asked for the day they left (saveStudentLeft, days
+  kept); a teacher unticked is taken off only once confirmed.
+- Teachers' attendance shown clearly: "19 of 24 days marked" on the class; marked days apart from days waiting; the
+  "not marked" warnings say "in the last 4 weeks" and open their page. The teachers' import leaves out days after the
+  class was combined into another.
+- Notices as quiet posts: each change kept (board/{n}/changes and notices/{n}/changes, rules: only in the same step as
+  the change, by the same person; rules tests 270), "Changes made to it" and "Share with another group" on a notice.
+
 ## 2026-12-22 (after 0.1.271)
 - Reported: teachers' attendance missing from classes. Found from the owner's screenshots: nothing was lost. Arabic
   batch 1 has it exactly as the form (Ali Amjad 19 of 24, 79.2%, 5 on leave, brought in 7 Dec 13:24); the other three

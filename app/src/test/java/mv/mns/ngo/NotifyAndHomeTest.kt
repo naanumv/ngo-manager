@@ -63,8 +63,10 @@ class NotifyAndHomeTest {
 
     @Test
     fun choosingNotificationsIsKeptOnThePhone() {
-        compose.setContent { NgoTheme { NotificationChoicesPage(onBack = {}) } }
+        compose.setContent { NgoTheme { NotificationChoicesPage(NotifyRules.Roles(approvesMoney = true), onBack = {}) } }
         assertTrue(compose.classicRows().first().startsWith("These always come"))
+        // Only what can reach them: no class or task choices for someone in no class and without tasks.
+        assertFalse(compose.classicRows().any { it.startsWith("Requests to be excused") || it.startsWith("Classes") })
         compose.tapRow("Money waiting for your approval")
         assertEquals(setOf(Part.MONEY_WAITING), NotifyChoices.load(compose.activity).off)
         assertFalse(compose.classicRows().any { it.startsWith("From") })
@@ -110,5 +112,34 @@ class NotifyAndHomeTest {
         HomeLayout.useFor(context, "owner", "org_a")
         assertEquals(true, "activities" in HomeLayout.hidden)
         HomeLayout.setShown(context, "activities", true)
+    }
+
+    @Test
+    fun theChoicesOfferOnlyWhatCanReachThisPerson() {
+        // Owner, 2026-12-26: an organisation's own account, in no group or class and recording nothing, has nothing to turn off.
+        assertEquals(emptySet<NotifyRules.Part>(), NotifyRules.receivable(NotifyRules.Roles()))
+        // A student: their own work and marks only.
+        assertEquals(setOf(NotifyRules.Part.CLASS_MINE), NotifyRules.receivable(NotifyRules.Roles(studies = true)))
+        // A class manager hears requests to be excused, and may turn them off apart from attendance reminders.
+        assertEquals(setOf(NotifyRules.Part.CLASS_EXCUSES, NotifyRules.Part.CLASS_ATTENDANCE),
+            NotifyRules.receivable(NotifyRules.Roles(teachesOrKeeps = true, marksOrKeeps = true)))
+        assertEquals(setOf(NotifyRules.Part.MONEY_WAITING, NotifyRules.Part.MONEY_ANSWERS),
+            NotifyRules.receivable(NotifyRules.Roles(approvesMoney = true, recordsOrAsksMoney = true)))
+        // Each kind of class notification belongs to exactly one part, as the helper server sends them.
+        listOf("class_work", "class_marks", "class_due", "class_excuse_answered").forEach { assertEquals(NotifyRules.Part.CLASS_MINE, NotifyRules.partOf(it)) }
+        assertEquals(NotifyRules.Part.CLASS_EXCUSES, NotifyRules.partOf("class_excuse_asked"))
+        listOf("class_unmarked", "teachers_unmarked", "class_behind", "class_approval").forEach { assertEquals(NotifyRules.Part.CLASS_ATTENDANCE, NotifyRules.partOf(it)) }
+        // Turned off: requests to be excused stop; a class cancelled still comes.
+        val off = NotifyRules.Choices(off = setOf(NotifyRules.Part.CLASS_EXCUSES))
+        assertEquals(NotifyRules.How.NOT_SHOWN, NotifyRules.how("class_excuse_asked", "", true, off, "10:00", "2026-12-26"))
+        assertEquals(NotifyRules.How.LOUD, NotifyRules.how("class_changed", "", true, off, "10:00", "2026-12-26"))
+    }
+
+    @Test
+    fun classesTurnedOffBeforeStayOffInEachOfTheirParts() {
+        val context = compose.activity
+        context.getSharedPreferences("notify", android.content.Context.MODE_PRIVATE).edit().putStringSet("off", setOf("CLASSES", "TASKS")).commit()
+        assertEquals(setOf(NotifyRules.Part.CLASS_MINE, NotifyRules.Part.CLASS_EXCUSES, NotifyRules.Part.CLASS_ATTENDANCE, NotifyRules.Part.TASKS),
+            mv.mns.ngo.NotifyChoices.load(context).off)
     }
 }

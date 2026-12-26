@@ -743,15 +743,22 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
         if (imports) add(ClassicRow.Action(IMPORT, stringResource(R.string.teacher_import_open)) { open = IMPORT; notice = null })
         // Each day, newest first: a teacher sees only the days they are marked.
         val days = sessions.orEmpty().filter { s -> onlyOf == null || TeacherAttendance.markOf(onlyOf, s) != null }.sortedByDescending { it.date }
-        if (days.isNotEmpty()) add(ClassicRow.Heading("h-days", stringResource(R.string.teacher_days)))
-        days.forEach { s ->
-            val said = shown.mapNotNull { t -> TeacherAttendance.markOf(t.key, s)?.let { m -> if (onlyOf != null) words[m] else "${t.name}: ${words[m]}" } }
-                .joinToString(", ").ifBlank { stringResource(R.string.class_no_teacher_marked) }
-            val by = s.teachersMarkedBy.takeIf { it.isNotEmpty() && onlyOf == null }?.let { who ->
-                stringResource(R.string.teacher_marked_by, if (who == actor.email) stringResource(R.string.teacher_marked_by_you) else who,
-                    Dates.moment(s.teachersMarkedAt)) }
-            add(ClassicRow.Item("s-${s.id}", Dates.shown(s.date), listOfNotNull(said, by).joinToString(". "), if (marks) openWord else null,
-                onClick = if (marks) ({ open = s.id; notice = null }) else null))
+        // The days the teachers were marked apart from the class's days still waiting for them (owner, 2026-12-22: the
+        // students' days, each "No teacher marked", looked like records that had lost their marks).
+        val (markedDays, waitingDays) = days.partition { s -> shown.any { t -> TeacherAttendance.markOf(t.key, s) != null } }
+        val marked = pluralStringResource(R.plurals.teacher_days_marked, markedDays.size, markedDays.size)
+        val waiting = pluralStringResource(R.plurals.teacher_days_waiting, waitingDays.size, waitingDays.size)
+        listOf(Triple("h-days", marked, markedDays), Triple("h-waiting", waiting, waitingDays)).forEach { (heading, title, list) ->
+            if (list.isNotEmpty()) add(ClassicRow.Heading(heading, title))
+            list.forEach { s ->
+                val said = shown.mapNotNull { t -> TeacherAttendance.markOf(t.key, s)?.let { m -> if (onlyOf != null) words[m] else "${t.name}: ${words[m]}" } }
+                    .joinToString(", ").ifBlank { stringResource(R.string.class_no_teacher_marked) }
+                val by = s.teachersMarkedBy.takeIf { it.isNotEmpty() && onlyOf == null }?.let { who ->
+                    stringResource(R.string.teacher_marked_by, if (who == actor.email) stringResource(R.string.teacher_marked_by_you) else who,
+                        Dates.moment(s.teachersMarkedAt)) }
+                add(ClassicRow.Item("s-${s.id}", Dates.shown(s.date), listOfNotNull(said, by).joinToString(". "), if (marks) openWord else null,
+                    onClick = if (marks) ({ open = s.id; notice = null }) else null))
+            }
         }
         if (onMine != null) add(ClassicRow.Action("mine", stringResource(R.string.class_my_record_open), onClick = onMine))
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
@@ -888,13 +895,17 @@ private fun TeacherImportPage(c: SchoolClass, sessions: List<ClassSession>, busy
                 // The ids stay the same while the page is open, so working it out again does not change the days.
                 val ids = remember { mutableListOf<String>() }
                 var n = 0
-                val ready = TeacherAttendance.build(sh, c.teachers, whoNow, meaningNow, sessions, change) {
+                val ready = TeacherAttendance.build(sh, c.teachers, whoNow, meaningNow, sessions, change,
+                    lastDay = if (c.joinedInto != null) c.endsOn else "") {
                     if (n >= ids.size) ids += ClassSession.newId(); ids[n++]
                 }
                 // Every day the file brings in is counted (owner, 2026-12-07: "24 days" in the file and "7 days" to bring in
                 // read as 17 lost): days the class has already get the teachers' marks; the others are new days.
                 val bringing = ready.fresh.size + ready.kept.size
                 if (ready.kept.isNotEmpty()) said(stringResource(R.string.teacher_import_kept, ready.kept.size, ready.fresh.size))
+                // Classes combined: the days after it belong to the class it joined (owner, 2026-12-22), as for students.
+                if (ready.afterEnd > 0) said(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_after_end, ready.afterEnd, ready.afterEnd,
+                    c.joinedInto?.name.orEmpty()))
                 if (ready.differences.isNotEmpty()) {
                     val w4 = teacherWords().toMap()
                     SectionTitle(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_differences, ready.differences.size, ready.differences.size))

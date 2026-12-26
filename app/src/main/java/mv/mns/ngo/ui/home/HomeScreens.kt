@@ -445,6 +445,8 @@ internal fun PageHeading(text: String) {
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
+                   /** What may reach this person, for the notification choices; null with no organisation open. */
+                   notifyRoles: mv.mns.ngo.data.NotifyRules.Roles? = null,
                    /** One part only, opened from Me (redesign, 2026-12-20): a SETTINGS_* name; null: every part on one page. */
                    part: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -454,7 +456,7 @@ fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
     // A part opened on its own goes straight back to where it was opened from.
     val leave = { if (part != null) onBack() else inside = null }
     when (inside) {
-        SETTINGS_NOTIFICATIONS -> { NotificationChoicesPage(onBack = leave); return }
+        SETTINGS_NOTIFICATIONS -> { NotificationChoicesPage(notifyRoles, onBack = leave); return }
         SETTINGS_UPDATES -> { AppUpdatesPage(onBack = leave); return }
         SETTINGS_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = leave); return }
     }

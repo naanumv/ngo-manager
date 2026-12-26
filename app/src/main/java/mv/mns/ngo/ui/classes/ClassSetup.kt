@@ -64,7 +64,8 @@ import mv.mns.ngo.ui.spoken
 internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, groups: List<Group>, others: List<SchoolClass>, busy: Boolean,
                             notice: Notice?, startRunBy: String? = null, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit,
                             /** An existing class: each change saved at once (from the class as last read), instead of Save. */
-                            onLiveSave: ((before: SchoolClass, after: SchoolClass) -> Unit)? = null) {
+                            onLiveSave: ((before: SchoolClass, after: SchoolClass) -> Unit)? = null,
+                            onStudentLeft: ((key: String, on: String) -> Unit)? = null) {
     val orgId = membership.orgId
     val canList = membership.can(Permission.ListPeople.id)
     val canSeeAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
@@ -116,6 +117,7 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     val entries = rememberEntries(orgId)
     val changes = rememberChanges(orgId, listOfNotNull(existing), ClassesSource())[existing?.id].orEmpty()
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual, onLiveSave = onLiveSave,
+        onStudentLeft = onStudentLeft,
         from = from, managers = managers, entries = entries, changes = changes, otherStudents = otherStudents, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
         addsByName = mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS) ||
             membership.can("people.role.${mv.mns.ngo.data.BuiltInGroups.STUDENTS}.edit"))
@@ -158,7 +160,18 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                              * the class as last read ([existing]); others' changes come in to whatever this person has not
                              * changed. Null for a new class, which is added once with its button.
                              */
-                            onLiveSave: ((before: SchoolClass, after: SchoolClass) -> Unit)? = null) {
+                            onLiveSave: ((before: SchoolClass, after: SchoolClass) -> Unit)? = null,
+                            /**
+                             * A student already in the class marked as left on a day (owner, 2026-12-22: unticking one took
+                             * them out silently, 14 became 13): never taken out by unticking; their days stay.
+                             */
+                            onStudentLeft: ((key: String, on: String) -> Unit)? = null) {
+    // Those saved in the class before this visit: unticking one asks first, never takes them out silently.
+    val savedStudents = remember(existing?.id) { if (onLiveSave != null) existing?.students.orEmpty().map { it.key }.toSet() else emptySet() }
+    val savedTeachers = remember(existing?.id) { if (onLiveSave != null) existing?.teachers.orEmpty().map { it.key }.toSet() else emptySet() }
+    var askLeave by rememberSaveable { mutableStateOf<String?>(null) }
+    var leaveOn by rememberSaveable { mutableStateOf(Conditions.today()) }
+    var askTeacher by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
@@ -337,14 +350,23 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                 PART_PEOPLE -> Section {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         MultiDropDownChoice(stringResource(R.string.class_teachers), (listed + withApp).distinctBy { it.key }.map { it.key to said(it) },
-                            teachers.map { it.key }.toSet(), enabled = !busy) { picked -> teachers = pool.filter { it.key in picked } }
+                            teachers.map { it.key }.toSet(), enabled = !busy) { picked ->
+                            // A teacher saved in the class is taken off only once confirmed.
+                            val out = teachers.filter { it.key !in picked && it.key in savedTeachers }
+                            teachers = pool.filter { it.key in picked } + out
+                            out.firstOrNull()?.let { askTeacher = it.key }
+                        }
                         Text(stringResource(R.string.class_teachers_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (checked && teacherProblem != null) StatusText(stringResource(teacherProblem), isError = true)
                         val listedStudents = listed.filter { !it.key.startsWith("n:") }
                         MultiDropDownChoice(stringResource(R.string.class_students), listedStudents.map { it.key to said(it) },
                             students.filter { !it.key.startsWith("n:") }.map { it.key }.toSet(), enabled = !busy) { picked ->
-                            // Only those listed are changed here; one added by the search and not listed stays.
-                            students = students.filter { s -> listedStudents.none { it.key == s.key } } + listedStudents.filter { it.key in picked }
+                            // Only those listed are changed here; one added by the search and not listed stays. One saved in
+                            // the class stays too: unticking them asks for the day they left.
+                            val unticked = students.filter { s -> s.key !in picked && listedStudents.any { it.key == s.key } }
+                            students = students.filter { s -> unticked.none { it.key == s.key } || s.key in savedStudents } +
+                                listedStudents.filter { it.key in picked && students.none { s -> s.key == it.key } }
+                            unticked.firstOrNull { it.key in savedStudents }?.let { leaveOn = Conditions.today(); askLeave = it.key }
                         }
                         Text(stringResource(R.string.class_students_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         // Anyone else: found in People (any group) or among those who use the app, or added by name.
@@ -367,14 +389,40 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             Text(stringResource(R.string.class_outside_add_named, typed))
                         }
                         students.filter { s -> listedStudents.none { it.key == s.key } && !s.key.startsWith("n:") }.forEach { p ->
-                            OutlinedButton(onClick = { students = students.filter { it.key != p.key } }, enabled = !busy,
+                            OutlinedButton(onClick = { if (p.key in savedStudents) { leaveOn = Conditions.today(); askLeave = p.key } else students = students.filter { it.key != p.key } }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_outside_remove, p.name)) }
                         }
                         students.filter { it.key.startsWith("n:") }.forEach { p ->
-                            OutlinedButton(onClick = { students = students.filter { it.key != p.key } }, enabled = !busy,
+                            OutlinedButton(onClick = { if (p.key in savedStudents) { leaveOn = Conditions.today(); askLeave = p.key } else students = students.filter { it.key != p.key } }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_outside_remove, p.name)) }
                         }
                         StatusText(pluralStringResource(R.plurals.class_students_count, students.size, students.size), isError = false, live = false)
+                    }
+                    askLeave?.let { key -> students.firstOrNull { it.key == key } }?.let { p ->
+                        androidx.compose.material3.AlertDialog(onDismissRequest = { askLeave = null },
+                            title = { Text(stringResource(R.string.class_leave_ask_title, p.name)) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(stringResource(R.string.class_left_help))
+                                    DateChoice(stringResource(R.string.class_left_on), leaveOn) { leaveOn = it ?: Conditions.today() }
+                                }
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = { onStudentLeft?.invoke(p.key, leaveOn); askLeave = null },
+                                    enabled = onStudentLeft != null) { Text(stringResource(R.string.class_left_save)) }
+                            },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = { askLeave = null }) { Text(stringResource(R.string.class_leave_keep)) } })
+                    }
+                    askTeacher?.let { key -> teachers.firstOrNull { it.key == key } }?.let { p ->
+                        androidx.compose.material3.AlertDialog(onDismissRequest = { askTeacher = null },
+                            title = { Text(stringResource(R.string.class_teacher_remove_title, p.name)) },
+                            text = { Text(stringResource(R.string.class_teacher_remove_body)) },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = { teachers = teachers.filter { it.key != p.key }; askTeacher = null }) {
+                                    Text(stringResource(R.string.class_teacher_remove_confirm))
+                                }
+                            },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = { askTeacher = null }) { Text(stringResource(R.string.class_leave_keep)) } })
                     }
                 }
                 PART_CARE -> {

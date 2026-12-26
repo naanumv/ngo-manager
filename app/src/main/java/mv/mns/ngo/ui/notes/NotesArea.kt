@@ -286,7 +286,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         }
         page == HISTORY -> { NoteChangesPage(orgId, note, source) { done("history", null) }; return }
         page == SHARE -> {
-            ShareToGroupPage(note, postsIn.filter { it.id != note.groupId }, busy, notice, onShare = { g ->
+            ShareToGroupPage(noteName(note), postsIn.filter { it.id != note.groupId }, busy, notice, onShare = { g ->
                 busy = true; notice = null
                 scope.launch {
                     val from = groups.firstOrNull { it.id == note.groupId }?.name ?: myName
@@ -433,11 +433,20 @@ internal fun ParagraphPage(was: String, adding: Boolean, canJoin: Boolean, busy:
 private fun NoteChangesPage(orgId: String, note: Note, source: NotesSource, onBack: () -> Unit) {
     var changes by remember(note.id) { mutableStateOf<List<NoteChange>?>(null) }
     LaunchedEffect(note.id) { source.watchChanges(orgId, note).collect { a -> a.getOrNull()?.let { changes = it } } }
+    ChangesPage(stringResource(R.string.note_changes_heading, noteName(note)), changes, stringResource(R.string.note_back_to_note), onBack)
+}
+
+/**
+ * A post's changes, newest first: who, when, and what was taken out and written. The same for a quiet post and a notice
+ * (owner, 2026-12-24: with a notification or quietly is only how a post reaches people).
+ */
+@Composable
+internal fun ChangesPage(heading: String, changes: List<NoteChange>?, backWord: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val rows = buildList {
         when {
             changes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
-            changes!!.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.note_changes_none), tone = ClassicRow.EMPTY))
+            changes.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.note_changes_none), tone = ClassicRow.EMPTY))
         }
         changes.orEmpty().forEachIndexed { k, c ->
             add(ClassicRow.Heading("h-$k", stringResource(R.string.note_changed_by, c.by, Dates.shown(c.on))))
@@ -445,14 +454,14 @@ private fun NoteChangesPage(orgId: String, note: Note, source: NotesSource, onBa
             before.filter { it !in after }.forEachIndexed { i, p -> add(ClassicRow.Line("o-$k-$i", stringResource(R.string.note_change_out, p))) }
             after.filter { it !in before }.forEachIndexed { i, p -> add(ClassicRow.Line("i-$k-$i", stringResource(R.string.note_change_in, p))) }
         }
-        add(ClassicRow.Action("back", stringResource(R.string.note_back_to_note), onClick = onBack))
+        add(ClassicRow.Action("back", backWord, onClick = onBack))
     }
-    ClassicPage(top = { NotesHeading(stringResource(R.string.note_changes_heading, noteName(note))) }, rows = rows)
+    ClassicPage(top = { NotesHeading(heading) }, rows = rows)
 }
 
-/** Choosing a group to give a copy of the note to. */
+/** Choosing a group to give a copy of a post ([name]) to: a quiet post or a notice alike. */
 @Composable
-private fun ShareToGroupPage(note: Note, groups: List<Group>, busy: Boolean, notice: Notice?, onShare: (Group) -> Unit, onCancel: () -> Unit) {
+internal fun ShareToGroupPage(name: String, groups: List<Group>, busy: Boolean, notice: Notice?, onShare: (Group) -> Unit, onCancel: () -> Unit) {
     BackHandler(enabled = !busy, onBack = onCancel)
     val rows = buildList {
         when {
@@ -463,7 +472,7 @@ private fun ShareToGroupPage(note: Note, groups: List<Group>, busy: Boolean, not
         groups.forEach { g -> add(ClassicRow.Item("g-${g.id}", g.name, null, stringResource(R.string.note_share_here)) { if (!busy) onShare(g) }) }
         add(ClassicRow.Action("back", stringResource(R.string.notice_cancel), onClick = onCancel))
     }
-    ClassicPage(top = { NotesHeading(stringResource(R.string.note_share_group_heading, noteName(note))) }, rows = rows)
+    ClassicPage(top = { NotesHeading(stringResource(R.string.note_share_group_heading, name)) }, rows = rows)
 }
 
 private fun share(context: Context, n: Note) {

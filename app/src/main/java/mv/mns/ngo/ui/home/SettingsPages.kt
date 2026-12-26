@@ -27,7 +27,9 @@ private fun partTitle(part: NotifyRules.Part): Pair<Int, Int> = when (part) {
     NotifyRules.Part.MONEY_ANSWERS -> R.string.notify_part_money_answers to R.string.notify_part_money_answers_about
     NotifyRules.Part.MEETINGS_TO_RECORD -> R.string.notify_part_meetings_to_record to R.string.notify_part_meetings_to_record_about
     NotifyRules.Part.MEMBER_CHANGES -> R.string.notify_part_member_changes to R.string.notify_part_member_changes_about
-    NotifyRules.Part.CLASSES -> R.string.notify_part_classes to R.string.notify_part_classes_about
+    NotifyRules.Part.CLASS_MINE -> R.string.notify_part_class_mine to R.string.notify_part_class_mine_about
+    NotifyRules.Part.CLASS_EXCUSES -> R.string.notify_part_class_excuses to R.string.notify_part_class_excuses_about
+    NotifyRules.Part.CLASS_ATTENDANCE -> R.string.notify_part_class_attendance to R.string.notify_part_class_attendance_about
     NotifyRules.Part.FEATURES -> R.string.notify_part_features to R.string.notify_part_features_about
     NotifyRules.Part.TASKS -> R.string.notify_part_tasks to R.string.notify_part_tasks_about
 }
@@ -37,16 +39,20 @@ private val TOOLS: List<Pair<Int, List<NotifyRules.Part>>> = listOf(
     R.string.notify_group_finance to listOf(NotifyRules.Part.MONEY_WAITING, NotifyRules.Part.MONEY_ANSWERS),
     R.string.notify_group_meetings to listOf(NotifyRules.Part.MEETINGS_TO_RECORD),
     R.string.notify_group_members to listOf(NotifyRules.Part.MEMBER_CHANGES),
-    R.string.notify_group_classes to listOf(NotifyRules.Part.CLASSES),
+    R.string.notify_group_classes to listOf(NotifyRules.Part.CLASS_MINE, NotifyRules.Part.CLASS_EXCUSES, NotifyRules.Part.CLASS_ATTENDANCE),
     R.string.tasks_heading to listOf(NotifyRules.Part.TASKS),
     R.string.notify_group_platform to listOf(NotifyRules.Part.FEATURES))
 
 /**
  * Settings, Notifications (owner, 2026-11-11): what always comes, then each tool with its parts to turn on or off
  * (Classes also with reminders of one's classes, set on this phone), and quiet hours. Saved on this phone at once.
+ * Only what can reach this person ([roles]; owner, 2026-12-26: a choice for something that never comes only confuses);
+ * every part when [roles] is not known (no organisation open).
  */
 @Composable
-internal fun NotificationChoicesPage(onBack: () -> Unit) {
+internal fun NotificationChoicesPage(roles: NotifyRules.Roles?, onBack: () -> Unit) {
+    val offered = roles?.let { NotifyRules.receivable(it) } ?: NotifyRules.Part.entries.toSet()
+    val hasClass = roles == null || roles.studies || roles.teachesOrKeeps
     val context = LocalContext.current
     var choices by remember { mutableStateOf(NotifyChoices.load(context)) }
     fun change(c: NotifyRules.Choices) { choices = c; NotifyChoices.save(context, c) }
@@ -59,8 +65,16 @@ internal fun NotificationChoicesPage(onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
     val rows = buildList {
-        add(ClassicRow.Line("always", stringResource(R.string.notify_always)))
-        TOOLS.forEach { (tool, parts) ->
+        // What always comes, as it can come to this person.
+        add(ClassicRow.Heading("h-always", stringResource(R.string.notify_always_intro)))
+        if (roles == null || roles.inGroups) add(ClassicRow.Line("always-meetings", stringResource(R.string.notify_always_meetings)))
+        add(ClassicRow.Line("always-notices", stringResource(R.string.notify_always_notices)))
+        if (hasClass) add(ClassicRow.Line("always-classes", stringResource(R.string.notify_always_classes)))
+        if (offered.isEmpty()) add(ClassicRow.Line("nothing-else", stringResource(R.string.notify_nothing_else)))
+        TOOLS.forEach { (tool, all) ->
+            val parts = all.filter { it in offered }
+            val reminders = hasClass && NotifyRules.Part.CLASS_MINE in all
+            if (parts.isEmpty() && !reminders) return@forEach
             add(ClassicRow.Heading("h-$tool", stringResource(tool)))
             parts.forEach { part ->
                 val (title, about) = partTitle(part)
@@ -69,7 +83,7 @@ internal fun NotificationChoicesPage(onBack: () -> Unit) {
                 })
             }
             // Reminders of one's own classes, from this phone's alarms (owner, 2026-12-03).
-            if (NotifyRules.Part.CLASSES in parts) {
+            if (reminders) {
                 add(ClassicRow.Toggle("remind", stringResource(R.string.notify_remind_classes), stringResource(R.string.notify_remind_classes_about), remind.on) {
                     changeRemind(remind.copy(on = it))
                 })

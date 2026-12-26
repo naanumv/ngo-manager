@@ -36,6 +36,7 @@ import mv.mns.ngo.data.GroupsSource
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.data.TeacherAttendance
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Dates
@@ -412,6 +413,15 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                         }
                     }
                 }
+            }, onStudentLeft = { key, on ->
+                scope.launch {
+                    saving.withLock {
+                        onNotice(when (val r = source.saveStudentLeft(orgId, c, key, on, actor)) {
+                            ActionResult.Done -> { changedHere = true; Notice(R.string.access_saved, isError = false) }
+                            is ActionResult.Problem -> Notice(r.message, args = r.args)
+                        })
+                    }
+                }
             })
             return
         }
@@ -579,12 +589,21 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             add(ClassicRow.Line("held", listOfNotNull(pluralStringResource(R.plurals.class_held_so_far, kept.size, kept.size),
                 toCome?.let { pluralStringResource(R.plurals.class_to_come, it, it, Dates.shown(c.endsOn)) }).joinToString(" ")))
             val missed = ClassCalendar.unmarked(c, clockDay, kept, entries, changes.orEmpty()).filter { it < clockDay }
-            if (missed.isNotEmpty()) add(ClassicRow.Line("missed", pluralStringResource(R.plurals.class_not_marked_days, missed.size, missed.size,
-                missed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
+            // Said with how far back they look (the last 4 weeks, as the reminders), and opening where they are marked
+            // (owner, 2026-12-22: it named 1 day while the list had many more).
+            if (missed.isNotEmpty()) {
+                add(ClassicRow.Line("missed", pluralStringResource(R.plurals.class_not_marked_recent, missed.size, missed.size,
+                    missed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
+                add(ClassicRow.Action("missed-open", stringResource(R.string.class_not_marked_open)) { page = PAGE_SESSIONS; onNotice(null) })
+            }
             // The teachers' days as well, as the reminders count them (owner, 2026-12-12).
             val teachersMissed = ClassCalendar.teachersUnmarked(c, clockDay, allDays.orEmpty(), entries, changes.orEmpty()).filter { it < clockDay }
-            if (teachersMissed.isNotEmpty()) add(ClassicRow.Line("teachers-missed", pluralStringResource(R.plurals.teacher_not_marked_days,
-                teachersMissed.size, teachersMissed.size, teachersMissed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
+            if (teachersMissed.isNotEmpty()) {
+                add(ClassicRow.Line("teachers-missed", pluralStringResource(R.plurals.teacher_not_marked_recent,
+                    teachersMissed.size, teachersMissed.size, teachersMissed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
+                if (c.teacherAttendance && c.teachers.isNotEmpty())
+                    add(ClassicRow.Action("teachers-missed-open", stringResource(R.string.teacher_not_marked_open)) { page = PAGE_TEACHERS; onNotice(null) })
+            }
         }
         // The last term over and no next one begun: no classes show until it is (owner, 2026-12-06).
         val lastTerm = c.terms.lastOrNull()
@@ -603,7 +622,11 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         add(go(PAGE_SESSIONS, R.drawable.ic_tool_classes, pluralStringResource(R.plurals.class_sessions_open, termSessions?.size ?: 0, termSessions?.size ?: 0)) { page = PAGE_SESSIONS; onNotice(null) })
         // The teachers' attendance, for classes that keep it (owner, 2026-12-07), next to the students' (owner, 2026-12-12).
         if (c.teacherAttendance && c.teachers.isNotEmpty())
-            add(go(PAGE_TEACHERS, R.drawable.ic_tool_people, stringResource(R.string.class_teachers_attendance)) { page = PAGE_TEACHERS; onNotice(null) })
+            add(go(PAGE_TEACHERS, R.drawable.ic_tool_people, allDays.orEmpty().let { days ->
+                // How many of the class's days have the teachers marked (owner, 2026-12-22: no number said none were).
+                val marked = days.count { d -> c.teachers.any { t -> TeacherAttendance.markOf(t.key, d) != null } }
+                pluralStringResource(R.plurals.class_teachers_attendance_count, days.size, marked, days.size)
+            }) { page = PAGE_TEACHERS; onNotice(null) })
         add(go(PAGE_TESTS, R.drawable.ic_tool_reports, pluralStringResource(R.plurals.class_tests_open, termTests?.size ?: 0, termTests?.size ?: 0)) {
             page = PAGE_TESTS; onNotice(null)
         })
