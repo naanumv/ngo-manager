@@ -440,4 +440,33 @@ class MembersAndHistoryTest {
         val list = historyList()
         return (0 until list.childCount).map { list.getChildAt(it).contentDescription.toString() }
     }
+
+    @Test
+    fun theLongSectionsOpenSettingOpensAMembersMoneyWhenTickedAndKeepsOnlyTheSummaryWhenNot() {
+        // Owner, 2026-12-26: Settings' "long sections open" must work both ways.
+        val form = MemberForm(emptyList())
+        val aminath = Person("p1", "Aminath Ali")
+        val money = listOf("e1" to "Paid to them: 500.00 MVR, 2 Jan 2026.")
+        var round by mutableStateOf(0)
+        compose.setContent {
+            androidx.compose.runtime.key(round) {
+                NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {},
+                    money = money, moneySummary = "Paid to them: 500.00 MVR.") }
+            }
+        }
+        try {
+            mv.mns.ngo.ui.Display.setSectionsOpen(compose.activity, true)
+            round++
+            compose.waitForIdle()
+            assertEquals(true, compose.classicRows().contains("Paid to them: 500.00 MVR, 2 Jan 2026."))
+            assertEquals(true, compose.classicRows().contains("Hide the entries"))
+            mv.mns.ngo.ui.Display.setSectionsOpen(compose.activity, false)
+            round++
+            compose.waitForIdle()
+            assertEquals(false, compose.classicRows().contains("Paid to them: 500.00 MVR, 2 Jan 2026."))
+            assertEquals(true, compose.classicRows().contains("Paid to them: 500.00 MVR."))
+        } finally {
+            mv.mns.ngo.ui.Display.setSectionsOpen(compose.activity, false)
+        }
+    }
 }
