@@ -38,6 +38,11 @@ data class Meeting(
     val guests: List<String> = emptyList(),
     /** Decisions taken, in order: how each was reached, and whether it is shared. */
     val decisions: List<Decision> = emptyList(),
+    /**
+     * What was discussed or noted without a decision (reviewer, 2026-12-21: proceedings in three kinds, with decisions and
+     * follow-ups). Seen by the group only, never shared, and never counted as decisions.
+     */
+    val discussed: List<Discussed> = emptyList(),
     /** Other notes from the discussion, written by hand; seen by the group only, never shared. */
     val minutes: String = "",
     /** What was agreed to be done, by whom and when, followed up until done. */
@@ -407,7 +412,16 @@ data class Correction(val id: String, val by: String, val byEmail: String, val t
 }
 
 /** Something a meeting agreed to do: what, who does it, by when, and whether it is done. */
-data class FollowUp(val id: String, val what: String, val who: String = "", val due: String = "", val done: Boolean = false) {
+/** Something discussed or noted at a meeting: a title, notes, and the agenda item it is about (0 is the first), or -1. */
+data class Discussed(val id: String, val title: String, val notes: String = "", val agendaItem: Int = -1) {
+    companion object {
+        fun newId(): String = "n" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
+    }
+}
+
+/** [decision]: the id of the decision it carries out, or "" when it stands on its own. */
+data class FollowUp(val id: String, val what: String, val who: String = "", val due: String = "", val done: Boolean = false,
+                    val decision: String = "") {
     companion object {
         fun newId(): String = "f" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -913,8 +927,11 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         fun write(m: Meeting): Map<String, Any?> = mapOf(
             "date" to m.date, "time" to m.time, "kind" to m.kind, "held" to m.held,
             "title" to m.title, "place" to m.place, "agenda" to m.agenda,
-            "present" to m.present, "guests" to m.guests, "decisions" to m.decisions.map { writeDecision(it) }, "minutes" to m.minutes,
-            "followUps" to m.followUps.map { mapOf("id" to it.id, "what" to it.what, "who" to it.who, "due" to it.due, "done" to it.done) },
+            "present" to m.present, "guests" to m.guests, "decisions" to m.decisions.map { writeDecision(it) },
+            "discussed" to m.discussed.map { mapOf("id" to it.id, "title" to it.title, "notes" to it.notes, "agendaItem" to it.agendaItem) },
+            "minutes" to m.minutes,
+            "followUps" to m.followUps.map { mapOf("id" to it.id, "what" to it.what, "who" to it.who, "due" to it.due, "done" to it.done,
+                "decision" to it.decision) },
             "official" to m.official, "link" to m.link, "where" to m.where, "audience" to m.audience, "total" to m.total,
             "number" to m.number, "endTime" to m.endTime, "chair" to m.chair, "late" to m.late, "apologies" to m.apologies,
             "closingNote" to m.closingNote, "status" to m.status, "approvers" to m.approvers, "approvalsNeeded" to m.approvalsNeeded,
@@ -994,10 +1011,14 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                         else -> null
                     }
                 },
+                discussed = maps(d["discussed"]).mapNotNull { n ->
+                    (n["id"] as? String)?.let { Discussed(it, n["title"] as? String ?: "", n["notes"] as? String ?: "", (n["agendaItem"] as? Number)?.toInt() ?: -1) }
+                },
                 minutes = d["minutes"] as? String ?: "",
                 followUps = maps(d["followUps"]).mapNotNull { f ->
                     (f["id"] as? String)?.let {
-                        FollowUp(it, f["what"] as? String ?: "", f["who"] as? String ?: "", f["due"] as? String ?: "", f["done"] == true)
+                        FollowUp(it, f["what"] as? String ?: "", f["who"] as? String ?: "", f["due"] as? String ?: "", f["done"] == true,
+                            f["decision"] as? String ?: "")
                     }
                 },
                 official = d["official"] as? Boolean ?: true,

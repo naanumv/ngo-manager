@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import mv.mns.ngo.data.Minutes
 import mv.mns.ngo.data.Decision
+import mv.mns.ngo.data.Discussed
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Conditions
@@ -113,10 +114,12 @@ internal fun jointWords(groups: List<Group>): (Meeting) -> String {
 
 /** "Prepare the camp budget: Ali, by 15 Nov 2026" */
 @Composable
-private fun followUpWords(f: FollowUp): String = listOfNotNull(
+private fun followUpWords(f: FollowUp, decisions: List<Decision> = emptyList()): String = listOfNotNull(
     f.what,
     f.who.ifBlank { null },
-    f.due.ifBlank { null }?.let { stringResource(R.string.follow_up_by, Dates.shown(it)) }
+    f.due.ifBlank { null }?.let { stringResource(R.string.follow_up_by, Dates.shown(it)) },
+    // Carrying out a decision: its number, as the decisions are numbered on the same page.
+    decisions.indexOfFirst { it.id == f.decision }.takeIf { it >= 0 }?.let { stringResource(R.string.follow_up_for_decision, it + 1) }
 ).joinToString(", ")
 
 /**
@@ -988,6 +991,9 @@ private fun MeetingPage(
     var guests by rememberSaveable { mutableStateOf(meeting.guests.joinToString("\n")) }
     var decisions by remember { mutableStateOf(meeting.decisions) }
     var editingDecision by remember { mutableStateOf<Decision?>(null) }
+    var discussed by remember { mutableStateOf(meeting.discussed) }
+    var editingDiscussed by remember { mutableStateOf<Discussed?>(null) }
+    var newFor by rememberSaveable { mutableStateOf("") }
     var minutes by rememberSaveable { mutableStateOf(meeting.minutes) }
     var closingNote by rememberSaveable { mutableStateOf(meeting.closingNote) }
     var followUps by remember { mutableStateOf(meeting.followUps) }
@@ -1012,8 +1018,10 @@ private fun MeetingPage(
         number = number.trim(), title = title.trim(), agenda = Meeting.lines(agenda),
         present = if (held) present else emptyList(), late = if (held) late.filter { it in present } else emptyList(),
         apologies = if (held) apologies.filter { it !in present } else emptyList(), chair = if (held) chair else "",
-        guests = Meeting.lines(guests), decisions = if (held) decisions else emptyList(), minutes = minutes.trim(),
-        closingNote = closingNote.trim(), followUps = followUps, corrections = corrections,
+        guests = Meeting.lines(guests), decisions = if (held) decisions else emptyList(),
+        discussed = if (held) discussed else emptyList(), minutes = minutes.trim(),
+        // A decision taken away takes its link with it: the follow-up then stands on its own.
+        closingNote = closingNote.trim(), followUps = followUps.map { f -> if (f.decision.isEmpty() || decisions.any { it.id == f.decision }) f else f.copy(decision = "") }, corrections = corrections,
         official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
         total = if (held) groupPeople.size else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs))
@@ -1023,7 +1031,7 @@ private fun MeetingPage(
         place = m.place; agenda = m.agenda.joinToString("\n")
         present = m.present.ifEmpty { if (m.held) emptyList() else people.map { it.first } }
         late = m.late; apologies = m.apologies; chair = m.chair; guests = m.guests.joinToString("\n"); decisions = m.decisions
-        minutes = m.minutes; closingNote = m.closingNote; followUps = m.followUps; corrections = m.corrections
+        discussed = m.discussed; minutes = m.minutes; closingNote = m.closingNote; followUps = m.followUps; corrections = m.corrections
         official = m.official; link = m.link; where = m.whereKind; audience = m.audience
         jointWith = m.jointWith; outsideOrgs = m.outsideOrgs.joinToString("\n")
     }
@@ -1051,6 +1059,17 @@ private fun MeetingPage(
         BackHandler { reading = false }
         MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(shown),
             if (shown.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false })
+        return
+    }
+    editingDiscussed?.let { n ->
+        BackHandler { editingDiscussed = null }
+        DiscussedPage(n, Meeting.lines(agenda), isNew = discussed.none { it.id == n.id }, canChange = edit,
+            onDone = { saved ->
+                discussed = if (discussed.any { it.id == saved.id }) discussed.map { if (it.id == saved.id) saved else it } else discussed + saved
+                editingDiscussed = null
+            },
+            onRemove = { discussed = discussed.filter { it.id != n.id }; editingDiscussed = null },
+            onCancel = { editingDiscussed = null })
         return
     }
     editingDecision?.let { d ->
@@ -1200,6 +1219,32 @@ private fun MeetingPage(
                         help = stringResource(R.string.meeting_lines_help), enabled = edit)
                 }
             }
+            // Proceedings in three kinds (reviewer, 2026-12-21): discussed or noted, decisions, follow-ups.
+            if (recording || discussed.isNotEmpty()) {
+                SectionTitle(pluralStringResource(R.plurals.meeting_discussed_count, discussed.size, discussed.size))
+                Section {
+                    if (discussed.isEmpty()) {
+                        Text(stringResource(R.string.meeting_discussed_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                    }
+                    discussed.forEachIndexed { index, n -> key(n.id) {
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button) { editingDiscussed = n }
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Text("${index + 1}. ${n.title}", style = MaterialTheme.typography.titleMedium)
+                            if (n.notes.isNotBlank()) Text(n.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    } }
+                }
+                if (recording) {
+                    OutlinedButton(onClick = { editingDiscussed = Discussed(Discussed.newId(), "") }, enabled = edit,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.discussed_add)) }
+                }
+            }
             // Decisions, each opening its own page: what was decided, and how.
             SectionTitle(pluralStringResource(R.plurals.meeting_decisions_count, decisions.size, decisions.size))
             Section {
@@ -1243,7 +1288,7 @@ private fun MeetingPage(
                 }
                 followUps.forEachIndexed { index, f -> key(f.id) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CheckRow(followUpWords(f), stringResource(R.string.follow_up_done_help), f.done, edit) { on ->
+                    CheckRow(followUpWords(f, decisions), stringResource(R.string.follow_up_done_help), f.done, edit) { on ->
                         followUps = followUps.map { if (it.id == f.id) it.copy(done = on) else it }
                     }
                     if (edit) {
@@ -1261,10 +1306,16 @@ private fun MeetingPage(
                         TextInput(newWho, { newWho = it }, stringResource(R.string.follow_up_who), kind = InputKind.Words, enabled = edit)
                     }
                     DateChoice(stringResource(R.string.follow_up_due), newDue.ifEmpty { null }, enabled = edit) { newDue = it.orEmpty() }
+                    // Linked to the decision it carries out, or on its own (reviewer, 2026-12-21).
+                    if (decisions.isNotEmpty()) {
+                        DropDownChoice(stringResource(R.string.follow_up_for), listOf("" to stringResource(R.string.follow_up_on_its_own)) +
+                            decisions.mapIndexed { i, d -> d.id to "${i + 1}. ${d.text}" }, newFor.takeIf { id -> decisions.any { it.id == id } }.orEmpty(), edit) { newFor = it }
+                    }
                     OutlinedButton(onClick = {
                         if (newWhat.isNotBlank()) {
-                            followUps = followUps + FollowUp(FollowUp.newId(), newWhat.trim(), newWho.trim(), newDue)
-                            newWhat = ""; newWho = ""; newDue = ""
+                            followUps = followUps + FollowUp(FollowUp.newId(), newWhat.trim(), newWho.trim(), newDue,
+                                decision = newFor.takeIf { id -> decisions.any { it.id == id } }.orEmpty())
+                            newWhat = ""; newWho = ""; newDue = ""; newFor = ""
                         }
                     }, enabled = edit, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.follow_up_add))
@@ -1294,6 +1345,45 @@ private fun MeetingPage(
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
+        }
+    }
+}
+
+/** Something discussed or noted: a title (from the agenda or written) and notes. Never a decision, never shared. */
+@Composable
+internal fun DiscussedPage(start: Discussed, agenda: List<String>, isNew: Boolean, canChange: Boolean,
+                           onDone: (Discussed) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {
+    var n by remember { mutableStateOf(start) }
+    var titleError by remember { mutableStateOf(false) }
+    val focus = remember { InputFocus() }
+    Page(top = { Heading(stringResource(if (isNew) R.string.discussed_add else R.string.discussed_heading)) }) {
+        Section {
+            if (agenda.isNotEmpty()) {
+                DropDownChoice(stringResource(R.string.decision_agenda_item), listOf("-1" to stringResource(R.string.decision_no_item)) +
+                    agenda.mapIndexed { index, item -> index.toString() to Meeting.agendaLine(index, item) }, n.agendaItem.toString(), canChange) { chosen ->
+                    val item = chosen.toInt()
+                    n = n.copy(agendaItem = item, title = n.title.ifBlank { agenda.getOrNull(item).orEmpty() })
+                    titleError = false
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(n.title, { n = n.copy(title = it); titleError = false }, stringResource(R.string.discussed_title),
+                    error = if (titleError) stringResource(R.string.error_discussed_title) else null, enabled = canChange, focus = focus)
+                TextInput(n.notes, { n = n.copy(notes = it) }, stringResource(R.string.discussed_notes), kind = InputKind.Lines,
+                    help = stringResource(R.string.discussed_notes_help), enabled = canChange)
+            }
+        }
+        if (canChange) {
+            Button(onClick = {
+                if (n.title.isBlank()) { titleError = true; focus.request() } else onDone(n.copy(title = n.title.trim(), notes = n.notes.trim()))
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.decision_done)) }
+            if (!isNew) OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.discussed_remove))
+            }
+        }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.decision_back))
         }
     }
 }

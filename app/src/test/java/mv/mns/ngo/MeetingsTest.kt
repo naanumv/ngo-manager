@@ -456,4 +456,22 @@ class MeetingsTest {
             together = "Held together with Education committee, Ministry of Education.")
         assertEquals("Held together with Education committee, Ministry of Education.", lines[1])
     }
+
+    @Test
+    fun discussedItemsAreKeptWithinTheGroupAndFollowUpsCanCarryOutADecision() {
+        // Reviewer, 2026-12-21: proceedings in three kinds; discussed items are not decisions and never leave the group.
+        val m = Meeting("m1", "2026-12-20", held = true,
+            decisions = listOf(mv.mns.ngo.data.Decision("d1", "Hold the camp in March")),
+            discussed = listOf(mv.mns.ngo.data.Discussed("n1", "Camp places", "Three islands offered.", agendaItem = 0)),
+            followUps = listOf(mv.mns.ngo.data.FollowUp("f1", "Book the boat", decision = "d1")))
+        assertEquals(m, MeetingsSource.read("m1", MeetingsSource.write(m)))
+        val inside = mv.mns.ngo.data.Minutes.write(template, m, "Board", emptyMap(), { it }, outside = false)
+        assertTrue("1. Camp places" in inside && "Three islands offered." in inside)
+        val outside = mv.mns.ngo.data.Minutes.write(template, m, "Board", emptyMap(), { it }, outside = true)
+        assertFalse(outside.any { "Camp places" in it || "Three islands" in it })
+        // Records written before stay as they were: no discussed items, follow-ups on their own.
+        val old = MeetingsSource.read("m2", mapOf("date" to "2025-01-01", "followUps" to listOf(mapOf("id" to "f", "what" to "Call"))))
+        assertEquals(emptyList<mv.mns.ngo.data.Discussed>(), old.discussed)
+        assertEquals("", old.followUps.single().decision)
+    }
 }

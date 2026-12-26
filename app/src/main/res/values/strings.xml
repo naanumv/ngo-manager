@@ -6900,4 +6900,20 @@
     <string name="tests_remove_permanently">Permanently remove the chosen records</string>
     <string name="tests_real_use_now">Start real use now</string>
     <string name="tests_retry">Try the rest again</string>
+    <plurals name="meeting_discussed_count">
+        <item quantity="one">Discussed or noted: %d</item>
+        <item quantity="other">Discussed or noted: %d</item>
+    </plurals>
+    <string name="meeting_discussed_none">Nothing noted yet.</string>
+    <string name="discussed_add">Note something discussed</string>
+    <string name="discussed_heading">Discussed or noted</string>
+    <string name="discussed_title">What was discussed</string>
+    <string name="error_discussed_title">Write what was discussed.</string>
+    <string name="discussed_notes">Notes (optional)</string>
+    <string name="discussed_notes_help">Seen by the group only. Not counted as a decision.</string>
+    <string name="discussed_remove">Remove this</string>
+    <string name="follow_up_for">For a decision</string>
+    <string name="follow_up_on_its_own">On its own</string>
+    <string name="follow_up_for_decision">for decision %1$d</string>
+    <string name="live_noted_saved">Noted.</string>
 </resources>

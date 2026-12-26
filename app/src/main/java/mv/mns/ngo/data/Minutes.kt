@@ -130,7 +130,15 @@ object Minutes {
                 } + tasks.filter { !it.cancelled }.sortedBy { it.createdAt }.map { t ->
                     listOf(t.title, t.toNames.joinToString(", "), if (t.due.isEmpty()) "" else date(t.due)).filter { it.isNotBlank() }.joinToString(", ")
                 })
-                MinutesTemplate.NOTES -> if (meeting.minutes.isNotBlank()) { if (p.heading.isNotBlank()) add(p.heading); add(meeting.minutes.trim()) }
+                // What was discussed or noted, then the notes written by hand: both for the group only (GROUP_ONLY).
+                MinutesTemplate.NOTES -> if (meeting.minutes.isNotBlank() || meeting.discussed.isNotEmpty()) {
+                    if (p.heading.isNotBlank()) add(p.heading)
+                    meeting.discussed.forEachIndexed { index, n ->
+                        add("${index + 1}. ${n.title}")
+                        if (n.notes.isNotBlank()) add(n.notes.trim())
+                    }
+                    if (meeting.minutes.isNotBlank()) add(meeting.minutes.trim())
+                }
                 MinutesTemplate.CHAIR -> one(p.heading, meeting.chair)
                 MinutesTemplate.CLOSING -> one(p.heading, meeting.closingNote.trim())
             }

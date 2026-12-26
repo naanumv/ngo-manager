@@ -33,6 +33,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Decision
+import mv.mns.ngo.data.Discussed
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
@@ -94,6 +95,7 @@ fun LiveMeetingArea(
     // A page opened from here: setting up a vote, a decision, handing over, or ending.
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Decision?>(null) }
+    var noting by remember { mutableStateOf<Discussed?>(null) }
     var ending by rememberSaveable { mutableStateOf(false) }
     // The chair person chosen to hand over to, before it is confirmed (key, name).
     var handingTo by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -153,6 +155,20 @@ fun LiveMeetingArea(
     val myKey = emails.entries.firstOrNull { it.value == rights.myEmail }?.key
     val presentPeople = people.filter { it.first in m.present }
 
+    noting?.let { n ->
+        BackHandler { noting = null }
+        DiscussedPage(n, m.agenda, isNew = m.discussed.none { it.id == n.id }, canChange = !busy,
+            onDone = { saved ->
+                noting = null
+                change(R.string.live_noted_saved) { now ->
+                    now.copy(discussed = if (now.discussed.any { it.id == saved.id }) now.discussed.map { if (it.id == saved.id) saved else it }
+                        else now.discussed + saved)
+                }
+            },
+            onRemove = { noting = null; change { now -> now.copy(discussed = now.discussed.filter { it.id != n.id }) } },
+            onCancel = { noting = null })
+        return
+    }
     editing?.let { d ->
         BackHandler { editing = null }
         DecisionPage(d, m.agenda, presentPeople.map { it.second }, shareable = m.official && m.audience == Meeting.EVERYONE,
@@ -309,6 +325,15 @@ fun LiveMeetingArea(
         people.forEach { (key, name) ->
             if (canMark) add(ClassicRow.Choice("p-$key", name, markNames, m.markOf(key)) { mark -> change { now -> now.marked(key, mark, emails) } })
             else add(ClassicRow.Line("p-$key", "$name: ${markWords(m.markOf(key))}"))
+        }
+
+        // Discussed or noted, as the meeting goes (reviewer, 2026-12-21), only for those who record it.
+        if (canDecide) {
+            add(ClassicRow.Heading("h-discussed", pluralStringResource(R.plurals.meeting_discussed_count, m.discussed.size, m.discussed.size)))
+            m.discussed.forEachIndexed { index, n ->
+                add(ClassicRow.Item("n-${n.id}", "${index + 1}. ${n.title}", n.notes.ifBlank { null }, stringResource(R.string.org_open)) { noting = n })
+            }
+            add(ClassicRow.Action("add-discussed", stringResource(R.string.discussed_add), enabled = !busy) { noting = Discussed(Discussed.newId(), "") })
         }
 
         // Decisions, as they are made.
