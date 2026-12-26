@@ -106,6 +106,24 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-27 (on redesign; round 37 with the translator before build 276)
+After the reviewer's review of build 275 and the owner's notes:
+- Fixed: an emptied decision is removed (a past meeting is never forced to have one); "Discussed or noted" labels say
+  Topic and What was discussed (group's minutes only, not the notice board); My signature shows only for those who sign
+  (organisation position holders, class managers and teachers) or who already have one.
+- Meetings: attendance of a committee taken off goes with it (cause of "Present: 10 chosen" with "11 present": its
+  people stayed in present); each committee's quorum is shown while recording a joint meeting; one main action on a
+  meeting's page, corrections only for minutes sent for approval, ending and removing set apart (new red-edged style).
+- Clearing test entries: a whole test committee removes its joint pointers and vote counts too (rules test: the owner
+  removes a whole committee in batches); structured result; short intro; real-use and class wording corrected.
+- Notices: actions grouped (Share; Changes and history); taking a notice off set apart.
+- Classes: teachers' attendance as scorecards; short student rows with the full standing on the student's page; a
+  target beyond the sessions left before the class ends is said as out of reach.
+- Committees: a dashboard (people, meetings and decisions this year, next meeting, follow-ups not done).
+- Home tiles: pictures level across a line.
+- Still to do from the review: student dashboard, meeting workspace by stage, structured document editor, annual report
+  dashboard and formatting controls, sign-in verification pass, screen inventory update, evidence package.
+
 ## 2026-12-26, evening (on redesign; waiting for translator round 35 before the next build)
 Toward real use on 1 January (owner, 21:21):
 - Clear test entries: everything to remove is read before anything is removed (a refused read stops it with nothing
