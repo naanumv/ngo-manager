@@ -43,7 +43,12 @@ data class Activity(
      * 2026-12-01: one person, linked everywhere), so their page lists the activity. Kept apart from [members], so
      * member counts stay members only; said with the [guests] everywhere ([guestNames]).
      */
-    val people: List<ActivityMember> = emptyList()
+    val people: List<ActivityMember> = emptyList(),
+    /**
+     * The meeting it was prepared from ("<group id>/<meeting id>"), or "": one activity per meeting, so it is never added
+     * twice (reviewer, 2026-12-21); later changes to the meeting never change the activity.
+     */
+    val fromMeeting: String = ""
 ) {
     /** Every guest's name: those typed and those chosen from People. */
     val guestNames: List<String> get() = guests + people.map { it.name }
@@ -292,7 +297,15 @@ object ActivityRules {
     }
 
     /** A copy for doing the same again on [date]: same kind, partners, place, people and series. */
-    fun repeat(activity: Activity, date: String): Activity = activity.copy(id = "", date = date, notes = "")
+    fun repeat(activity: Activity, date: String): Activity = activity.copy(id = "", date = date, notes = "", fromMeeting = "")
+
+    /**
+     * A new activity prepared from a held meeting (reviewer, 2026-12-21): its date, title, place and the outside
+     * organisations taking part; never its discussions, decisions or notes. The recorder chooses the rest.
+     */
+    fun fromMeeting(m: Meeting, groupId: String, title: String): Activity = Activity(
+        id = "", date = m.date, kind = "", involvement = Activity.HELD, title = m.title.ifBlank { title },
+        partners = m.outsideOrgs, place = m.place, fromMeeting = "$groupId/${m.id}")
 }
 
 /** Reads and saves activities (organizations/{org}/activities) and their settings. */
@@ -328,9 +341,14 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             reached = Reached.read(doc.get("reached")),
             people = (doc.get("people") as? List<Map<String, Any?>>).orEmpty().mapNotNull { m ->
                 (m["id"] as? String)?.let { ActivityMember(it, m["name"] as? String ?: "") }
-            }
+            },
+            fromMeeting = doc.getString("fromMeeting").orEmpty()
         )
     }
+
+    /** Whether an activity was prepared from [meeting] ("<group id>/<meeting id>"), live: false when none, null until read. */
+    fun watchFromMeeting(orgId: String, meeting: String): Flow<Result<Boolean>> =
+        activities(orgId).whereEqualTo("fromMeeting", meeting).limit(1).watch { snapshot -> !snapshot.isEmpty }
 
     /** The activities one member took part in (found by memberIds, which every save keeps). */
     fun watchForMember(orgId: String, memberId: String): Flow<Result<List<Activity>>> =
@@ -420,6 +438,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 "values" to activity.values,
                 "area" to activity.area.trim(),
                 "reached" to Reached.write(activity.reached),
+                "fromMeeting" to activity.fromMeeting,
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))

@@ -572,7 +572,8 @@ fun ActivityEditScreen(
             notes = notes.trim(),
             area = if (settings.askArea) area.trim() else start?.area.orEmpty(),
             reached = (reachRead as? ReachInput.Read.Fine)?.reached,
-            values = asked.associate { it.id to FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
+            values = asked.associate { it.id to FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! },
+            fromMeeting = start?.fromMeeting.orEmpty()
         ))
     }
 

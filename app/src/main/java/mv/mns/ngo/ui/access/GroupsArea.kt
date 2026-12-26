@@ -69,6 +69,8 @@ fun GroupsArea(
     startPlanLink: Pair<String, String>? = null,
     /** How this person is named (their member record), for those reading their notices and confirmations. */
     myName: String? = null,
+    /** For those who record activities: a held meeting becomes an activity draft (group, meeting). */
+    onToActivity: ((Group, mv.mns.ngo.data.Meeting) -> Unit)? = null,
     source: GroupsSource = GroupsSource(),
     access: AccessSource = AccessSource(),
     people: PeopleSource = PeopleSource(),
@@ -205,6 +207,7 @@ fun GroupsArea(
                     onOpen = { meetingTask = it }),
                 peopleOf = ::peopleOf,
                 emailsOf = ::emailsOf,
+                onToActivity = onToActivity?.let { go -> { m: mv.mns.ngo.data.Meeting -> go(group, m) } },
                 onBack = back
             )
         } else {

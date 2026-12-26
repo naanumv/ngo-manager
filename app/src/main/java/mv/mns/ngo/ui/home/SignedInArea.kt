@@ -225,6 +225,8 @@ fun SignedInArea(
     var sharedLatest by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>>(emptyList()) }
     // A group and one of its meetings to open in Committees and teams (from Home).
     var groupsStart by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // An activity prepared from a meeting (reviewer, 2026-12-21): Activities opens at its form, and leaving goes back to the meeting.
+    var activityDraft by remember { mutableStateOf<Pair<mv.mns.ngo.data.Activity, Pair<String, String>>?>(null) }
     LaunchedEffect(current?.orgId, current?.position) {
         myPosition = null
         val position = current?.position ?: return@LaunchedEffect
@@ -427,7 +429,11 @@ fun SignedInArea(
                 onOpenContact = { personId, contactId -> contactFromPeople = personId to contactId })
         }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
-        ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
+        val draft = activityDraft
+        key(draft) {
+            ActivitiesArea(activities, people, current, actor, startDraft = draft?.first,
+                onBack = if (draft != null) ({ activityDraft = null; backFromTool = null; groupsStart = draft.second; tool = TOOL_GROUPS }) else leaveTool)
+        }
     } else if (current != null && tool == TOOL_FINANCE && personFromFinance != null && canSeePeople(current, peopleRoles)) {
         // A linked contact's record in People: Back returns to that contact in Finance.
         val (personId, contactId) = personFromFinance!!
@@ -448,7 +454,11 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart, sharedMeeting) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; sharedMeeting = null; leaveTool() },
-            start = groupsStart, myName = person.name?.ifBlank { null }, startPlanLink = sharedMeeting) }
+            start = groupsStart, myName = person.name?.ifBlank { null }, startPlanLink = sharedMeeting,
+            onToActivity = if (current.can(Permission.EditActivities.id) && canSeeActivities(current)) ({ g, m ->
+                activityDraft = mv.mns.ngo.data.ActivityRules.fromMeeting(m, g.id, context.getString(R.string.meeting_heading, g.name)) to (g.id to m.id)
+                tool = TOOL_ACTIVITIES
+            }) else null) }
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
         mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = { sharedReport = null; leaveTool() }, myName = person.name?.ifBlank { null } ?: actor.email,
             startShared = sharedReport)

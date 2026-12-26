@@ -188,6 +188,8 @@ fun MeetingsArea(
     /** Another group's people and the emails of those who use the app (key -> email): for joint meetings. */
     peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() },
     emailsOf: (Group) -> Map<String, String> = { emptyMap() },
+    /** For those who record activities: a held meeting offers to become one (reviewer, 2026-12-21). */
+    onToActivity: ((Meeting) -> Unit)? = null,
     source: MeetingsSource = MeetingsSource()
 ) {
     mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.groupTopic(orgId, group.id))
@@ -398,7 +400,13 @@ fun MeetingsArea(
                 MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() })
                 return
             }
+            // Whether it is in Activities already, followed live, only for those it is offered to.
+            var inActivities by remember(meeting.id) { mutableStateOf<Boolean?>(null) }
+            if (onToActivity != null && meeting.held) LaunchedEffect(meeting.id) {
+                mv.mns.ngo.data.ActivitiesSource().watchFromMeeting(orgId, "${group.id}/${meeting.id}").collect { a -> a.getOrNull()?.let { inActivities = it } }
+            }
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
+                inActivities = inActivities, onToActivity = onToActivity?.let { go -> { go(meeting) } },
                 jointGroups = meeting.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }, peopleOf = peopleOf,
                 tasks = tasks,
                 minutes = { minutesOf(meeting, outside = false) },
@@ -656,7 +664,10 @@ private fun MeetingView(
     onBack: () -> Unit,
     /** At a joint meeting: the committees taking part, each with its people, for its own quorum. */
     jointGroups: List<Group> = emptyList(),
-    peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() }
+    peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() },
+    /** Whether it is in Activities already (null until known), and adding it; null: not offered to this person. */
+    inActivities: Boolean? = null,
+    onToActivity: (() -> Unit)? = null
 ) {
     val uriHandler = LocalUriHandler.current
     val together = jointWords(jointGroups)(meeting)
@@ -744,6 +755,12 @@ private fun MeetingView(
                         enabled = !busy) { choosingDecision = true })
                     add(ClassicRow.Action("task-give", stringResource(R.string.meeting_task_give), enabled = !busy) { tasks.onGive(meeting, null) })
                 }
+            }
+            // Meeting to activity: once (one link), only for an official meeting held, and only when known not to be there yet.
+            if (onToActivity != null && meeting.official && !meeting.notHeld) when (inActivities) {
+                true -> add(ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities)))
+                false -> add(ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = onToActivity))
+                null -> {}
             }
             if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
                 add(ClassicRow.Action("approve", stringResource(R.string.meeting_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))

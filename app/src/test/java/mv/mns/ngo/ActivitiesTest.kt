@@ -369,4 +369,22 @@ class ActivitiesTest {
         compose.onNodeWithText("Keep the 1 ticked in People").performClick()
         assertEquals(listOf(listOf("Aiminath Sofaa")), kept)
     }
+
+    @Test
+    fun aMeetingBecomesAnActivityDraftWithoutItsDiscussionsDecisionsOrNotes() {
+        // Reviewer, 2026-12-21: date, title, place and outside organisations; nothing confidential; one link per meeting.
+        val m = mv.mns.ngo.data.Meeting("m1", "2026-12-20", held = true, place = "Hithadhoo hall", outsideOrgs = listOf("Ministry of Education"),
+            minutes = "Private notes", decisions = listOf(mv.mns.ngo.data.Decision("d1", "Keep the budget")),
+            discussed = listOf(mv.mns.ngo.data.Discussed("n1", "Staff matter")))
+        val draft = ActivityRules.fromMeeting(m, "ex", "Executive meeting")
+        assertEquals("", draft.id)
+        assertEquals("2026-12-20", draft.date)
+        assertEquals("Executive meeting", draft.title)
+        assertEquals("Hithadhoo hall", draft.place)
+        assertEquals(listOf("Ministry of Education"), draft.partners)
+        assertEquals("ex/m1", draft.fromMeeting)
+        assertEquals("", draft.notes)
+        // Repeating an activity made from a meeting is not that meeting.
+        assertEquals("", ActivityRules.repeat(draft.copy(id = "a1"), "2026-12-27").fromMeeting)
+    }
 }

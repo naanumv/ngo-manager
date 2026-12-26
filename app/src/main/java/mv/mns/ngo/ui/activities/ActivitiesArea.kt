@@ -56,7 +56,9 @@ fun ActivitiesArea(
     membership: Membership,
     actor: Actor,
     onBack: () -> Unit,
-    holdersSource: OfficeHoldersSource = OfficeHoldersSource()
+    holdersSource: OfficeHoldersSource = OfficeHoldersSource(),
+    /** A new activity prepared elsewhere (from a meeting): its form opens first, and leaving it goes back there. */
+    startDraft: Activity? = null
 ) {
     val orgId = membership.orgId
     val canEdit = membership.can(Permission.EditActivities.id)
@@ -66,7 +68,7 @@ fun ActivitiesArea(
     var settings by remember { mutableStateOf(ActivitySettings()) }
     var members by remember { mutableStateOf<List<Person>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    var place by remember { mutableStateOf<Place>(Place.List) }
+    var place by remember { mutableStateOf<Place>(startDraft?.let { Place.Edit(it) } ?: Place.List) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
@@ -198,7 +200,7 @@ fun ActivitiesArea(
         }
         is Place.Edit -> {
             val existing = shown.start?.takeIf { it.id.isNotEmpty() }
-            val back = { if (existing != null) go(Place.Details(existing)) else go(Place.List) }
+            val back = { if (existing != null) go(Place.Details(existing)) else if (shown.start != null && shown.start == startDraft) onBack() else go(Place.List) }
             BackHandler(enabled = !busy, onBack = back)
             // Someone else saved this activity while it is being changed here: say so, and keep
             // what was typed (saving puts this version in place of theirs).
@@ -211,7 +213,9 @@ fun ActivitiesArea(
                 onSave = { activity ->
                     run(if (existing == null) R.string.activity_added else R.string.access_saved, { source.save(orgId, activity, settings, actor) }) {
                         settings = settings.remembering(activity)
-                        place = if (existing != null) Place.Details(activity) else Place.List
+                        // Prepared from a meeting: back to the meeting, which then says it is in Activities.
+                        if (existing == null && shown.start != null && shown.start == startDraft) onBack()
+                        else place = if (existing != null) Place.Details(activity) else Place.List
                     }
                 },
                 onCancel = back,
