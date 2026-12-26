@@ -142,4 +142,15 @@ class ClassPlanningTest {
         assertEquals(null, ClassCalendar.markingProblem(plain, "2026-12-02", "2026-12-02", emptyList(), emptyList()))
         assertEquals(R.string.class_day_not_yet, ClassCalendar.markingProblem(plain, "2026-12-03", "2026-12-02", emptyList(), emptyList()))
     }
+
+    @Test
+    fun needsYourAttentionCountsDaysNotMarkedBeforeTodayAndRequestsWaiting() {
+        // Reviewer, 2026-12-21: a dashboard of what needs the teacher; today is not counted (it can still be marked).
+        val sessions = listOf(ClassSession("s1", "2026-12-01"))
+        val said = mv.mns.ngo.ui.classes.attentionOf(listOf(c), mapOf(c.id to sessions), mapOf(c.id to 2), "2026-12-05", emptyList(), emptyMap())
+        assertEquals(listOf("sessions" to ClassCalendar.unmarked(c, "2026-12-05", sessions, emptyList(), emptyList()).count { it < "2026-12-05" },
+            "excuses" to 2), said.map { it.page to it.count })
+        // A class not read yet says nothing rather than a wrong count.
+        assertEquals(emptyList<Any>(), mv.mns.ngo.ui.classes.attentionOf(listOf(c), emptyMap(), emptyMap(), "2026-12-05", emptyList(), emptyMap()))
+    }
 }

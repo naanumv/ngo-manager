@@ -4667,7 +4667,6 @@
     <string name="recitation_total">ޖުމުލަ މާކްސް</string>
     <string name="recitation_total_help">ނޯޓްކުރާ ކޮންމެ ކުށަކަށް މި ޖުމުލައިން މާކްސް ކެނޑޭނެ، 0 އަށްވުރެ ދަށަށް ނުދޭ.</string>
     <string name="class_work_how_app">އެޕްގައި ޖަވާބުދެވޭ: ދަރިވަރުން ޖަވާބުދޭ ސުވާލުތައް</string>
-    <string name="class_work_questions">ސުވާލު: %1$d، %2$s މާކްސް</string>
     <string name="class_work_error_questions">މަދުވެގެން އެއް ސުވާލު އިތުރުކުރައްވާ.</string>
     <string name="class_work_no_app">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ނެތް: އެޕުން ބޭރުން މާކްސް ދެއްވާ.</string>
     <string name="class_work_not_handed_in">އަދި ހަވާލުނުކުރޭ</string>
@@ -4677,7 +4676,6 @@
     <string name="class_work_no_answer">ނެތް</string>
     <string name="class_work_app_marked">އެޕުން ދިން މާކްސް: %2$s އިން %1$s</string>
     <string name="questions_heading">ސުވާލުތައް</string>
-    <string name="questions_total">%1$d ސުވާލު، %2$s މާކްސް</string>
     <string name="question_add">ސުވާލެއް އިތުރުކުރޭ</string>
     <string name="question_change">ސުވާލު ބަދަލުކުރައްވާ</string>
     <string name="question_remove">މި ސުވާލު ނައްތާލާ</string>

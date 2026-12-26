@@ -301,7 +301,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     if (marked) DropDownChoice(stringResource(R.string.class_test_part),
                         markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted)), part, edit && !marksLocked) { part = it }
                     if (inApp) OutlinedButton(onClick = { showQuestions = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(mv.mns.ngo.data.WorkMarking.outOf(questions))))
+                        Text(stringResource(R.string.class_work_questions_worth, questions.size, marksWords(mv.mns.ngo.data.WorkMarking.outOf(questions))))
                     }
                     if (inApp && checked && outOfProblem != null) StatusText(stringResource(outOfProblem), isError = true)
                     if (marked && !inApp && !recited) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
@@ -468,7 +468,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             if (marked) most?.let { stringResource(R.string.class_test_out_of_said, ClassResults.mark(it)) } else stringResource(R.string.class_work_noted),
             stringResource(if (given) R.string.class_work_given else R.string.class_work_not_given)).joinToString(". ")))
         if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_test_details), null, openWord) { details = true })
-        if (inApp) add(ClassicRow.Item("questions", stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(most ?: 0.0)), null, openWord) { showQuestions = true })
+        if (inApp) add(ClassicRow.Item("questions", stringResource(R.string.class_work_questions_worth, questions.size, marksWords(most ?: 0.0)), null, openWord) { showQuestions = true })
         // Those in the class on its day (owner, 2026-12-05: one who left before it is not marked).
         val sitting = c.studentsOn(date.ifEmpty { Conditions.today() })
         if (recited) add(ClassicRow.Line("recited", stringResource(R.string.recitation_marks_from_sheets,

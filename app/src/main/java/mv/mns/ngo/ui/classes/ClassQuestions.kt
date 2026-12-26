@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -87,11 +88,11 @@ internal fun QuestionsListPage(questions: List<WorkQuestion>, editable: Boolean,
     BackHandler(onBack = onDone)
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
-        add(ClassicRow.Line("total", stringResource(R.string.questions_total, questions.size, ClassResults.mark(questions.sumOf { it.marks }))))
+        add(ClassicRow.Line("total", pluralStringResource(R.plurals.questions_total_worth, questions.size, questions.size, marksWords(questions.sumOf { it.marks }))))
         if (editable) add(ClassicRow.Action("add", stringResource(R.string.question_add), ClassicRow.FILLED) { open = WorkQuestion.newId() })
         questions.forEachIndexed { i, q ->
             add(ClassicRow.Item("q-${q.id}", stringResource(R.string.question_line, i + 1, q.text.ifBlank { "?" }),
-                listOf(questionTypeWords(q.type), stringResource(R.string.question_marks_said, ClassResults.mark(q.marks))).joinToString(". "),
+                listOf(questionTypeWords(q.type), marksWords(q.marks)).joinToString(". "),
                 openWord) { open = q.id })
         }
         add(ClassicRow.Action("done", stringResource(R.string.class_part_done), onClick = onDone))
@@ -265,3 +266,8 @@ internal fun AnswerWorkPage(orgId: String, c: SchoolClass, work: MyWork, actor: 
             onDismiss = { confirming = false })
     }
 }
+
+/** "1 mark", "2 marks", "1.5 marks" (owner, 2026-12-21: "1 marks" read wrongly). */
+@Composable
+internal fun marksWords(value: Double): String =
+    if (value == 1.0) stringResource(R.string.one_mark) else stringResource(R.string.question_marks_said, ClassResults.mark(value))

@@ -4898,7 +4898,6 @@
     <string name="recitation_total">Total marks</string>
     <string name="recitation_total_help">Each mistake marked takes its marks off this total, never below 0.</string>
     <string name="class_work_how_app">Answered in the app: questions the students answer</string>
-    <string name="class_work_questions">Questions: %1$d, worth %2$s marks</string>
     <string name="class_work_error_questions">Add at least one question.</string>
     <string name="class_work_no_app">No app access: give their mark outside the app.</string>
     <string name="class_work_not_handed_in">Not handed in yet</string>
@@ -4908,7 +4907,6 @@
     <string name="class_work_no_answer">none</string>
     <string name="class_work_app_marked">Marked by the app: %1$s out of %2$s</string>
     <string name="questions_heading">Questions</string>
-    <string name="questions_total">%1$d questions, worth %2$s marks</string>
     <string name="question_add">Add a question</string>
     <string name="question_change">Change the question</string>
     <string name="question_remove">Remove this question</string>
@@ -6924,4 +6922,24 @@
     <string name="reports_meetings_chosen">Chosen groups</string>
     <string name="reports_meetings_from">Meetings from: %1$s.</string>
     <string name="reports_meetings_from_none">No group chosen yet.</string>
+    <string name="one_mark">1 mark</string>
+    <string name="class_work_questions_worth">Questions: %1$d, worth %2$s</string>
+    <plurals name="questions_total_worth">
+        <item quantity="one">%1$d question, worth %2$s</item>
+        <item quantity="other">%1$d questions, worth %2$s</item>
+    </plurals>
+    <string name="classes_attention">Needs your attention</string>
+    <string name="classes_attention_none">Nothing needs your attention in your classes.</string>
+    <plurals name="classes_attention_days">
+        <item quantity="one">%1$s: %2$d day not marked in the last 4 weeks</item>
+        <item quantity="other">%1$s: %2$d days not marked in the last 4 weeks</item>
+    </plurals>
+    <plurals name="classes_attention_teachers">
+        <item quantity="one">%1$s: teachers\' attendance not marked for %2$d day</item>
+        <item quantity="other">%1$s: teachers\' attendance not marked for %2$d days</item>
+    </plurals>
+    <plurals name="classes_attention_excuses">
+        <item quantity="one">%1$s: %2$d request to be excused waiting</item>
+        <item quantity="other">%1$s: %2$d requests to be excused waiting</item>
+    </plurals>
 </resources>

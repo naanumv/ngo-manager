@@ -132,6 +132,8 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
                         startLink: String?, groups: List<Group>?, classes: List<SchoolClass>?, failed: Boolean, me: AccessEntry, manages: Boolean) {
     val orgId = membership.orgId
     var open by rememberSaveable { mutableStateOf(startExcusesOf ?: startClass) }
+    // A class opened from "Needs your attention", at the page the item is about.
+    var openAt by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -168,10 +170,11 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
         val role = roleIn(shown, membership, me, groups.orEmpty())
         mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.classTopic(orgId, shown.id))
         // Opened at it from elsewhere (People, or Home's requests to be excused): Back goes straight back there.
-        val back: () -> Unit = if (shown.id == startClass || shown.id == startExcusesOf) onBack else ({ returnTo = "c-${shown.id}"; open = null; notice = null })
+        val back: () -> Unit = if (shown.id == startClass || shown.id == startExcusesOf) onBack
+            else ({ returnTo = openAt?.let { "a-$it-${shown.id}" } ?: "c-${shown.id}"; open = null; openAt = null; notice = null })
         androidx.compose.runtime.key(shown.id) {
             ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back,
-                startPage = when { shown.id == startExcusesOf -> PAGE_EXCUSES; shown.id == startClass && startLink != null -> PAGE_LINK; else -> null },
+                startPage = when { shown.id == startExcusesOf -> PAGE_EXCUSES; shown.id == startClass && startLink != null -> PAGE_LINK; else -> openAt },
                 startLink = startLink.takeIf { shown.id == startClass })
         }
         return
@@ -188,8 +191,28 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
     val entries = rememberEntries(orgId)
     val (clockDay, clockNow) = rememberClock()
     val next = ClassCalendar.next(clockDay, clockNow, mineRunning, entries, changes).values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from }))
+    // What needs this person across the classes they keep (reviewer, 2026-12-21: role dashboards): days not marked,
+    // the teachers' days, and requests to be excused, each opening where it is done. Students see their next classes.
+    val kept = running.filter { c -> c.joinedInto == null && !c.finished && c.students.none { it.email == actor.email && it.leftOn.isEmpty() } &&
+        roleIn(c, membership, me, groups.orEmpty()).let { it == ClassRole.MANAGER || it == ClassRole.TEACHER } }
+    val attention = rememberAttention(orgId, kept, source, clockDay, entries, rememberChanges(orgId, kept, source))
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (attention.isNotEmpty()) {
+            add(ClassicRow.Heading("h-attention", stringResource(R.string.classes_attention)))
+            attention.forEach { a ->
+                val text = when (a.page) {
+                    PAGE_SESSIONS -> pluralStringResource(R.plurals.classes_attention_days, a.count, a.cls.name, a.count)
+                    PAGE_TEACHERS -> pluralStringResource(R.plurals.classes_attention_teachers, a.count, a.cls.name, a.count)
+                    else -> pluralStringResource(R.plurals.classes_attention_excuses, a.count, a.cls.name, a.count)
+                }
+                // In the tasks' colour, as the class page marks what waits there.
+                val icon = when (a.page) { PAGE_SESSIONS -> R.drawable.ic_tool_classes; PAGE_TEACHERS -> R.drawable.ic_tool_people; else -> R.drawable.ic_tool_notices }
+                add(ClassicRow.Item("a-${a.page}-${a.cls.id}", text, null, openWord, icon, mv.mns.ngo.ui.home.toolAccent("tasks")) {
+                    open = a.cls.id; openAt = a.page; notice = null
+                })
+            }
+        } else if (kept.isNotEmpty()) add(ClassicRow.Line("attention-none", stringResource(R.string.classes_attention_none), tone = ClassicRow.EMPTY))
         if (next.isNotEmpty()) {
             add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
             addAll(nextRows(next, clockDay, clockNow, showClass = true, onOpen = { n -> open = n.meeting.cls.id; returnTo = "c-${n.meeting.cls.id}"; notice = null }))
@@ -212,6 +235,43 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.classes_heading)) }, rows = rows, focusId = returnTo)
 }
+
+/** One thing needing attention in a class: [page] where it is done, and how many. */
+internal data class Attention(val cls: SchoolClass, val page: String, val count: Int)
+
+/** Days not marked (the last 4 weeks, as the reminders), the teachers' days, and requests to be excused, for [classes]. */
+@Composable
+private fun rememberAttention(orgId: String, classes: List<SchoolClass>, source: ClassesSource, today: String,
+                              entries: List<mv.mns.ngo.data.CalendarEntry>, changes: Map<String, List<mv.mns.ngo.data.ClassChange>>): List<Attention> {
+    var days by remember(orgId) { mutableStateOf<Map<String, List<mv.mns.ngo.data.ClassSession>>>(emptyMap()) }
+    var excuses by remember(orgId) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    classes.forEach { c ->
+        androidx.compose.runtime.key(c.id) {
+            LaunchedEffect(c.id) { source.watchSessions(orgId, c.id, withTeachersOnly = true).collect { a -> a.getOrNull()?.let { days = days + (c.id to it) } } }
+            LaunchedEffect(c.id) {
+                source.watchExcuses(orgId, c.id).collect { a ->
+                    a.getOrNull()?.let { list -> excuses = excuses + (c.id to list.count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }) }
+                }
+            }
+        }
+    }
+    return attentionOf(classes, days, excuses, today, entries, changes)
+}
+
+/** What [rememberAttention] says, from what was read: [days] and waiting [excuses] by class id; a class not read yet says nothing. */
+internal fun attentionOf(classes: List<SchoolClass>, days: Map<String, List<mv.mns.ngo.data.ClassSession>>, excuses: Map<String, Int>, today: String,
+                         entries: List<mv.mns.ngo.data.CalendarEntry>, changes: Map<String, List<mv.mns.ngo.data.ClassChange>>): List<Attention> =
+    classes.flatMap { c ->
+        val all = days[c.id]
+        val changed = changes[c.id].orEmpty()
+        listOfNotNull(
+            all?.let { a -> ClassCalendar.unmarked(c, today, a.filter { !it.teachersOnly }, entries, changed).count { it < today } }
+                ?.takeIf { it > 0 }?.let { Attention(c, PAGE_SESSIONS, it) },
+            all?.let { a -> ClassCalendar.teachersUnmarked(c, today, a, entries, changed).count { it < today } }
+                ?.takeIf { it > 0 }?.let { Attention(c, PAGE_TEACHERS, it) },
+            excuses[c.id]?.takeIf { it > 0 }?.let { Attention(c, PAGE_EXCUSES, it) }
+        )
+    }
 
 /** "You teach. Teachers: Aishath. 12 students. Saturdays, 8 pm." */
 @Composable
