@@ -207,6 +207,8 @@ sealed interface ClassicRow {
         const val DANGER = 2
         /** A quiet choice beside a main one (Not now): words only, no fill, still a full-size button to touch. */
         const val QUIET = 3
+        /** One that removes or ends something, before it is confirmed: no fill, a red edge and red words, apart from the rest. */
+        const val REMOVES = 4
         /** Money's direction ([Money]). */
         const val IN = 1
         const val OUT = 2
@@ -1158,6 +1160,7 @@ private class RowsAdapter : BaseAdapter() {
             // Calm, not alarming: the soft red of problems, with a red edge and dark red words (2026-12-12 design pass).
             ClassicRow.DANGER -> Triple(look.errorBack, look.danger, look.onErrorBack)
             ClassicRow.QUIET -> Triple(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT, look.primary)
+            ClassicRow.REMOVES -> Triple(android.graphics.Color.TRANSPARENT, look.danger, look.danger)
             // Other actions are quiet (tonal), so the one main action of a page stands out (2026-11-17 review).
             else -> Triple(look.tonal, look.tonal, look.onTonal)
         }

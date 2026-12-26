@@ -58,6 +58,8 @@ class DesignTest {
             assertReadable("$i quiet button", c.onSecondaryContainer, c.secondaryContainer)
             assertReadable("$i a problem", c.onErrorContainer, c.errorContainer)
             assertReadable("$i headings", c.primary, c.background)
+            // Red words on the page: error lines and the red-edged actions that remove or end something.
+            assertReadable("$i red words", c.error, c.background)
             assertReadable("$i an edge", c.outline, c.background, least = 3.0)
         }
         listOf(Palettes.light, Palettes.dark, Palettes.lightHigh, Palettes.darkHigh).forEachIndexed { i, t ->

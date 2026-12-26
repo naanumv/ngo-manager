@@ -733,7 +733,10 @@ private fun MeetingView(
                     listOfNotNull(stringResource(R.string.meeting_present_count, came, own.size), quorumLine(g, came, own.size)).joinToString(". "))))
             }
             add(ClassicRow.Line("decisions", pluralStringResource(R.plurals.meeting_decisions_count, meeting.decisions.size, meeting.decisions.size)))
-            add(ClassicRow.Action("minutes", stringResource(R.string.meeting_read_minutes)) { reading = true })
+            // The page's main action, unless approving is waiting for this person (reviewer, 2026-12-27: one primary
+            // action, then the others, then what removes).
+            val approving = meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals
+            add(ClassicRow.Action("minutes", stringResource(R.string.meeting_read_minutes), if (approving) ClassicRow.OUTLINED else ClassicRow.FILLED) { reading = true })
             // Brought in from the old records: said so, with the row as it was written, kept for audits.
             if (meeting.imported) {
                 add(ClassicRow.Line("imported", stringResource(R.string.meeting_imported_note, Dates.shown(meeting.importedOn.ifEmpty { meeting.date }))))
@@ -772,18 +775,21 @@ private fun MeetingView(
                         if (c.done) " " + stringResource(R.string.meeting_correction_made) else ""))
                 }
             }
-            if (rights.inGroup && !meeting.approved && !rights.noApproval) {
+            // A correction is asked of minutes sent for approval; a draft is still being written by its recorder.
+            if (rights.inGroup && meeting.status == Meeting.FOR_APPROVAL && !rights.noApproval) {
                 add(ClassicRow.Action("correct", stringResource(R.string.meeting_correction_ask), enabled = !busy, onClick = onCorrection))
             }
         }
         onChange?.let { add(ClassicRow.Action("change", stringResource(R.string.meeting_change), enabled = !busy, onClick = it)) }
+        // What ends or removes the meeting, set apart below the rest, quieter.
+        if (onCancelMeeting != null || onRemove != null) add(ClassicRow.Divider("d-end"))
         onCancelMeeting?.let {
             add(ClassicRow.Action("cancel-meeting", stringResource(if (meeting.date < today) R.string.meeting_not_held else R.string.meeting_cancel),
-                enabled = !busy, onClick = it))
+                ClassicRow.REMOVES, enabled = !busy, onClick = it))
         }
         // Created by mistake (a notice, or a record still a draft): removed, said in the history.
         onRemove?.let { remove ->
-            if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.meeting_remove), enabled = !busy) { removing = true })
+            if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.meeting_remove), ClassicRow.REMOVES, enabled = !busy) { removing = true })
             else {
                 add(ClassicRow.Line("remove-confirm", stringResource(R.string.meeting_remove_confirm), error = true, live = true))
                 add(ClassicRow.Action("remove-yes", stringResource(R.string.meeting_remove_yes), ClassicRow.DANGER, enabled = !busy) { removing = false; remove() })
