@@ -6955,4 +6955,13 @@
     <string name="notice_actions_manage">Changes and history</string>
     <string name="teacher_total_note">Present %1$d of %2$d days. Absent: %3$d. On leave: %4$d.</string>
     <string name="teacher_total_nothing">Not marked yet.</string>
+    <string name="group_glance">At a glance</string>
+    <string name="group_stat_people">People</string>
+    <string name="group_stat_meetings">Meetings held in %1$s</string>
+    <string name="group_stat_decisions">Decisions in %1$s</string>
+    <string name="group_next_meeting">Next meeting: %1$s</string>
+    <plurals name="group_follow_ups_open">
+        <item quantity="one">%d follow-up action not done yet</item>
+        <item quantity="other">%d follow-up actions not done yet</item>
+    </plurals>
 </resources>

@@ -958,7 +958,10 @@ internal fun GroupView(
     /** Its tasks (owner, 2026-12-18), for its people and chairs, where the organisation has Tasks. */
     onTasks: (() -> Unit)? = null,
     onChange: (() -> Unit)?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Its meetings, for a dashboard at the top (those who see its work); null: not shown. */
+    meetings: List<Meeting>? = null,
+    today: String = Conditions.today()
 ) {
     val about = listOfNotNull(
         group.purpose.ifBlank { null },
@@ -973,8 +976,27 @@ internal fun GroupView(
         stringResource(if (group.meetingsAudience == Meeting.EVERYONE) R.string.group_view_shared_everyone
             else R.string.group_view_shared_group).takeIf { meetingsOn }
     )
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 400 }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        // A committee dashboard (owner and reviewer, 2026-12-27): its people, this year's meetings and decisions as
+        // cards; the next meeting and follow-ups not done under them.
+        meetings?.let { list ->
+            val year = today.take(4)
+            val held = list.filter { it.held && !it.notHeld && it.date.startsWith(year) }
+            add(ClassicRow.Heading("h-glance", stringResource(R.string.group_glance)))
+            val cards = listOfNotNull(
+                ClassicRow.Figure(stringResource(R.string.group_stat_people), count.toString()).takeIf { !group.allMembers },
+                ClassicRow.Figure(stringResource(R.string.group_stat_meetings, year), held.size.toString()),
+                ClassicRow.Figure(stringResource(R.string.group_stat_decisions, year), held.sumOf { it.decisions.size }.toString()))
+            // Side by side where there is room; one above the other at large text.
+            cards.chunked(if (wide) 3 else 1).forEachIndexed { i, line -> add(ClassicRow.Figures("glance-$i", line)) }
+            list.filter { !it.held && !it.notHeld && it.date >= today }.minByOrNull { it.date + it.time }?.let { next ->
+                add(ClassicRow.Line("next", stringResource(R.string.group_next_meeting, listOf(Dates.shown(next.date), next.time).filter { it.isNotBlank() }.joinToString(", "))))
+            }
+            val open = list.sumOf { m -> m.followUps.count { !it.done } }
+            if (open > 0) add(ClassicRow.Line("follow-ups", pluralStringResource(R.plurals.group_follow_ups_open, open, open), tone = ClassicRow.WAIT))
+        }
         about.forEachIndexed { index, line -> add(ClassicRow.Line("about$index", line)) }
         onMeetings?.let { add(ClassicRow.Action(FOCUS_MEETINGS, stringResource(R.string.group_meetings), ClassicRow.FILLED, onClick = it)) }
         onNotices?.let { add(ClassicRow.Action(FOCUS_NOTICES, stringResource(R.string.group_notices), onClick = it)) }

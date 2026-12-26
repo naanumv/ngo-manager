@@ -34,6 +34,7 @@ import mv.mns.ngo.ui.home.MenuScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -422,5 +423,27 @@ class AccessScreensTest {
         assertEquals("aminath@bvism.mv", compose.field("Their email").text.toString())
         tap("Back to Aminath Ali")
         assertEquals(listOf("back"), opened)
+    }
+
+    @Test
+    fun aCommitteesPageOpensWithItsDashboard() {
+        // Owner and reviewer, 2026-12-27: people, this year's meetings and decisions, the next meeting, follow-ups not done.
+        val g = mv.mns.ngo.data.Group("ex", "Executive committee")
+        fun m(id: String, date: String, held: Boolean, time: String = "", decisions: List<mv.mns.ngo.data.Decision> = emptyList(),
+              followUps: List<mv.mns.ngo.data.FollowUp> = emptyList()) =
+            mv.mns.ngo.data.Meeting(id, date, held = held, time = time, decisions = decisions, followUps = followUps)
+        val meetings = listOf(
+            m("a", "2026-03-01", held = true, decisions = listOf(mv.mns.ngo.data.Decision("d1", "Camp"), mv.mns.ngo.data.Decision("d2", "Budget")),
+                followUps = listOf(mv.mns.ngo.data.FollowUp("f1", "Book the boat"), mv.mns.ngo.data.FollowUp("f2", "Call", done = true))),
+            m("b", "2025-11-01", held = true, decisions = listOf(mv.mns.ngo.data.Decision("d3", "Old"))),
+            m("c", "2026-12-30", held = false, time = "20:30"))
+        compose.setContent { mv.mns.ngo.ui.theme.NgoTheme { mv.mns.ngo.ui.access.GroupView(g, listOf(g), 7, mine = true, notice = null, meetingsOn = true,
+            focusId = null, onMeetings = {}, onPeople = {}, onChange = null, onBack = {}, meetings = meetings, today = "2026-12-27") } }
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { "People" in it && "7" in it })
+        assertTrue(rows.toString(), rows.any { "Meetings held in 2026\n1" in it })
+        assertTrue(rows.toString(), rows.any { "Decisions in 2026\n2" in it })
+        assertTrue(rows.toString(), "1 follow-up action not done yet" in rows)
+        assertTrue(rows.toString(), rows.any { it.startsWith("Next meeting: ") && "20:30" in it })
     }
 }

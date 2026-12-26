@@ -317,7 +317,13 @@ fun GroupsArea(
     if (group != null) {
         val back = { returnTo = group.id; open = null; inside = null; notice = null; groupFocus = null }
         BackHandler(onBack = back)
+        // Its meetings for the dashboard, only for those who see its work (the database lets them read them all).
+        var glance by remember(group.id) { mutableStateOf<List<mv.mns.ngo.data.Meeting>?>(null) }
+        if (meetingsOn && group.seesWork(me, all)) LaunchedEffect(group.id) {
+            mv.mns.ngo.data.MeetingsSource().watchList(orgId, group.id).collect { a -> a.getOrNull()?.let { glance = it } }
+        }
         GroupView(
+            meetings = glance,
             group = group,
             all = all,
             count = countOf(group),
