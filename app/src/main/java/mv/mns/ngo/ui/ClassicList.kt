@@ -1050,7 +1050,9 @@ private class RowsAdapter : BaseAdapter() {
             setTextColor(look.text)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * look.scale)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = if (wide) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER
+            // From the top in a line of tiles (reviewer, 2026-12-27): pictures level across a line even when one name takes
+            // two lines; the line's common height keeps the tiles even, and no name is cut.
+            gravity = if (wide) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.TOP or Gravity.CENTER_HORIZONTAL
             minHeight = (if (wide) 64 * d else 100 * d).toInt()
             setPadding((10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt(), (12 * d).toInt())
             isFocusable = true
