@@ -144,7 +144,7 @@ internal fun DeleteRecordsScreen(membership: Membership, actor: Actor, onBusy: (
 
 /**
  * Clearing test entries (owner, 2026-10-27, 2026-11-03 and 2026-11-08): each module with how much it holds; ticking
- * a module ticks all its parts, listed under it, and any part can be unticked. Then asked again with the total.
+ * a module ticks all its parts, listed under it, and any part can be unticked. Then asked again, with everything listed.
  * People with access, positions, groups, set-ups and the accounts stay; the history stays and gets one line.
  * Ticking "Real use starts now" turns clearing off for good, in the database itself.
  */
@@ -168,19 +168,37 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
             result == null -> Unit
-            result.failedAt != null -> StatusText(listOfNotNull(
-                if (result.cleared.isEmpty()) null else stringResource(R.string.tests_cleared_parts, result.cleared.map { pieceName(it) }.joinToString(", ")),
-                stringResource(R.string.tests_failed_part, pieceName(result.failedAt)),
-                result.reason?.let { stringResource(it) }).joinToString(" "), isError = true, paragraph)
-            result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
-            else -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
+            result.failedAt == null && result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
+            else -> {
+                // A structured result (reviewer, 2026-12-27): said at once in one line, then part by part what was
+                // removed, what was not and why, and that everything not chosen stayed.
+                StatusText(if (result.failedAt != null) stringResource(R.string.tests_failed_part, pieceName(result.failedAt))
+                    else stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = result.failedAt != null, paragraph)
+                if (result.cleared.isNotEmpty() || result.failedAt != null) {
+                    SectionTitle(stringResource(R.string.tests_result_heading))
+                    Section {
+                        result.cleared.forEach { piece ->
+                            Text(stringResource(R.string.tests_result_removed, pieceName(piece)), style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                        }
+                        result.failedAt?.let { piece ->
+                            Text(listOfNotNull(stringResource(R.string.tests_result_not_removed, pieceName(piece)), result.reason?.let { stringResource(it) })
+                                .joinToString(" "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                        }
+                        Text(stringResource(R.string.tests_review_rest), style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                    }
+                }
+            }
         }
         if (onRetry != null && !busy) Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.tests_retry))
         }
         // Two stages (reviewer, 2026-12-22): choosing, then the review and the red button alone on the page; "Keep
         // them" goes back to the choices as they were.
-        if (!sure) Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        // Short at first (reviewer, 2026-12-27); each part says what it holds as it is opened.
+        if (!sure) Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro_short), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         val c = counts?.getOrNull()
         when {
             counts == null -> StatusText(stringResource(R.string.working), isError = false, paragraph)
@@ -224,6 +242,10 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                                     }
                                 }
                                 // Each class on its own, unless every class is going anyway.
+                                // Only those made for testing: real classes stay unless ticked (reviewer, 2026-12-27).
+                                if (piece == TestPiece.TEST_CLASSES && piece in ticked && TestPiece.CLASSES !in ticked)
+                                    Text(stringResource(R.string.tests_classes_help), style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.padding(start = 48.dp, end = 16.dp))
                                 if (piece == TestPiece.TEST_CLASSES && piece in ticked && TestPiece.CLASSES !in ticked) c.classes.forEach { k ->
                                     CheckRow(k.name, null, k.id in wholeClasses, enabled = !busy, modifier = Modifier.padding(start = 48.dp)) { on ->
                                         sure = false
@@ -245,11 +267,6 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                     }
                 }
                 }
-                // What is chosen inside the finer parts counts, not all they hold.
-                val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> pastOf[g.id].orEmpty().size } else 0
-                val chosenGroups = if (TestPiece.TEST_GROUPS in ticked) wholeGroups.size else 0
-                val chosenClasses = if (TestPiece.TEST_CLASSES in ticked && TestPiece.CLASSES !in ticked) wholeClasses.size else 0
-                val total = c.total(ticked - setOf(TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS, TestPiece.TEST_CLASSES)) + chosenPast + chosenGroups + chosenClasses
                 if (!sure) {
                     Button(onClick = { live = false; sure = true }, enabled = !busy && ticked.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_clear)) }
@@ -257,7 +274,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                     // its own question. Real use already started: not offered again.
                     if (!afterRealUse) {
                         SectionTitle(stringResource(R.string.tests_real_use))
-                        Text(stringResource(R.string.tests_live_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                        Text(stringResource(R.string.tests_real_use_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
                         OutlinedButton(onClick = { ticked = emptySet(); live = true; sure = true }, enabled = !busy,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_start_real_use)) }
                     }
@@ -269,6 +286,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         Section {
                             TestPiece.entries.filter { it in ticked }.forEach { piece ->
                                 val named = when (piece) {
+                                    // By name, under a heading that says everything in them goes (reviewer, 2026-12-27: not "1 entry").
                                     TestPiece.TEST_CLASSES -> if (TestPiece.CLASSES in ticked) emptyList() else c.classes.filter { it.id in wholeClasses }.map { it.name }
                                     TestPiece.TEST_GROUPS -> c.groups.filter { it.id in wholeGroups }.map { it.name }
                                     TestPiece.GROUP_PAST -> c.groups.flatMap { g -> pastOf[g.id].orEmpty().mapNotNull { g.past.getOrNull(it) } }
@@ -283,8 +301,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         }
                     }
                     // Asked again with what it means, in one sentence, before anything is removed.
-                    StatusText(if (live) stringResource(R.string.tests_sure_live_only) else pluralStringResource(R.plurals.tests_sure, total, total),
-                        isError = true, paragraph)
+                    StatusText(stringResource(if (live) R.string.tests_sure_live_only else R.string.tests_sure_listed), isError = true, paragraph)
                     Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups, wholeClasses)); ticked = emptySet(); pastOf = emptyMap()
                         wholeGroups = emptySet(); wholeClasses = emptySet() },
                         enabled = !busy,

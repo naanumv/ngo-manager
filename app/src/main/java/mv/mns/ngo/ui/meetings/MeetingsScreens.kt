@@ -1195,6 +1195,11 @@ private fun MeetingPage(
                         // In the order chosen, up to the most the database checks.
                         val before = jointWith
                         jointWith = (jointWith.filter { it in picked } + picked.filter { it !in jointWith }).take(Meeting.MOST_JOINT)
+                        // A committee taken off takes its people's attendance with it (reviewer, 2026-12-27: "Present: 10
+                        // chosen" with "11 present" under it), unless they are also in a committee still taking part.
+                        val staying = (groupPeople + jointPeople(jointWith)).map { it.first }.toSet()
+                        val gone = jointPeople(before.filter { it !in jointWith }).map { it.first }.filter { it !in staying }.toSet()
+                        if (gone.isNotEmpty()) { present = present - gone; late = late - gone; apologies = apologies - gone }
                         val added = jointPeople(jointWith.filter { it !in before }).filter { k -> groupPeople.none { it.first == k.first } }
                         if (held && added.isNotEmpty()) {
                             // A meeting recorded before as one committee's, with the other's people typed as guests (owner,
@@ -1226,8 +1231,16 @@ private fun MeetingPage(
                     MultiDropDownChoice(stringResource(R.string.meeting_present), people, present.toSet(), enabled = edit) { picked ->
                         present = people.map { it.first }.filter { it in picked }
                     }
-                    quorumLine(group, present.size, people.size)?.let {
-                        StatusText(it, isError = present.size < group.quorum.needed(people.size), Modifier.padding(horizontal = 16.dp))
+                    // Counted from the same people the choice shows; at a joint meeting each committee's own quorum
+                    // (reviewer, 2026-12-27): one in two committees counts in each, guests in none.
+                    val committees = listOf(group to groupPeople) + jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }
+                        .map { g -> g to jointPeople(listOf(g.id)) }
+                    committees.forEach { (g, its) ->
+                        val here = its.count { it.first in present }
+                        quorumLine(g, here, its.size)?.let { line ->
+                            StatusText(if (committees.size > 1) stringResource(R.string.meeting_joint_group_line, g.name, line) else line,
+                                isError = here < g.quorum.needed(its.size), Modifier.padding(horizontal = 16.dp), live = false)
+                        }
                     }
                     if (presentPeople.isNotEmpty()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

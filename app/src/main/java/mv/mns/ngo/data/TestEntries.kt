@@ -228,7 +228,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.FEE_PAYMENTS -> if (!has(orgId, Feature.Fees)) emptyList() else ids("$o/feePayments")
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
-                meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") } + meetings + ids("${g.path}/busy")
+                ids("${g.path}/joint") + meetings.flatMap { meetingParts(it) } + meetings + ids("${g.path}/busy")
             } + ids("$o/sharedMeetings")
             TestPiece.MEETING_NOTICES -> ids("$o/groups").flatMap { g -> ids("${g.path}/notices") }
             // Papers (bills, slips, quotations) with their pieces, then receipts and entries.
@@ -254,6 +254,16 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         } + ids("${n.path}/count") + n
     }
 
+    /** Everything under a meeting: who voted, the ballots and their counts. */
+    private suspend fun meetingParts(m: DocumentReference): List<DocumentReference> =
+        ids("${m.path}/voters") + ids("${m.path}/ballots") + ids("${m.path}/tally") + ids("${m.path}/ballotCount")
+
+    /** A joint meeting's pointers in the committees taking part (groups/<other>/joint/<meeting>). */
+    private suspend fun jointPointers(g: DocumentReference, m: DocumentReference): List<DocumentReference> {
+        val with = (m.get(Source.SERVER).await().get("jointWith") as? List<*>).orEmpty().filterIsInstance<String>()
+        return with.map { other -> db.document("${g.parent.path}/$other/joint/${m.id}") }
+    }
+
     /** A whole class with everything in it. */
     private suspend fun wholeClass(c: DocumentReference): List<DocumentReference> =
         listOf("roster", "sessions", "tests", "changes", "excuses", "lessons", "answers", "mine").flatMap { ids("${c.path}/$it") } + c
@@ -262,7 +272,10 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     private suspend fun wholeGroup(g: DocumentReference): List<DocumentReference> {
         val meetings = ids("${g.path}/meetings")
         val rules = ids("${g.path}/rules")
-        return meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") + it } + ids("${g.path}/busy") +
+        // Its joint meetings' pointers in the other committees go with them (reviewer, 2026-12-27: a whole test committee
+        // removed with nothing left behind), as do the pointers it holds to others' meetings.
+        val pointers = meetings.flatMap { m -> jointPointers(g, m) } + ids("${g.path}/joint")
+        return pointers + meetings.flatMap { meetingParts(it) + it } + ids("${g.path}/busy") +
             ids("${g.path}/notices") + noticesIn("${g.path}/board") +
             rules.flatMap { p -> listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p } + ids("${g.path}/removedRules") +
             ids("${g.path}/policyComments") +

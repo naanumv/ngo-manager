@@ -244,6 +244,46 @@ describe("clearing test entries before real use", () => {
     }
   });
 
+  it("the owner removes a whole test committee with everything in it, in batches, as the app does (reviewer, 2026-12-27)", async () => {
+    await notLive();
+    const g = `organizations/${ORG}/groups/tg`;
+    const paths = [];
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      const seed = { updatedBy: "seed", updatedAt: new Date() };
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "meetings", "notices", "notes", "policies"] });
+      for (const id of ["tg", "other"]) {
+        await setDoc(doc(db, `organizations/${ORG}/groups/${id}`), { name: id, parent: null, ancestors: [], emails: [member.email],
+          monitors: [], permissions: [], reach: [], people: [], positions: [], closed: false, ...seed });
+      }
+      const docs = [
+        [`${g}/meetings/m1`, { date: "2026-12-01", held: true, status: "approved", jointWith: ["other"] }],
+        [`organizations/${ORG}/groups/other/joint/m1`, { from: "tg", fromName: "tg", date: "2026-12-01", title: "", held: true }],
+        [`${g}/joint/m9`, { from: "other", fromName: "other", date: "2026-12-02", title: "", held: true }],
+        [`${g}/meetings/m1/voters/v1`, { email: member.email }], [`${g}/meetings/m1/ballots/b1`, { choice: "yes" }],
+        [`${g}/meetings/m1/tally/d1`, { yes: 1 }], [`${g}/meetings/m1/ballotCount/d1`, { count: 1 }],
+        [`${g}/busy/m1`, { date: "2026-12-01" }], [`${g}/notices/x1`, { title: "N", from: "tg", postedBy: member.email }],
+        [`${g}/board/x1`, { title: "N", from: "tg", postedBy: member.email }], [`${g}/board/x1/reads/r1`, { at: new Date() }],
+        [`${g}/board/x1/changes/c1`, { before: "a", after: "b" }], [`${g}/board/x1/count/total`, { n: 1 }],
+        [`${g}/rules/r1`, { title: "Rule" }], [`${g}/rules/r1/draft/p1`, { text: "x" }], [`${g}/rules/r1/versions/1`, { text: "x" }],
+        [`${g}/rules/r1/acks/a1`, { at: new Date() }], [`${g}/removedRules/r0`, { title: "Old" }], [`${g}/policyComments/r1`, { text: "x" }],
+        [`${g}/notes/n1`, { title: "T", text: "x", author: member.email }], [`${g}/notes/n1/changes/c1`, { before: "a" }],
+        [`${g}/notes/n1/reads/r1`, { at: new Date() }],
+      ];
+      for (const [p, data] of docs) { paths.push(p); await setDoc(doc(db, p), { ...data, ...seed }); }
+      paths.push(g);
+    });
+    // Pointers and the parts under each first, the committee itself last, as TestEntries.wholeGroup lists them.
+    for (let start = 0; start < paths.length; start += 10) {
+      const db = as(owner);
+      const batch = writeBatch(db);
+      paths.slice(start, start + 10).forEach((p) => batch.delete(doc(db, p)));
+      await assertSucceeds(batch.commit());
+    }
+    // Nobody else, and not in real use.
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/other`)));
+  });
+
   it("the owner reads and clears people in every group (the built-in ones too), their answers and joined records, and unlinks contacts", async () => {
     await notLive();
     await env.withSecurityRulesDisabled(async (c) => {
