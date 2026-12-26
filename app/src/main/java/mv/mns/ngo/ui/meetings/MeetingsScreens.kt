@@ -314,7 +314,9 @@ fun MeetingsArea(
         LiveMeetingArea(orgId, group, id, (people + jointPeople(liveJoint)).distinctBy { it.first },
             liveJoint.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.fold(emails) { all, g -> emailsOf(g) + all }, rights, actor, ::outsideOf,
             nextNumber = { m -> Meeting.nextNumber(meetings, m.date) },
-            onBack = { returnTo = id; liveOf = null }, source = source)
+            onBack = { returnTo = id; liveOf = null }, source = source,
+            committees = if (liveJoint.isEmpty()) emptyList() else listOf(Triple(group.id, group.name, people.map { it.first }.toSet())) +
+                liveJoint.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.map { g -> Triple(g.id, g.name, peopleOf(g).map { it.first }.toSet()) })
         return
     }
 

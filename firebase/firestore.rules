@@ -1350,7 +1350,9 @@ service cloud.firestore {
           //    who has voted; a secret ballot carries no name and no account. --
           function votingNow(vote) {
             let m = get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data;
-            return member(org) && m.get('openVote', '') == vote && myEmail() in m.get('presentEmails', [])
+            // At a joint meeting a vote may be one committee's members present only (openVoteEmails; none: all present).
+            return member(org) && m.get('openVote', '') == vote
+              && myEmail() in (m.get('openVoteEmails', []).size() > 0 ? m.get('openVoteEmails', []) : m.get('presentEmails', []))
               && (m.get('openVoteEnds', 0) == 0 || request.time.toMillis() < m.get('openVoteEnds', 0));
           }
           function voterPath(vote) {

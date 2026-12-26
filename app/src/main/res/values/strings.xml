@@ -6899,4 +6899,8 @@
         <item quantity="other">%1$d joint meetings kept by other committees</item>
     </plurals>
     <string name="group_position_holders_in">Who of the %1$s serve on this committee</string>
+    <string name="live_vote_who">Who votes</string>
+    <string name="live_vote_who_all">Everyone present</string>
+    <string name="live_vote_who_committee">Members of %1$s present</string>
+    <string name="live_vote_by_committee">Only members of %1$s present vote.</string>
 </resources>

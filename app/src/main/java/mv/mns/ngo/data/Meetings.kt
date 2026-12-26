@@ -101,6 +101,8 @@ data class Meeting(
     val openVoteEnds: Long = 0,
     /** The emails of those marked present who use the app (for the rules: they may vote). */
     val presentEmails: List<String> = emptyList(),
+    /** Who may vote in the open vote when only one committee's members do (a joint meeting); empty: everyone present. */
+    val openVoteEmails: List<String> = emptyList(),
     /** Cancelled before it took place, or not held after its date ("Not held"), with why. */
     val notHeld: Boolean = false,
     val notHeldReason: String = "",
@@ -333,7 +335,13 @@ data class Vote(
     /** A vote between these options (owner, 2026-10-27); empty: for or against. */
     val options: List<VoteOption> = emptyList(),
     /** Whether Abstain is offered (the group's setting when it was opened). */
-    val abstain: Boolean = true
+    val abstain: Boolean = true,
+    /**
+     * At a joint meeting, the committee whose members present vote ("" everyone present; agreed with the reviewer,
+     * 2026-12-21: voting per committee), and its name as said in the minutes.
+     */
+    val committee: String = "",
+    val committeeName: String = ""
 ) {
     val passed: Boolean get() = inFavour > against
     val betweenOptions: Boolean get() = options.isNotEmpty()
@@ -912,7 +920,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "closingNote" to m.closingNote, "status" to m.status, "approvers" to m.approvers, "approvalsNeeded" to m.approvalsNeeded,
             "approvals" to m.approvals, "corrections" to m.corrections.map { writeCorrection(it) },
             "absent" to m.absent, "live" to m.live, "runner" to m.runner, "runnerName" to m.runnerName,
-            "votes" to m.votes.map { writeVote(it) }, "openVote" to m.openVote, "openVoteSecret" to m.openVoteSecret,
+            "votes" to m.votes.map { writeVote(it) }, "openVote" to m.openVote, "openVoteSecret" to m.openVoteSecret, "openVoteEmails" to m.openVoteEmails,
             "openVoteEnds" to m.openVoteEnds, "presentEmails" to m.presentEmails,
             "notHeld" to m.notHeld, "notHeldReason" to m.notHeldReason, "openVoteChoices" to m.openVoteChoices,
             "chairOfferTo" to m.chairOfferTo, "chairOfferToName" to m.chairOfferToName,
@@ -923,7 +931,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
             "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
             "inFavour" to v.inFavour, "against" to v.against, "abstained" to v.abstained, "decision" to v.decision,
-            "options" to v.options.map { VoteOption.write(it) }, "abstain" to v.abstain)
+            "options" to v.options.map { VoteOption.write(it) }, "abstain" to v.abstain) +
+            (if (v.committee.isNotEmpty()) mapOf("committee" to v.committee, "committeeName" to v.committeeName) else emptyMap())
 
         /**
          * What [m] shares with everyone: who came by name ([presentNames]) at once; the decisions
@@ -1020,11 +1029,13 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                     (v["id"] as? String)?.let {
                         Vote(it, v["about"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1, v["proposedBy"] as? String ?: "",
                             v["secondedBy"] as? String ?: "", v["secret"] == true, v["open"] == true, int(v["inFavour"]), int(v["against"]),
-                            int(v["abstained"]), v["decision"] as? String ?: "", VoteOption.read(v["options"]), v["abstain"] as? Boolean ?: true)
+                            int(v["abstained"]), v["decision"] as? String ?: "", VoteOption.read(v["options"]), v["abstain"] as? Boolean ?: true,
+                            v["committee"] as? String ?: "", v["committeeName"] as? String ?: "")
                     }
                 },
                 openVote = d["openVote"] as? String ?: "",
                 openVoteSecret = d["openVoteSecret"] == true,
+                openVoteEmails = strings(d["openVoteEmails"]),
                 openVoteEnds = (d["openVoteEnds"] as? Number)?.toLong() ?: 0,
                 presentEmails = strings(d["presentEmails"]),
                 notHeld = d["notHeld"] == true,

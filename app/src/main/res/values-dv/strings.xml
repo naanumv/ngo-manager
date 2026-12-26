@@ -6881,4 +6881,16 @@
         <item quantity="other">ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކުރުމަށް ކުލާހުގެ %1$d ދުވަސް އަދިވެސް އެބައޮތް</item>
     </plurals>
     <string name="meeting_joint_group_line">%1$s: %2$s</string>
+    <string name="meeting_joint_heading">ބައިވެރިވުން</string>
+    <string name="meeting_joint_groups">ބައިވެރިވާ އެހެން ކޮމިޓީތައް</string>
+    <string name="meeting_joint_groups_help">އެންމެ ގިނަވެގެން %1$d. އެ ކޮމިޓީތަކުގެ މެންބަރުން މިތަނުގައި ފާހަގަކުރާނީ ތިބާގެ މެންބަރުންނާ އެކުގައެވެ (ކޮންމެ މީހަކު އެއްފަހަރު). އަދި އެ ކޮމިޓީތަކަށް މި ރެކޯޑު ފެންނާނެއެވެ. ކޮންމެ ކޮމިޓީއަކުންވެސް ކޯރަމް ގުނާނީ އެ ކޮމިޓީއެއްގެ މެންބަރުންނަށް ބަލައިގެންނެވެ.</string>
+    <string name="meeting_joint_outside">ބައިވެރިވާ ބޭރުގެ ޖަމްޢިއްޔާތައް</string>
+    <string name="meeting_joint_outside_help">ކޮންމެ ފޮޅުވަތެއްގައި އެކައްޗެއް. ޔައުމިއްޔާގައި އެ ފަރާތްތަކުގެ ނަން ހިމެނޭނެއެވެ. އެ ފަރާތްތަކުން ބައިވެރިވާ މީހުން ބެލެވޭނީ މެހެމާނުންގެ ގޮތުގައެވެ؛ އަދި ކޯރަމަކަށް ނުގުނާނެއެވެ.</string>
+    <string name="meeting_joint_with">%1$s އާ އެކުގައި ބޭއްވި</string>
+    <string name="meeting_joint_kept_by">ރެކޯޑު ބަލަހައްޓަނީ %1$s އިން</string>
+    <string name="group_position_holders_in">މި ކޮމިޓީގައި ހިމެނެނީ %1$s ގެ ކޮން ބޭފުޅުންނެއް؟</string>
+    <plurals name="meetings_joint_heading">
+        <item quantity="one">އެހެން ކޮމިޓީއަކުން ރެކޯޑު ބަލަހައްޓާ %1$d ގުޅިފައިވާ ބައްދަލުވުން</item>
+        <item quantity="other">އެހެން ކޮމިޓީތަކުން ރެކޯޑު ބަލަހައްޓާ %1$d ގުޅިފައިވާ ބައްދަލުވުން</item>
+    </plurals>
 </resources>

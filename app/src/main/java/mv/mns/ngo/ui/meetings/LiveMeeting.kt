@@ -80,7 +80,9 @@ fun LiveMeetingArea(
     /** The number an official meeting gets when it ends ("2026/03"). */
     nextNumber: (Meeting) -> String,
     onBack: () -> Unit,
-    source: MeetingsSource = MeetingsSource()
+    source: MeetingsSource = MeetingsSource(),
+    /** At a joint meeting: each committee (id to name) with its people's keys, for a vote of one committee's members. */
+    committees: List<Triple<String, String, Set<String>>> = emptyList()
 ) {
     var meeting by remember { mutableStateOf<Meeting?>(null) }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -168,13 +170,16 @@ fun LiveMeetingArea(
     }
     if (page == PAGE_VOTE) {
         BackHandler { page = null }
-        VoteSetupPage(m.agenda, presentPeople.map { it.second }, group.offerAbstain, busy,
+        VoteSetupPage(m.agenda, presentPeople.map { it.second }, group.offerAbstain, busy, committees.map { it.first to it.second },
             onOpen = { vote, minutes ->
                 page = null
                 val ends = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
+                // One committee's members present vote: their emails, as the database rules check (none: everyone present).
+                val voters = committees.firstOrNull { it.first == vote.committee }?.third
                 change(R.string.live_vote_opened) { now ->
                     now.copy(votes = now.votes + vote, openVote = vote.id, openVoteSecret = vote.secret, openVoteEnds = ends,
-                        openVoteChoices = vote.choices)
+                        openVoteChoices = vote.choices,
+                        openVoteEmails = voters?.let { keys -> now.present.filter { it in keys }.mapNotNull { emails[it] } }.orEmpty())
                 }
             },
             onCancel = { page = null })
@@ -229,7 +234,9 @@ fun LiveMeetingArea(
                 stringResource(if (openVote.secret) R.string.live_vote_secret else R.string.live_vote_named),
                 if (m.openVoteEnds > 0) stringResource(R.string.live_vote_closes_at, clock(m.openVoteEnds)) else null
             ).joinToString(". ")))
-            add(ClassicRow.Line("vote-count", stringResource(R.string.live_voted_count, voters.size, m.presentEmails.size), live = true))
+            if (openVote.committeeName.isNotEmpty()) add(ClassicRow.Line("vote-who", stringResource(R.string.live_vote_by_committee, openVote.committeeName)))
+            add(ClassicRow.Line("vote-count", stringResource(R.string.live_voted_count, voters.size,
+                m.openVoteEmails.ifEmpty { m.presentEmails }.size), live = true))
             // A named vote's count so far, said as it changes. A secret vote's is given only when it closes: counted live,
             // each change would show the choice of whoever just voted.
             if (!openVote.secret && choices.isNotEmpty()) {
@@ -241,7 +248,7 @@ fun LiveMeetingArea(
             }
             when {
                 rights.myEmail in voters -> add(ClassicRow.Line("voted", stringResource(R.string.live_you_voted)))
-                rights.myEmail in m.presentEmails -> {
+                rights.myEmail in m.openVoteEmails.ifEmpty { m.presentEmails } -> {
                     // The buttons look alike, so none is suggested over the others.
                     fun cast(choice: String) = act(R.string.live_vote_cast, {
                         source.castVote(orgId, group.id, meetingId, openVote, choice, people.firstOrNull { it.first == myKey }?.second ?: rights.myName, actor)
@@ -458,7 +465,9 @@ private fun clock(millis: Long): String = Calendar.getInstance().apply { timeInM
  * who proposed and seconded it (from those present), named or secret, and a timer if wanted.
  */
 @Composable
-private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: Boolean, busy: Boolean, onOpen: (Vote, Int) -> Unit, onCancel: () -> Unit) {
+private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: Boolean, busy: Boolean,
+                          /** At a joint meeting, the committees (id to name) whose members alone may vote; empty otherwise. */
+                          committees: List<Pair<String, String>>, onOpen: (Vote, Int) -> Unit, onCancel: () -> Unit) {
     var vote by remember { mutableStateOf(Vote(Vote.newId(), "", abstain = abstain)) }
     var minutes by rememberSaveable { mutableStateOf(0) }
     var aboutError by remember { mutableStateOf(false) }
@@ -481,6 +490,14 @@ private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: 
             Column(Modifier.padding(16.dp)) {
                 TextInput(vote.about, { vote = vote.copy(about = it); aboutError = false }, stringResource(R.string.live_vote_about), kind = InputKind.Lines,
                     error = if (aboutError) stringResource(R.string.error_vote_about) else null, help = stringResource(R.string.live_vote_about_help), enabled = !busy)
+            }
+            // Who votes, at a joint meeting only: everyone present, or one committee's members present.
+            if (committees.isNotEmpty()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(stringResource(R.string.live_vote_who), listOf("" to stringResource(R.string.live_vote_who_all)) +
+                    committees.map { (id, name) -> id to stringResource(R.string.live_vote_who_committee, name) }, vote.committee, !busy) { id ->
+                    vote = vote.copy(committee = id, committeeName = committees.firstOrNull { it.first == id }?.second.orEmpty())
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DropDownChoice(stringResource(R.string.live_vote_kind), listOf("yes" to stringResource(R.string.live_vote_kind_for_against),
