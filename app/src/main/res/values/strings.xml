@@ -6918,4 +6918,10 @@
     <string name="live_noted_saved">Noted.</string>
     <string name="group_meeting_kinds">Kinds of meeting</string>
     <string name="group_meeting_kinds_help">With one kind, the question is not asked when a meeting is set up.</string>
+    <string name="reports_meetings_whose">Whose meetings</string>
+    <string name="reports_meetings_main">Main committees only</string>
+    <string name="reports_meetings_all">All groups</string>
+    <string name="reports_meetings_chosen">Chosen groups</string>
+    <string name="reports_meetings_from">Meetings from: %1$s.</string>
+    <string name="reports_meetings_from_none">No group chosen yet.</string>
 </resources>

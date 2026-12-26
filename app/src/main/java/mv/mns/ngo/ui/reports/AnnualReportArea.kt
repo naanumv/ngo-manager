@@ -758,6 +758,14 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
                               onSave: (ReportSection) -> Unit, onRemove: (() -> Unit)?, onCancel: () -> Unit) {
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var group by rememberSaveable { mutableStateOf(existing?.group.orEmpty()) }
+    // Whose meetings (reviewer, 2026-12-21): main committees by default for a new section; one saved before says what it said.
+    var scope by rememberSaveable { mutableStateOf(when {
+        existing == null -> ReportSection.MAIN
+        existing.scope.isNotEmpty() -> existing.scope
+        existing.group.isEmpty() -> ReportSection.ALL
+        else -> ReportSection.CHOSEN
+    }) }
+    var chosenGroups by rememberSaveable { mutableStateOf(existing?.let { e -> if (e.scope.isEmpty() && e.group.isNotEmpty()) listOf(e.group) else e.groups }.orEmpty()) }
     // A new committee section is about the one top-level committee, when there is just one (the governing body,
     // as annual reports list); "every committee" stays a choice, and with several the person chooses.
     var groupChosen by rememberSaveable { mutableStateOf(existing != null) }
@@ -777,7 +785,26 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
                 TextInput(title, { title = it }, stringResource(R.string.reports_section_title), enabled = !busy)
             }
             DropDownChoice(stringResource(R.string.reports_section_kind), ReportKind.ALL.map { it to reportKindName(it) }, kind, !busy) { kind = it }
-            if (kind == ReportKind.MEETINGS || kind == ReportKind.COMMITTEE) {
+            if (kind == ReportKind.MEETINGS) {
+                DropDownChoice(stringResource(R.string.reports_meetings_whose), listOf(
+                    ReportSection.MAIN to stringResource(R.string.reports_meetings_main),
+                    ReportSection.ALL to stringResource(R.string.reports_meetings_all),
+                    ReportSection.CHOSEN to stringResource(R.string.reports_meetings_chosen)), scope, !busy) { scope = it }
+                if (scope == ReportSection.CHOSEN) {
+                    // A group no longer listed (closed) is kept as chosen, and can be taken off.
+                    val listed = groups.map { it.id to it.name } + chosenGroups.filter { id -> groups.none { it.id == id } }
+                        .map { it to stringResource(R.string.reports_section_group_closed) }
+                    listed.forEach { (id, name) ->
+                        CheckRow(name, null, id in chosenGroups, !busy) { on -> chosenGroups = if (on) chosenGroups + id else chosenGroups - id }
+                    }
+                }
+                // The preview: which groups' meetings it will count; a joint meeting counts once, with the group keeping it.
+                val whose = ReportSection("", "", kind, scope = scope, groups = chosenGroups).meetingGroups(groups)
+                val names = groups.filter { whose == null || it.id in whose }.map { it.name }
+                Text(if (names.isEmpty()) stringResource(R.string.reports_meetings_from_none) else stringResource(R.string.reports_meetings_from, names.joinToString(", ")),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            }
+            if (kind == ReportKind.COMMITTEE) {
                 // A group no longer listed (closed) is kept as chosen.
                 val top = groups.filter { it.parent == null }
                 if (!groupChosen && kind == ReportKind.COMMITTEE && top.size == 1) LaunchedEffect(Unit) { group = top.single().id; groupChosen = true }
@@ -799,12 +826,15 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
             }
         }
         Button(onClick = {
-            val about = kind == ReportKind.MEETINGS || kind == ReportKind.COMMITTEE
+            val about = kind == ReportKind.COMMITTEE
+            val meetings = kind == ReportKind.MEETINGS
             val org = kind == ReportKind.ORGANISATION
             onSave(ReportSection(existing?.id ?: ReportSection.newId(), title.trim(), kind, help.trim(),
+                scope = if (meetings) scope else "", groups = if (meetings && scope == ReportSection.CHOSEN) chosenGroups else emptyList(),
                 group = if (about) group else "", registration = if (org) registration.trim() else "", registeredOn = if (org) registeredOn.trim() else ""))
         },
-            enabled = !busy && title.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_save)) }
+            enabled = !busy && title.isNotBlank() && !(kind == ReportKind.MEETINGS && scope == ReportSection.CHOSEN && chosenGroups.isEmpty()),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_save)) }
         if (onRemove != null) {
             if (!removing) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.reports_section_remove))
@@ -968,7 +998,7 @@ internal sealed interface SectionRead {
 private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople: Boolean,
                         cache: androidx.compose.runtime.snapshots.SnapshotStateMap<String, SectionRead>): SectionRead {
     val context = LocalContext.current
-    val key = "$year/${s.id}/${s.kind}/${s.group}"
+    val key = "$year/${s.id}/${s.kind}/${s.group}/${s.scope}/${s.groups}"
     val reads = s.kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL) || (s.kind == ReportKind.MEMBERS && canPeople)
     LaunchedEffect(key, reads) {
         if (!reads || cache[key].let { it != null && it != SectionRead.Failed }) return@LaunchedEffect
@@ -981,7 +1011,10 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
         suspend fun holders() = runCatching { people.officeHolders(orgId) }.getOrNull()
         cache[key] = runCatching {
             when (s.kind) {
-                ReportKind.MEETINGS -> SectionRead.Meetings(about(source.meetings(orgId, year)) { it.group.id })
+                ReportKind.MEETINGS -> {
+                    val whose = s.meetingGroups(source.groups(orgId))
+                    SectionRead.Meetings(source.meetings(orgId, year).filter { whose == null || it.group.id in whose })
+                }
                 // Office holders of the organisation belong to the section about all committees only.
                 ReportKind.COMMITTEE -> {
                     val positions = runCatching { mv.mns.ngo.data.PositionsSource().watchList(orgId).first().getOrThrow() }.getOrDefault(emptyList())

@@ -29,8 +29,25 @@ import java.util.UUID
  * format so each year's report has them without typing them again.
  */
 data class ReportSection(val id: String, val title: String, val kind: String = ReportKind.WRITTEN, val help: String = "",
-                         val group: String = "", val registration: String = "", val registeredOn: String = "") {
+                         val group: String = "", val registration: String = "", val registeredOn: String = "",
+                         /** Meetings: whose ([MAIN], [ALL] or [CHOSEN] in [groups]); "" for a section saved before, by [group]. */
+                         val scope: String = "", val groups: List<String> = emptyList()) {
+    /**
+     * The groups whose meetings a meetings section counts (reviewer, 2026-12-21), or null for every group. A section
+     * saved before keeps its meaning: [group] empty is every group, otherwise that one.
+     */
+    fun meetingGroups(all: List<Group>): Set<String>? = when (scope) {
+        MAIN -> all.filter { it.parent == null }.map { it.id }.toSet()
+        ALL -> null
+        CHOSEN -> groups.toSet()
+        else -> if (group.isEmpty()) null else setOf(group)
+    }
+
     companion object {
+        const val MAIN = "main"
+        const val ALL = "all"
+        const val CHOSEN = "chosen"
+
         fun newId(): String = "s" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
 }
@@ -512,12 +529,14 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
 
     companion object {
         fun writeSection(s: ReportSection): Map<String, Any> = mapOf("id" to s.id, "title" to s.title, "kind" to s.kind, "help" to s.help,
-            "group" to s.group, "registration" to s.registration, "registeredOn" to s.registeredOn)
+            "group" to s.group, "registration" to s.registration, "registeredOn" to s.registeredOn, "scope" to s.scope, "groups" to s.groups)
 
         fun sectionsOf(value: Any?): List<ReportSection> = (value as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { m ->
             val id = m["id"] as? String ?: return@mapNotNull null
             ReportSection(id, m["title"] as? String ?: "", (m["kind"] as? String)?.takeIf { it in ReportKind.ALL } ?: ReportKind.WRITTEN, m["help"] as? String ?: "",
-                m["group"] as? String ?: "", m["registration"] as? String ?: "", m["registeredOn"] as? String ?: "")
+                m["group"] as? String ?: "", m["registration"] as? String ?: "", m["registeredOn"] as? String ?: "",
+                (m["scope"] as? String)?.takeIf { it in listOf(ReportSection.MAIN, ReportSection.ALL, ReportSection.CHOSEN) }.orEmpty(),
+                (m["groups"] as? List<*>).orEmpty().filterIsInstance<String>())
         }
 
         fun readReport(id: String, d: Map<String, Any?>): AnnualReport = AnnualReport(

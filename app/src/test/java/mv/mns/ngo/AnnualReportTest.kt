@@ -280,4 +280,20 @@ class AnnualReportTest {
         // Another year: no changes.
         assertTrue(mv.mns.ngo.data.CommitteeYears.of("2025", listOf(board), holders, positions, "g1").blocks.single().changes.isEmpty())
     }
+
+    @Test
+    fun aMeetingsSectionCountsMainCommitteesAllOrChosenGroupsAndOldSectionsKeepTheirMeaning() {
+        // Reviewer, 2026-12-21: three clear choices; a section saved before says what it said.
+        val groups = listOf(mv.mns.ngo.data.Group("ga", "General Assembly", allMembers = true), mv.mns.ngo.data.Group("ex", "Executive"),
+            mv.mns.ngo.data.Group("w", "Working group", parent = "ex"))
+        fun section(scope: String = "", group: String = "", chosen: List<String> = emptyList()) =
+            ReportSection("s", "Meetings", ReportKind.MEETINGS, group = group, scope = scope, groups = chosen)
+        assertEquals(setOf("ga", "ex"), section(ReportSection.MAIN).meetingGroups(groups))
+        assertEquals(null, section(ReportSection.ALL).meetingGroups(groups))
+        assertEquals(setOf("w"), section(ReportSection.CHOSEN, chosen = listOf("w")).meetingGroups(groups))
+        assertEquals(null, section().meetingGroups(groups))
+        assertEquals(setOf("ex"), section(group = "ex").meetingGroups(groups))
+        val chosen = section(ReportSection.CHOSEN, chosen = listOf("ex", "w"))
+        assertEquals(listOf(chosen), AnnualReportSource.sectionsOf(listOf(AnnualReportSource.writeSection(chosen))))
+    }
 }
