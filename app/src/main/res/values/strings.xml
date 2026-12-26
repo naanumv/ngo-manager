@@ -6916,4 +6916,6 @@
     <string name="follow_up_on_its_own">On its own</string>
     <string name="follow_up_for_decision">for decision %1$d</string>
     <string name="live_noted_saved">Noted.</string>
+    <string name="group_meeting_kinds">Kinds of meeting</string>
+    <string name="group_meeting_kinds_help">With one kind, the question is not asked when a meeting is set up.</string>
 </resources>

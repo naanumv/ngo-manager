@@ -349,4 +349,16 @@ class GroupsTest {
         assertEquals("Executive board", base?.name)
         assert("Show their version" !in compose.classicRows())
     }
+
+    @Test
+    fun meetingKindsFollowTheGroupsPlaceUntilChosen() {
+        // Reviewer, 2026-12-21: the general assembly three kinds, a main committee two, a group under another just one.
+        val m = mv.mns.ngo.data.Meeting
+        assertEquals(listOf(m.ORDINARY, m.SPECIAL, m.ANNUAL), mv.mns.ngo.data.Group("ga", "General Assembly", allMembers = true).meetingKindsNow)
+        assertEquals(listOf(m.ORDINARY, m.SPECIAL), mv.mns.ngo.data.Group("ex", "Executive").meetingKindsNow)
+        assertEquals(listOf(m.ORDINARY), mv.mns.ngo.data.Group("w", "Working group", parent = "ex").meetingKindsNow)
+        val chosen = mv.mns.ngo.data.Group("w", "Working group", parent = "ex", meetingKinds = listOf(m.ORDINARY, m.OTHER))
+        val back = mv.mns.ngo.data.GroupsSource.read("w", mv.mns.ngo.data.GroupsSource.write(chosen, emptyList()))
+        assertEquals(listOf(m.ORDINARY, m.OTHER), back.meetingKindsNow)
+    }
 }

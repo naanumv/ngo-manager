@@ -523,6 +523,19 @@ fun GroupPage(
                             // Abstain: present, voting, taking no side, said openly; on unless a group has no use for it.
                             CheckRow(stringResource(R.string.group_offer_abstain), stringResource(R.string.group_offer_abstain_help),
                                 draft.offerAbstain, edit) { draft = draft.copy(offerAbstain = it) }
+                            // The kinds of its meetings (reviewer, 2026-12-21): at least one stays ticked; one alone asks nothing.
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(stringResource(R.string.group_meeting_kinds), style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
+                            Text(stringResource(R.string.group_meeting_kinds_help), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+                            val meetingKinds = draft.meetingKindsNow
+                            Meeting.KINDS.forEach { kind ->
+                                CheckRow(mv.mns.ngo.ui.meetings.kindName(kind), null, kind in meetingKinds,
+                                    edit && !(meetingKinds.size == 1 && kind in meetingKinds)) { on ->
+                                    draft = draft.copy(meetingKinds = Meeting.KINDS.filter { it in (if (on) meetingKinds + kind else meetingKinds - kind) })
+                                }
+                            }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             // Notices approved by whoever holds a chair place, so a new chair approves with nothing to update.
                             DropDownChoice(stringResource(R.string.group_notice_approval), listOf("no" to stringResource(R.string.group_notice_approval_no),

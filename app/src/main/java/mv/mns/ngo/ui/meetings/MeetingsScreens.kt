@@ -512,14 +512,14 @@ fun MeetingsArea(
         if (planLink == null || planned || !rights.canPlan) return@LaunchedEffect
         planned = true
         notice = null; isNew = true; form = FORM_PLAN
-        open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience, link = planLink, where = Meeting.ONLINE)
+        open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience, kind = group.meetingKindsNow.first(), link = planLink, where = Meeting.ONLINE)
     }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (rights.canPlan) {
             add(ClassicRow.Action("plan", stringResource(R.string.meeting_plan), ClassicRow.FILLED) {
                 notice = null; isNew = true; form = FORM_PLAN
-                open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience)
+                open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience, kind = group.meetingKindsNow.first())
             })
         }
         // A chair who does not plan asks the planners for a meeting.
@@ -527,14 +527,14 @@ fun MeetingsArea(
             add(ClassicRow.Action("ask", stringResource(R.string.meeting_ask), ClassicRow.FILLED) {
                 notice = null
                 val id = source.newId(orgId, group.id)
-                openNotice = MeetingNotice(id, MeetingNotice.ASKED, Meeting(id, "", held = false, audience = group.meetingsAudience), askedBy = rights.myName)
+                openNotice = MeetingNotice(id, MeetingNotice.ASKED, Meeting(id, "", held = false, audience = group.meetingsAudience, kind = group.meetingKindsNow.first()), askedBy = rights.myName)
                 form = FORM_ASK
             })
         }
         if (rights.canRecord) {
             add(ClassicRow.Action("add", stringResource(R.string.meeting_add)) {
                 notice = null; isNew = true; form = FORM_RECORD
-                open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience)
+                open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience, kind = group.meetingKindsNow.first())
             })
         }
         if (rights.canRecord && canImport) {
@@ -1115,8 +1115,12 @@ private fun MeetingPage(
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DropDownChoice(stringResource(R.string.meeting_kind), Meeting.KINDS.map { it to kindName(it) }, kind, edit) { kind = it }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Only the kinds the group's meetings may be, asked only when there are several; a record keeps the kind it has.
+            val kinds = (group.meetingKindsNow + kind).distinct().let { k -> Meeting.KINDS.filter { it in k } }
+            if (kinds.size > 1) {
+                DropDownChoice(stringResource(R.string.meeting_kind), kinds.map { it to kindName(it) }, kind, edit) { kind = it }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             DateChoice(stringResource(R.string.meeting_date), date.ifEmpty { null }, enabled = edit) { if (it != null) date = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Picked on the clock; a meeting is called for a time.

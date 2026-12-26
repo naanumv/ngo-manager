@@ -155,6 +155,8 @@ data class Group(
     val minuteTakersMarkAttendance: Boolean = false,
     /** Whether its votes offer Abstain (owner, 2026-10-27: on unless the group turns it off). */
     val offerAbstain: Boolean = true,
+    /** The kinds of its meetings ([Meeting.KINDS]) chosen in its settings; empty: as [meetingKindsNow] gives by its place. */
+    val meetingKinds: List<String> = emptyList(),
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** Whether who approves is kept flat for the database rules (groups saved before 2026-12-18 are not, until saved once). */
@@ -191,6 +193,19 @@ data class Group(
     val taskGivers: String = if (allMembers) NoticeAudience.CHAIRS else NoticeAudience.EVERYONE_IN,
     val taskGiverPlaces: List<String> = emptyList()
 ) {
+    /**
+     * The kinds its meetings may be (reviewer, 2026-12-21): as chosen, or by its place: the general assembly ordinary,
+     * special and annual general; a main committee ordinary and special; a group under another just "Meeting", so no
+     * question is asked.
+     */
+    val meetingKindsNow: List<String> get() = meetingKinds.ifEmpty {
+        when {
+            allMembers -> listOf(Meeting.ORDINARY, Meeting.SPECIAL, Meeting.ANNUAL)
+            parent == null -> listOf(Meeting.ORDINARY, Meeting.SPECIAL)
+            else -> listOf(Meeting.ORDINARY)
+        }
+    }
+
     /** The places whose holders give its tasks when not everyone in it does. */
     val taskGiverPlacesNow: List<String> get() = if (taskGivers == NoticeAudience.PLACES) taskGiverPlaces else chairs
 
@@ -546,7 +561,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             } else emptyList<Map<String, Any>>(),
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
-            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
+            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain, "meetingKinds" to g.meetingKinds,
             "approval" to g.approval,
             "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy, "importsPosts" to g.importsPosts,
             "noticesChangedByAll" to g.noticesChangedByAll, "noticeKinds" to g.noticeKinds,
@@ -642,6 +657,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 noticeApproval = d["noticeApproval"] == true,
                 minuteTakersMarkAttendance = d["minuteTakersMarkAttendance"] == true,
                 offerAbstain = d["offerAbstain"] != false,
+                meetingKinds = strings(d["meetingKinds"]).filter { it in Meeting.KINDS },
                 approval = d["approval"] as? String ?: Group.MOST,
                 approversFlat = d.containsKey("approverEmails"),
                 noticePosters = (d["noticePosters"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }
