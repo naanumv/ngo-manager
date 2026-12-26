@@ -594,10 +594,12 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             addAll(tapRows("t-$i", p) { tapNotice = Notice(R.string.notice_tap_no_app) })
         }
         if (canChange) add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; paragraphOpen = mv.mns.ngo.ui.notes.ADD_START })
+        // Actions in groups (reviewer, 2026-12-27): sharing; then responses and who read it; then editing and history;
+        // taking it off set apart last.
+        add(ClassicRow.Heading("h-share", stringResource(R.string.notice_actions_share)))
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
         shareNotice?.let { add(ClassicRow.Line("share-notice", it.spoken(), it.isError, live = true)) }
         if (postsIn.any { it.id != n.group }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { postPage = SHARE_PAGE; shareNotice = null })
-        if (seesReads) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { postPage = HISTORY_PAGE })
         val table = if (asking != null) everyone?.let { responsesTable(it, asking, memberForm) } else null
         val sheetName = stringResource(R.string.notice_export_sheet)
         val fileName = stringResource(R.string.notice_export_file, n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-"))
@@ -626,9 +628,12 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                 }
             }
         }
+        if (canChange || seesReads) add(ClassicRow.Heading("h-manage", stringResource(R.string.notice_actions_manage)))
         if (canChange) add(ClassicRow.Action("change", stringResource(R.string.notice_change), enabled = !busy, onClick = onChange))
+        if (seesReads) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { postPage = HISTORY_PAGE })
         if (canPost) {
-            if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.notice_remove), enabled = !busy) { confirming = true })
+            add(ClassicRow.Divider("d-remove"))
+            if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.notice_remove), ClassicRow.REMOVES, enabled = !busy) { confirming = true })
             else {
                 // What goes with it, said plainly (independent review, 2026-11-17): responses and their files too,
                 // with a chance to keep the responses first.

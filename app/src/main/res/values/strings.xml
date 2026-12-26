@@ -6953,4 +6953,6 @@
     <string name="tests_result_heading">What happened</string>
     <string name="tests_result_removed">Removed: %1$s</string>
     <string name="tests_result_not_removed">Not removed: %1$s.</string>
+    <string name="notice_actions_share">Share</string>
+    <string name="notice_actions_manage">Changes and history</string>
 </resources>
