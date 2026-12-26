@@ -6841,4 +6841,43 @@
     <string name="tests_module_none">އެއްވެސް އެއްޗެއް ޚިޔާރުނުކުރޭ</string>
     <string name="tests_module_all">ހުރިހާ އެއްޗެއް ޚިޔާރުކޮށްފި</string>
     <string name="tests_module_some">%2$d ގެ ތެރެއިން %1$d ޚިޔާރުކޮށްފި</string>
+    <string name="notify_always_intro">މި ނޮޓިފިކޭޝަންތައް އަބަދުވެސް އަންނާނެ، އެހެންވެ އެއްވެސް ކަމެއް ގެއްލިގެން ނުދާނެ</string>
+    <string name="notify_always_meetings">ތިބާގެ ގްރޫޕުގެ ބައްދަލުވުމެއް އިއުލާންކުރުން، ނުވަތަ މިހާރު ފެށުން.</string>
+    <string name="notify_always_notices">ނޮޓިފިކޭޝަނަކާއެކު ތިބާއަށް ފޮނުވާފައިވާ ނޯޓިސް.</string>
+    <string name="notify_always_classes">ތިބާގެ ކުލާހެއް ކެންސަލްވުން ނުވަތަ އެހެން ވަގުތަކަށް ބަދަލުވުން.</string>
+    <string name="notify_nothing_else">އަދި އެހެން އެއްވެސް ކަމަކުން ނޮޓިފިކޭޝަނެއް ނާދެއެވެ. ނޮޓިފިކޭޝަން އަންނަ ފަދަ މަސައްކަތެއް ލިބުމުން، އޭގެ އިޚްތިޔާރުތައް މިތަނުން ފެންނާނެއެވެ.</string>
+    <string name="notify_part_class_mine">ތިބާގެ މަސައްކަތްތަކާއި މާކްސްތައް</string>
+    <string name="notify_part_class_mine_about">ތިބާއާ ހަވާލުކުރެވޭ މަސައްކަތްތައް، މާދަމާއަށް ނިންމަންޖެހޭ މަސައްކަތްތައް، ތިބާގެ މާކްސްތައް، އަދި ސަލާމަށް އެދުމުން ލިބޭ ޖަވާބު.</string>
+    <string name="notify_part_class_excuses">ސަލާމުގެ އެދުންތައް</string>
+    <string name="notify_part_class_excuses_about">ތިބާ ކިޔަވައިދޭ ނުވަތަ ބަލަހައްޓާ ކުލާހެއްގެ ދަރިވަރަކު ސަލާމް ބުނުން.</string>
+    <string name="notify_part_class_attendance">ޗެކްކުރަންޖެހޭ ހާޒިރީއާއި މާކްސް</string>
+    <string name="notify_part_class_attendance_about">ކުލާސް ނިމުމަށްފަހު ފާހަގަނުކުރެވި ހުރި ހާޒިރީ، އަދިވެސް ފާހަގަނުކޮށް ހުރި ދުވަސްތައް، އަދި ތިބާގެ ހުއްދައަށް މަޑުކުރާ މާކްސްތައް.</string>
+    <string name="class_leave_ask_title">%1$s ކުލާހުން ވަކިވިކަމަށް ފާހަގަކުރަންތޯ؟</string>
+    <string name="class_leave_keep">ކުލާހުގައި ބަހައްޓާ</string>
+    <string name="class_teacher_remove_title">މި ކުލާހުގެ ޓީޗަރެއްގެ ގޮތުގައި ހުރި %1$s ވަކިކުރަންތޯ؟</string>
+    <string name="class_teacher_remove_body">މީގެ ފަހުން މި ކުލާހަކަށް އެ ބޭފުޅަކު ކިޔަވައެއް ނުދޭނެއެވެ. މިހާތަނަށް ފާހަގަކޮށްފައިވާ ހާޒިރީ ރައްކާކުރެވިފައި ހުންނާނެއެވެ.</string>
+    <string name="class_teacher_remove_confirm">ޓީޗަރުކަމުން ވަކިކުރޭ</string>
+    <string name="class_not_marked_open">ހާޒިރީ ފާހަގަކުރުމަށް އެ ދުވަސްތައް ހުޅުވާ</string>
+    <string name="teacher_not_marked_open">ޓީޗަރުންގެ ހާޒިރީ ހުޅުވާ</string>
+    <string name="notice_back_to_notice">އަނބުރާ ނޯޓިސްއަށް</string>
+    <plurals name="class_not_marked_recent">
+        <item quantity="one">ވޭތުވެދިޔަ 4 ހަފުތާ ތެރޭގައި، ޓައިމްޓޭބަލުން %1$d ދުވަހުގެ ހާޒިރީ ފާހަގަނުކުރެވި އެބައޮތް: %2$s.</item>
+        <item quantity="other">ވޭތުވެދިޔަ 4 ހަފުތާ ތެރޭގައި، ޓައިމްޓޭބަލުން %1$d ދުވަހުގެ ހާޒިރީ ފާހަގަނުކުރެވި އެބައޮތް: %2$s.</item>
+    </plurals>
+    <plurals name="teacher_not_marked_recent">
+        <item quantity="one">ވޭތުވެދިޔަ 4 ހަފުތާ ތެރޭގައި، ޓައިމްޓޭބަލުން %1$d ދުވަހެއްގައި ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކޮށްފައެއް ނުވެއެވެ: %2$s.</item>
+        <item quantity="other">ވޭތުވެދިޔަ 4 ހަފުތާ ތެރޭގައި، ޓައިމްޓޭބަލުން %1$d ދުވަހެއްގައި ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކޮށްފައެއް ނުވެއެވެ: %2$s.</item>
+    </plurals>
+    <plurals name="class_teachers_attendance_count">
+        <item quantity="one">ޓީޗަރުންގެ ހާޒިރީ: %2$d ދުވަހުގެ ތެރެއިން %1$d ދުވަސް ފާހަގަކުރެވިއްޖެ</item>
+        <item quantity="other">ޓީޗަރުންގެ ހާޒިރީ: %2$d ދުވަހުގެ ތެރެއިން %1$d ދުވަސް ފާހަގަކުރެވިއްޖެ</item>
+    </plurals>
+    <plurals name="teacher_days_marked">
+        <item quantity="one">%1$d ދުވަސް ފާހަގަކުރެވިއްޖެ</item>
+        <item quantity="other">%1$d ދުވަސް ފާހަގަކުރެވިއްޖެ</item>
+    </plurals>
+    <plurals name="teacher_days_waiting">
+        <item quantity="one">ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކުރުމަށް ކުލާހުގެ %1$d ދުވަސް އަދިވެސް އެބައޮތް</item>
+        <item quantity="other">ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކުރުމަށް ކުލާހުގެ %1$d ދުވަސް އަދިވެސް އެބައޮތް</item>
+    </plurals>
 </resources>
