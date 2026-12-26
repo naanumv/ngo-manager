@@ -430,7 +430,6 @@
     <string name="letterhead_picture_change">Change the picture</string>
     <string name="letterhead_picture_failed">That picture couldn\'t be used. Try a smaller or clearer one.</string>
     <string name="signature_heading">My signature</string>
-    <string name="signature_none">No signature yet. Add one to have it on the documents you sign, such as certificates and report cards.</string>
     <string name="signature_waiting">Your signature is waiting for approval.</string>
     <string name="signature_approved">Your signature is approved. Documents you sign carry it.</string>
     <string name="signature_photo">Use a photo of my signature</string>
@@ -6905,10 +6904,7 @@
     <string name="meeting_discussed_none">Nothing noted yet.</string>
     <string name="discussed_add">Note something discussed</string>
     <string name="discussed_heading">Discussed or noted</string>
-    <string name="discussed_title">What was discussed</string>
     <string name="error_discussed_title">Write what was discussed.</string>
-    <string name="discussed_notes">Notes (optional)</string>
-    <string name="discussed_notes_help">Seen by the group only. Not counted as a decision.</string>
     <string name="discussed_remove">Remove this</string>
     <string name="follow_up_for">For a decision</string>
     <string name="follow_up_on_its_own">On its own</string>
@@ -6951,4 +6947,9 @@
     <string name="classes_stat_students">Students</string>
     <string name="classes_stat_members">Members: %1$d. Not members: %2$d.</string>
     <string name="meeting_joint_guests_moved">Marked present as members of the committee taking part, no longer as guests: %1$s.</string>
+    <string name="signature_none_signs">No signature yet. Add one for the documents you sign.</string>
+    <string name="discussed_topic">Topic</string>
+    <string name="discussed_topic_help">A short title, such as the agenda item.</string>
+    <string name="discussed_details">What was discussed (optional)</string>
+    <string name="discussed_details_help">The details, for this group\'s minutes. Not posted on the notice board, and not counted as a decision.</string>
 </resources>

@@ -356,7 +356,10 @@ fun SignedInArea(
             homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, part = settingsPart,
             notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) })
     } else if (myDetails && current != null && mine != null) {
-        MyDetailsArea(self, people, current, actor, mine, onBack = {
+        // Signatures are for those who sign documents (owner, 2026-12-27): position holders (letters) and those who
+        // run or teach classes (report cards).
+        val roles = rememberNotifyRoles(current, list, actor.email, groupsOfMine, true, found?.platformAdmin == true)
+        MyDetailsArea(self, people, current, actor, mine, signs = !current.position.isNullOrBlank() || roles.teachesOrKeeps, onBack = {
             myDetails = false
             if (detailsFromHome) { detailsFromHome = false; backFromTool = WAITING_DECIDED }
         })

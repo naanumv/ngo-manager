@@ -6542,7 +6542,6 @@
     <string name="member_card_design_open">މެންބަރު ކާޑު ޑިޒައިންކުރޭ</string>
     <!-- Round 14 (2026-12-20): signatures, the designer, fonts, a Word letterhead -->
     <string name="signature_heading">މަގޭ ސޮއި</string>
-    <string name="signature_none">އަދި އެއްވެސް ސޮއެއް ނެތް. ތިބާ ސޮއިކުރާ ލިޔުންތަކުގައި (މިސާލަކަށް: ސެޓްފިކެޓް އަދި ރިޕޯޓް ކާޑުގައި) ސޮއި ހިމެނުމަށް ސޮއެއް އިތުރުކުރޭ.</string>
     <string name="signature_waiting">ތިބާގެ ސޮއި ވަނީ ފާސްކުރުމުގެ އިންތިޒާރުގައި.</string>
     <string name="signature_approved">ތިބާގެ ސޮއި ފާސްވެއްޖެ. ތިބާ ސޮއިކުރާ ލިޔުންތަކުގައި މި ސޮއި ހިމެނޭނެ.</string>
     <string name="signature_photo">ސޮއީގެ ފޮޓޯއެއް ބޭނުންކުރޭ</string>
@@ -6899,10 +6898,7 @@
     <string name="meeting_discussed_none">އަދި އެއްވެސް ކަމެއް ފާހަގަކޮށްފައެއް ނުވެއެވެ.</string>
     <string name="discussed_add">މަޝްވަރާކުރެވުނު ކަމެއް ލިޔެލާ</string>
     <string name="discussed_heading">މަޝްވަރާކުރެވުނު ނުވަތަ ފާހަގަކުރެވުނު ކަންކަން</string>
-    <string name="discussed_title">މަޝްވަރާކުރެވުނު ކަންތައް</string>
     <string name="error_discussed_title">މަޝްވަރާކުރެވުނު ކަންތައް ލިޔުއްވާ.</string>
-    <string name="discussed_notes">ނޯޓު (އިޚްތިޔާރީ)</string>
-    <string name="discussed_notes_help">ފެންނާނީ ހަމައެކަނި މި ގްރޫޕަށެވެ. މިއީ ނިންމުމެއްގެ ގޮތުގައެއް ނުގުނޭނެއެވެ.</string>
     <string name="discussed_remove">މިއައިޓަމް ފޮހެލާ</string>
     <string name="follow_up_for">ނިންމުމަކާ ގުޅުވުމަށް</string>
     <string name="follow_up_on_its_own">ވަކި ނިންމުމަކާ ނުގުޅުވައި</string>
@@ -6938,4 +6934,11 @@
     </plurals>
     <string name="meeting_to_activity">ހަރަކާތްތަކުގެ ތެރެއަށް އިތުރުކުރޭ</string>
     <string name="meeting_in_activities">މި ބައްދަލުވުން ވަނީ ހަރަކާތްތަކުގެ ތެރެއަށް އިތުރުކުރެވިފައެވެ.</string>
+    <string name="classes_glance">ޚުލާޞާ</string>
+    <string name="classes_stat_classes">މިހާރު ހިނގަމުންދާ ކުލާސްތައް</string>
+    <string name="classes_stat_once">އެކަކު އެކި ކުލާސްތަކުގައި ހިމެނުނަސް، ކޮންމެ ޓީޗަރަކާއި ދަރިވަރަކު ގުނާނީ އެއްފަހަރު.</string>
+    <string name="classes_stat_teachers">ޓީޗަރުން</string>
+    <string name="classes_stat_students">ދަރިވަރުން</string>
+    <string name="classes_stat_members">މެންބަރުން: %1$d. މެންބަރުން ނޫން: %2$d.</string>
+    <string name="meeting_joint_guests_moved">މެހެމާނުންގެ ބަދަލުގައި، ބައިވެރިވާ ކޮމިޓީގެ މެންބަރުންގެ ގޮތުގައި ހާޒިރުވިކަމަށް ފާހަގަކުރެވިއްޖެ: %1$s.</string>
 </resources>

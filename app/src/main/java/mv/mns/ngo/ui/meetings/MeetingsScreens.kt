@@ -1412,10 +1412,12 @@ internal fun DiscussedPage(start: Discussed, agenda: List<String>, isNew: Boolea
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(n.title, { n = n.copy(title = it); titleError = false }, stringResource(R.string.discussed_title),
+                TextInput(n.title, { n = n.copy(title = it); titleError = false }, stringResource(R.string.discussed_topic),
+                    help = stringResource(R.string.discussed_topic_help),
                     error = if (titleError) stringResource(R.string.error_discussed_title) else null, enabled = canChange, focus = focus)
-                TextInput(n.notes, { n = n.copy(notes = it) }, stringResource(R.string.discussed_notes), kind = InputKind.Lines,
-                    help = stringResource(R.string.discussed_notes_help), enabled = canChange)
+                // The details of what was said: kept in this group's minutes only, never on the notice board.
+                TextInput(n.notes, { n = n.copy(notes = it) }, stringResource(R.string.discussed_details), kind = InputKind.Lines,
+                    help = stringResource(R.string.discussed_details_help), enabled = canChange)
             }
         }
         if (canChange) {
@@ -1561,6 +1563,10 @@ internal fun DecisionPage(
                 // A choice needs at least two options; empty ones are left out.
                 val options = d.options.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
                 when {
+                    // Emptied: no decision after all (owner, 2026-12-27: a past meeting with no decision must not be
+                    // forced to have one). A decision kept before goes; a new one is simply not added.
+                    d.text.isBlank() && !isNew -> onRemove()
+                    d.text.isBlank() && options.isEmpty() -> onCancel()
                     d.text.isBlank() -> { textError = true; focus.request() }
                     d.how == Decision.BY_CHOICE && options.size < 2 -> optionsError = true
                     else -> onDone(d.copy(text = d.text.trim(), options = if (d.how == Decision.BY_CHOICE) options else emptyList()))

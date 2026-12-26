@@ -57,9 +57,11 @@ import java.io.ByteArrayOutputStream
  * documents this person signs carry it.
  */
 @Composable
-internal fun MySignatureSection(orgId: String, name: String, actor: Actor, source: SignaturesSource = SignaturesSource()) {
+internal fun MySignatureSection(orgId: String, name: String, actor: Actor, signs: Boolean = true, source: SignaturesSource = SignaturesSource()) {
     var mine by remember(orgId) { mutableStateOf<PersonSignature?>(null) }
     LaunchedEffect(orgId) { source.watchMine(orgId, actor.email).collect { a -> a.getOrNull().let { mine = it } } }
+    // Not one who signs and no signature: nothing to do here.
+    if (!signs && mine == null) return
     var drawing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -89,7 +91,7 @@ internal fun MySignatureSection(orgId: String, name: String, actor: Actor, sourc
             Image(it, contentDescription = said, modifier = Modifier.fillMaxWidth().height(90.dp).background(Color.White).padding(8.dp))
         }
         StatusText(said, isError = false, paragraph)
-    } else Text(stringResource(R.string.signature_none), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+    } else Text(stringResource(R.string.signature_none_signs), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
     if (drawing) {
         SignaturePad(enabled = !busy, onDone = { save(it) }, onCancel = { drawing = false })
     } else {

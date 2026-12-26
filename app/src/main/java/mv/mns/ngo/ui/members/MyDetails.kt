@@ -72,6 +72,8 @@ fun changeSummary(form: MemberForm, beforeName: String, before: Map<String, Any>
  */
 @Composable
 fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Membership, actor: Actor, memberId: String, onBack: () -> Unit,
+                  /** Whether they sign documents; others see their signature only if they already have one, to take it off. */
+                  signs: Boolean = true,
                   skillsSource: SkillsSource = SkillsSource(), photosSource: PhotosSource = PhotosSource()) {
     var form by remember { mutableStateOf<MemberForm?>(null) }
     var record by remember { mutableStateOf<Pair<Person, Map<String, Any>>?>(null) }
@@ -186,7 +188,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 MemberCardSection(memberCardOf(membership.name.orEmpty(), person, values, shownForm, photo),
                     mv.mns.ngo.ui.documents.rememberOrgLook(orgId)) { notice = it }
                 // One's signature (owner, 2026-12-20), for the documents one signs.
-                MySignatureSection(orgId, person.name, actor)
+                MySignatureSection(orgId, person.name, actor, signs)
                 // One's fee card (owner, 2026-12-19), where the organisation takes fees.
                 if (membership.has(mv.mns.ngo.data.Feature.Fees))
                     mv.mns.ngo.ui.fees.MyFeesSection(orgId, memberId, shownForm.categories?.let { f -> values[f.id] as? String }.orEmpty(),
