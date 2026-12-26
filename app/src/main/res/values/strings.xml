@@ -6886,4 +6886,17 @@
         <item quantity="other">%1$d days of the class still waiting for the teachers\' marks</item>
     </plurals>
     <string name="notice_back_to_notice">Back to the notice</string>
+    <string name="meeting_joint_heading">Taking part</string>
+    <string name="meeting_joint_groups">Other committees taking part</string>
+    <string name="meeting_joint_groups_help">Up to %1$d. Their people are marked present here with yours, each person once, and their committees read this record and list it. Each committee counts its own people for its quorum.</string>
+    <string name="meeting_joint_outside">Outside organisations taking part</string>
+    <string name="meeting_joint_outside_help">One a line. They are named in the minutes. Their people are guests and never count for a quorum.</string>
+    <string name="meeting_joint_with">Held together with %1$s.</string>
+    <string name="meeting_joint_kept_by">Kept by %1$s</string>
+    <string name="meeting_joint_group_line">%1$s: %2$s</string>
+    <plurals name="meetings_joint_heading">
+        <item quantity="one">%1$d joint meeting kept by another committee</item>
+        <item quantity="other">%1$d joint meetings kept by other committees</item>
+    </plurals>
+    <string name="group_position_holders_in">Who of the %1$s serve on this committee</string>
 </resources>

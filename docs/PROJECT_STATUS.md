@@ -106,7 +106,21 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
-## 2026-12-26 (on redesign, waiting for translation round 32; then one build from main)
+## 2026-12-26, later (on redesign, waiting for translation round 33)
+- Joint meetings (agreed with the reviewer 2026-12-21; owner needs one recorded): one record kept by the organising
+  committee (Meeting.jointWith up to 3 committees, outsideOrgs by name); their people marked present with the group's,
+  each once; each committee's own attendance and quorum on the meeting; "Held together with ..." on it and under the
+  minutes' title; listed in each committee taking part (groups/{g}/joint/{m}, written only in the same step as the
+  meeting, rules tests) and read there as its minutes; committees taking part read the record (rules takesPart).
+  Helper server (MNS-TTS-Bot features 1d9b4f5, NOT on main yet): announced and live joint meetings reach each
+  committee taking part. Not yet: votes counted per committee, approval per committee, planned joint meetings on the
+  Home of those taking part.
+- A position held by several (Board members): a committee chooses who of its holders serve (Group.positionsLeftOut,
+  "position|email"); the app, the rules (inGroup and meeting places, checked only when the position matches: the
+  meeting rules are near their limit of 1000 expressions) and the helper server leave them out. Rules tests 272.
+- Round 32 applied with two corrections sent back to the translator in round 33 for checking.
+
+## 2026-12-26 (on redesign, round 32 translated)
 - Notifications by role (owner, 2026-12-26): Settings, Notifications offers only what can reach this person
   (NotifyRules.Roles / receivable, from their permissions in each organisation, the groups they record, plan or chair
   meetings in, and their classes' roles in the one open); what always comes is listed as it can come to them. Classes

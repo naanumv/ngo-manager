@@ -168,6 +168,13 @@ fun GroupsArea(
         if (group.seesWork(me, all)) {
             val holding = byPosition(group)
             val rights = meetingRights(group, holding, membership, actor.email, me)
+            // Any group's people as its meetings take them (a joint meeting marks those of the committees taking part).
+            fun peopleOf(g: Group): List<Pair<String, String>> =
+                if (g.allMembers) register.filter { it.current && g.takesMember(it, memberForm) }.sortedBy { it.name.lowercase() }
+                    .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
+                else g.people.map { it.key to it.name } + byPosition(g).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name }
+            fun emailsOf(g: Group): Map<String, String> = (g.people.mapNotNull { p -> p.email?.let { p.key to it } } +
+                byPosition(g).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.email }).toMap()
             mv.mns.ngo.ui.meetings.MeetingsArea(
                 orgId = orgId,
                 group = group,
@@ -196,6 +203,8 @@ fun GroupsArea(
                             source = mv.mns.ngo.data.TaskSource(group.id, m.id, d?.id.orEmpty()))
                     },
                     onOpen = { meetingTask = it }),
+                peopleOf = ::peopleOf,
+                emailsOf = ::emailsOf,
                 onBack = back
             )
         } else {

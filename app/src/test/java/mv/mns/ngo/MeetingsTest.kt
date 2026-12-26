@@ -444,4 +444,16 @@ class MeetingsTest {
         assertTrue(m.comingUp("2026-12-21"))
         assertTrue(m.comingUp("2026-12-20", "23:00"))
     }
+
+    @Test
+    fun aJointMeetingKeepsItsCommitteesAndOutsideBodiesAndSaysThemInItsMinutes() {
+        // Owner, 2026-12-26: two committees met with an outside body; one record, kept by the committee organising it.
+        val joint = Meeting("j1", "2026-12-20", jointWith = listOf("edu"), outsideOrgs = listOf("Ministry of Education"))
+        assertEquals(joint, MeetingsSource.read("j1", MeetingsSource.write(joint)))
+        // A meeting of one committee writes no joint fields (the database rules check them only when said).
+        assertFalse("jointWith" in MeetingsSource.write(Meeting("m1", "2026-12-20")))
+        val lines = mv.mns.ngo.data.Minutes.write(template, joint, "Board", emptyMap(), { it }, outside = false,
+            together = "Held together with Education committee, Ministry of Education.")
+        assertEquals("Held together with Education committee, Ministry of Education.", lines[1])
+    }
 }

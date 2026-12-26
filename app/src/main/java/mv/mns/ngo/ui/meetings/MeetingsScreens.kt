@@ -98,6 +98,19 @@ private fun quorumLine(group: Group, present: Int, total: Int): String? {
     return stringResource(if (present >= needed) R.string.meeting_quorum_met else R.string.meeting_quorum_not_met, present, needed)
 }
 
+/**
+ * "Held together with Education committee, Ministry of Education." for a joint meeting (owner, 2026-12-26), "" for
+ * others: the committees taking part by their names in [groups], then the outside organisations.
+ */
+@Composable
+internal fun jointWords(groups: List<Group>): (Meeting) -> String {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    return { m ->
+        if (m.jointWith.isEmpty() && m.outsideOrgs.isEmpty()) ""
+        else res.getString(R.string.meeting_joint_with, (m.jointWith.mapNotNull { id -> groups.firstOrNull { it.id == id }?.name } + m.outsideOrgs).joinToString(", "))
+    }
+}
+
 /** "Prepare the camp budget: Ali, by 15 Nov 2026" */
 @Composable
 private fun followUpWords(f: FollowUp): String = listOfNotNull(
@@ -169,6 +182,9 @@ fun MeetingsArea(
     seesAllAttendance: Boolean = false,
     /** Its tasks, where the organisation has Tasks: they are the meetings' follow-ups. */
     tasks: MeetingTasks? = null,
+    /** Another group's people and the emails of those who use the app (key -> email): for joint meetings. */
+    peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() },
+    emailsOf: (Group) -> Map<String, String> = { emptyMap() },
     source: MeetingsSource = MeetingsSource()
 ) {
     mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.groupTopic(orgId, group.id))
@@ -190,8 +206,17 @@ fun MeetingsArea(
     val scope = rememberCoroutineScope()
     val today = Conditions.today()
     val template = minutesTemplateOf(group.minutesTemplate, group.offerAbstain)
-    val names = people.toMap()
     val context = androidx.compose.ui.platform.LocalContext.current
+    /** The people of the committees taking part in a joint meeting ([ids]), as this group knows them. */
+    fun jointPeople(ids: List<String>) = ids.mapNotNull { id -> otherGroups.firstOrNull { it.id == id } }.flatMap(peopleOf)
+    /** Everyone who can be marked at [m]: the group's people and, at a joint meeting, those of the committees taking part, each once. */
+    fun peopleAt(m: Meeting) = (people + jointPeople(m.jointWith)).distinctBy { it.first }
+    /** "Held together with ..." for a joint meeting, or "". */
+    val togetherWords = jointWords(otherGroups + group)
+    // Joint meetings other committees keep that this one takes part in (owner, 2026-12-26).
+    var joint by remember { mutableStateOf<List<mv.mns.ngo.data.JointMeeting>>(emptyList()) }
+    LaunchedEffect(group.id) { source.watchJoint(orgId, group.id).collect { a -> a.getOrNull()?.let { joint = it } } }
+    var jointOpen by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(group.id, reload) {
         source.watchList(orgId, group.id).collect { answer ->
@@ -203,6 +228,7 @@ fun MeetingsArea(
         if (rights.canPlan || rights.isChair) source.watchNotices(orgId, group.id).collect { answer -> answer.getOrNull()?.let { notices = it } }
     }
     val meetings = (state as? MeetingsList.Loaded)?.list.orEmpty()
+    val names = people.toMap() + jointPeople(meetings.flatMap { it.jointWith }.distinct()).toMap()
     // Planned meetings of every group from today on, live: whose time they take.
     var plannedTimes by remember { mutableStateOf<List<mv.mns.ngo.data.Clashes.Busy>>(emptyList()) }
     val busyGroups = otherGroups.map { it.id } + group.id
@@ -223,8 +249,8 @@ fun MeetingsArea(
         pending = null
     }
 
-    fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, names, Dates::full, outside,
-        tasks?.tasks.orEmpty().filter { it.source?.meeting == m.id })
+    fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, peopleAt(m).toMap(), Dates::full, outside,
+        tasks?.tasks.orEmpty().filter { it.source?.meeting == m.id }, together = togetherWords(m))
     /** What those outside the group get of [m]: who came by name, and once approved its shared decisions and minutes. */
     // Those present are the group's people by key; a past meeting brought in may also name people no longer in it.
     fun outsideOf(m: Meeting) = MeetingsSource.sharedOf(m, group, m.present.mapNotNull { names[it] ?: it.takeIf { m.imported } }, minutesOf(m, outside = true))
@@ -284,7 +310,9 @@ fun MeetingsArea(
     fun closeAll() { open?.let { returnTo = it.id }; openNotice?.let { returnTo = "n-${it.id}" }; open = null; openNotice = null; form = null; correcting = false; cancelling = false }
 
     liveOf?.let { id ->
-        LiveMeetingArea(orgId, group, id, people, emails, rights, actor, ::outsideOf,
+        val liveJoint = meetings.firstOrNull { it.id == id }?.jointWith.orEmpty()
+        LiveMeetingArea(orgId, group, id, (people + jointPeople(liveJoint)).distinctBy { it.first },
+            liveJoint.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.fold(emails) { all, g -> emailsOf(g) + all }, rights, actor, ::outsideOf,
             nextNumber = { m -> Meeting.nextNumber(meetings, m.date) },
             onBack = { returnTo = id; liveOf = null }, source = source)
         return
@@ -317,8 +345,23 @@ fun MeetingsArea(
                     }
                 },
                 onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null }, followUpsAreTasks = tasks != null,
-                stored = notices.firstOrNull { it.id == n.id }?.meeting)
+                stored = notices.firstOrNull { it.id == n.id }?.meeting, otherGroups = otherGroups, jointPeople = ::jointPeople)
         }
+        return
+    }
+
+    // A joint meeting another committee keeps: read here as its minutes, live (changed only where it is kept).
+    joint.firstOrNull { it.id == jointOpen }?.let { j ->
+        BackHandler { returnTo = "j-${j.id}"; jointOpen = null }
+        var kept by remember(j.id) { mutableStateOf<Meeting?>(null) }
+        LaunchedEffect(j.id) { source.watchOne(orgId, j.from, j.id).collect { a -> a.getOrNull()?.let { kept = it } } }
+        val keeper = otherGroups.firstOrNull { it.id == j.from }
+        val m = kept
+        MinutesPage(stringResource(R.string.meeting_heading, j.fromName),
+            if (m == null) listOf(stringResource(R.string.working)) else Minutes.write(minutesTemplateOf(keeper?.minutesTemplate, keeper?.offerAbstain ?: true),
+                m, j.fromName, ((keeper?.let(peopleOf) ?: emptyList()) + jointPeople(m.jointWith - group.id) + people).distinctBy { it.first }.toMap(),
+                Dates::full, outside = false, together = togetherWords(m)),
+            if (m == null || m.approved) null else stringResource(R.string.minutes_draft_note), onBack = { returnTo = "j-${j.id}"; jointOpen = null })
         return
     }
 
@@ -350,7 +393,8 @@ fun MeetingsArea(
                 MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() })
                 return
             }
-            MeetingView(meeting, group, people, rights, busy, notice,
+            MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
+                jointGroups = meeting.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }, peopleOf = peopleOf,
                 tasks = tasks,
                 minutes = { minutesOf(meeting, outside = false) },
                 onApprove = { act(R.string.meeting_approved_done, { source.approve(orgId, group, meeting.id, ::outsideOf, actor) }) { closeAll() } },
@@ -399,7 +443,8 @@ fun MeetingsArea(
                         else -> {
                             val saved = prepared(edited, meeting)
                             act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
-                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved)) }) {
+                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved),
+                                wasJointWith = meeting.jointWith) }) {
                                 isNew = false; form = null; open = saved
                             }
                         }
@@ -411,14 +456,15 @@ fun MeetingsArea(
                         val saved = prepared(edited, meeting).copy(status = Meeting.FOR_APPROVAL, approvers = rights.approvers,
                             approvalsNeeded = rights.approvalsNeeded, approvals = emptyList())
                         act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
-                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved)) }) {
+                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved),
+                                wasJointWith = meeting.jointWith) }) {
                             isNew = false; form = null; open = saved
                         }
                     }
                 }),
                 minutesOf = { minutesOf(it, outside = false) },
                 onBack = { if (isNew) closeAll() else form = null }, followUpsAreTasks = tasks != null,
-                stored = meetings.firstOrNull { it.id == opened.id })
+                stored = meetings.firstOrNull { it.id == opened.id }, otherGroups = otherGroups, jointPeople = ::jointPeople)
         }
         return
     }
@@ -448,6 +494,7 @@ fun MeetingsArea(
             if (m.held) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size) else null,
             if (m.held && !m.approved) approvalWords(m) else null,
             stringResource(R.string.meeting_imported_short).takeIf { m.imported },
+            togetherWords(m).ifBlank { null },
             stringResource(R.string.live_now).takeIf { m.live },
             notHeldWords(m)
         ).joinToString(". ")
@@ -556,6 +603,13 @@ fun MeetingsArea(
                         })
                     }
                 }
+                if (joint.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-joint", pluralStringResource(R.plurals.meetings_joint_heading, joint.size, joint.size)))
+                    joint.forEach { j ->
+                        add(ClassicRow.Item("j-${j.id}", listOf(Dates.shown(j.date), j.title).filter { it.isNotBlank() }.joinToString(", "),
+                            stringResource(R.string.meeting_joint_kept_by, j.fromName), openLabel) { notice = null; jointOpen = j.id })
+                    }
+                }
                 add(ClassicRow.Heading("count", pluralStringResource(R.plurals.meetings_count, held.size, held.size)))
                 if (held.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_none), tone = ClassicRow.EMPTY))
                 held.forEach { add(row(it)) }
@@ -594,9 +648,13 @@ private fun MeetingView(
     onCancelMeeting: (() -> Unit)?,
     onRecordIt: (() -> Unit)?,
     onRemove: (() -> Unit)?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** At a joint meeting: the committees taking part, each with its people, for its own quorum. */
+    jointGroups: List<Group> = emptyList(),
+    peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() }
 ) {
     val uriHandler = LocalUriHandler.current
+    val together = jointWords(jointGroups)(meeting)
     var reading by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var choosingDecision by remember { mutableStateOf(false) }
@@ -636,6 +694,7 @@ private fun MeetingView(
         onRecordIt?.let { add(ClassicRow.Action("record-it", stringResource(R.string.meeting_record_it), ClassicRow.FILLED, enabled = !busy, onClick = it)) }
         add(ClassicRow.Line("when", meetingWhen(meeting)))
         meetingWhere(meeting)?.let { add(ClassicRow.Line("where", it)) }
+        if (together.isNotBlank()) add(ClassicRow.Line("together", together))
         // Join an online meeting from here, on whatever service it is.
         meeting.joinLink?.takeIf { !meeting.held && meeting.whereKind != Meeting.IN_PERSON }?.let { url ->
             add(ClassicRow.Action("join", stringResource(R.string.meeting_join_on, Minutes.serviceOf(url)), ClassicRow.FILLED) {
@@ -649,6 +708,14 @@ private fun MeetingView(
         if (meeting.held) {
             add(ClassicRow.Line("present", if (meeting.imported) pluralStringResource(R.plurals.meeting_present_only, meeting.present.size, meeting.present.size)
                 else stringResource(R.string.meeting_present_count, meeting.present.count { k -> people.any { it.first == k } }, people.size)))
+            // At a joint meeting each committee counts its own people for its quorum; guests never count (agreed with the
+            // reviewer, 2026-12-21).
+            if (jointGroups.isNotEmpty()) (listOf(group) + jointGroups).forEach { g ->
+                val own = peopleOf(g)
+                val came = meeting.present.count { k -> own.any { it.first == k } }
+                add(ClassicRow.Line("q-${g.id}", stringResource(R.string.meeting_joint_group_line, g.name,
+                    listOfNotNull(stringResource(R.string.meeting_present_count, came, own.size), quorumLine(g, came, own.size)).joinToString(". "))))
+            }
             add(ClassicRow.Line("decisions", pluralStringResource(R.plurals.meeting_decisions_count, meeting.decisions.size, meeting.decisions.size)))
             add(ClassicRow.Action("minutes", stringResource(R.string.meeting_read_minutes)) { reading = true })
             // Brought in from the old records: said so, with the row as it was written, kept for audits.
@@ -871,7 +938,8 @@ private fun decisionWords(d: Decision): String = when (d.how) {
 private fun MeetingPage(
     meeting: Meeting,
     group: Group,
-    people: List<Pair<String, String>>,
+    /** The group's own people. */
+    groupPeople: List<Pair<String, String>>,
     rights: MeetingRights,
     mode: String,
     /** Who has something else at the time chosen, while planning (null: not checked). */
@@ -890,9 +958,17 @@ private fun MeetingPage(
      * The meeting as saved now, followed live, when it differs from what the page opened with ("Record it" opens it
      * marked as held); null: [meeting] itself.
      */
-    stored: Meeting? = null
+    stored: Meeting? = null,
+    /** The organisation's other groups, which may take part in a joint meeting, and their people. */
+    otherGroups: List<Group> = emptyList(),
+    jointPeople: (List<String>) -> List<Pair<String, String>> = { emptyList() }
 ) {
     val recording = mode == FORM_RECORD
+    // A joint meeting (owner, 2026-12-26): other committees taking part and outside organisations; their people are
+    // marked here with the group's own, each person once.
+    var jointWith by remember { mutableStateOf(meeting.jointWith) }
+    var outsideOrgs by rememberSaveable { mutableStateOf(meeting.outsideOrgs.joinToString("\n")) }
+    val people = (groupPeople + jointPeople(jointWith)).distinctBy { it.first }
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
     var held by rememberSaveable { mutableStateOf(meeting.held) }
     var date by rememberSaveable { mutableStateOf(meeting.date) }
@@ -938,7 +1014,7 @@ private fun MeetingPage(
         closingNote = closingNote.trim(), followUps = followUps, corrections = corrections,
         official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
-        total = if (held) people.size else 0)
+        total = if (held) groupPeople.size else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs))
     /** Puts a saved meeting's values on the page (opening it, or taking in someone else's change). */
     fun load(m: Meeting) {
         kind = m.kind; held = m.held; date = m.date; time = m.time; endTime = m.endTime; number = m.number; title = m.title
@@ -947,6 +1023,7 @@ private fun MeetingPage(
         late = m.late; apologies = m.apologies; chair = m.chair; guests = m.guests.joinToString("\n"); decisions = m.decisions
         minutes = m.minutes; closingNote = m.closingNote; followUps = m.followUps; corrections = m.corrections
         official = m.official; link = m.link; where = m.whereKind; audience = m.audience
+        jointWith = m.jointWith; outsideOrgs = m.outsideOrgs.joinToString("\n")
     }
     // Live (LiveForm): a planner or secretary saving this meeting while it is open here reaches this page at once.
     var opened by remember { mutableStateOf(current()) }
@@ -1063,6 +1140,26 @@ private fun MeetingPage(
                 Text(if (audience == Meeting.EVERYONE) stringResource(R.string.meeting_audience_everyone_help, group.name)
                     else stringResource(R.string.meeting_audience_group_help, group.name), style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+        }
+        // Taking part: only where there are other groups; extra choices appear only when one is added (reviewer, 2026-12-21).
+        if (otherGroups.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.meeting_joint_heading))
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MultiDropDownChoice(stringResource(R.string.meeting_joint_groups), otherGroups.filter { !it.closed }.map { it.id to it.name },
+                        jointWith.toSet(), enabled = edit) { picked ->
+                        // In the order chosen, up to the most the database checks.
+                        jointWith = (jointWith.filter { it in picked } + picked.filter { it !in jointWith }).take(Meeting.MOST_JOINT)
+                        // Those of a committee just added are present by default, as the group's own are when recording.
+                        if (held) present = (present + jointPeople(jointWith).map { it.first }.filter { k -> groupPeople.none { it.first == k } }
+                            .filter { it !in apologies }).distinct()
+                    }
+                    Text(stringResource(R.string.meeting_joint_groups_help, Meeting.MOST_JOINT), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextInput(outsideOrgs, { outsideOrgs = it }, stringResource(R.string.meeting_joint_outside), kind = InputKind.Lines,
+                        help = stringResource(R.string.meeting_joint_outside_help), enabled = edit)
+                }
             }
         }
         if (held) {

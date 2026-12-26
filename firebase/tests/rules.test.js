@@ -997,6 +997,56 @@ describe("groups", () => {
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/meetings/m3`), meeting(treasurer)));
   });
 
+  it("a holder of a position the committee uses but has left out is not in it (owner, 2026-12-22)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email], recorders: [member.email],
+        orgPositions: ["pos_secretary"], recorderPositions: ["pos_secretary"] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`), { active: true, position: "pos_secretary" });
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-12-20", present: [], decisions: [], status: "draft" });
+    });
+    await assertSucceeds(getDoc(doc(as(formerMember), `organizations/${ORG}/groups/board/meetings/m1`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board`),
+      { positionsLeftOut: [`pos_secretary|${formerMember.email}`] }));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/groups/board/meetings/m1`)));
+    await assertFails(setDoc(doc(as(formerMember), `organizations/${ORG}/groups/board/meetings/m2`),
+      { date: "2026-12-21", present: [], decisions: [], status: "draft", ...stamp(formerMember) }));
+  });
+
+  it("a joint meeting is one record: committees taking part read it and list it, written only with the meeting (owner, 2026-12-26)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email], recorders: [member.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [treasurer.email] }));
+    });
+    const main = `organizations/${ORG}/groups/board/meetings/j1`;
+    const listed = `organizations/${ORG}/groups/edu/joint/j1`;
+    const meeting = (extra = {}) => ({ date: "2026-12-20", present: [], decisions: [], status: "draft", jointWith: ["edu"],
+      outsideOrgs: ["Ministry of Education"], ...extra, ...stamp(member) });
+    const pointer = { from: "board", fromName: "Board", date: "2026-12-20", title: "", held: true, ...stamp(member) };
+    // Listed alone, without saving the meeting, it is refused.
+    await assertFails(setDoc(doc(as(member), listed), pointer));
+    const m = as(member);
+    const b = writeBatch(m);
+    b.set(doc(m, main), meeting());
+    b.set(doc(m, listed), pointer);
+    await assertSucceeds(b.commit());
+    // The committee taking part reads the record and its list.
+    await assertSucceeds(getDoc(doc(as(treasurer), main)));
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/edu/joint`)));
+    // It never names the committee keeping it, nor more than three others.
+    await assertFails(setDoc(doc(m, `organizations/${ORG}/groups/board/meetings/j2`), meeting({ jointWith: ["board"] })));
+    await assertFails(setDoc(doc(m, `organizations/${ORG}/groups/board/meetings/j3`), meeting({ jointWith: ["a", "b", "c", "d"] })));
+    // The committee taking part reads but never writes it.
+    await assertFails(updateDoc(doc(as(treasurer), main), { title: "Changed", ...stamp(treasurer) }));
+    // No longer taking part: taken off its list in the same step.
+    const c2 = writeBatch(m);
+    c2.set(doc(m, main), meeting({ jointWith: [] }));
+    c2.delete(doc(m, listed));
+    await assertSucceeds(c2.commit());
+    await assertFails(getDoc(doc(as(treasurer), main)));
+  });
+
   it("a meeting is approved only by those asked, once enough have; recording cannot approve it", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
@@ -2705,7 +2755,6 @@ describe("classes", () => {
         updatedBy: "seed", updatedAt: new Date() });
     });
   });
-  // The treasurer teaches; the member is a student; the owner manages classes; the former member (made active) views classes.
   const cls = { name: "Arabic class", teacherEmails: [treasurer.email], studentCount: 1, plan: { parts: [] }, finished: false,
     reportsNeedApproval: true, reportsReleased: false, viewersSeeAll: false };
   const path = `organizations/${ORG}/classes/c1`;
@@ -2715,7 +2764,6 @@ describe("classes", () => {
     ...stamp(person), ...extra });
 
   it("one who learns in a class never keeps its records, even managing classes; its settings stay theirs", async () => {
-    // The owner manages classes and is made a student of this class too.
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `${path}/mine/${owner.email}`),
       { email: owner.email, org: ORG, key: "m:9", name: "Owner", leftOn: "", updatedBy: "seed", updatedAt: new Date() }));
     await assertFails(setDoc(doc(as(owner), `${path}/sessions/s9`), session(owner)));
@@ -2733,7 +2781,6 @@ describe("classes", () => {
 
   it("a class's report card design: changed live by those who look after it, read by all in classes; its released cards keep the look", async () => {
     const D = `organizations/${ORG}/cardDesigns/c1`;
-    // The owner manages classes: a part left out, then the layout, each on its own.
     await assertSucceeds(setDoc(doc(as(owner), D), { hidden: arrayUnion("place"), ...stamp(owner) }, { merge: true }));
     await assertSucceeds(setDoc(doc(as(owner), D), { layout: "modern", ...stamp(owner) }, { merge: true }));
     await assertFails(setDoc(doc(as(owner), D), { layout: "fancy", ...stamp(owner) }, { merge: true }));

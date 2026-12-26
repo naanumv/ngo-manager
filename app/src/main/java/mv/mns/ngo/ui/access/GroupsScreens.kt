@@ -434,15 +434,26 @@ fun GroupPage(
                                 // A position added that usually chairs or plans starts chosen for it (changeable below).
                                 val added = orgPositions.filter { it.id in kept && it.id !in draft.orgPositions }
                                 draft = (draft.orgPositions - kept.toSet()).fold(draft.copy(orgPositions = kept)) { g, gone -> g.withoutPlace(gone) }
+                                draft = draft.copy(positionsLeftOut = draft.positionsLeftOut.filter { it.substringBefore('|') in kept })
                                 draft = draft.copy(chairs = draft.chairs + added.filter { it.chairsMeetings }.map { it.id },
                                     planners = draft.planners + added.filter { it.plansMeetings }.map { it.id })
                             }
                             usedOrgPositions.forEach { position -> key(position.id) {
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                val names = holders.filter { it.positionId == position.id }.map { it.name }
-                                Text(stringResource(R.string.group_by_position, position.name,
-                                    if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
-                                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                                val held = holders.filter { it.positionId == position.id }.distinctBy { it.email }
+                                if (held.size > 1) {
+                                    // A position held by several: who of them serve here (owner, 2026-12-22), all at first.
+                                    MultiDropDownChoice(stringResource(R.string.group_position_holders_in, position.name), held.map { it.email to it.name },
+                                        held.map { it.email }.filter { "${position.id}|$it" !in draft.positionsLeftOut }.toSet(), enabled = edit) { picked ->
+                                        draft = draft.copy(positionsLeftOut = draft.positionsLeftOut.filter { !it.startsWith("${position.id}|") } +
+                                            held.filter { it.email !in picked }.map { "${position.id}|${it.email}" })
+                                    }
+                                } else {
+                                    val names = held.map { it.name }
+                                    Text(stringResource(R.string.group_by_position, position.name,
+                                        if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
+                                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                                }
                             } }
                         }
                     }

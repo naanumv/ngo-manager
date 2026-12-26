@@ -123,7 +123,14 @@ data class Meeting(
     val imported: Boolean = false,
     val importId: String = "",
     val importedOn: String = "",
-    val recordedAs: List<String> = emptyList()
+    val recordedAs: List<String> = emptyList(),
+    /**
+     * A joint meeting (agreed with the reviewer, 2026-12-21; owner, 2026-12-26): one record, kept by the committee that
+     * organises it, with up to [MOST_JOINT] other committees taking part (ids) and outside organisations by name. Their
+     * people are marked present here, each person once; each committee taking part reads it and lists it.
+     */
+    val jointWith: List<String> = emptyList(),
+    val outsideOrgs: List<String> = emptyList()
 ) {
     val approved: Boolean get() = status == APPROVED
 
@@ -206,6 +213,8 @@ data class Meeting(
     companion object {
         /** How many decisions of approved minutes the database rules check one by one (they have no loops). */
         const val DECISIONS_CHECKED = 20
+        /** The most committees taking part in a joint meeting besides the one keeping it (the database rules check each). */
+        const val MOST_JOINT = 3
         const val ORDINARY = "ordinary"
         const val SPECIAL = "special"
         const val ANNUAL = "annual"
@@ -551,7 +560,9 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                      /** Other meetings of the year whose number follows from this one's date (see [Meeting.numbering]), with whether each is shared. */
                      renumber: Map<String, String> = emptyMap(), sharedIds: Set<String> = emptySet(),
                      /** Whose time it takes while planned (see [Clashes]); null: none (held, or no time yet). */
-                     busy: Clashes.Busy? = null): ActionResult = try {
+                     busy: Clashes.Busy? = null,
+                     /** The committees it was joint with as saved before, so one no longer taking part stops listing it. */
+                     wasJointWith: List<String> = emptyList()): ActionResult = try {
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
@@ -568,6 +579,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         if (meeting.sharedWithEveryone) batch.set(shared(orgId).document(meeting.id), writeShared(outside) + stamp(actor))
         else if (!isNew) batch.delete(shared(orgId).document(meeting.id))
         keepBusy(batch, orgId, group.id, meeting.id, busy, actor)
+        keepJoint(batch, orgId, group, meeting, wasJointWith, actor)
         batch.commit().await()
         // A meeting planned straight away (not held yet): the group's people hear of it.
         if (isNew && !meeting.held) Push.tell(orgId, Push.MEETING, group.id, meeting.id)
@@ -752,6 +764,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .delete(meetings(orgId, group.id).document(meeting.id))
             .delete(shared(orgId).document(meeting.id))
             .delete(busyOf(orgId, group.id).document(meeting.id))
+            .also { b -> meeting.jointWith.forEach { g -> b.delete(joint(orgId, g).document(meeting.id)) } }
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.removed", group.name, listOf(meeting.date)))
             .commit().await()
@@ -761,6 +774,31 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     private fun notices(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/notices")
+
+    /** Where a committee taking part lists the joint meetings kept by others. */
+    private fun joint(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/joint")
+
+    /**
+     * Lists [meeting] in each committee taking part, in the same step as the meeting itself (the database rules allow it
+     * only so), and takes it off those no longer taking part.
+     */
+    private fun keepJoint(batch: com.google.firebase.firestore.WriteBatch, orgId: String, group: Group, meeting: Meeting,
+                          was: List<String>, actor: Actor) {
+        meeting.jointWith.forEach { g ->
+            batch.set(joint(orgId, g).document(meeting.id), mapOf("from" to group.id, "fromName" to group.name, "date" to meeting.date,
+                "title" to meeting.title, "held" to meeting.held) + stamp(actor))
+        }
+        (was - meeting.jointWith.toSet()).forEach { g -> batch.delete(joint(orgId, g).document(meeting.id)) }
+    }
+
+    /** The joint meetings other committees keep that [groupId] takes part in, newest first. */
+    fun watchJoint(orgId: String, groupId: String): Flow<Result<List<JointMeeting>>> = joint(orgId, groupId).watch { s ->
+        s.documents.map { readJoint(it.id, it.data.orEmpty()) }.sortedByDescending { it.date }
+    }
+
+    /** One meeting kept by [groupId], live: a joint meeting opened from a committee taking part. */
+    fun watchOne(orgId: String, groupId: String, id: String): Flow<Result<Meeting?>> =
+        meetings(orgId, groupId).document(id).watch { d -> d.takeIf { it.exists() }?.let { read(it.id, it.data.orEmpty()) } }
 
     /** A group's planned meetings' times (see [Clashes]): readable by everyone in the organisation, nothing else in them. */
     private fun busyOf(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/busy")
@@ -814,6 +852,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         db.batch()
             .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
             .also { keepBusy(it, orgId, group.id, meeting.id, busy, actor) }
+            .also { keepJoint(it, orgId, group, meeting, emptyList(), actor) }
             .delete(notices(orgId, group.id).document(meeting.id))
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.announced", group.name, listOf(meeting.date)))
@@ -878,7 +917,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "notHeld" to m.notHeld, "notHeldReason" to m.notHeldReason, "openVoteChoices" to m.openVoteChoices,
             "chairOfferTo" to m.chairOfferTo, "chairOfferToName" to m.chairOfferToName,
             "chairAskedBy" to m.chairAskedBy, "chairAskedByName" to m.chairAskedByName
-        ) + if (m.imported) mapOf("imported" to true, "importId" to m.importId, "importedOn" to m.importedOn, "recordedAs" to m.recordedAs) else emptyMap()
+        ) + (if (m.imported) mapOf("imported" to true, "importId" to m.importId, "importedOn" to m.importedOn, "recordedAs" to m.recordedAs) else emptyMap()) +
+            (if (m.jointWith.isNotEmpty() || m.outsideOrgs.isNotEmpty()) mapOf("jointWith" to m.jointWith, "outsideOrgs" to m.outsideOrgs) else emptyMap())
 
         fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
             "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
@@ -997,8 +1037,17 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 imported = d["imported"] == true,
                 importId = d["importId"] as? String ?: "",
                 importedOn = d["importedOn"] as? String ?: "",
-                recordedAs = strings(d["recordedAs"])
+                recordedAs = strings(d["recordedAs"]),
+                jointWith = strings(d["jointWith"]),
+                outsideOrgs = strings(d["outsideOrgs"])
             )
         }
+
+        /** A joint meeting as listed in a committee taking part: kept by [from] (named [fromName]). */
+        fun readJoint(id: String, d: Map<String, Any?>): JointMeeting = JointMeeting(id, d["from"] as? String ?: "", d["fromName"] as? String ?: "",
+            d["date"] as? String ?: "", d["title"] as? String ?: "", d["held"] != false)
     }
 }
+
+/** A joint meeting listed in a committee taking part, opened from the committee that keeps it ([from]). */
+data class JointMeeting(val id: String, val from: String, val fromName: String, val date: String, val title: String, val held: Boolean)

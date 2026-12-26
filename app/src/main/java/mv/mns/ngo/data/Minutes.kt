@@ -85,7 +85,9 @@ object Minutes {
         date: (String) -> String,
         outside: Boolean,
         /** The tasks given from this meeting (owner, 2026-12-18): what, for whom, by when; listed with its follow-ups. */
-        tasks: List<WorkTask> = emptyList()
+        tasks: List<WorkTask> = emptyList(),
+        /** A joint meeting: "Held together with ..." in the reader's words, said under its title; "" for others. */
+        together: String = ""
     ): List<String> = buildList {
         fun name(key: String) = names[key] ?: key
         val presentNames = meeting.present.map { name(it) }
@@ -101,7 +103,7 @@ object Minutes {
         template.parts.filter { it.on && !(outside && it.part in MinutesTemplate.GROUP_ONLY) }.forEach { p ->
             when (p.part) {
                 MinutesTemplate.TITLE -> add(fill(template.title, mapOf("[group]" to groupName, "[number]" to meeting.number,
-                    "[title]" to meeting.title)).replace(Regex("\\s+"), " ").trim())
+                    "[title]" to meeting.title)).replace(Regex("\\s+"), " ").trim()).also { if (together.isNotBlank()) add(together) }
                 MinutesTemplate.DATE -> one(p.heading, if (meeting.date.isEmpty()) "" else date(meeting.date))
                 MinutesTemplate.BEGAN -> one(p.heading, meeting.time)
                 MinutesTemplate.ENDED -> one(p.heading, meeting.endTime)

@@ -6880,4 +6880,5 @@
         <item quantity="one">ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކުރުމަށް ކުލާހުގެ %1$d ދުވަސް އަދިވެސް އެބައޮތް</item>
         <item quantity="other">ޓީޗަރުންގެ ހާޒިރީ ފާހަގަކުރުމަށް ކުލާހުގެ %1$d ދުވަސް އަދިވެސް އެބައޮތް</item>
     </plurals>
+    <string name="meeting_joint_group_line">%1$s: %2$s</string>
 </resources>

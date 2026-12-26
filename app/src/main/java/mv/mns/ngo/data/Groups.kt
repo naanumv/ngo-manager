@@ -103,6 +103,11 @@ data class Group(
      * one by one. A position may give seats in several groups (owner, 2026-12-21).
      */
     val orgPositions: List<String> = emptyList(),
+    /**
+     * Holders of a position the group uses who are not in the group by it, as "position|email" (owner, 2026-12-22: a
+     * position held by several, such as Board members, where only some serve on this committee).
+     */
+    val positionsLeftOut: List<String> = emptyList(),
     /** When the current term began, "2026-01-01", or "". Said as it really was; saying it moves nobody. */
     val termStartedOn: String = "",
     /** The current term's name or number ("7th term", "2025 to 2028"), or "". */
@@ -191,7 +196,10 @@ data class Group(
 
     /** Whether [me] holds one of [places] here: by a group position, or by an organisation position the group uses. */
     fun holds(places: List<String>, me: AccessEntry): Boolean = !closed && (me.email in placeEmails(places) ||
-        (me.position != null && me.position in orgPositions && Places.fills(places, me.position, me.email)))
+        (byOrgPosition(me) && Places.fills(places, me.position!!, me.email)))
+
+    /** In the group by an organisation position it uses, and not left out of it. */
+    fun byOrgPosition(me: AccessEntry): Boolean = me.position != null && me.position in orgPositions && "${me.position}|${me.email}" !in positionsLeftOut
 
     /** The places whose holders keep its rules: the chosen ones, or its chairs. */
     val ruleKeeperPlacesNow: List<String> get() = if (ruleKeepers == NoticeAudience.PLACES) ruleKeeperPlaces else chairs
@@ -245,11 +253,12 @@ data class Group(
         orgPositionsAll.filter { it.id in orgPositions }.flatMap { it.permissions })
 
     /** Those of [holders] in the group by holding one of its organisation positions (and not also added by hand). */
-    fun byPosition(holders: List<OfficeHolder>): List<OfficeHolder> = holders.filter { it.positionId in orgPositions && it.email !in emails }
+    fun byPosition(holders: List<OfficeHolder>): List<OfficeHolder> =
+        holders.filter { it.positionId in orgPositions && it.email !in emails && "${it.positionId}|${it.email}" !in positionsLeftOut }
 
     /** Whether [entry] is in the group: added to it, or holding one of its organisation positions. */
     fun includes(entry: AccessEntry): Boolean =
-        !closed && (allMembers || entry.email in emails || (entry.position != null && entry.position in orgPositions))
+        !closed && (allMembers || entry.email in emails || byOrgPosition(entry))
 
     /**
      * What [entry] can do in the app because of this group: what the group gives everyone in it and
@@ -528,7 +537,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since,
                     "personId" to it.personId)
             },
-            "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn, "termName" to g.termName,
+            "orgPositions" to g.orgPositions, "positionsLeftOut" to g.positionsLeftOut, "termStartedOn" to g.termStartedOn, "termName" to g.termName,
             "terms" to g.terms.map { mapOf("id" to it.id, "name" to it.name, "from" to it.from, "to" to it.to, "served" to it.served) },
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "memberConditions" to if (g.allMembers) g.memberConditions.map { c ->
@@ -613,6 +622,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 shareWithAbove = d["shareWithAbove"] == true,
                 followsParentTerms = d["followsParentTerms"] == true,
                 orgPositions = strings(d["orgPositions"]),
+                positionsLeftOut = strings(d["positionsLeftOut"]),
                 allMembers = d["allMembers"] == true,
                 memberConditions = maps(d["memberConditions"]).mapNotNull { c ->
                     Condition(c["field"] as? String ?: return@mapNotNull null, strings(c["values"]), c["text"] as? String ?: "",
