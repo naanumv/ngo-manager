@@ -58,6 +58,7 @@ import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -512,6 +513,7 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
                         theirs: String? = null,
                         /** This person has put the words saved meanwhile together with theirs (or took them). */
                         onJoined: () -> Unit = {}) {
+    val words = remember { InputFocus() }
     var text by rememberSaveable(s.id) { mutableStateOf(draft ?: r.text(s.id)) }
     // Nothing typed here yet: words someone else saved meanwhile are simply taken, nothing to join.
     LaunchedEffect(theirs) { if (theirs != null && draft == null) { text = theirs; onJoined() } }
@@ -613,7 +615,18 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextInput(text, { change(it) }, stringResource(R.string.reports_words), kind = InputKind.Lines, enabled = !busy,
-                        help = stringResource(R.string.reports_words_help))
+                        help = stringResource(R.string.reports_words_help), focus = words)
+                    // Formatting without learning the marks (reviewer, 2026-12-27): each button puts its mark where the
+                    // cursor is, as typing would, and the cursor goes back to the words.
+                    StatusText(stringResource(R.string.reports_format_help), isError = false, Modifier, live = false)
+                    listOf(R.string.reports_format_list to "\n• ", R.string.reports_format_cell to " | ", R.string.reports_format_heading to ":\n").forEach { (label, mark) ->
+                        OutlinedButton(onClick = {
+                            // At the very start means the cursor was never placed: the end, where writing goes on.
+                            val end = (words.text() ?: text).length
+                            val at = words.cursor()?.takeIf { it > 0 } ?: end
+                            if (words.insert(at, at, mark)) words.request() else change(text + mark)
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(label)) }
+                    }
                 }
             }
             Section { CheckRow(stringResource(R.string.reports_done_check), stringResource(R.string.reports_done_help), done, !busy) { onDone(it) } }

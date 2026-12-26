@@ -6969,4 +6969,8 @@
     <string name="class_my_none">No classes marked yet.</string>
     <string name="class_my_grade">Result: %1$s.</string>
     <string name="reports_next_section">Continue: %1$s</string>
+    <string name="reports_format_help">These buttons put the marks in for you, where the cursor is.</string>
+    <string name="reports_format_list">Start a list item</string>
+    <string name="reports_format_cell">Next table cell</string>
+    <string name="reports_format_heading">End this line as a small heading</string>
 </resources>

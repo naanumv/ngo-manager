@@ -104,4 +104,17 @@ class LiveReportWritingTest {
         }
         assertEquals("b", opened)
     }
+
+    @Test
+    fun formattingButtonsPutTheMarksWhereTheCursorIs() {
+        // Reviewer, 2026-12-27: no need to learn "•", "|" or the colon.
+        val words = mutableListOf<String>()
+        page({ AnnualReport("2026", listOf(section)) }, { "" }, { null }, { null }, words, mutableListOf())
+        compose.type("The section's words", "Our camps")
+        compose.onNodeWithText("End this line as a small heading").performScrollTo().performClick()
+        compose.onNodeWithText("Start a list item").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2500)
+        assertTrue(words.toString(), words.last().startsWith("Our camps:\n\n•"))
+    }
 }
