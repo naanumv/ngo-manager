@@ -7060,4 +7060,10 @@
     <string name="elements_align_top">To the top margin</string>
     <string name="elements_align_middle">Centre down the page</string>
     <string name="elements_align_bottom">To the bottom margin</string>
+    <string name="policy_comments_none_yet">No comments yet</string>
+    <plurals name="policy_comments_said">
+        <item quantity="one">%d comment</item>
+        <item quantity="other">%d comments</item>
+    </plurals>
+    <string name="policy_comments_latest">Latest on %1$s</string>
 </resources>

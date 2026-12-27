@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.policies
 
+import mv.mns.ngo.ui.meetings.sentences
+
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -185,6 +187,22 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val shown = policies.orEmpty().filter { (readsDraftOf(it) || it.version > 0) &&
         // A group's rule copied here only for classes is read inside the classes, not among the organisation's policies.
         (group != null || it.from == null || it.everyone) }
+    // Each policy open for comments, with how many there are and when the last came (reviewer, 2026-12-27: the list was
+    // only long titles), followed live; a few at most, so one listener each.
+    val openIds = (invites.map { it.policyId } + shown.filter { it.openForComments }.map { it.id }).distinct()
+    val talk = remember { androidx.compose.runtime.mutableStateMapOf<String, List<mv.mns.ngo.data.PolicyComment>>() }
+    openIds.forEach { id ->
+        androidx.compose.runtime.key(id) {
+            LaunchedEffect(id) { source.watchComments(orgId, id).collect { a -> a.getOrNull()?.let { talk[id] = it } } }
+        }
+    }
+    @Composable
+    fun talkWords(id: String): String? = talk[id]?.let { list ->
+        if (list.isEmpty()) stringResource(R.string.policy_comments_none_yet)
+        else sentences(listOf(pluralStringResource(R.plurals.policy_comments_said, list.size, list.size),
+            stringResource(R.string.policy_comments_latest, Dates.shown(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT)
+                .format(java.util.Date(list.maxOf { it.at }))))))
+    }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (if (group == null) canManage else keeps) add(ClassicRow.Action("add",
@@ -198,7 +216,8 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         if (invites.isNotEmpty()) {
             add(ClassicRow.Heading("h-invites", stringResource(R.string.policy_comments_invited_heading)))
             invites.forEach { inv ->
-                add(ClassicRow.Item("invite-${inv.policyId}", inv.title, null, openWord) {
+                add(ClassicRow.Item("invite-${inv.policyId}", inv.title, talkWords(inv.policyId), openWord, R.drawable.ic_tool_policies,
+                    mv.mns.ngo.ui.home.toolAccent("policies")) {
                     if (policies?.any { it.id == inv.policyId } == true) open = inv.policyId else invitedOpen = inv.policyId
                     notice = null
                 })
@@ -206,7 +225,8 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
             if (shown.isNotEmpty()) add(ClassicRow.Heading("h-policies", stringResource(R.string.policies_heading)))
         }
         shown.forEach { p ->
-            add(ClassicRow.Item("p-${p.id}", p.title, statusWords(p, today), openWord) { open = p.id; notice = null })
+            add(ClassicRow.Item("p-${p.id}", p.title, listOfNotNull(statusWords(p, today), if (p.openForComments) talkWords(p.id) else null)
+                .joinToString("\n"), openWord) { open = p.id; notice = null })
         }
         add(ClassicRow.Action("back", stringResource(if (group == null) R.string.notices_back_home else R.string.group_notices_back), onClick = onBack))
     }
