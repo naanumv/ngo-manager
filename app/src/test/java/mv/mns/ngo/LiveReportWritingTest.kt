@@ -118,14 +118,20 @@ class LiveReportWritingTest {
         assertTrue(words.toString(), words.last().startsWith("Our camps:\n\n•"))
     }
     @Test
-    fun approvalSaysTheVoteOnTheReportWhenOneWasRecorded() {
-        // Owner, 2026-12-27: as BVISM's 2025 report, "by a majority of the 33 members who voted".
+    fun approvalIsSaidOnlyFromTheDecisionMarkedAsApprovingTheReport() {
+        // Reviewer, 2026-12-27: linked to its decision, never found by words; who voted and how.
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val vote = mv.mns.ngo.data.Decision("d", "Annual report approved", how = mv.mns.ngo.data.Decision.BY_VOTE, inFavour = 30, against = 2,
+            abstained = 1, approvesReport = "2025")
         val agm = mv.mns.ngo.data.Meeting("g", "2026-02-10", held = true, kind = mv.mns.ngo.data.Meeting.ANNUAL, present = (1..40).map { "m:$it" },
-            decisions = listOf(mv.mns.ngo.data.Decision("d", "Annual report 2025 approved", how = mv.mns.ngo.data.Decision.BY_VOTE, inFavour = 30, against = 2, abstained = 1)))
+            decisions = listOf(vote))
         val lines = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm), "2025", null)
-        assertTrue(lines.first(), "by a majority of the 33 members who voted" in lines.first())
-        val noVote = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm.copy(decisions = emptyList())), "2025", null)
-        assertTrue(noVote.first(), "40 members present" in noVote.first())
+        assertTrue(lines.first(), "33 members voted, 30 for, 2 against, 1 abstained" in lines.first())
+        // A decision with "report" in its words but not marked: still to be approved, not claimed.
+        val unmarked = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm.copy(decisions = listOf(vote.copy(approvesReport = "")))), "2025", null)
+        assertEquals(context.getString(R.string.reports_fill_approval_pending), unmarked.first())
+        // Marked but voted down: not approved.
+        val lost = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm.copy(decisions = listOf(vote.copy(inFavour = 2, against = 30)))), "2025", null)
+        assertEquals(context.getString(R.string.reports_fill_approval_pending), lost.first())
     }
 }

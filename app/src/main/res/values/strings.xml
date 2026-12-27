@@ -6981,8 +6981,10 @@
     <string name="meeting_part_written">Written</string>
     <string name="meeting_part_heading">%1$s meeting: %2$s</string>
     <string name="meeting_parts_back">Back to the parts</string>
-    <string name="reports_fill_approved_by_vote">Approved at the annual general meeting held on %1$s, by a majority of the %2$d members who voted.</string>
     <string name="meeting_record_so_far">Recorded so far. Present: %1$d. Discussed or noted: %2$d. Decisions: %3$d. Follow-up actions: %4$d.</string>
     <string name="meeting_notes_joint">Other notes (the committees taking part see them)</string>
     <string name="discussed_details_help_joint">The details, for the minutes of the committees taking part. Not posted on the notice board, and not counted as a decision.</string>
+    <string name="decision_approves_report">This approves the annual report for %1$s</string>
+    <string name="decision_approves_report_help">The annual report then says it was approved here, with the votes.</string>
+    <string name="reports_fill_approved_votes">Approved at the annual general meeting held on %1$s: %2$d members voted, %3$d for, %4$d against, %5$d abstained.</string>
 </resources>

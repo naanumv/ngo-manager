@@ -1115,6 +1115,7 @@ internal fun MeetingPage(
     editingDecision?.let { d ->
         BackHandler { editingDecision = null }
         DecisionPage(d, Meeting.lines(agenda), presentPeople.map { it.second }, shareable = official && audience == Meeting.EVERYONE,
+            reportYear = if (kind == Meeting.ANNUAL && date.length >= 4) ((date.take(4).toIntOrNull() ?: 1) - 1).toString() else "",
             informal = !official,
             isNew = decisions.none { it.id == d.id }, canChange = edit, abstain = group.offerAbstain,
             onDone = { saved ->
@@ -1566,7 +1567,9 @@ internal fun DecisionPage(
     abstain: Boolean,
     onDone: (Decision) -> Unit,
     onRemove: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** At an annual general meeting: the year whose annual report a decision may approve (the year before), else "". */
+    reportYear: String = ""
 ) {
     var d by remember { mutableStateOf(start) }
     var textError by remember { mutableStateOf(false) }
@@ -1662,6 +1665,14 @@ internal fun DecisionPage(
                 CheckRow(stringResource(R.string.decision_share), stringResource(R.string.decision_share_help), d.shared, canChange) {
                     d = d.copy(shared = it)
                 }
+            }
+        }
+        // The annual report's approval, linked to this decision (reviewer, 2026-12-27).
+        if (reportYear.isNotEmpty() || d.approvesReport.isNotEmpty()) {
+            val year = d.approvesReport.ifEmpty { reportYear }
+            Section {
+                CheckRow(stringResource(R.string.decision_approves_report, year), stringResource(R.string.decision_approves_report_help),
+                    d.approvesReport.isNotEmpty(), canChange) { d = d.copy(approvesReport = if (it) year else "") }
             }
         }
         if (informal) {

@@ -1204,11 +1204,13 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
     return buildList {
         // As the ministry's form says it (owner, 2026-12-27; BVISM 2025: "by a majority of the 33 members who voted"): the
         // vote on the report when the meeting recorded one, otherwise how many were present.
-        val vote = agm?.decisions?.firstOrNull { d -> d.how == mv.mns.ngo.data.Decision.BY_VOTE && d.passed &&
-            listOf("report", "ރިޕޯޓ").any { d.text.contains(it, ignoreCase = true) } }
+        // Only a decision marked as approving this year's report says it was approved (reviewer, 2026-12-27): by vote,
+        // with who voted and how; agreed by everyone, with how many were present; none marked: still to be approved.
+        val approval = agm?.decisions?.firstOrNull { it.approvesReport == year }
         add(when {
-            agm == null -> s(R.string.reports_fill_approval_pending)
-            vote != null -> context.getString(R.string.reports_fill_approved_by_vote, Dates.shown(agm.date), vote.inFavour + vote.against + vote.abstained)
+            agm == null || approval == null || !approval.passed -> s(R.string.reports_fill_approval_pending)
+            approval.how == mv.mns.ngo.data.Decision.BY_VOTE -> context.getString(R.string.reports_fill_approved_votes, Dates.shown(agm.date),
+                approval.inFavour + approval.against + approval.abstained, approval.inFavour, approval.against, approval.abstained)
             else -> context.getString(R.string.reports_fill_approved_at, Dates.shown(agm.date), agm.present.size)
         })
         if (!h?.now.isNullOrEmpty()) {

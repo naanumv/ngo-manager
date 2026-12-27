@@ -172,6 +172,7 @@ fun LiveMeetingArea(
     editing?.let { d ->
         BackHandler { editing = null }
         DecisionPage(d, m.agenda, presentPeople.map { it.second }, shareable = m.official && m.audience == Meeting.EVERYONE,
+            reportYear = if (m.kind == Meeting.ANNUAL && m.date.length >= 4) ((m.date.take(4).toIntOrNull() ?: 1) - 1).toString() else "",
             informal = !m.official, isNew = m.decisions.none { it.id == d.id }, canChange = !busy, abstain = group.offerAbstain,
             onDone = { saved ->
                 editing = null

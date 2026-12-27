@@ -300,7 +300,12 @@ data class Decision(
     /** Of an informal meeting (never shared itself): this decision is shared with everyone on its own. */
     val sharedAlone: Boolean = false,
     /** Chosen between options ([BY_CHOICE]): each option with who proposed it and its votes. */
-    val options: List<VoteOption> = emptyList()
+    val options: List<VoteOption> = emptyList(),
+    /**
+     * The year whose annual report this decision approves, or "": marked by the recorder (reviewer, 2026-12-27: the
+     * report's approval is linked to its decision, never found by its words).
+     */
+    val approvesReport: String = ""
 ) {
     /** A vote passes with more for than against; agreement needs no count. */
     val passed: Boolean get() = how != BY_VOTE || inFavour > against
@@ -925,7 +930,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
         fun writeDecision(d: Decision): Map<String, Any?> = mapOf("id" to d.id, "text" to d.text, "agendaItem" to d.agendaItem, "how" to d.how,
             "proposedBy" to d.proposedBy, "secondedBy" to d.secondedBy, "inFavour" to d.inFavour, "against" to d.against,
-            "abstained" to d.abstained, "shared" to d.shared, "sharedAlone" to d.sharedAlone, "options" to d.options.map { VoteOption.write(it) })
+            "abstained" to d.abstained, "shared" to d.shared, "sharedAlone" to d.sharedAlone, "options" to d.options.map { VoteOption.write(it) },
+            "approvesReport" to d.approvesReport)
 
         fun write(m: Meeting): Map<String, Any?> = mapOf(
             "date" to m.date, "time" to m.time, "kind" to m.kind, "held" to m.held,
@@ -1009,7 +1015,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                             Decision(it, v["text"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1,
                                 v["how"] as? String ?: Decision.BY_ALL, v["proposedBy"] as? String ?: "", v["secondedBy"] as? String ?: "",
                                 int(v["inFavour"]), int(v["against"]), int(v["abstained"]), v["shared"] as? Boolean ?: true,
-                                v["sharedAlone"] == true, VoteOption.read(v["options"]))
+                                v["sharedAlone"] == true, VoteOption.read(v["options"]), v["approvesReport"] as? String ?: "")
                         }
                         else -> null
                     }
