@@ -825,8 +825,13 @@ private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Bool
         add(ClassicRow.Heading("h-sections", pluralStringResource(R.plurals.reports_sections_count, sections.size, sections.size)))
         sections.forEachIndexed { i, s ->
             add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", reportKindName(s.kind), if (saved) change else null, onClick = if (saved) ({ onSection(s.id) }) else null))
-            if (saved && i > 0) add(ClassicRow.Action("up-${s.id}", stringResource(R.string.reports_move_up, s.title), enabled = !busy) { onMove(s.id, -1) })
-            if (saved && i < sections.lastIndex) add(ClassicRow.Action("down-${s.id}", stringResource(R.string.reports_move_down, s.title), enabled = !busy) { onMove(s.id, 1) })
+            // Moving as two small buttons under the section, not two full-width ones (reviewer, 2026-12-27); each named
+            // in full for screen readers, and the section is focused again after, its new number said.
+            if (saved && sections.size > 1) add(ClassicRow.Chips("move-${s.id}", listOfNotNull(
+                ClassicRow.Chip("up-${s.id}", stringResource(R.string.reports_move_up, s.title), R.drawable.ic_move_up) { if (!busy) onMove(s.id, -1) }
+                    .takeIf { i > 0 },
+                ClassicRow.Chip("down-${s.id}", stringResource(R.string.reports_move_down, s.title), R.drawable.ic_move_down) { if (!busy) onMove(s.id, 1) }
+                    .takeIf { i < sections.lastIndex })))
         }
         add(ClassicRow.Action("back", stringResource(if (year == null) R.string.reports_back else R.string.reports_back_to_report), onClick = onBack))
     }
