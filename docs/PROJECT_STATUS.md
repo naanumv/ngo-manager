@@ -106,6 +106,15 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-27, morning (on redesign; round 39 with the translator before build 278)
+- Meetings: a held meeting's record in parts (details, who was there, discussed, decisions, notes, to follow up),
+  each its own page with its own heading; back returns focus to the part; saved from any part (MeetingPartsTest).
+- Annual report: approval says the vote on the report when recorded ("by a majority of the N members who voted").
+- Decided: the owner's import of past meetings is not in: allowing it went over the rules' 1000-expression limit on
+  meeting writes; needs the meeting rules reorganised. Import shows to those who record a committee's meetings and
+  manage the organisation.
+- Reviewer packages: NGO-Manager-redesign-round-4.zip (15 built-screen pictures, checklist), security evidence 6.
+
 ## 2026-12-27, later (on redesign; round 38 with the translator before build 277)
 - Classes: a student's dashboard ("Your learning"): a card per class with their attendance and released result, from
   their own view of each class (students cannot read the sessions themselves).
