@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -175,5 +177,35 @@ class ClassScreensTest {
         left = 1
         compose.waitForIdle()
         assertTrue(compose.classicRows().toString(), compose.classicRows().none { "reaches it" in it })
+    }
+
+    @Test
+    fun anImpossibleVerseHoldsTheStudentsPageUntilItIsPutRight() {
+        // Owner and reviewer, 2026-12-27: Al-Baqarah verse 1526 (it has 286) must not let Done keep an earlier stretch.
+        val hifz = c.copy(recitation = true)
+        val app = compose.activity
+        val day = ClassSession("s1", "2026-12-20", present = setOf("m:1"), notes = mapOf("m:1" to
+            mv.mns.ngo.ui.classes.recitedWords(app.resources, mv.mns.ngo.data.Quran.Recited(2, 1, 5, 2))))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.SessionPage(hifz, day, listOf(day), keeps = true, busy = false, notice = null,
+            accepted = emptyList(), marksTeachers = false, startDay = null, startTopic = "", onSave = {}, onRemove = null, onBack = {}) } }
+        compose.runOnUiThread { compose.classicItem(app.getString(R.string.class_session_of, "Aisha")).performClick() }
+        compose.waitForIdle()
+        compose.type(app.getString(R.string.class_recited_to), "1526")
+        compose.onNodeWithText(app.getString(R.string.class_recited_fix_first)).performScrollTo().assertExists()
+        compose.onNodeWithText(app.getString(R.string.class_part_done)).performScrollTo().assertIsNotEnabled()
+        compose.type(app.getString(R.string.class_recited_to), "10")
+        compose.onNodeWithText(app.getString(R.string.class_part_done)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun markingEveryoneAtOnceSaysWhatItDid() {
+        // Owner, 2026-12-27: the shortcut is meant; the page says so, so a class with one mark reads as chosen.
+        val app = compose.activity
+        val day = ClassSession("s2", "2026-12-21")
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.SessionPage(c, day, listOf(day), keeps = true, busy = false, notice = null,
+            accepted = emptyList(), marksTeachers = false, startDay = null, startTopic = "", onSave = {}, onRemove = null, onBack = {}) } }
+        assertTrue(app.getString(R.string.class_session_shortcuts_help) in compose.classicRows())
+        compose.tapRow(app.getString(R.string.class_session_all_present))
+        assertTrue(compose.classicRows().toString(), app.getString(R.string.class_session_all_present_done) in compose.classicRows())
     }
 }

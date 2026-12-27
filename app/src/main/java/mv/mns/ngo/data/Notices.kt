@@ -304,7 +304,10 @@ class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: 
 
 /** Checks for the notice form. Returns a text resource, or null when fine. */
 object NoticeInput {
-    fun titleProblem(title: String): Int? = if (title.isBlank()) R.string.notice_error_title else null
+    /** The title as posted: the one typed, or the text's first words (owner, 2026-12-27: a title is optional, as in notes). */
+    fun titleOf(title: String, text: String): String = title.trim().ifBlank {
+        firstWords(text.lines().firstOrNull { it.isNotBlank() }.orEmpty())
+    }
     fun textProblem(text: String): Int? = if (text.isBlank()) R.string.notice_error_text else null
 }
 

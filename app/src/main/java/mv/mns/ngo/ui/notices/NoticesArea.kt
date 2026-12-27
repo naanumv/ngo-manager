@@ -714,10 +714,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     var helping by rememberSaveable { mutableStateOf(false) }
     if (helping) { mv.mns.ngo.ui.WritingHelpPage(forPolicy = false, onBack = { helping = false }); return }
     BackHandler(enabled = !busy, onBack = onCancel)
-    val titleProblem = NoticeInput.titleProblem(title)
     val textProblem = NoticeInput.textProblem(text)
     // The first field with a problem takes the focus on saving (independent review, 2026-11-17).
-    val titleFocus = remember { mv.mns.ngo.ui.InputFocus() }
     val textFocus = remember { mv.mns.ngo.ui.InputFocus() }
     // The kinds of notice the committee posts (owner, 2026-12-18); posted to everyone, it is the board's, which posts any.
     val kinds = if (home == null || audience == NoticeAudience.EVERYONE) boardKinds else NoticeKinds.allowed(home)
@@ -735,8 +733,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         live.Shown(busy)
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(title, { title = it }, stringResource(R.string.notice_title), kind = InputKind.Words, enabled = !busy,
-                    error = if (checked) titleProblem?.let { stringResource(it) } else null, focus = titleFocus)
+                // Optional: left empty, the text's first words become the title (owner, 2026-12-27).
+                TextInput(title, { title = it }, stringResource(R.string.note_title), kind = InputKind.Words, enabled = !busy)
                 // Typing "/" on its own puts in a link, phone number or email (owner, 2026-12-06).
                 val slashContext = LocalContext.current
                 TextInput(text, { new -> mv.mns.ngo.ui.SlashMenu.watch(slashContext, textFocus, text, new, mv.mns.ngo.ui.SlashMenu.WRITING); text = new },
@@ -810,13 +808,10 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
-            when {
-                titleProblem != null -> titleFocus.request()
-                textProblem != null -> textFocus.request()
-            }
-            if (titleProblem == null && textProblem == null && respondProblem == null && audienceProblem == null && boardProblem == null) {
+            if (textProblem != null) textFocus.request()
+            if (textProblem == null && respondProblem == null && audienceProblem == null && boardProblem == null) {
                 // A change keeps what was asked before unless changed here, so responses already sent still fit.
-                val made = BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
+                val made = BoardNotice(existing?.id ?: BoardNotice.newId(), NoticeInput.titleOf(title, text), text.trim(), existing?.postedBy.orEmpty(),
                     existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), postedAt = existing?.postedAt ?: 0L, pinned = pinned,
                     until = until, responding = draft.made(memberForm),
                     groupName = home?.name ?: existing?.groupName.orEmpty())

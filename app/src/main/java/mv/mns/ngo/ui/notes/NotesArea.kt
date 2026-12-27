@@ -180,17 +180,8 @@ internal fun rememberGroupNotes(orgId: String, groupId: String, source: NotesSou
  * A note's name: its title, or, without one, the first words of its first line (owner, 2026-12-12: a note of one long
  * paragraph had all of it as its heading as well, so it was read twice).
  */
-internal fun noteName(n: Note): String = n.title.ifBlank { firstWords(n.text.lines().firstOrNull { it.isNotBlank() }.orEmpty()) }
+internal fun noteName(n: Note): String = n.title.ifBlank { mv.mns.ngo.data.firstWords(n.text.lines().firstOrNull { it.isNotBlank() }.orEmpty()) }
 
-/** The first words of [line], up to about [most] letters, with "…" when cut; whole words only. */
-internal fun firstWords(line: String, most: Int = 50): String {
-    val text = line.trim()
-    if (text.length <= most) return text
-    val start = text.take(most + 1)
-    // Cut at the last space within reach; a line without one is cut at [most] letters.
-    val cut = if (' ' in start) start.substringBeforeLast(' ').trim() else text.take(most)
-    return cut.trimEnd(',', '.', '،', ';', ':') + "…"
-}
 
 /** "For the meeting 3, 20 Nov 2026. Written by Ali. Changed by Aisha, 21 Nov 2026." */
 @Composable

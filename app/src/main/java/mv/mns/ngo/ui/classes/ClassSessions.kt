@@ -180,7 +180,7 @@ private const val NEW = "@new"
  * mark and the lesson of the day (with "Next student", so a whole class is marked in a row).
  */
 @Composable
-private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<ClassSession>, keeps: Boolean, busy: Boolean, notice: Notice?,
+internal fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<ClassSession>, keeps: Boolean, busy: Boolean, notice: Notice?,
                         accepted: List<mv.mns.ngo.data.ExcuseRequest>, marksTeachers: Boolean, startDay: String?, startTopic: String,
                         onSave: (ClassSession) -> Unit, onRemove: (() -> Unit)?, onBack: () -> Unit) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: startDay ?: Conditions.today()) }
@@ -249,6 +249,9 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         val isExcused = p.key in excused && p.key !in present
         val inOrder = inClass.filter { if (isExcused) it.key in excused && it.key !in present else it.key in present }
         val next = inOrder.getOrNull(inOrder.indexOfFirst { it.key == p.key } + 1)
+        // A stretch of verses typed wrong holds the page (owner and reviewer, 2026-12-27: an impossible verse let Done
+        // keep the last right stretch, unseen): nothing goes on until it is put right or "Not marked" is chosen.
+        var rangeWrong by remember(p.key) { mutableStateOf(false) }
         val done = { student = null; backFrom = "d-${p.key}" }
         BackHandler(enabled = !busy, onBack = done)
         Page(top = { ClassHeading(p.name) }) {
@@ -288,6 +291,7 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                             else { val from = goOn?.takeIf { it.surah == n }?.from ?: 1; note(n, from, from) }
                         }
                     }
+                    if (chosen == null) androidx.compose.runtime.SideEffect { rangeWrong = false }
                     if (chosen != null) androidx.compose.runtime.key(p.key, chosen.surah) {
                         // The verses typed, not chosen from a list of hundreds (owner, 2026-12-12); the note follows
                         // once the stretch is real. It can end in a later surah (owner, 2026-12-16: from Al-Fatihah 2 to
@@ -302,6 +306,8 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                         val to = stretch(from, toText.trim().toIntOrNull())?.to
                         val wrong = stringResource(R.string.class_recited_verses_wrong, verses)
                         val wrongEnd = stringResource(R.string.class_recited_verses_wrong, endVerses)
+                        val nowWrong = from == null || to == null
+                        androidx.compose.runtime.SideEffect { rangeWrong = nowWrong }
                         Column(Modifier.padding(16.dp)) {
                             TextInput(fromText, { t -> fromText = t; val f = t.trim().toIntOrNull()?.takeIf { it in 1..verses }
                                 if (f != null) (stretch(f, toText.trim().toIntOrNull()) ?: stretch(f, f.takeIf { endSurah == chosen.surah }))
@@ -312,6 +318,7 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                                 mv.mns.ngo.data.Quran.SURAHS.drop(chosen.surah - 1).map { it.number.toString() to "${it.number}. ${it.name}" },
                                 endSurah.toString(), edit, search = true) { v ->
                                 endSurah = v.toIntOrNull() ?: chosen.surah
+                                // Written from the new end at once; with a verse that end does not have, the error says so.
                                 stretch(from, toText.trim().toIntOrNull())?.let { r -> note(r.surah, r.from, r.to, r.toSurah) }
                             }
                             TextInput(toText, { t -> toText = t; stretch(from, t.trim().toIntOrNull())?.let { r -> note(r.surah, r.from, r.to, r.toSurah) } },
@@ -329,15 +336,20 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                     }
                 }
             }
-            if (next != null) Button(onClick = { student = next.key }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            if (rangeWrong) StatusText(stringResource(R.string.class_recited_fix_first), isError = true, Modifier.padding(horizontal = 16.dp))
+            if (next != null) Button(onClick = { student = next.key }, enabled = !busy && !rangeWrong, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.class_next_student, next.name))
             }
-            OutlinedButton(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+            OutlinedButton(onClick = done, enabled = !busy && !rangeWrong, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
         }
         return
     }
     BackHandler(enabled = !busy, onBack = onBack)
     val openWord = stringResource(R.string.org_open)
+    // What a shortcut just did, said at once (owner and reviewer, 2026-12-27): marking everyone together is meant, and
+    // the page says so, so a whole class with one mark reads as the teacher's choice, not a mistake.
+    var bulkSaid by remember { mutableStateOf<String?>(null) }
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Line("summary", listOfNotNull(Dates.shown(date), topic.ifBlank { null }).joinToString(", ")))
@@ -345,13 +357,17 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         add(ClassicRow.Heading("h-who", stringResource(R.string.class_session_who)))
         add(ClassicRow.Line("count", stringResource(R.string.class_session_present, present.count { k -> inClass.any { it.key == k } }, inClass.size)))
         if (inClass.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none), tone = ClassicRow.EMPTY))
+        if (keeps && inClass.isNotEmpty()) add(ClassicRow.Line("shortcuts", stringResource(R.string.class_session_shortcuts_help)))
         if (keeps && inClass.isNotEmpty()) add(ClassicRow.Action("all", stringResource(R.string.class_session_all_present), enabled = edit) {
             present = inClass.map { it.key }.toSet(); excused = emptySet(); away = away - present; touched = touched + present
+            bulkSaid = res.getString(R.string.class_session_all_present_done)
         })
         // The same participation mark for everyone present at once; then only the few who differ are changed.
         if (keeps && participation && present.isNotEmpty()) add(ClassicRow.Choice("same", stringResource(R.string.class_session_same_mark), markWords, null) { v ->
             marks = marks + present.associateWith { v.toInt() }; touched = touched + present
+            bulkSaid = res.getQuantityString(R.plurals.class_session_same_mark_done, present.size, present.size, v, outOf.toString())
         })
+        bulkSaid?.let { add(ClassicRow.Line("bulk-said", it, live = true, tone = ClassicRow.GOOD)) }
         // Each student one choice (owner, 2026-12-03: "what if they are absent?"): present, absent, excused, or not
         // counted that day; everyone present first, then only those who differ.
         val marks4 = attendanceWords()

@@ -201,3 +201,13 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         }
     }
 }
+
+/** The first words of [line], up to about [most] letters, with "…" when cut; whole words only. */
+fun firstWords(line: String, most: Int = 50): String {
+    val text = line.trim()
+    if (text.length <= most) return text
+    val start = text.take(most + 1)
+    // Cut at the last space within reach; a line without one is cut at [most] letters.
+    val cut = if (' ' in start) start.substringBeforeLast(' ').trim() else text.take(most)
+    return cut.trimEnd(',', '.', '،', ';', ':') + "…"
+}

@@ -1,6 +1,6 @@
 package mv.mns.ngo
 
-import mv.mns.ngo.ui.notes.firstWords
+import mv.mns.ngo.data.firstWords
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

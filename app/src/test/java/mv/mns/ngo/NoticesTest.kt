@@ -67,4 +67,14 @@ class NoticesTest {
         val back = mv.mns.ngo.data.NoticesSource.read("n1", mv.mns.ngo.data.NoticesSource.write(n))
         assertEquals(1_765_700_000_000L, back.postedAt)
     }
+
+    @Test
+    fun aNoticeWithoutATitleTakesTheFirstWordsOfItsText() {
+        // Owner, 2026-12-27: a committee's notice posted without a title was refused; now it is named as notes are.
+        assertEquals("Meeting moved", mv.mns.ngo.data.NoticeInput.titleOf("  Meeting moved ", "Text"))
+        assertEquals("The general meeting is on Saturday at the hall", mv.mns.ngo.data.NoticeInput.titleOf("",
+            "\nThe general meeting is on Saturday at the hall\nBring your card."))
+        assertEquals("Everyone is welcome to the awareness walk along…",
+            mv.mns.ngo.data.NoticeInput.titleOf(" ", "Everyone is welcome to the awareness walk along the beach road"))
+    }
 }

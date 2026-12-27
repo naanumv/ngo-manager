@@ -2626,7 +2626,6 @@
     <string name="reports_filled">Filled in below. Read it and change any words before saving.</string>
     <string name="reports_fill_not_allowed">The app can fill this section for someone who has %1$s. You can still write it.</string>
     <string name="reports_words">The section\'s words</string>
-    <string name="reports_words_help">Leave an empty line between paragraphs. In the Word file, a line starting with • is a list item, a line with | between its parts is a table row, and a short line ending with a colon is a small heading.</string>
     <string name="reports_done_check">This section is done</string>
     <string name="reports_done_help">Ready for the report. You can still change it.</string>
     <string name="reports_save">Save</string>
@@ -3662,7 +3661,6 @@
     <string name="notice_remove_no">No, keep it</string>
     <string name="notice_saved">The notice is on the board.</string>
     <string name="notice_removed">The notice is off the board.</string>
-    <string name="notice_title">Title</string>
     <string name="notice_text">What it says</string>
     <string name="notice_text_help">Each line is read on its own. Phone numbers, emails and links in it can be tapped.</string>
     <string name="notice_pin">Keep it at the top</string>
@@ -3671,7 +3669,6 @@
     <string name="notice_post_now">Post it</string>
     <string name="notice_save">Save the change</string>
     <string name="notice_cancel">Cancel</string>
-    <string name="notice_error_title">Write a title.</string>
     <string name="notice_error_text">Write what the notice says.</string>
     <string name="feature_notices">Notice board</string>
     <string name="feature_notices_description">Notices to everyone, read one paragraph at a time, with numbers to call and who has read them.</string>
@@ -6968,7 +6965,6 @@
     <string name="class_my_none">No classes marked yet.</string>
     <string name="class_my_grade">Result: %1$s.</string>
     <string name="reports_next_section">Continue: %1$s</string>
-    <string name="reports_format_help">These buttons put the marks in for you, where the cursor is.</string>
     <string name="reports_format_list">Start a list item</string>
     <string name="reports_format_cell">Next table cell</string>
     <string name="reports_format_heading">End this line as a small heading</string>
@@ -6989,4 +6985,14 @@
     <string name="reports_fill_plans_proposed">The plans below are proposed, from next year\'s budgets, for the general meeting to approve.</string>
     <string name="activities_stat_month">This month</string>
     <string name="activities_stat_year">This year</string>
+    <string name="class_recited_fix_first">Put the verses right, or choose Not marked, before going on.</string>
+    <string name="reports_words_help_short">Leave an empty line between paragraphs.</string>
+    <string name="reports_format_tools">Formatting</string>
+    <string name="reports_format_marks">These buttons put the marks in where the cursor is. In the Word file, a line starting with • is a list item, | separates the cells of a table row, and a short line ending with a colon is a small heading.</string>
+    <string name="class_session_shortcuts_help">To save time, mark everyone at once, then change only those who differ.</string>
+    <string name="class_session_all_present_done">Everyone in the class is marked present. Change only those who were not.</string>
+    <plurals name="class_session_same_mark_done">
+        <item quantity="one">%1$d student present now has %2$s out of %3$s. Change only those who differ.</item>
+        <item quantity="other">All %1$d students present now have %2$s out of %3$s. Change only those who differ.</item>
+    </plurals>
 </resources>

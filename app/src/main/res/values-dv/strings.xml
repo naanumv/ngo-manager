@@ -2414,7 +2414,6 @@
     <string name="reports_filled">ތިރީގައި ފުރިއްޖެ. ސޭވްކުރުމުގެ ކުރިން ކިޔައި ބޭނުންވާ ބަދަލު ގެންނަވާ.</string>
     <string name="reports_fill_not_allowed">މި ބައި އެޕުން ފުރެވޭނީ %1$s ހުރި ފަރާތަކަށް. ތިބާއަށް ލިޔެވިދާނެ.</string>
     <string name="reports_words">ބައިގެ ލިޔުން</string>
-    <string name="reports_words_help">ޕެރެގްރާފްތަކުގެ މެދުގައި ހުސް ލައިނެއް ދޫކުރައްވާ. ވޯޑް ފައިލުގައި، • އިން ފެށޭ ލައިނަކީ ލިސްޓެއްގެ ބައެއް، ބައިތަކުގެ މެދުގައި | ހުންނަ ލައިނަކީ ޓޭބަލެއްގެ ރޯއެއް، އަދި ކޮލަނަކުން ނިމޭ ކުރު ލައިނަކީ ކުޑަ ސުރުޚީއެއް.</string>
     <string name="reports_done_check">މި ބައި ނިމިއްޖެ</string>
     <string name="reports_done_help">ރިޕޯޓަށް ތައްޔާރު. އަދިވެސް ބަދަލުކުރެވޭނެ.</string>
     <string name="reports_save">ސޭވްކުރޭ</string>
@@ -3433,7 +3432,6 @@
     <string name="notice_remove_no">ނޫން، ބަހައްޓާ</string>
     <string name="notice_saved">ނޯޓިސް ބޯޑުގައި ޖެހިއްޖެ.</string>
     <string name="notice_removed">ނޯޓިސް ބޯޑުން ނަގާލެވިއްޖެ.</string>
-    <string name="notice_title">ސުރުހީ</string>
     <string name="notice_text">ނޯޓިސްގައި ބުނާ ވާހަކަ</string>
     <string name="notice_text_help">ކޮންމެ ލައިނެއް ވަކިން ކިޔޭނެ. އޭގައިވާ ފޯނު ނަންބަރު، އީމެއިލް އަދި ލިންކްތައް ފިތާލެވޭނެ.</string>
     <string name="notice_pin">މަތީގައި ބަހައްޓާ</string>
@@ -3442,7 +3440,6 @@
     <string name="notice_post_now">ޖަހާ</string>
     <string name="notice_save">ބަދަލު ރައްކާކުރޭ</string>
     <string name="notice_cancel">ކެންސަލް</string>
-    <string name="notice_error_title">ސުރުހީއެއް ލިޔުއްވާ.</string>
     <string name="notice_error_text">ނޯޓިސްގައި ބުނާ ވާހަކަ ލިޔުއްވާ.</string>
     <string name="feature_notices">ނޯޓިސް ބޯޑު</string>
     <string name="feature_notices_description">ހުރިހާ މީހުންނަށް ނޯޓިސްތައް، ޕެރެގްރާފުން ޕެރެގްރާފަށް ކިޔޭނެ، ގުޅޭނެ ނަންބަރުތަކާއި ކިޔައިފިމީހުންނާއެކު.</string>
@@ -6962,7 +6959,6 @@
     <string name="class_my_none">އަދި އެއްވެސް ކުލާހެއްގެ ހާޒިރީ ފާހަގަކޮށްފައެއް ނުވެއެވެ.</string>
     <string name="class_my_grade">ނަތީޖާ: %1$s.</string>
     <string name="reports_next_section">ކުރިއަށްދޭ: %1$s</string>
-    <string name="reports_format_help">މި ގޮށްތަކުން، ކަރސަރ ހުރި ތަނަކަށް ނިޝާންތައް ލައިދޭނެއެވެ.</string>
     <string name="reports_format_list">ލިސްޓަށް އައިޓަމެއް އިތުރުކުރޭ</string>
     <string name="reports_format_cell">ތާވަލުގެ ޖެހިގެން އިން ގޮޅި</string>
     <string name="reports_format_heading">ކުރު ސުރުޚީއެއްގެ ގޮތުގައި މި ފޮޅުވަތް ނިންމާލާ</string>

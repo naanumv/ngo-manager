@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
@@ -614,18 +615,37 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
             }
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // A short hint, so a screen reader reaches "edit box" quickly (owner, 2026-12-27); what the marks
+                    // mean is said once with the formatting buttons below.
                     TextInput(text, { change(it) }, stringResource(R.string.reports_words), kind = InputKind.Lines, enabled = !busy,
-                        help = stringResource(R.string.reports_words_help), focus = words)
-                    // Formatting without learning the marks (reviewer, 2026-12-27): each button puts its mark where the
-                    // cursor is, as typing would, and the cursor goes back to the words.
-                    StatusText(stringResource(R.string.reports_format_help), isError = false, Modifier, live = false)
-                    listOf(R.string.reports_format_list to "\n• ", R.string.reports_format_cell to " | ", R.string.reports_format_heading to ":\n").forEach { (label, mark) ->
-                        OutlinedButton(onClick = {
-                            // At the very start means the cursor was never placed: the end, where writing goes on.
-                            val end = (words.text() ?: text).length
-                            val at = words.cursor()?.takeIf { it > 0 } ?: end
-                            if (words.insert(at, at, mark)) words.request() else change(text + mark)
-                        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(label)) }
+                        help = stringResource(R.string.reports_words_help_short), focus = words)
+                }
+            }
+            // Formatting without learning the marks (reviewer, 2026-12-27): a small toolbar, side by side where there is
+            // room. Each button puts its mark where the cursor is, as typing would, and the cursor goes back to the words.
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.reports_format_tools), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.reports_format_marks), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Triple(R.string.reports_format_list, "\n• ", "•"), Triple(R.string.reports_format_cell, " | ", "|"),
+                            Triple(R.string.reports_format_heading, ":\n", ":")).forEach { (label, mark, glyph) ->
+                            androidx.compose.material3.FilledTonalButton(onClick = {
+                                // At the very start means the cursor was never placed: the end, where writing goes on.
+                                val end = (words.text() ?: text).length
+                                val at = words.cursor()?.takeIf { it > 0 } ?: end
+                                if (words.insert(at, at, mark)) words.request() else change(text + mark)
+                            }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                                // The mark it puts in, shown for sighted readers; the label alone is read aloud.
+                                Text(glyph, style = MaterialTheme.typography.titleMedium, modifier = Modifier
+                                    .padding(end = 8.dp).semantics { invisibleToUser() })
+                                Text(stringResource(label))
+                            }
+                        }
                     }
                 }
             }
