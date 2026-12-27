@@ -96,6 +96,13 @@ internal fun kindName(kind: String): String = stringResource(
     }
 )
 
+/**
+ * Short pieces said as sentences: "Special meeting. Present: 2 of 5. 0 decisions." Each piece's own full stop is
+ * taken off first, so none ends in two (reviewer, 2026-12-27: "Approved.."), in either language.
+ */
+internal fun sentences(parts: List<String>): String = parts.map { it.trim().trimEnd('.', '۔', ' ') }.filter { it.isNotEmpty() }
+    .joinToString(". ").let { if (it.isEmpty()) it else "$it." }
+
 /** "Quorum met: 30 present, 26 needed", or not met; null when the group has no quorum. */
 @Composable
 private fun quorumLine(group: Group, present: Int, total: Int): String? {
@@ -533,18 +540,38 @@ fun MeetingsArea(
         // A past meeting brought in counts everyone it names, some of whom may have left the group since.
         val presentWords = if (m.imported) pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)
             else stringResource(R.string.meeting_present_count, present, counted.size)
-        val detail = listOfNotNull(
-            stringResource(R.string.meeting_informal).takeIf { !m.official },
-            kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
-            m.place.ifBlank { null },
-            if (m.held) presentWords else null,
-            if (m.held) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size) else null,
-            if (m.held) approvalWords(m) else null,
-            stringResource(R.string.meeting_imported_short).takeIf { m.imported },
-            togetherWords(m).ifBlank { null },
-            stringResource(R.string.live_now).takeIf { m.live },
-            notHeldWords(m)
-        ).joinToString(". ")
+        // In lines (reviewer, 2026-12-27): when; what it was and who came; where its minutes and quorum stand; who it was
+        // held with. Minutes approved is said apart from the quorum, so a green sign never reads as "everything valid".
+        val quorumWords = if (!m.held || m.imported) null else {
+            val committees = listOf(group) + m.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }
+            val short = committees.mapNotNull { g ->
+                val own = membersAt(m, g)
+                val needed = g.quorum.needed(own.size)
+                if (needed <= 0) null else g to (m.present.count { k -> own.any { it.first == k } } >= needed)
+            }
+            when {
+                short.isEmpty() -> null
+                committees.size == 1 -> stringResource(if (short.single().second) R.string.meeting_quorum_met_short else R.string.meeting_quorum_not_met_short)
+                short.all { it.second } -> stringResource(R.string.meeting_quorum_met_short)
+                else -> stringResource(R.string.meeting_quorum_not_met_for, short.filter { !it.second }.joinToString(", ") { it.first.name })
+            }
+        }
+        val detail = listOf(
+            listOf(listOf(Dates.shown(m.date), m.time, m.number).filter { it.isNotBlank() }.joinToString(", ")),
+            listOfNotNull(
+                stringResource(R.string.meeting_informal).takeIf { !m.official },
+                kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
+                m.place.ifBlank { null },
+                if (m.held) presentWords else null,
+                if (m.held) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size) else null),
+            listOfNotNull(
+                if (m.held) (if (m.approved) stringResource(R.string.meeting_minutes_approved) else approvalWords(m)) else null,
+                quorumWords,
+                stringResource(R.string.meeting_imported_short).takeIf { m.imported },
+                stringResource(R.string.live_now).takeIf { m.live },
+                notHeldWords(m)),
+            listOfNotNull(togetherWords(m).ifBlank { null })
+        ).map { sentences(it) }.filter { it.isNotBlank() }.joinToString("\n")
         // Its state at a glance (reviewer, 2026-12-27): approved, still a draft or waiting for approval, live, or called off;
         // the same state is said in its words, so the sign is for the eye only.
         val (sign, colour) = when {
@@ -554,7 +581,8 @@ fun MeetingsArea(
             m.held -> R.drawable.ic_tone_wait to STATE_WAITING
             else -> R.drawable.ic_tool_groups to STATE_PLANNED
         }
-        return ClassicRow.Item(m.id, listOf(m.number, Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
+        // The meeting's own name first; without one, its kind.
+        return ClassicRow.Item(m.id, m.title.ifBlank { stringResource(R.string.meeting_heading, group.name) },
             detail.ifEmpty { null }, openLabel, sign, colour) { notice = null; isNew = false; form = null; open = m }
     }
     // A shared link (owner, 2026-12-16): the new meeting's form opens once, online, with it as its link.
@@ -753,7 +781,10 @@ internal fun MeetingView(
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-        if (meeting.held && !rights.noApproval) add(ClassicRow.Line("status", approvalWords(meeting)))
+        // Where its minutes stand, in colour and words: approved minutes say so, and nothing more (the quorum is said apart).
+        if (meeting.held && !rights.noApproval) add(ClassicRow.Line("status",
+            if (meeting.approved) stringResource(R.string.meeting_minutes_approved) else approvalWords(meeting),
+            tone = if (meeting.approved) ClassicRow.GOOD else ClassicRow.WAIT))
         notHeldWords(meeting)?.let { add(ClassicRow.Line("not-held", it)) }
         if (meeting.live) add(ClassicRow.Line("live", liveState(meeting)))
         onJoinLive?.let { add(ClassicRow.Action("join-live", stringResource(R.string.live_join), ClassicRow.FILLED, onClick = it)) }
@@ -776,20 +807,30 @@ internal fun MeetingView(
             meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", Meeting.agendaLine(index, item))) }
         }
         if (meeting.held) {
-            add(ClassicRow.Line("present", if (meeting.imported) pluralStringResource(R.plurals.meeting_present_only, meeting.present.size, meeting.present.size)
-                else stringResource(R.string.meeting_present_count, meeting.present.count { k -> counted.any { it.first == k } }, counted.size)))
-            // At a joint meeting each committee counts its own people for its quorum; guests never count (agreed with the
-            // reviewer, 2026-12-21).
-            if (jointGroups.isNotEmpty()) (listOf(group) + jointGroups).forEach { g ->
+            // The meeting at a glance (reviewer, 2026-12-27): who came, what was discussed and decided, as figures side by
+            // side that stack on a narrow screen or large text; each said with its label.
+            val presentValue = if (meeting.imported) meeting.present.size.toString()
+                else stringResource(R.string.meeting_fig_of, meeting.present.count { k -> counted.any { it.first == k } }, counted.size)
+            add(ClassicRow.Figures("figures", listOf(
+                ClassicRow.Figure(stringResource(R.string.meeting_fig_present), presentValue),
+                ClassicRow.Figure(stringResource(R.string.meeting_fig_discussed), meeting.discussed.size.toString()),
+                ClassicRow.Figure(stringResource(R.string.meeting_fig_decisions), meeting.decisions.size.toString()))))
+            // The quorum, each committee its own at a joint meeting (guests never count; agreed with the reviewer,
+            // 2026-12-21), counted against its members on the meeting's day; met in green, not met in amber, in words too.
+            val committees = if (meeting.imported) emptyList() else listOf(group) + jointGroups
+            val quorums = committees.mapNotNull { g ->
                 val own = membersOf(g)
                 val came = meeting.present.count { k -> own.any { it.first == k } }
-                add(ClassicRow.Line("q-${g.id}", stringResource(R.string.meeting_joint_group_line, g.name,
-                    listOfNotNull(stringResource(R.string.meeting_present_count, came, own.size), quorumLine(g, came, own.size)).joinToString(". "))))
+                val needed = g.quorum.needed(own.size)
+                quorumLine(g, came, own.size)?.let { line ->
+                    Triple(g, if (jointGroups.isEmpty()) line else stringResource(R.string.meeting_joint_group_line, g.name,
+                        sentences(listOf(stringResource(R.string.meeting_present_count, came, own.size), line))), came >= needed)
+                }
             }
-            // What was discussed (the newest part of the record) beside the decisions, so the page says it is there.
-            if (meeting.discussed.isNotEmpty()) add(ClassicRow.Line("discussed",
-                pluralStringResource(R.plurals.meeting_discussed_count, meeting.discussed.size, meeting.discussed.size)))
-            add(ClassicRow.Line("decisions", pluralStringResource(R.plurals.meeting_decisions_count, meeting.decisions.size, meeting.decisions.size)))
+            if (quorums.isNotEmpty()) {
+                add(ClassicRow.Heading("h-quorum", stringResource(R.string.meeting_quorum_heading)))
+                quorums.forEach { (g, line, met) -> add(ClassicRow.Line("q-${g.id}", line, tone = if (met) ClassicRow.GOOD else ClassicRow.WAIT)) }
+            }
             // The page's main action, unless approving is waiting for this person (reviewer, 2026-12-27: one primary
             // action, then the others, then what removes).
             val approving = meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals
