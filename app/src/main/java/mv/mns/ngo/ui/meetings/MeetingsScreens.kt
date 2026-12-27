@@ -933,7 +933,7 @@ private fun CorrectionPage(group: Group, busy: Boolean, notice: Notice?, onSend:
 /** What a meeting's form is for: a notice, a chair asking for a meeting, or recording it. */
 private const val FORM_PLAN = "plan"
 private const val FORM_ASK = "ask"
-private const val FORM_RECORD = "record"
+internal const val FORM_RECORD = "record"
 private const val IMPORT = "import"
 private const val ATTENDANCE = "attendance"
 private const val IMPORTS = "imports"
@@ -968,7 +968,7 @@ private fun decisionWords(d: Decision): String = when (d.how) {
  * [saveLabel] says what saving does; [onSend], when given, sends the minutes for approval.
  */
 @Composable
-private fun MeetingPage(
+internal fun MeetingPage(
     meeting: Meeting,
     group: Group,
     /** The group's own people. */

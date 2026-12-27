@@ -1,0 +1,53 @@
+package mv.mns.ngo
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import mv.mns.ngo.data.Decision
+import mv.mns.ngo.data.Group
+import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.ui.meetings.FORM_RECORD
+import mv.mns.ngo.ui.meetings.MeetingPage
+import mv.mns.ngo.ui.meetings.MeetingRights
+import mv.mns.ngo.ui.theme.NgoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** A held meeting's record in parts (reviewer, 2026-12-27): each part its own page, saved from any of them. */
+@RunWith(RobolectricTestRunner::class)
+class MeetingPartsTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val rights = MeetingRights(canRecord = true, inGroup = true, canPlan = true, isChair = true, isMinuteTaker = false,
+        canStart = true, chairKeys = emptySet(), approvers = emptyList(), approvalsNeeded = 0, noApproval = true,
+        myEmail = "aminath@example.org", myName = "Aminath")
+
+    @Test
+    fun aHeldMeetingOpensAsItsPartsAndEachPartIsItsOwnPage() {
+        val m = Meeting("m1", "2026-12-20", held = true, present = listOf("m:1"), decisions = listOf(Decision("d1", "Hold the camp in March")))
+        var saved: Meeting? = null
+        compose.setContent { NgoTheme { MeetingPage(m, Group("ex", "Executive committee"), listOf("m:1" to "Ali", "m:2" to "Sara"), rights,
+            FORM_RECORD, saveLabel = "Save", busy = false, notice = null, onSave = { saved = it }, onSend = null, minutesOf = { emptyList() },
+            onBack = {}) } }
+        // The overview: the parts, each with what it holds; no part's fields yet.
+        compose.onNodeWithText("Parts of the record").performScrollTo()
+        compose.onNodeWithText("1 present, 0 apologies").assertExists()
+        compose.onNodeWithText("What was decided", substring = true).assertDoesNotExist()
+        // A part opens on its own, under its own heading, and comes back to the parts.
+        compose.onNodeWithText("Decisions").performScrollTo().performClick()
+        compose.onNodeWithText("Executive committee meeting: Decisions").assertExists()
+        compose.onNodeWithText("1. Hold the camp in March", substring = true).assertExists()
+        compose.onNodeWithText("Parts of the record").assertDoesNotExist()
+        compose.onNodeWithText("Back to the parts").performScrollTo().performClick()
+        compose.onNodeWithText("Parts of the record").assertExists()
+        // Saved from the overview with everything in it.
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(listOf("Hold the camp in March"), saved?.decisions?.map { it.text })
+    }
+}
