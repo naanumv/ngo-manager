@@ -1202,8 +1202,15 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
     val agm = meetings.filter { it.kind == mv.mns.ngo.data.Meeting.ANNUAL && it.date > "$year-12-31" }.minByOrNull { it.date }
     fun s(id: Int) = context.getString(id)
     return buildList {
-        add(if (agm == null) s(R.string.reports_fill_approval_pending)
-            else context.getString(R.string.reports_fill_approved_at, Dates.shown(agm.date), agm.present.size))
+        // As the ministry's form says it (owner, 2026-12-27; BVISM 2025: "by a majority of the 33 members who voted"): the
+        // vote on the report when the meeting recorded one, otherwise how many were present.
+        val vote = agm?.decisions?.firstOrNull { d -> d.how == mv.mns.ngo.data.Decision.BY_VOTE && d.passed &&
+            listOf("report", "ރިޕޯޓ").any { d.text.contains(it, ignoreCase = true) } }
+        add(when {
+            agm == null -> s(R.string.reports_fill_approval_pending)
+            vote != null -> context.getString(R.string.reports_fill_approved_by_vote, Dates.shown(agm.date), vote.inFavour + vote.against + vote.abstained)
+            else -> context.getString(R.string.reports_fill_approved_at, Dates.shown(agm.date), agm.present.size)
+        })
         if (!h?.now.isNullOrEmpty()) {
             add("")
             add("${s(R.string.reports_fill_position)} | ${s(R.string.reports_fill_name)} | ${s(R.string.reports_fill_signature)}")

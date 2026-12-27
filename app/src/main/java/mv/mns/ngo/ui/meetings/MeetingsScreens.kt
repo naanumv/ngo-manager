@@ -16,6 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1000,6 +1005,13 @@ private fun MeetingPage(
     val people = (groupPeople + jointPeople(jointWith)).distinctBy { it.first }
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
     var held by rememberSaveable { mutableStateOf(meeting.held) }
+    // A held meeting's record in parts (reviewer, 2026-12-27); planning and asking stay one short form.
+    val inParts = held && mode != FORM_ASK
+    var part by rememberSaveable { mutableStateOf<String?>(null) }
+    var cameFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    val partFocus = remember { MEETING_PARTS.associateWith { androidx.compose.ui.focus.FocusRequester() } }
+    fun leavePart() { cameFrom = part; part = null }
+    LaunchedEffect(part, cameFrom) { if (part == null) cameFrom?.let { from -> runCatching { partFocus.getValue(from).requestFocus() } } }
     var date by rememberSaveable { mutableStateOf(meeting.date) }
     var time by rememberSaveable { mutableStateOf(meeting.time) }
     var endTime by rememberSaveable { mutableStateOf(meeting.endTime) }
@@ -1110,7 +1122,16 @@ private fun MeetingPage(
         return
     }
 
-    Page(top = { Heading(stringResource(when {
+    val partName = when (part) {
+        PART_DETAILS -> stringResource(R.string.meeting_part_details)
+        PART_PEOPLE -> stringResource(R.string.meeting_attendance)
+        PART_DISCUSSED -> stringResource(R.string.discussed_heading)
+        PART_DECISIONS -> stringResource(R.string.meeting_part_decisions)
+        PART_NOTES -> stringResource(R.string.meeting_notes)
+        PART_FOLLOW_UPS -> stringResource(R.string.follow_ups_heading)
+        else -> null
+    }
+    key(part) { Page(top = { Heading(partName?.let { stringResource(R.string.meeting_part_heading, group.name, it) } ?: stringResource(when {
         mode == FORM_ASK -> R.string.meeting_ask_heading
         held -> R.string.meeting_heading
         else -> R.string.meeting_plan_heading
@@ -1124,7 +1145,8 @@ private fun MeetingPage(
             Text(stringResource(R.string.meeting_ask_help), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         }
-        if (held) {
+        if (inParts && part != null) BackHandler { leavePart() }
+        if (held && part == null) {
             // Where the record stands, at a glance (reviewer, 2026-12-27: compact summaries of the parts), so one sees
             // what is done before going through the form.
             val presentHere = (groupPeople + jointPeople(jointWith)).map { it.first }.distinct().count { it in present }
@@ -1132,10 +1154,39 @@ private fun MeetingPage(
                 Text(stringResource(R.string.meeting_record_summary, presentHere, discussed.size, decisions.size, followUps.size),
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             }
+            // The record in parts (reviewer, 2026-12-27: a workspace, not one long form): each part its own page, said
+            // with what it holds, and the way back lands on it again.
+            if (inParts) {
+                SectionTitle(stringResource(R.string.meeting_parts_heading))
+                Section {
+                    val presentCount = (groupPeople + jointPeople(jointWith)).map { it.first }.distinct().count { it in present }
+                    listOf(
+                        PART_DETAILS to (stringResource(R.string.meeting_part_details) to listOf(Dates.shown(date), time, place).filter { it.isNotBlank() }.joinToString(", ")),
+                        PART_PEOPLE to (stringResource(R.string.meeting_attendance) to stringResource(R.string.meeting_part_people_said, presentCount, apologies.size)),
+                        PART_DISCUSSED to (stringResource(R.string.discussed_heading) to discussed.size.toString()),
+                        PART_DECISIONS to (stringResource(R.string.meeting_part_decisions) to decisions.size.toString()),
+                        PART_NOTES to (stringResource(R.string.meeting_notes) to stringResource(if (minutes.isBlank() && closingNote.isBlank()) R.string.meeting_part_empty else R.string.meeting_part_written)),
+                        PART_FOLLOW_UPS to (stringResource(R.string.follow_ups_heading) to followUps.size.toString())
+                    ).forEachIndexed { i, (id, words) ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).focusRequester(partFocus.getValue(id))
+                                .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button) { part = id }
+                                .padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(words.first, style = MaterialTheme.typography.titleMedium)
+                                if (words.second.isNotBlank()) Text(words.second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(painterResource(R.drawable.ic_row_open), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
             OutlinedButton(onClick = { reading = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.meeting_read_minutes))
             }
         }
+        if (!inParts || part == PART_DETAILS) {
         Section {
             DropDownChoice(stringResource(R.string.meeting_official), listOf("official" to stringResource(R.string.meeting_official_yes),
                 "informal" to stringResource(R.string.meeting_official_no)), if (official) "official" else "informal", edit) {
@@ -1235,7 +1286,9 @@ private fun MeetingPage(
                 }
             }
         }
+        }
         if (held) {
+            if (part == PART_PEOPLE) {
             SectionTitle(stringResource(R.string.meeting_attendance))
             Section {
                 if (people.isEmpty()) {
@@ -1279,6 +1332,8 @@ private fun MeetingPage(
                         help = stringResource(R.string.meeting_lines_help), enabled = edit)
                 }
             }
+            }
+            if (part == PART_DISCUSSED) {
             // Proceedings in three kinds (reviewer, 2026-12-21): discussed or noted, decisions, follow-ups.
             if (recording || discussed.isNotEmpty()) {
                 SectionTitle(pluralStringResource(R.plurals.meeting_discussed_count, discussed.size, discussed.size))
@@ -1305,6 +1360,8 @@ private fun MeetingPage(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.discussed_add)) }
                 }
             }
+            }
+            if (part == PART_DECISIONS) {
             // Decisions, each opening its own page: what was decided, and how.
             SectionTitle(pluralStringResource(R.plurals.meeting_decisions_count, decisions.size, decisions.size))
             Section {
@@ -1328,6 +1385,8 @@ private fun MeetingPage(
                 OutlinedButton(onClick = { editingDecision = Decision(Decision.newId(), "") }, enabled = edit,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.decision_add)) }
             }
+            }
+            if (part == PART_NOTES) {
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextInput(minutes, { minutes = it }, stringResource(R.string.meeting_notes), kind = InputKind.Lines,
@@ -1336,6 +1395,8 @@ private fun MeetingPage(
                         help = stringResource(R.string.meeting_closing_note_help), enabled = edit)
                 }
             }
+            }
+            if (part == PART_FOLLOW_UPS) {
             // What is to be done after the meeting, followed up until done. With Tasks, as tasks from the meeting's page (one
             // record, owner, 2026-12-18); follow-ups written before stay here as they were.
             if (followUpsAreTasks && followUps.isEmpty()) {
@@ -1384,7 +1445,8 @@ private fun MeetingPage(
             }
             }
             // Corrections asked for by the group's people; those who record mark them done.
-            if (corrections.isNotEmpty()) {
+            }
+            if (part == null && corrections.isNotEmpty()) {
                 SectionTitle(pluralStringResource(R.plurals.meeting_corrections_count, corrections.size, corrections.size))
                 Section {
                     corrections.forEachIndexed { index, c -> key(c.id) {
@@ -1398,16 +1460,29 @@ private fun MeetingPage(
         Button(onClick = { checked(onSave) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(saveLabel)
         }
-        if (onSend != null && held && meeting.status == Meeting.DRAFT) {
+        if (inParts && part != null) {
+            OutlinedButton(onClick = { leavePart() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.meeting_parts_back))
+            }
+        }
+        if (onSend != null && held && meeting.status == Meeting.DRAFT && part == null) {
             OutlinedButton(onClick = { checked(onSend) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.meeting_send))
             }
         }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        if (part == null) OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
         }
-    }
+    } }
 }
+
+private const val PART_DETAILS = "details"
+private const val PART_PEOPLE = "people"
+private const val PART_DISCUSSED = "discussed"
+private const val PART_DECISIONS = "decisions"
+private const val PART_NOTES = "notes"
+private const val PART_FOLLOW_UPS = "follow-ups"
+private val MEETING_PARTS = listOf(PART_DETAILS, PART_PEOPLE, PART_DISCUSSED, PART_DECISIONS, PART_NOTES, PART_FOLLOW_UPS)
 
 /** Something discussed or noted: a title (from the agenda or written) and notes. Never a decision, never shared. */
 /**

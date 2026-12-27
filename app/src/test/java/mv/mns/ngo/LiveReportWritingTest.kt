@@ -117,4 +117,15 @@ class LiveReportWritingTest {
         compose.mainClock.advanceTimeBy(2500)
         assertTrue(words.toString(), words.last().startsWith("Our camps:\n\n•"))
     }
+    @Test
+    fun approvalSaysTheVoteOnTheReportWhenOneWasRecorded() {
+        // Owner, 2026-12-27: as BVISM's 2025 report, "by a majority of the 33 members who voted".
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val agm = mv.mns.ngo.data.Meeting("g", "2026-02-10", held = true, kind = mv.mns.ngo.data.Meeting.ANNUAL, present = (1..40).map { "m:$it" },
+            decisions = listOf(mv.mns.ngo.data.Decision("d", "Annual report 2025 approved", how = mv.mns.ngo.data.Decision.BY_VOTE, inFavour = 30, against = 2, abstained = 1)))
+        val lines = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm), "2025", null)
+        assertTrue(lines.first(), "by a majority of the 33 members who voted" in lines.first())
+        val noVote = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm.copy(decisions = emptyList())), "2025", null)
+        assertTrue(noVote.first(), "40 members present" in noVote.first())
+    }
 }
