@@ -7014,4 +7014,25 @@
     <string name="tests_linked_budgets_entries">ބަހައްޓާ ފައިސާގެ އެންޓްރީތައް، ފޮހެލެވޭ ބަޖެޓުތަކާ އަދިވެސް ގުޅިފައި ހުރެދާނެއެވެ.</string>
     <string name="tests_linked_contacts_entries">ބަހައްޓާ ފައިސާގެ އެންޓްރީތަކުގައި، ފޮހެލެވޭ ކޮންޓެކްޓުންގެ ނަންތައް އަދިވެސް ހުރެދާނެއެވެ.</string>
     <string name="tests_linked_meetings_activities">ބަހައްޓާ ހަރަކާތްތަކަކީ ފޮހެލެވޭ ބައްދަލުވުންތަކުން އުފައްދާފައިވާ ހަރަކާތްތަކަކަށް ވެދާނެއެވެ.</string>
+    <string name="follow_up_who_nobody">އަދި އެއްވެސް މީހަކާ ހަވާލެއް ނުކުރޭ</string>
+    <string name="follow_up_who_other">އެހެން މީހެއް</string>
+    <string name="follow_up_who_typed">އެ މީހެއްގެ ނަން</string>
+    <string name="finance_filter_label">ލޭބަލް</string>
+    <string name="reports_kind_classes">މި އަހަރުގެ ކުލާސްތައް</string>
+    <string name="reports_fill_classes_none">މި އަހަރު އެއްވެސް ކުލާހެއް ނުހިންގައެވެ.</string>
+    <plurals name="reports_fill_class_students">
+        <item quantity="one">%1$s: %2$d ދަރިވަރުން.</item>
+        <item quantity="other">%1$s: %2$d ދަރިވަރުން.</item>
+    </plurals>
+    <plurals name="reports_fill_class_days">
+        <item quantity="one">%d ދުވަހު ބޭއްވުނު.</item>
+        <item quantity="other">%d ދުވަހު ބޭއްވުނު.</item>
+    </plurals>
+    <string name="reports_fill_class_attendance">ހާޒިރީ %1$d%%.</string>
+    <string name="class_mark_today">މިއަދުގެ ކުލާސް ފާހަގަކުރޭ: %1$s</string>
+    <plurals name="class_card_design_replace_sure">
+        <item quantity="one">މިއީ %1$d ކުލާހެއްގެ ރިޕޯޓް ކާޑު ޑިޒައިންގެ ބަދަލުގައި ބޭނުންކުރެވޭނެ ޑިޒައިނެކެވެ: %2$s. މިހާރު ދޫކޮށްފައިވާ ކާޑުތައް ހުންނާނީ ދޫކުރިއިރު ހުރި ޑިޒައިނަށެވެ.</item>
+        <item quantity="other">މިއީ %1$d ކުލާހެއްގެ ރިޕޯޓް ކާޑު ޑިޒައިންގެ ބަދަލުގައި ބޭނުންކުރެވޭނެ ޑިޒައިނެކެވެ: %2$s. މިހާރު ދޫކޮށްފައިވާ ކާޑުތައް ހުންނާނީ ދޫކުރިއިރު ހުރި ޑިޒައިނަށެވެ.</item>
+    </plurals>
+    <string name="design_undo">އެންމެ ފަހުން ގެނައި ބަދަލު އަނބުރާ ގެންދޭ</string>
 </resources>
