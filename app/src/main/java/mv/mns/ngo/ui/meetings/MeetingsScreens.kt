@@ -190,6 +190,8 @@ fun MeetingsArea(
     otherGroups: List<Group> = emptyList(),
     /** Who was in the group when, for attendance (see [Attendance.stintsOf]); this person's own keys in it. */
     stints: List<mv.mns.ngo.data.Attendance.Stint> = emptyList(),
+    /** The same for another committee (one taking part in a joint meeting), to count its members on the meeting's day. */
+    stintsFor: (Group) -> List<mv.mns.ngo.data.Attendance.Stint> = { emptyList() },
     myKeys: Set<String> = emptySet(),
     /** Sees everyone's attendance (its leaders and those overseeing it), not only their own. */
     seesAllAttendance: Boolean = false,
@@ -226,6 +228,15 @@ fun MeetingsArea(
     fun jointPeople(ids: List<String>) = ids.mapNotNull { id -> otherGroups.firstOrNull { it.id == id } }.flatMap(peopleOf)
     /** Everyone who can be marked at [m]: the group's people and, at a joint meeting, those of the committees taking part, each once. */
     fun peopleAt(m: Meeting) = (people + jointPeople(m.jointWith)).distinctBy { it.first }
+    /**
+     * Who was in [g] on [m]'s day, for its attendance and quorum (reviewer, 2026-12-27): a past meeting's figures never
+     * change when people join or leave afterwards.
+     */
+    fun membersAt(m: Meeting, g: Group): List<Pair<String, String>> = mv.mns.ngo.data.Attendance.membersOn(
+        if (g.id == group.id) stints else stintsFor(g), m.date, m.present + m.apologies, if (g.id == group.id) people else peopleOf(g))
+    /** Everyone counted at [m]: this committee's members that day and, at a joint meeting, each other committee's. */
+    fun countedAt(m: Meeting): List<Pair<String, String>> = (membersAt(m, group) +
+        m.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.flatMap { membersAt(m, it) }).distinctBy { it.first }
     /** "Held together with ..." for a joint meeting, or "". */
     val togetherWords = jointWords(otherGroups + group)
     // Joint meetings other committees keep that this one takes part in (owner, 2026-12-26).
@@ -425,6 +436,7 @@ fun MeetingsArea(
                 mv.mns.ngo.data.ActivitiesSource().watchFromMeeting(orgId, "${group.id}/${meeting.id}").collect { a -> a.getOrNull()?.let { inActivities = it } }
             }
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
+                counted = countedAt(meeting), membersOf = { g -> membersAt(meeting, g) },
                 inActivities = inActivities, onToActivity = onToActivity?.let { go -> { go(meeting) } },
                 onPrivateNotes = if (inGroup && meeting.jointWith.isNotEmpty()) ({ privateOpen = PrivateAt(group.id, meeting.id) }) else null,
                 jointGroups = meeting.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }, peopleOf = peopleOf,
@@ -515,10 +527,12 @@ fun MeetingsArea(
     val openLabel = stringResource(R.string.org_open)
     @Composable
     fun row(m: Meeting): ClassicRow {
-        val present = m.present.count { key -> people.any { it.first == key } }
+        // Counted against who was in it that day, not who is in it now.
+        val counted = countedAt(m)
+        val present = m.present.count { key -> counted.any { it.first == key } }
         // A past meeting brought in counts everyone it names, some of whom may have left the group since.
         val presentWords = if (m.imported) pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)
-            else stringResource(R.string.meeting_present_count, present, people.size)
+            else stringResource(R.string.meeting_present_count, present, counted.size)
         val detail = listOfNotNull(
             stringResource(R.string.meeting_informal).takeIf { !m.official },
             kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
@@ -678,7 +692,7 @@ fun MeetingsArea(
  * or change the meeting (only those allowed, so nothing changes by a touch).
  */
 @Composable
-private fun MeetingView(
+internal fun MeetingView(
     meeting: Meeting,
     group: Group,
     people: List<Pair<String, String>>,
@@ -703,7 +717,10 @@ private fun MeetingView(
     inActivities: Boolean? = null,
     onToActivity: (() -> Unit)? = null,
     /** At a joint meeting, for those in this committee: its own notes, which the other committees never see. */
-    onPrivateNotes: (() -> Unit)? = null
+    onPrivateNotes: (() -> Unit)? = null,
+    /** Who counts at it: the members on its day (all committees at a joint meeting), and one committee's. */
+    counted: List<Pair<String, String>> = people,
+    membersOf: (Group) -> List<Pair<String, String>> = peopleOf
 ) {
     val uriHandler = LocalUriHandler.current
     val together = jointWords(jointGroups)(meeting)
@@ -760,11 +777,11 @@ private fun MeetingView(
         }
         if (meeting.held) {
             add(ClassicRow.Line("present", if (meeting.imported) pluralStringResource(R.plurals.meeting_present_only, meeting.present.size, meeting.present.size)
-                else stringResource(R.string.meeting_present_count, meeting.present.count { k -> people.any { it.first == k } }, people.size)))
+                else stringResource(R.string.meeting_present_count, meeting.present.count { k -> counted.any { it.first == k } }, counted.size)))
             // At a joint meeting each committee counts its own people for its quorum; guests never count (agreed with the
             // reviewer, 2026-12-21).
             if (jointGroups.isNotEmpty()) (listOf(group) + jointGroups).forEach { g ->
-                val own = peopleOf(g)
+                val own = membersOf(g)
                 val came = meeting.present.count { k -> own.any { it.first == k } }
                 add(ClassicRow.Line("q-${g.id}", stringResource(R.string.meeting_joint_group_line, g.name,
                     listOfNotNull(stringResource(R.string.meeting_present_count, came, own.size), quorumLine(g, came, own.size)).joinToString(". "))))

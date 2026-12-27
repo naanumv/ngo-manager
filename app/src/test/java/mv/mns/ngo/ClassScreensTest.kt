@@ -208,4 +208,15 @@ class ClassScreensTest {
         compose.tapRow(app.getString(R.string.class_session_all_present))
         assertTrue(compose.classicRows().toString(), app.getString(R.string.class_session_all_present_done) in compose.classicRows())
     }
+
+    @Test
+    fun aTeacherReadsHowTheClassIsAssessedAsInformation_noFormOfSwitchedOffFields() {
+        // Owner, 2026-12-27: a part opened by a teacher showed the settings form, every field off.
+        compose.setContent { NgoTheme { PlanPage(c, editable = false, busy = false, notice = null, onSave = {}, onBack = {}) } }
+        compose.tapRow(compose.classicRows().first { it.startsWith("Final exam") })
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.startsWith("Worked out from: ") })
+        assertTrue(rows.toString(), rows.any { "75" in it })
+        compose.onNodeWithText("Name").assertDoesNotExist()
+    }
 }

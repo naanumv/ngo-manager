@@ -200,6 +200,7 @@ fun GroupsArea(
                 myName = membership.name.orEmpty(),
                 otherGroups = all.filter { it.id != group.id && !it.closed },
                 stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }, memberForm),
+                stintsFor = { g -> mv.mns.ngo.data.Attendance.stintsOf(g, holders, register.takeIf { canListMembers }, memberForm) },
                 myKeys = mv.mns.ngo.data.Attendance.myKeys(group, holders, actor.email, myMember),
                 seesAllAttendance = mv.mns.ngo.ui.meetings.seesAllAttendance(rights, membership),
                 tasks = if (!tasksOn) null else mv.mns.ngo.ui.meetings.MeetingTasks(committeeTasks, mv.mns.ngo.data.TaskMath.givesIn(group, me),

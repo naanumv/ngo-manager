@@ -64,4 +64,16 @@ class MeetingPartsTest {
             assertEquals(true, view.isAccessibilityHeading)
         }
     }
+
+    @Test
+    fun aHeldOfficialJointMeetingOffersAddToActivities() {
+        // Owner, 2026-12-27 (build 280): not seen on an approved joint meeting kept by the committee.
+        val m = Meeting("m1", "2026-12-21", held = true, status = Meeting.APPROVED, present = listOf("m:1"), jointWith = listOf("hg"),
+            discussed = listOf(mv.mns.ngo.data.Discussed("x", "Plans")))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MeetingView(m, Group("ed", "Education committee"), listOf("m:1" to "Ali"), rights,
+            busy = false, notice = null, tasks = null, minutes = { emptyList() }, onApprove = {}, onCorrection = {}, onChange = {}, onStart = null,
+            onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {}, onToActivity = {}, onPrivateNotes = {}) } }
+        println(compose.classicRows())
+        org.junit.Assert.assertTrue(compose.classicRows().toString(), "Add to Activities" in compose.classicRows().joinToString("|"))
+    }
 }

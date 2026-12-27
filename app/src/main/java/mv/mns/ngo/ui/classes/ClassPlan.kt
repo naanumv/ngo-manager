@@ -136,7 +136,9 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
         }) }
         if (editable) add(ClassicRow.Choice("excused", stringResource(R.string.class_plan_excused), ways, excused) { if (!busy) excused = it })
         else add(ClassicRow.Line("excused", "${stringResource(R.string.class_plan_excused)}: ${ways.firstOrNull { it.first == excused }?.second.orEmpty()}"))
-        add(ClassicRow.Item(PLACES, stringResource(R.string.class_places), placesWords(places, parts, others), openWord) { open = PLACES })
+        // Places and grades are said in full here; only those who change them open their pages (owner, 2026-12-27).
+        if (editable) add(ClassicRow.Item(PLACES, stringResource(R.string.class_places), placesWords(places, parts, others), openWord) { open = PLACES })
+        else add(ClassicRow.Line(PLACES, "${stringResource(R.string.class_places)}: ${placesWords(places, parts, others)}"))
         // What completing the course takes, for its certificate (owner, 2026-12-20); any of the three, or none.
         add(ClassicRow.Heading("h-completion", stringResource(R.string.class_completion_heading)))
         add(ClassicRow.Line("completion-help", stringResource(R.string.class_completion_help)))
@@ -163,9 +165,11 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
             add(ClassicRow.Line("completion-pass", "${stringResource(R.string.class_completion_pass_mark)}: " +
                 (if (completion.passMark > 0) stringResource(R.string.class_completion_out_of_100, completion.passMark) else notNeeded)))
         }
-        add(ClassicRow.Item(GRADES, stringResource(R.string.class_plan_grades), grades.sortedByDescending { it.from }
+        val gradeWords = grades.sortedByDescending { it.from }
             .map { stringResource(R.string.class_grade_from_said, it.grade.ifBlank { "?" }, it.from) }.joinToString(", ")
-            .ifBlank { stringResource(R.string.class_plan_grades_none) }, openWord) { open = GRADES })
+            .ifBlank { stringResource(R.string.class_plan_grades_none) }
+        if (editable) add(ClassicRow.Item(GRADES, stringResource(R.string.class_plan_grades), gradeWords, openWord) { open = GRADES })
+        else add(ClassicRow.Line(GRADES, "${stringResource(R.string.class_plan_grades)}: $gradeWords"))
         add(ClassicRow.Action("back", stringResource(if (editable) R.string.notice_cancel else R.string.class_back), enabled = !busy, onClick = leave))
     }
     // Save stays at the top, out of the list, one step from anything (as a class's set-up).
@@ -275,6 +279,27 @@ private fun PartPage(parts: List<AssessmentPart>, i: Int, rules: List<SitRule>, 
     val part = parts[i]
     fun set(p: AssessmentPart) = onParts(parts.toMutableList().also { it[i] = p })
     BackHandler(onBack = onDone)
+    // For a teacher, or anyone who cannot change it: the part told as information, not a form of switched-off fields
+    // (owner, 2026-12-27).
+    if (!editable) {
+        val conditions = rules.firstOrNull { it.part == part.id }?.conditions.orEmpty()
+        val names = mapOf(SitCondition.ATTENDANCE to stringResource(R.string.class_part_attendance)) + parts.associate { it.id to it.name.ifBlank { "?" } }
+        ClassicPage(top = { ClassHeading(part.name.ifBlank { "?" }) }, rows = buildList {
+            add(ClassicRow.Line("kind", "${stringResource(R.string.class_plan_part_kind)}: ${kindWords(part.kind)}"))
+            add(ClassicRow.Line("weight", stringResource(R.string.class_part_weight, part.name.ifBlank { "?" }, part.weight)))
+            if (part.kind == AssessmentPart.PARTICIPATION) add(ClassicRow.Line("out-of", stringResource(R.string.class_plan_most_said, outOf.ifBlank { "?" })))
+            if (part.kind == AssessmentPart.MARKS) {
+                add(ClassicRow.Line("release", "${stringResource(R.string.class_plan_release)}: ${releaseWords(part.release)}"))
+                add(ClassicRow.Line("sit", if (conditions.isEmpty()) stringResource(R.string.class_plan_sit_anyone)
+                    else stringResource(R.string.class_plan_sit_when, part.name.ifBlank { (i + 1).toString() })))
+                conditions.forEach { cond ->
+                    add(ClassicRow.Line("c-${cond.source}", "${names[cond.source] ?: "?"}: ${stringResource(R.string.class_plan_rule_at_least, cond.min)}"))
+                }
+            }
+            add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onDone))
+        })
+        return
+    }
     Page(top = { ClassHeading(part.name.ifBlank { stringResource(R.string.class_plan_part_new) }) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -104,6 +104,20 @@ object Attendance {
         )
     }
 
+    /**
+     * Who was in the group on [date] (reviewer, 2026-12-27: someone added or removed today must never change last
+     * week's attendance or quorum): everyone whose time in it covers that day, from the days kept when people join and
+     * leave. Someone marked at the meeting ([marked]: present or apologies) counts too, as they were there for it. A
+     * person with no joining day (added before days were kept) counts as in it all along: nothing is invented.
+     * [stints] empty (not known to this person): those in it now ([now]).
+     */
+    fun membersOn(stints: List<Stint>, date: String, marked: Collection<String>, now: List<Pair<String, String>>): List<Pair<String, String>> {
+        if (stints.isEmpty()) return now
+        val then = stints.filter { (it.from.isEmpty() || it.from <= date) && (it.to.isEmpty() || it.to >= date) }.map { it.key to it.name }
+        val there = (stints.map { it.key to it.name } + now).filter { it.first in marked }
+        return (then + there).distinctBy { it.first }
+    }
+
     /** The years that have meetings that count, newest first ("2026"). */
     fun years(meetings: List<Meeting>): List<String> = meetings.filter { counts(it) }.map { it.date.take(4) }.distinct().sortedDescending()
 

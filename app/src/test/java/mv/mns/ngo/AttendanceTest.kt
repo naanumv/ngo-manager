@@ -124,4 +124,26 @@ class AttendanceTest {
             Attendance.stintsOf(assembly, OfficeHolders(), register))
         assertEquals(setOf("m:a"), Attendance.myKeys(assembly, OfficeHolders(), "a@x.mv", "a"))
     }
+
+    @org.junit.Test
+    fun aPastMeetingCountsWhoWasInTheGroupThatDay_whateverChangedSince() {
+        // Reviewer, 2026-12-27: the 21 December meeting read "2 of 4", then "2 of 5" once someone was added on the 27th.
+        fun key(name: String) = mv.mns.ngo.data.GroupPerson.keyFor(name.lowercase(), null, name)
+        fun person(name: String, since: String = "") = mv.mns.ngo.data.GroupPerson(key(name), name, name.lowercase(), since = since)
+        val group = mv.mns.ngo.data.Group("ed", "Education committee", people = listOf(person("Aminath", "2026-01-01"),
+            person("Ali", "2026-01-01"), person("Sara", "2026-01-01"), person("Hussain"), person("Naanu", "2026-12-27")))
+        val now = group.people.map { it.key to it.name }
+        fun on(g: mv.mns.ngo.data.Group, day: String, marked: List<String> = emptyList()) = mv.mns.ngo.data.Attendance.membersOn(
+            mv.mns.ngo.data.Attendance.stintsOf(g, mv.mns.ngo.data.OfficeHolders(), null), day, marked, now).map { it.second }.toSet()
+        // Added after the meeting: not counted. No joining day kept (Hussain): counted all along, nothing invented.
+        org.junit.Assert.assertEquals(setOf("Aminath", "Ali", "Sara", "Hussain"), on(group, "2026-12-21", listOf(key("Aminath"), key("Ali"))))
+        // Removed after the meeting: still counted for it.
+        val left = group.copy(people = group.people.filter { it.name != "Sara" },
+            past = listOf(mv.mns.ngo.data.PastPerson("Sara", "sara", null, "", "2026-01-01", "2026-12-25")))
+        org.junit.Assert.assertEquals(setOf("Aminath", "Ali", "Sara", "Hussain"), on(left, "2026-12-21"))
+        // A meeting after the change: the one who left is not counted, the one who came is.
+        org.junit.Assert.assertEquals(setOf("Aminath", "Ali", "Hussain", "Naanu"), on(left, "2026-12-28"))
+        // Someone marked at the meeting counts for it, even without a day in the group's record.
+        org.junit.Assert.assertTrue("Naanu" in on(group, "2026-12-21", listOf(key("Naanu"))))
+    }
 }
