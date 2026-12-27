@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.home
 
+import mv.mns.ngo.data.TestLinks.Link as TestLink
+
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
@@ -198,7 +200,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
         // Two stages (reviewer, 2026-12-22): choosing, then the review and the red button alone on the page; "Keep
         // them" goes back to the choices as they were.
         // Short at first (reviewer, 2026-12-27); each part says what it holds as it is opened.
-        if (!sure) Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro_short), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        if (!sure) Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro_honest), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         val c = counts?.getOrNull()
         when {
             counts == null -> StatusText(stringResource(R.string.working), isError = false, paragraph)
@@ -298,6 +300,17 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                             }
                             Text(stringResource(R.string.tests_review_rest), style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                        }
+                        // What stays but may still name or point to what goes, said before it goes.
+                        val links = mv.mns.ngo.data.TestLinks.leftBehind(ticked)
+                        if (links.isNotEmpty()) {
+                            SectionTitle(stringResource(R.string.tests_linked_heading))
+                            Section {
+                                links.forEach { link ->
+                                    Text(stringResource(linkWords(link)), style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                                }
+                            }
                         }
                     }
                     // Asked again with what it means, in one sentence, before anything is removed.
@@ -433,4 +446,12 @@ private fun ModuleRow(title: String, holds: String?, ticked: Int, of: Int, open:
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 12.dp).size(28.dp).graphicsLayer { rotationZ = if (open) 180f else 0f })
     }
+}
+
+private fun linkWords(link: TestLink): Int = when (link) {
+    TestLink.MEMBERS_IN_ACTIVITIES -> R.string.tests_linked_members_activities
+    TestLink.MEMBERS_IN_MEETINGS -> R.string.tests_linked_members_meetings
+    TestLink.BUDGETS_IN_ENTRIES -> R.string.tests_linked_budgets_entries
+    TestLink.CONTACTS_IN_ENTRIES -> R.string.tests_linked_contacts_entries
+    TestLink.MEETINGS_IN_ACTIVITIES -> R.string.tests_linked_meetings_activities
 }

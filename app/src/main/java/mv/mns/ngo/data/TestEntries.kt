@@ -458,4 +458,19 @@ object TestLinks {
     /** An activity's typed guests and the names of the people it had chosen, each name once. */
     fun guestsAgain(guests: List<String>, people: List<String>): List<String> =
         (guests + people).map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+    /**
+     * What is kept but linked to what is chosen to go (reviewer, 2026-12-27: say what clearing leaves behind): each a
+     * pair of what goes and what stays that may still name or point to it. Said before anything is removed.
+     */
+    enum class Link(val goes: TestPiece, val stays: TestPiece) {
+        MEMBERS_IN_ACTIVITIES(TestPiece.MEMBER_RECORDS, TestPiece.ACTIVITIES),
+        MEMBERS_IN_MEETINGS(TestPiece.MEMBER_RECORDS, TestPiece.MEETINGS_HELD),
+        BUDGETS_IN_ENTRIES(TestPiece.FINANCE_BUDGETS, TestPiece.FINANCE_ENTRIES),
+        CONTACTS_IN_ENTRIES(TestPiece.FINANCE_CONTACTS, TestPiece.FINANCE_ENTRIES),
+        MEETINGS_IN_ACTIVITIES(TestPiece.MEETINGS_HELD, TestPiece.ACTIVITIES)
+    }
+
+    /** The links left behind by clearing [ticked]: what goes, while what may point to it stays. */
+    fun leftBehind(ticked: Set<TestPiece>): List<Link> = Link.entries.filter { it.goes in ticked && it.stays !in ticked }
 }

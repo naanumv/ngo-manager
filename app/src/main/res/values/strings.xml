@@ -6939,7 +6939,6 @@
     <string name="discussed_topic_help">A short title, such as the agenda item.</string>
     <string name="discussed_details">What was discussed (optional)</string>
     <string name="discussed_details_help">The details, for this group\'s minutes. Not posted on the notice board, and not counted as a decision.</string>
-    <string name="tests_intro_short">Choose the test entries to remove. Nothing is chosen until you tick it, and real records stay.</string>
     <string name="tests_real_use_help">Start real use once the test entries are cleared. From then on, entries can no longer be cleared as tests.</string>
     <string name="tests_classes_help">Tick only the classes made for testing. Real classes stay unless you tick them.</string>
     <string name="tests_sure_listed">Remove everything listed above for ever? This cannot be undone.</string>
@@ -7014,4 +7013,11 @@
     <string name="note_share_text">Share as text</string>
     <string name="note_share_word">Share as a Word file</string>
     <string name="note_share_pdf">Share as a PDF</string>
+    <string name="tests_intro_honest">Choose what to remove. Everything in what you tick goes, whether it was made as a test or not, so tick only what holds test entries. Nothing is chosen until you tick it.</string>
+    <string name="tests_linked_heading">Kept, but linked to what goes</string>
+    <string name="tests_linked_members_activities">Activities you keep may still name people being removed.</string>
+    <string name="tests_linked_members_meetings">Meetings you keep may still name people being removed among those who came.</string>
+    <string name="tests_linked_budgets_entries">Money entries you keep may still point to budgets being removed.</string>
+    <string name="tests_linked_contacts_entries">Money entries you keep may still name contacts being removed.</string>
+    <string name="tests_linked_meetings_activities">Activities you keep may have been made from meetings being removed.</string>
 </resources>

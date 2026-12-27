@@ -113,4 +113,14 @@ class ClearTestsTest {
     private fun open(module: String) {
         compose.onNode(androidx.compose.ui.test.hasContentDescription(module, substring = true)).performScrollTo().performClick()
     }
+
+    @Test
+    fun whatStaysButPointsToWhatGoesIsSaid() {
+        // Reviewer, 2026-12-27: clearing members while keeping activities leaves names behind; said before clearing.
+        val left = mv.mns.ngo.data.TestLinks.leftBehind(setOf(mv.mns.ngo.data.TestPiece.MEMBER_RECORDS))
+        org.junit.Assert.assertTrue(mv.mns.ngo.data.TestLinks.Link.MEMBERS_IN_ACTIVITIES in left)
+        // Both going: nothing left pointing.
+        org.junit.Assert.assertTrue(mv.mns.ngo.data.TestLinks.leftBehind(setOf(mv.mns.ngo.data.TestPiece.MEMBER_RECORDS,
+            mv.mns.ngo.data.TestPiece.ACTIVITIES, mv.mns.ngo.data.TestPiece.MEETINGS_HELD)).isEmpty())
+    }
 }
