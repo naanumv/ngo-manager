@@ -6958,4 +6958,14 @@
         <item quantity="one">އަދި ނުނިމި ހުރި ފޮލޯއަޕް މަސައްކަތް: %d</item>
         <item quantity="other">އަދި ނުނިމި ހުރި ފޮލޯއަޕް މަސައްކަތް: %d</item>
     </plurals>
+    <string name="classes_mine_heading">ތިބާގެ ކިޔެވުން</string>
+    <string name="class_my_attended">ބައިވެރިވީ %2$d ކުލާހުގެ ތެރެއިން %1$d ކުލާހުގައި.</string>
+    <string name="class_my_none">އަދި އެއްވެސް ކުލާހެއްގެ ހާޒިރީ ފާހަގަކޮށްފައެއް ނުވެއެވެ.</string>
+    <string name="class_my_grade">ނަތީޖާ: %1$s.</string>
+    <string name="reports_next_section">ކުރިއަށްދޭ: %1$s</string>
+    <string name="reports_format_help">މި ގޮށްތަކުން، ކަރސަރ ހުރި ތަނަކަށް ނިޝާންތައް ލައިދޭނެއެވެ.</string>
+    <string name="reports_format_list">ލިސްޓަށް އައިޓަމެއް އިތުރުކުރޭ</string>
+    <string name="reports_format_cell">ތާވަލުގެ ޖެހިގެން އިން ގޮޅި</string>
+    <string name="reports_format_heading">ކުރު ސުރުޚީއެއްގެ ގޮތުގައި މި ފޮޅުވަތް ނިންމާލާ</string>
+    <string name="meeting_record_summary">މިހާތަނަށް ރެކޯޑުކުރެވުނީ: %1$d ހާޒިރު، %2$d މަޝްވަރާކުރެވުނު/ފާހަގަކުރެވުނު ކަންތައް، %3$d ނިންމުން، %4$d ފޮލޯއަޕް މަސައްކަތް.</string>
 </resources>
