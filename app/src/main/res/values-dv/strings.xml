@@ -6975,4 +6975,12 @@
     <string name="meeting_part_heading">%1$s ގެ ބައްދަލުވުން: %2$s</string>
     <string name="meeting_parts_back">އަނބުރާ ބައިތަކަށް</string>
     <string name="meeting_record_so_far">މިހާތަނަށް ރެކޯޑުކުރެވުނީ. ހާޒިރު: %1$d. މަޝްވަރާކުރެވުނު ނުވަތަ ފާހަގަކުރެވުނު: %2$d. ނިންމުން: %3$d. ފޮލޯއަޕް މަސައްކަތް: %4$d.</string>
+    <string name="meeting_notes_joint">އެހެނިހެން ނޯޓު (ބައިވެރިވާ ކޮމިޓީތަކަށް ފެންނާނެ)</string>
+    <string name="discussed_details_help_joint">ތަފްޞީލު، ބައިވެރިވާ ކޮމިޓީތަކުގެ ޔައުމިއްޔާއަށް. ނޯޓިސް ބޯޑަކަށް ނުލާނެއެވެ. އަދި ނިންމުމެއްގެ ގޮތުގައެއް ނުގުނޭނެއެވެ.</string>
+    <string name="decision_approves_report">މިއީ %1$s ވަނަ އަހަރުގެ އަހަރީ ރިޕޯޓު ފާސްކުރުން</string>
+    <string name="decision_approves_report_help">އޭރުން އަހަރީ ރިޕޯޓުގައި، ވޯޓުގެ ތަފްޞީލާއެކު މި ޖަލްސާއިން ފާސްކުރިކަމަށް ހިމެނޭނެއެވެ.</string>
+    <string name="reports_fill_approved_votes">%1$s ގައި ބޭއްވުނު އަހަރީ ޢާންމު ޖަލްސާގައި ފާސްކުރެވުނު: ވޯޓުދެއްވީ %2$d މެންބަރުން، ތާއީދުކުރެއްވީ %3$d، ދެކޮޅަށް %4$d، ވަކިކޮޅަކަށް ވޯޓު ނުދެއްވަނީ %5$d.</string>
+    <string name="reports_fill_plans_proposed">ތިރީގައިވާ ޕްލޭންތަކަކީ ޢާންމު ޖަލްސާއިން ފާސްކުރުމަށްޓަކައި، ކުރިއަށް އޮތް އަހަރުގެ ބަޖެޓުތަކުން ހުށަހަޅާފައިވާ ޕްލޭންތަކެކެވެ.</string>
+    <string name="activities_stat_month">މި މަހު</string>
+    <string name="activities_stat_year">މި އަހަރު</string>
 </resources>
