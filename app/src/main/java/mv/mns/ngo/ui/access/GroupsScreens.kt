@@ -1002,14 +1002,31 @@ internal fun GroupView(
             if (open > 0) add(ClassicRow.Line("follow-ups", pluralStringResource(R.plurals.group_follow_ups_open, open, open), tone = ClassicRow.WAIT))
         }
         about.forEachIndexed { index, line -> add(ClassicRow.Line("about$index", line)) }
+        // One main action, then the committee's everyday places as rows with their pictures, then its set-up apart
+        // (reviewer, 2026-12-27: not a column of equal buttons).
         onMeetings?.let { add(ClassicRow.Action(FOCUS_MEETINGS, stringResource(R.string.group_meetings), ClassicRow.FILLED, onClick = it)) }
-        onNotices?.let { add(ClassicRow.Action(FOCUS_NOTICES, stringResource(R.string.group_notices), onClick = it)) }
-        onTasks?.let { add(ClassicRow.Action(FOCUS_TASKS, stringResource(R.string.tasks_heading), onClick = it)) }
-        onRules?.let { add(ClassicRow.Action(FOCUS_RULES, stringResource(R.string.group_rules), onClick = it)) }
-        // A group of all members lists nobody: everyone is in it.
-        if (!group.allMembers) add(ClassicRow.Action(FOCUS_PEOPLE, pluralStringResource(R.plurals.group_who_is_in, count, count), onClick = onPeople))
-        onChange?.let { add(ClassicRow.Action(FOCUS_CHANGE, stringResource(R.string.group_change), onClick = it)) }
-        add(ClassicRow.Action("back", stringResource(R.string.back_to_groups), onClick = onBack))
+        val openWord = stringResource(R.string.org_open)
+        val everyday = buildList {
+            onNotices?.let { add(ClassicRow.Item(FOCUS_NOTICES, stringResource(R.string.group_notices), stringResource(R.string.group_nav_notices),
+                openWord, R.drawable.ic_tool_notices, mv.mns.ngo.ui.home.toolAccent("notices"), onClick = it)) }
+            onTasks?.let { add(ClassicRow.Item(FOCUS_TASKS, stringResource(R.string.tasks_heading), stringResource(R.string.group_nav_tasks),
+                openWord, R.drawable.ic_tool_tasks, mv.mns.ngo.ui.home.toolAccent("tasks"), onClick = it)) }
+            onRules?.let { add(ClassicRow.Item(FOCUS_RULES, stringResource(R.string.group_rules), stringResource(R.string.group_nav_rules),
+                openWord, R.drawable.ic_tool_policies, mv.mns.ngo.ui.home.toolAccent("policies"), onClick = it)) }
+            // A group of all members lists nobody: everyone is in it.
+            if (!group.allMembers) add(ClassicRow.Item(FOCUS_PEOPLE, pluralStringResource(R.plurals.group_who_is_in, count, count), null,
+                openWord, R.drawable.ic_tool_people, mv.mns.ngo.ui.home.toolAccent("people"), onClick = onPeople))
+        }
+        if (everyday.isNotEmpty()) {
+            add(ClassicRow.Heading("h-everyday", stringResource(R.string.group_section_everyday)))
+            addAll(everyday)
+        }
+        onChange?.let {
+            add(ClassicRow.Heading("h-setup", stringResource(R.string.group_section_setup)))
+            add(ClassicRow.Item(FOCUS_CHANGE, stringResource(R.string.group_change), stringResource(R.string.group_nav_change), openWord,
+                R.drawable.ic_tool_access, mv.mns.ngo.ui.home.toolAccent("access"), onClick = it))
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_groups), ClassicRow.QUIET, onClick = onBack))
     }
     ClassicPage(top = { Heading(group.name) }, rows = rows, focusId = focusId)
 }

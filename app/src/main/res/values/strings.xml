@@ -7051,4 +7051,10 @@
     <string name="meeting_quorum_heading">Quorum</string>
     <string name="reports_filled_on">Filled from the app on %1$s. Anything recorded since is not in it until you fill it again.</string>
     <string name="reports_read_save">Read, save or share the report</string>
+    <string name="group_section_everyday">In this committee</string>
+    <string name="group_section_setup">Set-up</string>
+    <string name="group_nav_notices">What it posts for its people</string>
+    <string name="group_nav_tasks">Work it gives and follows</string>
+    <string name="group_nav_rules">How it works</string>
+    <string name="group_nav_change">Its name, people, quorum and settings</string>
 </resources>
