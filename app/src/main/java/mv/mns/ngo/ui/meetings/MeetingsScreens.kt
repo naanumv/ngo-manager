@@ -1103,7 +1103,7 @@ internal fun MeetingPage(
     }
     editingDiscussed?.let { n ->
         BackHandler { editingDiscussed = null }
-        DiscussedPage(n, Meeting.lines(agenda), isNew = discussed.none { it.id == n.id }, canChange = edit,
+        DiscussedPage(n, Meeting.lines(agenda), isNew = discussed.none { it.id == n.id }, canChange = edit, joint = jointWith.isNotEmpty(),
             onDone = { saved ->
                 discussed = if (discussed.any { it.id == saved.id }) discussed.map { if (it.id == saved.id) saved else it } else discussed + saved
                 editingDiscussed = null
@@ -1126,12 +1126,15 @@ internal fun MeetingPage(
         return
     }
 
+    // A joint meeting is one record the committees taking part all read (the database cannot hide a part of a record),
+    // so its notes say who sees them (reviewer, 2026-12-27: "only the group sees" was not true there).
+    val notesLabel = if (jointWith.isEmpty()) R.string.meeting_notes else R.string.meeting_notes_joint
     val partName = when (part) {
         PART_DETAILS -> stringResource(R.string.meeting_part_details)
         PART_PEOPLE -> stringResource(R.string.meeting_attendance)
         PART_DISCUSSED -> stringResource(R.string.discussed_heading)
         PART_DECISIONS -> stringResource(R.string.meeting_part_decisions)
-        PART_NOTES -> stringResource(R.string.meeting_notes)
+        PART_NOTES -> stringResource(notesLabel)
         PART_FOLLOW_UPS -> stringResource(R.string.follow_ups_heading)
         else -> null
     }
@@ -1169,7 +1172,7 @@ internal fun MeetingPage(
                         PART_PEOPLE to (stringResource(R.string.meeting_attendance) to stringResource(R.string.meeting_part_people_said, presentCount, apologies.size)),
                         PART_DISCUSSED to (stringResource(R.string.discussed_heading) to discussed.size.toString()),
                         PART_DECISIONS to (stringResource(R.string.meeting_part_decisions) to decisions.size.toString()),
-                        PART_NOTES to (stringResource(R.string.meeting_notes) to stringResource(if (minutes.isBlank() && closingNote.isBlank()) R.string.meeting_part_empty else R.string.meeting_part_written)),
+                        PART_NOTES to (stringResource(notesLabel) to stringResource(if (minutes.isBlank() && closingNote.isBlank()) R.string.meeting_part_empty else R.string.meeting_part_written)),
                         PART_FOLLOW_UPS to (stringResource(R.string.follow_ups_heading) to followUps.size.toString())
                     ).forEachIndexed { i, (id, words) ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1394,7 +1397,7 @@ internal fun MeetingPage(
             if (part == PART_NOTES) {
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextInput(minutes, { minutes = it }, stringResource(R.string.meeting_notes), kind = InputKind.Lines,
+                    TextInput(minutes, { minutes = it }, stringResource(notesLabel), kind = InputKind.Lines,
                         help = stringResource(R.string.meeting_notes_help), enabled = edit)
                     TextInput(closingNote, { closingNote = it }, stringResource(R.string.meeting_closing_note), kind = InputKind.Lines,
                         help = stringResource(R.string.meeting_closing_note_help), enabled = edit)
@@ -1505,7 +1508,7 @@ internal fun guestsAmong(guests: List<String>, people: List<Pair<String, String>
 }
 
 @Composable
-internal fun DiscussedPage(start: Discussed, agenda: List<String>, isNew: Boolean, canChange: Boolean,
+internal fun DiscussedPage(start: Discussed, agenda: List<String>, isNew: Boolean, canChange: Boolean, joint: Boolean = false,
                            onDone: (Discussed) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {
     var n by remember { mutableStateOf(start) }
     var titleError by remember { mutableStateOf(false) }
@@ -1527,7 +1530,7 @@ internal fun DiscussedPage(start: Discussed, agenda: List<String>, isNew: Boolea
                     error = if (titleError) stringResource(R.string.error_discussed_title) else null, enabled = canChange, focus = focus)
                 // The details of what was said: kept in this group's minutes only, never on the notice board.
                 TextInput(n.notes, { n = n.copy(notes = it) }, stringResource(R.string.discussed_details), kind = InputKind.Lines,
-                    help = stringResource(R.string.discussed_details_help), enabled = canChange)
+                    help = stringResource(if (joint) R.string.discussed_details_help_joint else R.string.discussed_details_help), enabled = canChange)
             }
         }
         if (canChange) {

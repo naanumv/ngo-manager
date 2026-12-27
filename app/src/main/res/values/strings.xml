@@ -6983,4 +6983,6 @@
     <string name="meeting_parts_back">Back to the parts</string>
     <string name="reports_fill_approved_by_vote">Approved at the annual general meeting held on %1$s, by a majority of the %2$d members who voted.</string>
     <string name="meeting_record_so_far">Recorded so far. Present: %1$d. Discussed or noted: %2$d. Decisions: %3$d. Follow-up actions: %4$d.</string>
+    <string name="meeting_notes_joint">Other notes (the committees taking part see them)</string>
+    <string name="discussed_details_help_joint">The details, for the minutes of the committees taking part. Not posted on the notice board, and not counted as a decision.</string>
 </resources>

@@ -545,6 +545,19 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/activities`), { kinds: ["Mine"], ...stamp(member) }));
   });
 
+  it("an activity prepared from a meeting is one record with the meeting's own id, and keeps its link (reviewer, 2026-12-27)", async () => {
+    const activity = (person, extra) => ({ date: "2026-12-20", kind: "@meeting", involvement: "held", members: [], ...extra, ...stamp(person) });
+    // Under any other id: refused, so a second one can never be added beside it.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/activities/a9`), activity(owner, { fromMeeting: "edu/m1" })));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`), activity(owner, { fromMeeting: "edu/m1" })));
+    // Its link cannot be moved to another meeting or taken off.
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`), { fromMeeting: "edu/m2", ...stamp(owner) }));
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`), { fromMeeting: "", ...stamp(owner) }));
+    await assertSucceeds(updateDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`), { title: "Executive meeting", ...stamp(owner) }));
+    // An ordinary activity needs no link.
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a10`), activity(owner, {})));
+  });
+
   it("a member sees only their own record and suggests changes only to it; editors decide", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

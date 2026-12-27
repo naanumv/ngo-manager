@@ -157,7 +157,7 @@ fun LiveMeetingArea(
 
     noting?.let { n ->
         BackHandler { noting = null }
-        DiscussedPage(n, m.agenda, isNew = m.discussed.none { it.id == n.id }, canChange = !busy,
+        DiscussedPage(n, m.agenda, isNew = m.discussed.none { it.id == n.id }, canChange = !busy, joint = m.jointWith.isNotEmpty(),
             onDone = { saved ->
                 noting = null
                 change(R.string.live_noted_saved) { now ->

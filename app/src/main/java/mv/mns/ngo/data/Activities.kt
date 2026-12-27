@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import mv.mns.ngo.R
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -346,6 +347,9 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         )
     }
 
+    /** The id of the activity prepared from [meeting] ("<group id>/<meeting id>"), as the database requires it. */
+    fun fromMeetingId(meeting: String): String = "meeting_" + meeting.replace('/', '_')
+
     /** Whether an activity was prepared from [meeting] ("<group id>/<meeting id>"), live: false when none, null until read. */
     fun watchFromMeeting(orgId: String, meeting: String): Flow<Result<Boolean>> =
         activities(orgId).whereEqualTo("fromMeeting", meeting).limit(1).watch { snapshot -> !snapshot.isEmpty }
@@ -416,7 +420,15 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
 
     /** Adds ([activity] id empty) or changes an activity, remembers its partner and place, and records it in the history. */
     suspend fun save(orgId: String, activity: Activity, settings: ActivitySettings, actor: Actor): ActionResult = attempt(orgId, actor) {
-        val ref = if (activity.id.isEmpty()) activities(orgId).document() else activities(orgId).document(activity.id)
+        // One activity per meeting (reviewer, 2026-12-27): prepared from a meeting, it has the meeting's own id, so two
+        // people adding it at once write one record, never two; the database keeps that id and that link.
+        val ref = when {
+            activity.id.isNotEmpty() -> activities(orgId).document(activity.id)
+            activity.fromMeeting.isNotEmpty() -> activities(orgId).document(fromMeetingId(activity.fromMeeting))
+            else -> activities(orgId).document()
+        }
+        if (activity.id.isEmpty() && activity.fromMeeting.isNotEmpty() && ref.get(Source.SERVER).await().exists())
+            return@attempt ActionResult.Problem(R.string.meeting_in_activities)
         val after = settings.remembering(activity)
         db.batch().apply {
             set(ref, mapOf(

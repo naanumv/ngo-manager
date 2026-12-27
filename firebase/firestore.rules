@@ -1849,7 +1849,13 @@ service cloud.firestore {
             && request.resource.data.get('members', []) is list;
         }
         allow read: if can(org, 'activities.view') || can(org, 'activities.edit');
-        allow create, update: if can(org, 'activities.edit') && validActivity() && stamped();
+        // One per meeting (reviewer, 2026-12-27): one prepared from a meeting has that meeting's own id, and keeps its link.
+        function meetingLinkKept() {
+          let from = request.resource.data.get('fromMeeting', '');
+          return (from == '' || activity == 'meeting_' + from.replace('/', '_'))
+            && (resource == null || from == resource.data.get('fromMeeting', ''));
+        }
+        allow create, update: if can(org, 'activities.edit') && validActivity() && stamped() && meetingLinkKept();
         allow delete: if can(org, 'activities.edit') || clearingTests(org);
       }
 
