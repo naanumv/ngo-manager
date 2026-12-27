@@ -6967,4 +6967,14 @@
     <string name="reports_format_list">ލިސްޓަށް އައިޓަމެއް އިތުރުކުރޭ</string>
     <string name="reports_format_cell">ތާވަލުގެ ޖެހިގެން އިން ގޮޅި</string>
     <string name="reports_format_heading">ކުރު ސުރުޚީއެއްގެ ގޮތުގައި މި ފޮޅުވަތް ނިންމާލާ</string>
+    <string name="meeting_parts_heading">ރެކޯޑުގެ ބައިތައް</string>
+    <string name="meeting_part_details">ތާރީޚު، ތަން އަދި ބައިވެރިވާ ފަރާތްތައް</string>
+    <string name="meeting_part_people_said">ހާޒިރު: %1$d. ސަލާމުގައި: %2$d.</string>
+    <string name="meeting_part_decisions">ނިންމުންތައް</string>
+    <string name="meeting_part_empty">އަދި އެއްވެސް އެއްޗެއް ލިޔެފައެއް ނެތެވެ</string>
+    <string name="meeting_part_written">ލިޔެވިފައި</string>
+    <string name="meeting_part_heading">%1$s ގެ ބައްދަލުވުން: %2$s</string>
+    <string name="meeting_parts_back">އަނބުރާ ބައިތަކަށް</string>
+    <string name="meeting_record_so_far">މިހާތަނަށް ރެކޯޑުކުރެވުނީ. ހާޒިރު: %1$d. މަޝްވަރާކުރެވުނު ނުވަތަ ފާހަގަކުރެވުނު: %2$d. ނިންމުން: %3$d. ފޮލޯއަޕް މަސައްކަތް: %4$d.</string>
+    <string name="reports_fill_approved_by_vote">%1$s ގައި ބޭއްވުނު އަހަރީ ޢާންމު ޖަލްސާގައި ވޯޓުދެއްވި %2$d މެންބަރުންގެ އަޣުލަބިއްޔަތުން ފާސްކުރެވުނެވެ.</string>
 </resources>
