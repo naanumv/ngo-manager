@@ -150,7 +150,9 @@ data class Meeting(
     val approvedContent: List<Any> get() = listOf(date, time, endTime, number, kind, title, place, agenda, present, late, apologies,
         absent, guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) }, votes,
         // The rest of what the minutes say (reviewer, 2026-12-27): what was discussed, the notes, and who took part.
-        discussed, minutes, jointWith, outsideOrgs)
+        discussed, minutes, jointWith, outsideOrgs,
+        // Whether it was held, official and brought in from old records (reviewer, 2026-12-27), as the database keeps them.
+        held, notHeld, official, imported)
 
     /** Waiting for its notice to be answered: its date has passed and it was neither held nor called off. */
     fun waitingToBeRecorded(today: String, now: String = ""): Boolean =

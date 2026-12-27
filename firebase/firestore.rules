@@ -1294,7 +1294,9 @@ service cloud.firestore {
             return ['date', 'time', 'endTime', 'kind', 'title', 'place', 'agenda', 'present', 'late', 'apologies', 'absent',
               'guests', 'chair', 'closingNote', 'votes', 'approvers', 'approvalsNeeded', 'approvals',
               // What was discussed, the notes and who took part are what was approved too (reviewer, 2026-12-27).
-              'discussed', 'minutes', 'jointWith', 'outsideOrgs'];
+              'discussed', 'minutes', 'jointWith', 'outsideOrgs',
+              // Whether it was held, official and brought in from old records (reviewer, 2026-12-27): approved too.
+              'held', 'notHeld', 'official', 'imported'];
           }
           // The decisions as approved: each the same but for whether it is shared (sharing needs no new approval). Looked
           // at one by one up to 20 (the rules have no loops); a meeting with more keeps them exactly as approved.
@@ -1867,7 +1869,11 @@ service cloud.firestore {
         function meetingLinkKept() {
           let from = request.resource.data.get('fromMeeting', '');
           return (from == '' || activity == 'meeting_' + from.replace('/', '_'))
-            && (resource == null || from == resource.data.get('fromMeeting', ''));
+            && (resource == null || from == resource.data.get('fromMeeting', ''))
+            // Made from a meeting of this organisation that exists (reviewer, 2026-12-27); a later change keeps the link
+            // even if the meeting is removed since.
+            && (from == '' || resource != null || (from.split('/').size() == 2
+                && exists(/databases/$(database)/documents/organizations/$(org)/groups/$(from.split('/')[0])/meetings/$(from.split('/')[1]))));
         }
         allow create, update: if can(org, 'activities.edit') && validActivity() && stamped() && meetingLinkKept();
         allow delete: if can(org, 'activities.edit') || clearingTests(org);

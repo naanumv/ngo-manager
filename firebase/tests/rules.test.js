@@ -547,6 +547,11 @@ describe("members and permissions", () => {
 
   it("an activity prepared from a meeting is one record with the meeting's own id, and keeps its link (reviewer, 2026-12-27)", async () => {
     const activity = (person, extra) => ({ date: "2026-12-20", kind: "@meeting", involvement: "held", members: [], ...extra, ...stamp(person) });
+    // From a meeting that does not exist: refused.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`), activity(owner, { fromMeeting: "edu/m1" })));
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-12-20", present: [], decisions: [] });
+    });
     // Under any other id: refused, so a second one can never be added beside it.
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/activities/a9`), activity(owner, { fromMeeting: "edu/m1" })));
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`), activity(owner, { fromMeeting: "edu/m1" })));
@@ -3807,6 +3812,10 @@ describe("self-audit 2026-12-18: the rest of the app", () => {
     await assertFails(updateDoc(doc(as(member), meetingPath), { discussed: [{ id: "n1", title: "Library", notes: "", agendaItem: -1 }], ...stamp(member) }));
     await assertFails(updateDoc(doc(as(member), meetingPath), { jointWith: ["fin"], ...stamp(member) }));
     await assertFails(updateDoc(doc(as(member), meetingPath), { outsideOrgs: ["Ministry"], ...stamp(member) }));
+    // Whether it was held, official or brought in from old records is approved too.
+    await assertFails(updateDoc(doc(as(member), meetingPath), { official: false, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { held: false, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { imported: true, ...stamp(member) }));
     // Sharing a decision and follow-ups need no new approval.
     await assertSucceeds(updateDoc(doc(as(member), meetingPath), { decisions: [decision({ shared: false })], ...stamp(member) }));
     await assertSucceeds(updateDoc(doc(as(member), meetingPath), { followUps: [{ id: "f1", what: "Call", who: "", due: "", done: true, decision: "" }], ...stamp(member) }));

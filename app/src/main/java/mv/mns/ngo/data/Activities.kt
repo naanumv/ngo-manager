@@ -427,11 +427,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             activity.fromMeeting.isNotEmpty() -> activities(orgId).document(fromMeetingId(activity.fromMeeting))
             else -> activities(orgId).document()
         }
-        if (activity.id.isEmpty() && activity.fromMeeting.isNotEmpty() && ref.get(Source.SERVER).await().exists())
-            return@attempt ActionResult.Problem(R.string.meeting_in_activities)
         val after = settings.remembering(activity)
-        db.batch().apply {
-            set(ref, mapOf(
+        val data = mapOf(
                 "date" to activity.date,
                 "kind" to activity.kind,
                 "involvement" to activity.involvement,
@@ -453,15 +450,27 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 "fromMeeting" to activity.fromMeeting,
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
-            ))
-            if (after != settings) set(namesDoc(orgId), mapOf(
+            )
+        val names = if (after == settings) null else mapOf(
                 "partners" to after.partners, "places" to after.places, "guests" to after.guests, "areas" to after.areas,
                 "partnersApart" to after.partnersApart,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
-            ))
-            set(db.collection("organizations/$orgId/auditLog").document(),
-                historyEntry(actor, "member", if (activity.id.isEmpty()) "activity.added" else "activity.changed",
-                    activity.title.ifBlank { activity.date }))
+            )
+        val history = historyEntry(actor, "member", if (activity.id.isEmpty()) "activity.added" else "activity.changed",
+            activity.title.ifBlank { activity.date })
+        val log = db.collection("organizations/$orgId/auditLog").document()
+        if (activity.id.isEmpty() && activity.fromMeeting.isNotEmpty()) {
+            // Added from a meeting: read and written as one step, so if a colleague adds it at the same moment, one of
+            // the two finds it there and is told so, instead of writing over it (reviewer, 2026-12-27).
+            val added = db.runTransaction { t ->
+                if (t.get(ref).exists()) false
+                else { t.set(ref, data); names?.let { t.set(namesDoc(orgId), it) }; t.set(log, history); true }
+            }.await()
+            if (!added) return@attempt ActionResult.Problem(R.string.meeting_in_activities)
+        } else db.batch().apply {
+            set(ref, data)
+            names?.let { set(namesDoc(orgId), it) }
+            set(log, history)
         }.commit().await()
         ActionResult.Done
     }
