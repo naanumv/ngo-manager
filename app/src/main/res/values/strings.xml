@@ -7053,4 +7053,11 @@
     <string name="meeting_committee_note">Write a committee note about this meeting</string>
     <string name="meeting_committee_note_who">In %1$s\'s notes: only its people see it</string>
     <string name="class_section_about">About this class</string>
+    <string name="elements_align_page">Place it on the page</string>
+    <string name="elements_align_left">To the left margin</string>
+    <string name="elements_align_centre_page">Centre across</string>
+    <string name="elements_align_right">To the right margin</string>
+    <string name="elements_align_top">To the top margin</string>
+    <string name="elements_align_middle">Centre down the page</string>
+    <string name="elements_align_bottom">To the bottom margin</string>
 </resources>

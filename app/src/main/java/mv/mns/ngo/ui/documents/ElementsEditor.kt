@@ -194,18 +194,23 @@ fun ElementsEditor(design: DocDesign, look: OrgLook, orgName: String, enabled: B
     if (elements.size < DesignElement.MOST) Section {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             fun add(e: DesignElement) { save(elements + e); chosen = e.id; editing = e.id }
-            Button(onClick = { add(DesignElement(DesignElement.newId(), DesignElement.TEXT, 150f, 380f, 300f, 40f, text = wordsSample)) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_words)) }
-            OutlinedButton(onClick = { add(DesignElement(DesignElement.newId(), DesignElement.LINE, 150f, 420f, 300f, 0f)) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_line)) }
-            OutlinedButton(onClick = { add(DesignElement(DesignElement.newId(), DesignElement.BOX, 60f, 60f, 475f, 722f)) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_box)) }
-            OutlinedButton(onClick = { add(DesignElement(DesignElement.newId(), DesignElement.CIRCLE, 247f, 350f, 100f, 100f)) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_circle)) }
-            OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.elements_add_picture)) }
-            OutlinedButton(onClick = { drawingNew = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.elements_add_drawing))
+            // A toolbar of what can be added, side by side and wrapping (reviewer, 2026-12-27: not a column of large
+            // buttons); words first, as most often used. Each button says in full what it adds.
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val tools = listOf<Pair<Int, () -> Unit>>(
+                    R.string.elements_add_words to { add(DesignElement(DesignElement.newId(), DesignElement.TEXT, 150f, 380f, 300f, 40f, text = wordsSample)) },
+                    R.string.elements_add_line to { add(DesignElement(DesignElement.newId(), DesignElement.LINE, 150f, 420f, 300f, 0f)) },
+                    R.string.elements_add_box to { add(DesignElement(DesignElement.newId(), DesignElement.BOX, 60f, 60f, 475f, 722f)) },
+                    R.string.elements_add_circle to { add(DesignElement(DesignElement.newId(), DesignElement.CIRCLE, 247f, 350f, 100f, 100f)) },
+                    R.string.elements_add_picture to { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    R.string.elements_add_drawing to { drawingNew = true })
+                tools.forEachIndexed { i, (label, onAdd) ->
+                    if (i == 0) Button(onClick = onAdd, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(label)) }
+                    else androidx.compose.material3.FilledTonalButton(onClick = onAdd, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(label))
+                    }
+                }
             }
         }
     }
@@ -290,6 +295,18 @@ private fun ElementPage(e: DesignElement, enabled: Boolean, onChange: (DesignEle
         DropDownChoice(stringResource(R.string.elements_pages), listOf(DesignElement.FIRST to stringResource(R.string.elements_pages_first),
             DesignElement.EVERY to stringResource(R.string.elements_pages_every), DesignElement.AFTER_FIRST to stringResource(R.string.elements_pages_after)),
             e.pages, enabled) { onChange(e.copy(pages = it)) }
+    }
+    // Placed on the page in one tap, by an edge or the middle (reviewer, 2026-12-27), side by side where there is room.
+    mv.mns.ngo.ui.SectionTitle(stringResource(R.string.elements_align_page))
+    Section {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DesignElement.ALIGNS.forEach { how ->
+                androidx.compose.material3.FilledTonalButton(onClick = { onChange(e.aligned(how)) }, enabled = enabled,
+                    modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(alignWords(how))) }
+            }
+        }
     }
     // Where it is and how big, in points, a little at a time.
     Section {
@@ -405,3 +422,13 @@ internal fun elementPicture(context: Context, uri: Uri): ByteArray? = runCatchin
     }
     null
 }.getOrNull()
+
+/** "To the left margin", "Centre across", ... */
+private fun alignWords(how: String): Int = when (how) {
+    DesignElement.ALIGN_LEFT -> R.string.elements_align_left
+    DesignElement.ALIGN_CENTRE -> R.string.elements_align_centre_page
+    DesignElement.ALIGN_RIGHT -> R.string.elements_align_right
+    DesignElement.ALIGN_TOP -> R.string.elements_align_top
+    DesignElement.ALIGN_MIDDLE -> R.string.elements_align_middle
+    else -> R.string.elements_align_bottom
+}

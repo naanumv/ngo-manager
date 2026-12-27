@@ -116,4 +116,16 @@ class DesignTest {
             picture("$kind-$theme-$scale")
         }
     }
+
+    @org.junit.Test
+    fun aPartIsPlacedByAnEdgeOrTheMiddleOfThePage() {
+        val e = mv.mns.ngo.data.DesignElement("e", mv.mns.ngo.data.DesignElement.TEXT, 10f, 10f, 195f, 42f)
+        org.junit.Assert.assertEquals(200f, e.aligned(mv.mns.ngo.data.DesignElement.ALIGN_CENTRE).x, 0.01f)
+        org.junit.Assert.assertEquals(360f, e.aligned(mv.mns.ngo.data.DesignElement.ALIGN_RIGHT).x, 0.01f)
+        org.junit.Assert.assertEquals(400f, e.aligned(mv.mns.ngo.data.DesignElement.ALIGN_MIDDLE).y, 0.01f)
+        org.junit.Assert.assertEquals(760f, e.aligned(mv.mns.ngo.data.DesignElement.ALIGN_BOTTOM).y, 0.01f)
+        // Always kept on the paper, however wide.
+        val wide = e.copy(w = 595f).aligned(mv.mns.ngo.data.DesignElement.ALIGN_RIGHT)
+        org.junit.Assert.assertEquals(0f, wide.x, 0.01f)
+    }
 }

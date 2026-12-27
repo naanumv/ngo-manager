@@ -146,6 +146,20 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
     override fun hashCode(): Int = listOf(id, kind, x, y, w, h, text, font, size, bold, italic, colour, align, thickness, fill, picture?.contentHashCode(), strokes, pages).hashCode()
 
     /** Kept inside the page: never outside it, never smaller than a few points. */
+    /**
+     * Placed on the page by an edge or its middle (reviewer, 2026-12-27: alignment tools), within [MARGIN] of the
+     * paper's edge; [how]: one of the ALIGN_ values.
+     */
+    fun aligned(how: String): DesignElement = when (how) {
+        ALIGN_LEFT -> copy(x = MARGIN)
+        ALIGN_CENTRE -> copy(x = (PAGE_W - w) / 2)
+        ALIGN_RIGHT -> copy(x = PAGE_W - MARGIN - w)
+        ALIGN_TOP -> copy(y = MARGIN)
+        ALIGN_MIDDLE -> copy(y = (PAGE_H - h) / 2)
+        ALIGN_BOTTOM -> copy(y = PAGE_H - MARGIN - h)
+        else -> this
+    }.placed()
+
     fun placed(): DesignElement {
         val width = w.coerceIn(4f, PAGE_W); val height = h.coerceIn(if (kind == LINE) 0f else 4f, PAGE_H)
         return copy(w = width, h = height, x = x.coerceIn(0f, PAGE_W - width), y = y.coerceIn(0f, PAGE_H - height))
@@ -169,6 +183,15 @@ data class DesignElement(val id: String, val kind: String, val x: Float, val y: 
         const val END = "end"
         const val PAGE_W = 595f
         const val PAGE_H = 842f
+        /** The usual space left at the paper's edges, as documents print it. */
+        const val MARGIN = 40f
+        const val ALIGN_LEFT = "left"
+        const val ALIGN_CENTRE = "centre"
+        const val ALIGN_RIGHT = "right"
+        const val ALIGN_TOP = "top"
+        const val ALIGN_MIDDLE = "middle"
+        const val ALIGN_BOTTOM = "bottom"
+        val ALIGNS = listOf(ALIGN_LEFT, ALIGN_CENTRE, ALIGN_RIGHT, ALIGN_TOP, ALIGN_MIDDLE, ALIGN_BOTTOM)
         /** At most this many on one page, and pictures this big (kept with the design, and with each document given with it). */
         const val MOST = 40
         const val PICTURE_LIMIT = 61_440
