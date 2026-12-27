@@ -422,6 +422,7 @@ internal fun reportKindName(kind: String): String = stringResource(when (kind) {
     ReportKind.FINANCE -> R.string.reports_kind_finance
     ReportKind.PLANS -> R.string.reports_kind_plans
     ReportKind.APPROVAL -> R.string.reports_kind_approval
+    ReportKind.CLASSES -> R.string.reports_kind_classes
     else -> R.string.reports_kind_written
 })
 
@@ -1071,7 +1072,7 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
                         cache: androidx.compose.runtime.snapshots.SnapshotStateMap<String, SectionRead>): SectionRead {
     val context = LocalContext.current
     val key = "$year/${s.id}/${s.kind}/${s.group}/${s.scope}/${s.groups}"
-    val reads = s.kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL) || (s.kind == ReportKind.MEMBERS && canPeople)
+    val reads = s.kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL, ReportKind.CLASSES) || (s.kind == ReportKind.MEMBERS && canPeople)
     LaunchedEffect(key, reads) {
         if (!reads || cache[key].let { it != null && it != SectionRead.Failed }) return@LaunchedEffect
         cache[key] = SectionRead.Loading
@@ -1093,6 +1094,13 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
                     SectionRead.Committee(mv.mns.ngo.data.CommitteeYears.of(year, source.groups(orgId), holders(), positions, s.group))
                 }
                 ReportKind.MEMBERS -> SectionRead.Members(people.changes(orgId, year))
+                // Each class's days read on their own: one that cannot be read leaves only its days out.
+                ReportKind.CLASSES -> {
+                    val classes = mv.mns.ngo.data.ClassesSource()
+                    val all = classes.watchAll(orgId).first().getOrThrow()
+                    val days = all.associate { c -> c.id to runCatching { classes.watchSessions(orgId, c.id).first().getOrThrow() }.getOrNull() }
+                    SectionRead.Lines(classLines(context, mv.mns.ngo.data.ClassesInYear.of(year, all, days)))
+                }
                 ReportKind.APPROVAL -> SectionRead.Lines(approvalLines(context,
                     (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString())).flatMap { it.meetings }, year, holders()))
                 else -> SectionRead.Nothing
@@ -1241,6 +1249,15 @@ private fun reasonWords(context: android.content.Context, reason: String): Strin
     "@died" -> context.getString(R.string.reason_died)
     else -> reason
 }
+
+/** "Arabic class: 24 students. Held on 30 days, attendance 82%." One line a class; none: one line saying so. */
+internal fun classLines(context: android.content.Context, classes: List<mv.mns.ngo.data.ClassYear>): List<String> =
+    if (classes.isEmpty()) listOf(context.getString(R.string.reports_fill_classes_none))
+    else classes.map { c ->
+        listOfNotNull(context.resources.getQuantityString(R.plurals.reports_fill_class_students, c.students, c.name, c.students),
+            c.days?.let { context.resources.getQuantityString(R.plurals.reports_fill_class_days, it, it) },
+            c.attendance?.let { context.getString(R.string.reports_fill_class_attendance, it) }).joinToString(" ")
+    }
 
 /** The annual general meeting after [year], where its report is approved. */
 internal fun reportMeeting(meetings: List<mv.mns.ngo.data.Meeting>, year: String): mv.mns.ngo.data.Meeting? =

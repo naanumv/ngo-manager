@@ -760,6 +760,9 @@ private fun MeetingView(
                 add(ClassicRow.Line("q-${g.id}", stringResource(R.string.meeting_joint_group_line, g.name,
                     listOfNotNull(stringResource(R.string.meeting_present_count, came, own.size), quorumLine(g, came, own.size)).joinToString(". "))))
             }
+            // What was discussed (the newest part of the record) beside the decisions, so the page says it is there.
+            if (meeting.discussed.isNotEmpty()) add(ClassicRow.Line("discussed",
+                pluralStringResource(R.plurals.meeting_discussed_count, meeting.discussed.size, meeting.discussed.size)))
             add(ClassicRow.Line("decisions", pluralStringResource(R.plurals.meeting_decisions_count, meeting.decisions.size, meeting.decisions.size)))
             // The page's main action, unless approving is waiting for this person (reviewer, 2026-12-27: one primary
             // action, then the others, then what removes).
@@ -788,11 +791,12 @@ private fun MeetingView(
                     add(ClassicRow.Action("task-give", stringResource(R.string.meeting_task_give), enabled = !busy) { tasks.onGive(meeting, null) })
                 }
             }
-            // Meeting to activity: once (one link), only for an official meeting held, and only when known not to be there yet.
-            if (onToActivity != null && meeting.official && !meeting.notHeld) when (inActivities) {
-                true -> add(ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities)))
-                false -> add(ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = onToActivity))
-                null -> {}
+            // Meeting to activity: once (one link), for every official meeting held. Offered unless known to be there already
+            // (owner, 2026-12-27: it never showed while the check had not answered); adding it twice is refused anyway,
+            // as it is added in one step under the meeting's own id.
+            if (onToActivity != null && meeting.official && meeting.held && !meeting.notHeld) {
+                if (inActivities == true) add(ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities)))
+                else add(ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = onToActivity))
             }
             if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
                 add(ClassicRow.Action("approve", stringResource(R.string.meeting_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
@@ -1060,6 +1064,7 @@ internal fun MeetingPage(
     var corrections by remember { mutableStateOf(meeting.corrections) }
     var newWhat by rememberSaveable { mutableStateOf("") }
     var newWho by rememberSaveable { mutableStateOf("") }
+    var typingWho by rememberSaveable { mutableStateOf(false) }
     var newDue by rememberSaveable { mutableStateOf("") }
     var official by rememberSaveable { mutableStateOf(meeting.official) }
     var link by rememberSaveable { mutableStateOf(meeting.link) }
@@ -1456,7 +1461,23 @@ internal fun MeetingPage(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextInput(newWhat, { newWhat = it }, stringResource(R.string.follow_up_what), enabled = edit)
-                        TextInput(newWho, { newWho = it }, stringResource(R.string.follow_up_who), kind = InputKind.Words, enabled = edit)
+                    }
+                    // Who does it: one of the meeting's people, found by typing part of a name (reviewer, 2026-12-27: a
+                    // known person, not a spelling), or someone else typed.
+                    val known = people.map { it.second }.filter { it.isNotBlank() && !it.contains('@') }.distinct().sorted()
+                    val otherWord = stringResource(R.string.follow_up_who_other)
+                    val choice = when {
+                        newWho.isEmpty() && !typingWho -> ""
+                        newWho in known && !typingWho -> newWho
+                        else -> WHO_OTHER
+                    }
+                    DropDownChoice(stringResource(R.string.follow_up_who), listOf("" to stringResource(R.string.follow_up_who_nobody)) +
+                        known.map { it to it } + (WHO_OTHER to otherWord), choice, edit, search = true) { v ->
+                        typingWho = v == WHO_OTHER
+                        newWho = if (v == WHO_OTHER) "" else v
+                    }
+                    if (choice == WHO_OTHER) Column(Modifier.padding(horizontal = 16.dp)) {
+                        TextInput(newWho, { newWho = it }, stringResource(R.string.follow_up_who_typed), kind = InputKind.Words, enabled = edit)
                     }
                     DateChoice(stringResource(R.string.follow_up_due), newDue.ifEmpty { null }, enabled = edit) { newDue = it.orEmpty() }
                     // Linked to the decision it carries out, or on its own (reviewer, 2026-12-21).
@@ -1468,7 +1489,7 @@ internal fun MeetingPage(
                         if (newWhat.isNotBlank()) {
                             followUps = followUps + FollowUp(FollowUp.newId(), newWhat.trim(), newWho.trim(), newDue,
                                 decision = newFor.takeIf { id -> decisions.any { it.id == id } }.orEmpty())
-                            newWhat = ""; newWho = ""; newDue = ""; newFor = ""
+                            newWhat = ""; newWho = ""; newDue = ""; newFor = ""; typingWho = false
                         }
                     }, enabled = edit, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.follow_up_add))
@@ -1513,6 +1534,8 @@ private const val PART_PEOPLE = "people"
 private const val PART_DISCUSSED = "discussed"
 private const val PART_DECISIONS = "decisions"
 private const val PART_NOTES = "notes"
+/** "Someone else" in the follow-up's Who: typed, not chosen. */
+private const val WHO_OTHER = "@other"
 private const val PART_FOLLOW_UPS = "follow-ups"
 private val MEETING_PARTS = listOf(PART_DETAILS, PART_PEOPLE, PART_DISCUSSED, PART_DECISIONS, PART_NOTES, PART_FOLLOW_UPS)
 

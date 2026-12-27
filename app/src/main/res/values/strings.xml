@@ -7020,4 +7020,19 @@
     <string name="tests_linked_budgets_entries">Money entries you keep may still point to budgets being removed.</string>
     <string name="tests_linked_contacts_entries">Money entries you keep may still name contacts being removed.</string>
     <string name="tests_linked_meetings_activities">Activities you keep may have been made from meetings being removed.</string>
+    <string name="follow_up_who_nobody">Not given to anyone yet</string>
+    <string name="follow_up_who_other">Someone else</string>
+    <string name="follow_up_who_typed">Their name</string>
+    <string name="finance_filter_label">Label</string>
+    <string name="reports_kind_classes">Classes of the year</string>
+    <string name="reports_fill_classes_none">No classes ran this year.</string>
+    <plurals name="reports_fill_class_students">
+        <item quantity="one">%1$s: %2$d student.</item>
+        <item quantity="other">%1$s: %2$d students.</item>
+    </plurals>
+    <plurals name="reports_fill_class_days">
+        <item quantity="one">Held on %d day.</item>
+        <item quantity="other">Held on %d days.</item>
+    </plurals>
+    <string name="reports_fill_class_attendance">Attendance %1$d%%.</string>
 </resources>

@@ -50,7 +50,9 @@ data class EntryFilter(
     val contact: String = "",
     val status: String = "",
     /** A budget's id, [NO_BUDGET] for entries linked to none (to link past payments), or any. */
-    val budget: String = ""
+    val budget: String = "",
+    /** A label, as typed on the entries' lines (owner's agreed list: the entries filtered by label), or any. */
+    val label: String = ""
 ) {
     /** The entries that meet every condition, newest first; [today] decides the periods. */
     fun apply(all: List<FinanceEntry>, today: String): List<FinanceEntry> {
@@ -62,9 +64,14 @@ data class EntryFilter(
                 (kind.isEmpty() || e.lines.any { it.kind == kind }) &&
                 (contact.isEmpty() || e.contact == contact) &&
                 (status.isEmpty() || e.status == status) &&
-                (budget.isEmpty() || (budget == NO_BUDGET && e.lines.none { it.budget.isNotEmpty() }) || e.lines.any { it.budget == budget })
+                (budget.isEmpty() || (budget == NO_BUDGET && e.lines.none { it.budget.isNotEmpty() }) || e.lines.any { it.budget == budget }) &&
+                (label.isEmpty() || e.lines.any { it.label.trim().equals(label, ignoreCase = true) })
         })
     }
+
+    /** The labels used on [all] entries, each once (as first written), in alphabetical order. */
+    fun labelsOf(all: List<FinanceEntry>): List<String> = all.flatMap { e -> e.lines.map { it.label.trim() } }
+        .filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
 
     /** The first and last day of [period], as stored dates. */
     fun range(today: String): Pair<String, String> {
@@ -187,6 +194,7 @@ internal fun filterWords(f: EntryFilter, s: FinanceSettings, contacts: List<Cont
         f.budget == EntryFilter.NO_BUDGET -> add(stringResource(R.string.finance_filter_no_budget))
         f.budget.isNotEmpty() -> budgets.firstOrNull { it.id == f.budget }?.let { add(it.name) }
     }
+    if (f.label.isNotEmpty()) add(f.label)
 }.joinToString(", ")
 
 @Composable
@@ -265,6 +273,11 @@ private fun EntryFilterPage(
         if (budgets.isNotEmpty()) add(ClassicRow.Choice("f-budget", stringResource(R.string.finance_filter_budget),
             listOf("" to any, EntryFilter.NO_BUDGET to stringResource(R.string.finance_filter_no_budget)) + budgets.map { it.id to it.name },
             filter.budget) { onFilter(filter.copy(budget = it)) })
+        val labels = filter.labelsOf(all)
+        if (labels.isNotEmpty()) add(ClassicRow.Choice("f-label", stringResource(R.string.finance_filter_label),
+            listOf("" to any) + labels.map { it to it }, labels.firstOrNull { it.equals(filter.label, ignoreCase = true) }.orEmpty()) {
+            onFilter(filter.copy(label = it))
+        })
         if (filter != EntryFilter()) add(ClassicRow.Action("clear", stringResource(R.string.finance_filter_clear)) { onFilter(EntryFilter()) })
         add(ClassicRow.Action("done", pluralStringResource(R.plurals.finance_filter_show, found, found), ClassicRow.FILLED, onClick = onDone))
     }

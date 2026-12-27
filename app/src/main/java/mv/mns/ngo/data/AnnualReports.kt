@@ -71,10 +71,12 @@ object ReportKind {
     const val PLANS = "plans"
     /** Approval at the annual general meeting, and signature lines for the office holders (fills). */
     const val APPROVAL = "approval"
+    /** The year's classes: students, days held and attendance (fills, from Classes; agreed with the owner). */
+    const val CLASSES = "classes"
 
-    val ALL = listOf(WRITTEN, ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, FINANCE, PLANS, APPROVAL)
+    val ALL = listOf(WRITTEN, ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, CLASSES, FINANCE, PLANS, APPROVAL)
     /** Kinds the app can fill today. */
-    val FILLS = setOf(ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, FINANCE, PLANS, APPROVAL)
+    val FILLS = setOf(ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, CLASSES, FINANCE, PLANS, APPROVAL)
 }
 
 /** The organisation's report format: its sections, in order. */
@@ -726,4 +728,26 @@ sealed interface ReportStanding {
             else -> Approved(approvedOn)
         }
     }
+}
+
+/** One class in a year's report: its students, the days it was held that year, and attendance (null: not known). */
+data class ClassYear(val name: String, val students: Int, val days: Int?, val attendance: Int?)
+
+object ClassesInYear {
+    /**
+     * The classes that ran in [year]: held on a day of it, or running then by their dates. Attendance is those present
+     * out of those counted each day (a student not yet in the class, or gone, is not counted), as a whole percent.
+     * [sessions]: each class's days, null where they could not be read.
+     */
+    fun of(year: String, classes: List<SchoolClass>, sessions: Map<String, List<ClassSession>?>): List<ClassYear> =
+        classes.mapNotNull { c ->
+            val days = sessions[c.id]?.filter { it.date.startsWith(year) }
+            val ran = (days?.isNotEmpty() == true) || ((c.startsOn.isEmpty() || c.startsOn <= "$year-12-31") &&
+                (c.endsOn.isEmpty() || c.endsOn >= "$year-01-01") && (c.startsOn.isNotEmpty() || c.endsOn.isNotEmpty()))
+            if (!ran) return@mapNotNull null
+            val keys = c.students.map { it.key }.toSet()
+            val counted = days?.sumOf { d -> keys.count { it !in d.away } } ?: 0
+            val present = days?.sumOf { d -> d.present.count { it in keys } } ?: 0
+            ClassYear(c.name, c.students.size, days?.size, if (days == null || counted == 0) null else (present * 100 + counted / 2) / counted)
+        }.sortedBy { it.name.lowercase() }
 }

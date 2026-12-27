@@ -296,4 +296,31 @@ class AnnualReportTest {
         val chosen = section(ReportSection.CHOSEN, chosen = listOf("ex", "w"))
         assertEquals(listOf(chosen), AnnualReportSource.sectionsOf(listOf(AnnualReportSource.writeSection(chosen))))
     }
+
+    @org.junit.Test
+    fun theClassesSectionCountsEachClassesStudentsDaysAndAttendance() {
+        val people = listOf(mv.mns.ngo.data.ClassPerson("a", "Aisha"), mv.mns.ngo.data.ClassPerson("b", "Ali"))
+        val arabic = mv.mns.ngo.data.SchoolClass("c1", "Arabic class", students = people)
+        val old = mv.mns.ngo.data.SchoolClass("c2", "Old class", endsOn = "2024-06-30", students = people)
+        val days = listOf(mv.mns.ngo.data.ClassSession("d1", "2025-02-01", present = setOf("a", "b")),
+            mv.mns.ngo.data.ClassSession("d2", "2025-02-08", present = setOf("a")),
+            // Ali not in the class yet that day: not counted.
+            mv.mns.ngo.data.ClassSession("d3", "2025-02-15", present = setOf("a"), away = setOf("b")),
+            mv.mns.ngo.data.ClassSession("d0", "2024-12-20", present = emptySet()))
+        val found = mv.mns.ngo.data.ClassesInYear.of("2025", listOf(arabic, old), mapOf("c1" to days, "c2" to emptyList()))
+        // 4 present of 5 counted: 80%.
+        org.junit.Assert.assertEquals(listOf(mv.mns.ngo.data.ClassYear("Arabic class", 2, 3, 80)), found)
+        // Days that could not be read: the class is still named, without days or attendance.
+        org.junit.Assert.assertEquals(mv.mns.ngo.data.ClassYear("Arabic class", 2, null, null),
+            mv.mns.ngo.data.ClassesInYear.of("2025", listOf(arabic.copy(startsOn = "2025-01-01")), mapOf("c1" to null)).single())
+    }
+
+    @org.junit.Test
+    fun entriesAreFilteredByLabel_inAnySpelling() {
+        val e1 = mv.mns.ngo.data.FinanceEntry("e1", mv.mns.ngo.data.FinanceEntry.OUT, "2026-03-01", "main", listOf(mv.mns.ngo.data.EntryLine(100, label = "T-shirt fundraising")))
+        val e2 = mv.mns.ngo.data.FinanceEntry("e2", mv.mns.ngo.data.FinanceEntry.OUT, "2026-03-02", "main", listOf(mv.mns.ngo.data.EntryLine(50)))
+        val f = mv.mns.ngo.ui.finance.EntryFilter(period = mv.mns.ngo.ui.finance.EntryFilter.PERIOD_ALL, label = "t-shirt Fundraising")
+        org.junit.Assert.assertEquals(listOf("e1"), f.apply(listOf(e1, e2), "2026-12-27").map { it.id })
+        org.junit.Assert.assertEquals(listOf("T-shirt fundraising"), f.labelsOf(listOf(e1, e2)))
+    }
 }
