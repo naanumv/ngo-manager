@@ -1127,6 +1127,16 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(treasurer), theirs)));
     // Only notes: nothing else goes in.
     await assertFails(setDoc(doc(as(treasurer), ours), { ...notes(treasurer), decisions: [] }));
+    // Someone of another organisation, even in a committee of the same id there, never reads or writes them.
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${OTHER}/accounts/${stranger.email}`), account(stranger.email, { owner: true }));
+      await setDoc(doc(db, `organizations/${OTHER}/groups/edu`), group("Education committee", { emails: [stranger.email] }));
+    });
+    await assertFails(getDoc(doc(as(stranger), ours)));
+    await assertFails(setDoc(doc(as(stranger), ours), notes(stranger)));
+    // The organisation's owner, not in the committee, does not read them either (only to clear tests before real use).
+    await assertFails(getDoc(doc(as(owner), ours)));
     // A committee not taking part has no notes there, even one the person is in.
     await env.withSecurityRulesDisabled(async (c) => {
       await updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board/meetings/j1`), { jointWith: [] });
