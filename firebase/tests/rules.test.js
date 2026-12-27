@@ -3380,6 +3380,23 @@ describe("notes", () => {
     await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/notes/n3`)));
   });
 
+  it("a committee's note about a joint meeting kept by another committee stays the committee's own (owner and reviewer, 2026-12-27)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/hingaa`), group("Hingaa committee", { emails: [member.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/hingaa/meetings/j1`), { date: "2026-12-21", present: [], decisions: [], jointWith: ["edu"] });
+    });
+    const path = `organizations/${ORG}/groups/edu/notes/jn1`;
+    // Written in the education committee's notes, for the meeting the Hingaa committee keeps.
+    await assertSucceeds(setDoc(doc(as(treasurer), path), { ...note(treasurer), meetingGroup: "hingaa", meetingId: "j1", meetingName: "21 Dec 2026" }));
+    // The committee keeping the meeting never reads it, nor the owner outside the committee, nor another organisation.
+    await assertFails(getDoc(doc(as(member), path)));
+    await assertFails(getDoc(doc(as(owner), path)));
+    await assertFails(getDoc(doc(as(stranger), path)));
+    await assertSucceeds(getDoc(doc(as(treasurer), path)));
+  });
+
   it("without notes turned on, nobody writes new ones", async () => {
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] }));
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/myNotes/n1`), note(member)));
