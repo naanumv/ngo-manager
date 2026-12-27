@@ -143,11 +143,14 @@ data class Meeting(
 
     /**
      * What approving covers: when and where, who came, the agenda, the decisions and how they
-     * were reached. Whether a decision is shared, follow-ups being done and corrections are not:
+     * were reached, what was discussed, the notes and who took part. Whether a decision is shared,
+     * follow-ups being done and corrections are not:
      * changing those needs no new approval.
      */
     val approvedContent: List<Any> get() = listOf(date, time, endTime, number, kind, title, place, agenda, present, late, apologies,
-        absent, guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) }, votes)
+        absent, guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) }, votes,
+        // The rest of what the minutes say (reviewer, 2026-12-27): what was discussed, the notes, and who took part.
+        discussed, minutes, jointWith, outsideOrgs)
 
     /** Waiting for its notice to be answered: its date has passed and it was neither held nor called off. */
     fun waitingToBeRecorded(today: String, now: String = ""): Boolean =
