@@ -121,4 +121,14 @@ class ReviewRound4ShotsTest {
     @Test fun r15_clearingResult() { compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false,
         result = Cleared(setOf(TestPiece.FINANCE_ENTRIES), TestPiece.ACTIVITIES, mv.mns.ngo.R.string.error_no_internet), onClear = { _, _, _ -> },
         onBack = {}, onRetry = {}) } }; shot("15 Clear test entries: the result, part by part, and Try the rest again") }
+
+    @Test fun r16_minutesReading() {
+        compose.setContent { NgoTheme {
+            val template = mv.mns.ngo.ui.meetings.minutesTemplateOf(null, true)
+            val lines = mv.mns.ngo.data.Minutes.write(template, meeting, ex.name, people.toMap(), mv.mns.ngo.ui.Dates::full, outside = false)
+            mv.mns.ngo.ui.meetings.MinutesPage("Executive committee meeting", lines, "Draft: not yet approved.", onBack = {}, headings = template.headings)
+        } }
+        shot("16 Reading the minutes: a document with its parts as headings")
+    }
+    @Test fun r17_meetingPartsWords() { meetingPage(); compose.onNodeWithText("Parts of the record").performScrollTo(); shot("17 A held meeting's parts, each said in words") }
 }
