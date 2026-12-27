@@ -106,6 +106,26 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-27, night (on redesign, for build 281; one translator round 43 of 33 texts)
+From the review of 280 and the owner. App tests 964 (only the Dhivehi checks wait), rules 275.
+- Past meetings counted against who was in the committee that day (Attendance.membersOn, from join and leave days);
+  tests for adding, removing and replacing members after a meeting.
+- Meetings list: name first, then when; "Minutes approved" apart from the quorum; no double full stops (sentences()).
+  Meeting page: figures (present, discussed, decisions), a Quorum part per committee in colour and words, and for joint
+  meetings each committee's approval of the minutes (shown; requiring it waits for the owner's choice of approvers).
+- Joint meetings: the separate private notes removed (page, data, rules); "Write a committee note about this meeting"
+  opens the committee's own notes for that meeting (owner's choice). Rules test: the keeping committee, the owner and
+  another organisation cannot read it.
+- Committee page: Meetings as the main action, its places as rows with pictures, Set-up apart.
+- Annual report: filled sections say the day they were filled; previews without table rows; "Read, save or share the
+  report"; sections moved with two small buttons.
+- Classes: a teacher reads how the class is assessed as information; it and the class rules under "About this class".
+  Role tests for every mix of roles (ClassRolesTest).
+- Designer: place a part by an edge or the middle; adding as a compact toolbar. A long Dhivehi certificate's PDF keeps
+  every word (tested).
+- Policies list: comments counted with the latest date. Discussed items numbered once everywhere.
+- docs/SCREENS.md regenerated with the reviewer's columns; docs/RELEASE_PLAN.md: from 271 to 281.
+
 ## TEST BUILD 280 (2026-12-27, main 6117c84): rounds 41-42 in. App tests 947, rules 275. APK SHA-256
 da55aa9b9544e94e7974072d22749058b568108000645232ce75cba6621f7055, signed with the app's key. Rules installed from the same
 commit. Also in it (after the evening entry below): meetings list states, follow-ups to a known person, Add to
