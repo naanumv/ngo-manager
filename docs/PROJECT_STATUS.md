@@ -106,6 +106,12 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## TEST BUILD 280 (2026-12-27, main 6117c84): rounds 41-42 in. App tests 947, rules 275. APK SHA-256
+da55aa9b9544e94e7974072d22749058b568108000645232ce75cba6621f7055, signed with the app's key. Rules installed from the same
+commit. Also in it (after the evening entry below): meetings list states, follow-ups to a known person, Add to
+Activities shown at once, discussed count, Mark today's class, classes section in the report, label filter, designer
+confirmation and undo. docs/WAITING.md rebuilt from the code.
+
 ## 2026-12-27, evening (on redesign; round 41 with the translator before build 280)
 From the auditor's review of build 279 and the owner's list of 27 Dec. App tests 944 (only the two Dhivehi checks wait for
 round 41), rules tests 275.
