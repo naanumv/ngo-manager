@@ -6973,4 +6973,5 @@
     <string name="reports_format_list">Start a list item</string>
     <string name="reports_format_cell">Next table cell</string>
     <string name="reports_format_heading">End this line as a small heading</string>
+    <string name="meeting_record_summary">Recorded so far: %1$d present, %2$d discussed or noted, %3$d decisions, %4$d follow-up actions.</string>
 </resources>

@@ -1125,6 +1125,13 @@ private fun MeetingPage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         }
         if (held) {
+            // Where the record stands, at a glance (reviewer, 2026-12-27: compact summaries of the parts), so one sees
+            // what is done before going through the form.
+            val presentHere = (groupPeople + jointPeople(jointWith)).map { it.first }.distinct().count { it in present }
+            Section {
+                Text(stringResource(R.string.meeting_record_summary, presentHere, discussed.size, decisions.size, followUps.size),
+                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+            }
             OutlinedButton(onClick = { reading = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.meeting_read_minutes))
             }
