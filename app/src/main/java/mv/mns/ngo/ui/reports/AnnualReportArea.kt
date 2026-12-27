@@ -328,14 +328,15 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             BackHandler { go(Place.Report(r.year)) }
             // Approved only once the meeting after the year passed it (reviewer, 2026-12-27); until then every copy says draft.
-            val approved by androidx.compose.runtime.produceState<Boolean?>(null, r.year) {
+            val approvedOn by androidx.compose.runtime.produceState("", r.year) {
                 value = runCatching {
                     val source = mv.mns.ngo.data.ReportFillSource()
-                    reportApproval((source.meetings(orgId, r.year) + source.meetings(orgId, (r.year.toInt() + 1).toString())).flatMap { it.meetings }, r.year) != null
-                }.getOrDefault(false)
+                    val meetings = (source.meetings(orgId, r.year) + source.meetings(orgId, (r.year.toInt() + 1).toString())).flatMap { it.meetings }
+                    if (reportApproval(meetings, r.year) != null) reportMeeting(meetings, r.year)?.date.orEmpty() else ""
+                }.getOrDefault("")
             }
-            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign, draft = approved != true,
-                onBack = { go(Place.Report(r.year)) })
+            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
+                standing = mv.mns.ngo.data.ReportStanding.of(r, approvedOn), onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
             val back = { if (shown.year != null) go(Place.Report(shown.year)) else go(Place.Years) }
@@ -666,13 +667,20 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
 
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
-private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, draft: Boolean,
-                     onBack: () -> Unit) {
+private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign,
+                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit) {
+    val draft = standing is mv.mns.ngo.data.ReportStanding.Draft
     val context = LocalContext.current
     val title = stringResource(R.string.reports_file_title, orgName, r.year).trim()
     // A draft can be saved and shared at any time (owner, 2026-12-27), as drafts are passed round for comments: it says
     // so at the top, and each section not yet marked done says it is not finished.
-    val marker = if (draft) stringResource(R.string.reports_draft_marker) else null
+    // Changed after it was approved: the changes are an amendment the next general meeting approves (reviewer, 2026-12-27).
+    val marker = when (standing) {
+        mv.mns.ngo.data.ReportStanding.Draft -> stringResource(R.string.reports_draft_marker)
+        is mv.mns.ngo.data.ReportStanding.Amended -> stringResource(R.string.reports_amended_marker, Dates.shown(standing.approvedOn),
+            Dates.shown(standing.changedOn))
+        is mv.mns.ngo.data.ReportStanding.Approved -> null
+    }
     val notFinished = stringResource(R.string.reports_section_not_finished)
     val parts = r.sections.mapIndexed { i, s ->
         val heading = "${i + 1}. ${s.title}"

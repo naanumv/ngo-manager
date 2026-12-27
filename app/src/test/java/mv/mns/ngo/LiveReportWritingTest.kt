@@ -147,4 +147,14 @@ class LiveReportWritingTest {
         assertTrue("1. About (not finished)" in html)
         assertTrue("Draft" !in mv.mns.ngo.ui.reports.reportDocument("Report 2025", listOf("1. About" to "Words")))
     }
+
+    @Test
+    fun aReportChangedAfterItsApprovalSaysTheChangesAreNotApproved() {
+        val r = mv.mns.ngo.data.AnnualReport("2025", emptyList(), changedOn = "2026-03-01")
+        assertEquals(mv.mns.ngo.data.ReportStanding.Draft, mv.mns.ngo.data.ReportStanding.of(r, ""))
+        assertEquals(mv.mns.ngo.data.ReportStanding.Amended("2026-02-10", "2026-03-01"), mv.mns.ngo.data.ReportStanding.of(r, "2026-02-10"))
+        // Changed on the meeting's own day, as it was put right there: approved as it is.
+        assertEquals(mv.mns.ngo.data.ReportStanding.Approved("2026-02-10"),
+            mv.mns.ngo.data.ReportStanding.of(r.copy(changedOn = "2026-02-10"), "2026-02-10"))
+    }
 }

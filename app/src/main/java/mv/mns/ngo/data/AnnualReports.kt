@@ -117,7 +117,10 @@ data class AnnualReport(
     val sections: List<ReportSection>,
     val texts: Map<String, String> = emptyMap(),
     val done: List<String> = emptyList(),
-    val choices: Map<String, SectionChoices> = emptyMap()
+    val choices: Map<String, SectionChoices> = emptyMap(),
+    /** The day it was last changed ("2026-02-11"), "" when not known: a change after the meeting that approved it is an
+     *  amendment not yet approved (reviewer, 2026-12-27: the approval belongs to the version approved). */
+    val changedOn: String = ""
 ) {
     fun text(id: String): String = texts[id].orEmpty()
     fun choices(id: String): SectionChoices = choices[id] ?: SectionChoices()
@@ -544,7 +547,9 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             sections = sectionsOf(d["sections"]),
             texts = (d["texts"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
             done = (d["done"] as? List<*>).orEmpty().filterIsInstance<String>(),
-            choices = (d["choices"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String) k to SectionChoices.read(v) else null }.toMap()
+            choices = (d["choices"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String) k to SectionChoices.read(v) else null }.toMap(),
+            changedOn = (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate()
+                ?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(it) }.orEmpty()
         )
     }
 }
@@ -704,5 +709,21 @@ data class ReportPresence(val email: String, val name: String, val section: Stri
         /** The others working on [section] now, apart from [me]. */
         fun others(all: List<ReportPresence>, section: String, me: String, now: Long): List<ReportPresence> =
             all.filter { it.section == section && it.email != me && it.fresh(now) }.sortedBy { it.name.lowercase() }
+    }
+}
+
+/** Where a year's report stands: a draft, approved as it is, or changed since it was approved. */
+sealed interface ReportStanding {
+    data object Draft : ReportStanding
+    data class Approved(val on: String) : ReportStanding
+    data class Amended(val approvedOn: String, val changedOn: String) : ReportStanding
+
+    companion object {
+        /** [approvedOn]: the day of the meeting that passed it ("" not approved). Changed on a later day: amended. */
+        fun of(report: AnnualReport, approvedOn: String): ReportStanding = when {
+            approvedOn.isEmpty() -> Draft
+            report.changedOn.isNotEmpty() && report.changedOn > approvedOn -> Amended(approvedOn, report.changedOn)
+            else -> Approved(approvedOn)
+        }
     }
 }
