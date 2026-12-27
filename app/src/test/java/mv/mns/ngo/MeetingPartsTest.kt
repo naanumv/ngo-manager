@@ -73,9 +73,21 @@ class MeetingPartsTest {
         compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MeetingView(m, Group("ed", "Education committee"), listOf("m:1" to "Ali"), rights,
             busy = false, notice = null, tasks = null, minutes = { emptyList() }, onApprove = {}, onCorrection = {}, onChange = {}, onStart = null,
             onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {}, onToActivity = {}, onCommitteeNote = {}) } }
-        println(compose.classicRows())
         org.junit.Assert.assertTrue(compose.classicRows().toString(), "Add to Activities" in compose.classicRows().joinToString("|"))
         // A note for the committee about it, in its own notes (no second kind of private note).
         org.junit.Assert.assertTrue(compose.classicRows().toString(), "Write a committee note about this meeting" in compose.classicRows().joinToString("|"))
+    }
+
+    @Test
+    fun approvedMinutesReadByOneWhoDoesNotRecordStillOfferAddToActivities() {
+        // Owner, 2026-12-27 (build 281): the owner, not the committee's minute taker, reads approved meetings as
+        // minutes, and "Add to Activities" was only on the recorders' page.
+        val m = Meeting("m1", "2026-12-21", held = true, status = Meeting.APPROVED, present = listOf("m:1"))
+        var added = false
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MinutesPage("Executive committee meeting", listOf("Present", "Ali"), null, onBack = {},
+            first = mv.mns.ngo.ui.meetings.activityRow(m, null, busy = false) { added = true }) } }
+        assertEquals("Add to Activities", compose.classicRows().first())
+        compose.tapRow("Add to Activities")
+        org.junit.Assert.assertTrue(added)
     }
 }

@@ -431,15 +431,17 @@ fun MeetingsArea(
                 }, onCancel = { correcting = false })
                 return
             }
-            // Once approved, those who do not record it read it as its minutes.
-            if (meeting.held && meeting.approved && !rights.canRecord) {
-                MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() }, headings = template.headings)
-                return
-            }
             // Whether it is in Activities already, followed live, only for those it is offered to.
             var inActivities by remember(meeting.id) { mutableStateOf<Boolean?>(null) }
             if (onToActivity != null && meeting.held) LaunchedEffect(meeting.id) {
                 mv.mns.ngo.data.ActivitiesSource().watchFromMeeting(orgId, "${group.id}/${meeting.id}").collect { a -> a.getOrNull()?.let { inActivities = it } }
+            }
+            // Once approved, those who do not record it read it as its minutes. Whoever may add activities still finds
+            // "Add to Activities" there (owner, 2026-12-27: the owner, not the committee's minute taker, never saw it).
+            if (meeting.held && meeting.approved && !rights.canRecord) {
+                MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() },
+                    first = activityRow(meeting, inActivities, busy, onToActivity?.let { go -> { go(meeting) } }), headings = template.headings)
+                return
             }
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
                 counted = countedAt(meeting), membersOf = { g -> membersAt(meeting, g) },
@@ -857,13 +859,7 @@ internal fun MeetingView(
                     add(ClassicRow.Action("task-give", stringResource(R.string.meeting_task_give), enabled = !busy) { tasks.onGive(meeting, null) })
                 }
             }
-            // Meeting to activity: once (one link), for every official meeting held. Offered unless known to be there already
-            // (owner, 2026-12-27: it never showed while the check had not answered); adding it twice is refused anyway,
-            // as it is added in one step under the meeting's own id.
-            if (onToActivity != null && meeting.official && meeting.held && !meeting.notHeld) {
-                if (inActivities == true) add(ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities)))
-                else add(ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = onToActivity))
-            }
+            activityRow(meeting, inActivities, busy, onToActivity)?.let { add(it) }
             if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
                 add(ClassicRow.Action("approve", stringResource(R.string.meeting_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
             }
@@ -1832,6 +1828,18 @@ internal fun DecisionPage(
             Text(stringResource(R.string.decision_back))
         }
     }
+}
+
+/**
+ * Meeting to activity: once (one link), for every official meeting held, wherever the meeting is read. Offered unless
+ * known to be there already (owner, 2026-12-27: it never showed while the check had not answered); adding it twice is
+ * refused anyway, as it is added in one step under the meeting's own id.
+ */
+@Composable
+internal fun activityRow(meeting: Meeting, inActivities: Boolean?, busy: Boolean, onToActivity: (() -> Unit)?): ClassicRow? = when {
+    onToActivity == null || !meeting.official || !meeting.held || meeting.notHeld -> null
+    inActivities == true -> ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities))
+    else -> ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = onToActivity)
 }
 
 /**

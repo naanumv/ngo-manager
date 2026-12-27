@@ -106,6 +106,9 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-27, late (for build 282; no new texts)
+- Add to Activities on approved meetings for those who don't record them: the real cause was that an approved meeting opens as its minutes for anyone who is not its chair or minute taker (the owner included), and that page had no Add to Activities. It now carries the same row (activityRow, shared with the meeting page). Not about Home's arrangement: Activities taken off Home stays in Tools with the same rights. Test in MeetingPartsTest; app tests 964.
+
 ## TEST BUILD 281 (2026-12-27, main ab2652d): round 43 in (30 texts; 3 for removed approval keys skipped). Joint meeting minutes approved only by the keeping committee, by its own approval setting. App tests 963, rules 276. APK signer SHA-256 9ecbaa45...caefdb checked.
 
 ## 2026-12-27, night (on redesign, for build 281; one translator round 43 of 33 texts)
