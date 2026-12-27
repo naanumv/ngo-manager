@@ -483,4 +483,12 @@ class MeetingsTest {
         assertEquals(listOf("m:1" to "Ali Hassan"), were)
         assertEquals(listOf("Ministry officer"), left)
     }
+
+    @Test
+    fun wordsWithTheirOwnNumberAreNotNumberedAgain() {
+        // Reviewer, 2026-12-27: "1. 1. Budget" read in the recording.
+        assertEquals("1. Budget approved", mv.mns.ngo.ui.meetings.numbered(0, "1. Budget approved"))
+        assertEquals("3) Camp", mv.mns.ngo.ui.meetings.numbered(1, " 3) Camp"))
+        assertEquals("2. Camp", mv.mns.ngo.ui.meetings.numbered(1, "Camp"))
+    }
 }

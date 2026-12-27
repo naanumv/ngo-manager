@@ -685,7 +685,7 @@ private fun MeetingView(
         // Which decision the task carries out: each said in full, so the right one is chosen by ear.
         ClassicPage(top = { Heading(stringResource(R.string.meeting_task_which_decision)) }, rows = buildList {
             meeting.decisions.forEachIndexed { i, d ->
-                add(ClassicRow.Item("d-${d.id}", "${i + 1}. ${d.text}", null, stringResource(R.string.meeting_task_choose)) {
+                add(ClassicRow.Item("d-${d.id}", numbered(i, d.text), null, stringResource(R.string.meeting_task_choose)) {
                     choosingDecision = false; tasks.onGive(meeting, d)
                 })
             }
@@ -1349,7 +1349,8 @@ internal fun MeetingPage(
                                 .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button) { editingDiscussed = n }
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
-                            Text("${index + 1}. ${n.title}", style = MaterialTheme.typography.titleMedium)
+                            // The words' own numbering kept, not doubled; a long one in ordinary weight (reviewer, 2026-12-27).
+                            Text(numbered(index, n.title), style = if (n.title.length <= 80) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge)
                             if (n.notes.isNotBlank()) Text(n.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
@@ -1376,7 +1377,7 @@ internal fun MeetingPage(
                             .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button) { editingDecision = d }
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Text("${index + 1}. ${d.text}", style = MaterialTheme.typography.titleMedium)
+                        Text(numbered(index, d.text), style = if (d.text.length <= 80) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge)
                         Text(decisionWords(d), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } }
@@ -1430,7 +1431,7 @@ internal fun MeetingPage(
                     // Linked to the decision it carries out, or on its own (reviewer, 2026-12-21).
                     if (decisions.isNotEmpty()) {
                         DropDownChoice(stringResource(R.string.follow_up_for), listOf("" to stringResource(R.string.follow_up_on_its_own)) +
-                            decisions.mapIndexed { i, d -> d.id to "${i + 1}. ${d.text}" }, newFor.takeIf { id -> decisions.any { it.id == id } }.orEmpty(), edit) { newFor = it }
+                            decisions.mapIndexed { i, d -> d.id to numbered(i, d.text) }, newFor.takeIf { id -> decisions.any { it.id == id } }.orEmpty(), edit) { newFor = it }
                     }
                     OutlinedButton(onClick = {
                         if (newWhat.isNotBlank()) {
@@ -1483,6 +1484,10 @@ private const val PART_DECISIONS = "decisions"
 private const val PART_NOTES = "notes"
 private const val PART_FOLLOW_UPS = "follow-ups"
 private val MEETING_PARTS = listOf(PART_DETAILS, PART_PEOPLE, PART_DISCUSSED, PART_DECISIONS, PART_NOTES, PART_FOLLOW_UPS)
+
+/** "2. Words", unless the words already begin with their own number ("1." or "1)"). */
+internal fun numbered(index: Int, words: String): String =
+    if (Regex("^\\s*\\d+[.)]").containsMatchIn(words)) words.trim() else "${index + 1}. ${words.trim()}"
 
 /** Something discussed or noted: a title (from the agenda or written) and notes. Never a decision, never shared. */
 /**

@@ -976,7 +976,7 @@ internal fun GroupView(
         stringResource(if (group.meetingsAudience == Meeting.EVERYONE) R.string.group_view_shared_everyone
             else R.string.group_view_shared_group).takeIf { meetingsOn }
     )
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 400 }
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 340 }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         // A committee dashboard (owner and reviewer, 2026-12-27): its people, this year's meetings and decisions as

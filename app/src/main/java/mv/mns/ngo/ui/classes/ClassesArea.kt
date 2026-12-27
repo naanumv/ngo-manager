@@ -244,7 +244,7 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
                     open = a.cls.id; openAt = a.page; notice = null
                 })
             }
-        } else if (kept.isNotEmpty()) add(ClassicRow.Line("attention-none", stringResource(R.string.classes_attention_none), tone = ClassicRow.EMPTY))
+        } else if (kept.isNotEmpty()) add(ClassicRow.Line("attention-none", stringResource(R.string.classes_attention_none), tone = ClassicRow.GOOD))
         if (next.isNotEmpty()) {
             add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
             addAll(nextRows(next, clockDay, clockNow, showClass = true, onOpen = { n -> open = n.meeting.cls.id; returnTo = "c-${n.meeting.cls.id}"; notice = null }))

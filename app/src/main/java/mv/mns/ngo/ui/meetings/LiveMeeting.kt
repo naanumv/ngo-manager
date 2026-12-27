@@ -331,7 +331,7 @@ fun LiveMeetingArea(
         if (canDecide) {
             add(ClassicRow.Heading("h-discussed", pluralStringResource(R.plurals.meeting_discussed_count, m.discussed.size, m.discussed.size)))
             m.discussed.forEachIndexed { index, n ->
-                add(ClassicRow.Item("n-${n.id}", "${index + 1}. ${n.title}", n.notes.ifBlank { null }, stringResource(R.string.org_open)) { noting = n })
+                add(ClassicRow.Item("n-${n.id}", numbered(index, n.title), n.notes.ifBlank { null }, stringResource(R.string.org_open)) { noting = n })
             }
             add(ClassicRow.Action("add-discussed", stringResource(R.string.discussed_add), enabled = !busy) { noting = Discussed(Discussed.newId(), "") })
         }
@@ -339,8 +339,8 @@ fun LiveMeetingArea(
         // Decisions, as they are made.
         add(ClassicRow.Heading("h-decisions", pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size)))
         m.decisions.forEachIndexed { index, d ->
-            if (canDecide) add(ClassicRow.Item("d-${d.id}", "${index + 1}. ${d.text}", null, stringResource(R.string.org_open)) { editing = d })
-            else add(ClassicRow.Line("d-${d.id}", "${index + 1}. ${d.text}"))
+            if (canDecide) add(ClassicRow.Item("d-${d.id}", numbered(index, d.text), null, stringResource(R.string.org_open)) { editing = d })
+            else add(ClassicRow.Line("d-${d.id}", numbered(index, d.text)))
         }
         if (canDecide) add(ClassicRow.Action("add-decision", stringResource(R.string.decision_add), enabled = !busy) { editing = Decision(Decision.newId(), "") })
 
