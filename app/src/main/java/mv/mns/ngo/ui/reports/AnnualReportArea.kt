@@ -1303,6 +1303,8 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>, c: m
 @Composable
 private fun planLines(plans: List<Budget>, currency: String, byProgramme: Boolean): List<String> {
     if (plans.isEmpty()) return emptyList()
+    // Said as proposed (reviewer, 2026-12-27): next year's budgets are plans put forward, not yet approved by the meeting.
+    val proposed = stringResource(R.string.reports_fill_plans_proposed)
     val head = listOf(R.string.reports_fill_plan, R.string.reports_fill_q1, R.string.reports_fill_q2, R.string.reports_fill_q3, R.string.reports_fill_q4,
         R.string.reports_fill_total).map { stringResource(it) }
     val otherPlans = stringResource(R.string.reports_fill_other_plans)
@@ -1310,6 +1312,8 @@ private fun planLines(plans: List<Budget>, currency: String, byProgramme: Boolea
     fun quarter(b: Budget, q: Int) = b.quarters.getOrNull(q) ?: 0L
     val groups = plans.sortedBy { it.from }.groupBy { if (byProgramme) it.programme.trim() else "" }.toList().sortedBy { it.first.isBlank() }
     return buildList {
+        add(proposed)
+        add("")
         add(head.joinToString(" | "))
         groups.forEach { (programme, list) ->
             if (groups.size > 1 || programme.isNotBlank()) add("${programme.ifBlank { otherPlans }} | ")
