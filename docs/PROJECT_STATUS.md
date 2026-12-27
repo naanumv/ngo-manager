@@ -106,6 +106,20 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-28 (for build 283; translator round 44, 11 texts, before building)
+- Owner's recording of 282: Add to Activities found (top of an approved meeting's minutes).
+- Joint meeting rows in a committee's list read as its own meetings: name first, then date, then "Kept by" (jointRow).
+- Add to Activities fills the form from the meeting (owner's choice): kind Meeting; members marked present (every
+  committee at a joint meeting) as members, others present as guests; notes = decisions, then discussed items, each
+  numbered under its heading (never the meeting's own private notes). Note: the reviewer (21 Dec) had asked for no
+  decisions or discussions in Activities; the owner chose them on 27 Dec, and the one adding can edit before saving.
+- Send to Activities (owner's choice): chairs and those who record a committee's meetings, without activities.edit, send a
+  held official meeting; it waits in organizations/{org}/activityRequests/meeting_<group>_<meeting> (rules: sender in
+  the committee, meeting held, not yet in Activities, own name; read by activities.edit and the sender; deleted by
+  activities.edit or the sender). Shown first in Activities ("N meetings sent to be added") and on Home's Waiting; opens
+  the form filled in; adding it removes the request in the same transaction; "Don't add it" lets it go (history entry).
+  Cleared with Activities in Clear test entries. Rules tests 277; app tests 968 (2 waiting for round 44's Dhivehi).
+
 ## 2026-12-27, late (for build 282; no new texts)
 - Add to Activities on approved meetings for those who don't record them: the real cause was that an approved meeting opens as its minutes for anyone who is not its chair or minute taker (the owner included), and that page had no Add to Activities. It now carries the same row (activityRow, shared with the meeting page). Not about Home's arrangement: Activities taken off Home stays in Tools with the same rights. Test in MeetingPartsTest; app tests 964.
 

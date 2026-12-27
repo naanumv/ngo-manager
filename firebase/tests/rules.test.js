@@ -563,6 +563,35 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a10`), activity(owner, {})));
   });
 
+  it("a committee's person who cannot record activities sends a held meeting to Activities, once; those who record them add it or let it go (owner, 2026-12-27)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), { name: "Education committee", emails: [member.email], monitors: [], permissions: [], reach: [] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-12-20", held: true, present: [], decisions: [] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu/meetings/m2`), { date: "2026-12-30", held: false, present: [], decisions: [] });
+    });
+    const sent = (person, from, extra) => ({ date: "2026-12-20", kind: "@meeting", involvement: "held", title: "Education committee meeting",
+      partners: [], place: "", members: [{ id: "p1", name: "Ali" }], guests: [], notes: "Decisions\n1. Hold the camp",
+      fromMeeting: from, groupName: "Education committee", requestedBy: "Member", requestedByEmail: person.email, ...extra, ...stamp(person) });
+    const path = `organizations/${ORG}/activityRequests/meeting_edu_m1`;
+    // Not by someone outside the committee, not for a meeting not held, not under another id, not in someone else's name.
+    await assertFails(setDoc(doc(as(treasurer), path), sent(treasurer, "edu/m1")));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/activityRequests/meeting_edu_m2`), sent(member, "edu/m2")));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/activityRequests/x1`), sent(member, "edu/m1")));
+    await assertFails(setDoc(doc(as(member), path), sent(member, "edu/m1", { requestedByEmail: owner.email })));
+    await assertSucceeds(setDoc(doc(as(member), path), sent(member, "edu/m1")));
+    // The sender sees their own and cannot change it; only those who record activities list them all.
+    await assertSucceeds(getDoc(doc(as(member), path)));
+    await assertFails(updateDoc(doc(as(member), path), { title: "Other", ...stamp(member) }));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/activityRequests`)));
+    await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/activityRequests`)));
+    // Added: the request goes, and the meeting cannot be sent again once it is in Activities.
+    await assertSucceeds(deleteDoc(doc(as(owner), path)));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/meeting_edu_m1`),
+      { date: "2026-12-20", kind: "@meeting", involvement: "held", members: [], fromMeeting: "edu/m1", ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(member), path), sent(member, "edu/m1")));
+  });
+
   it("a member sees only their own record and suggests changes only to it; editors decide", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

@@ -301,13 +301,42 @@ object ActivityRules {
     fun repeat(activity: Activity, date: String): Activity = activity.copy(id = "", date = date, notes = "", fromMeeting = "")
 
     /**
-     * A new activity prepared from a held meeting (reviewer, 2026-12-21): its date, title, place and the outside
-     * organisations taking part; never its discussions, decisions or notes. The recorder chooses the rest.
+     * A new activity prepared from a held meeting, filled in as far as the meeting says (owner, 2026-12-27; it was
+     * date, title, place and partners only): kind Meeting; the members marked present, from every committee at a joint
+     * meeting; others present as guests; and its decisions and what was discussed as the notes. Whoever adds it may
+     * change any of it. [people]: everyone the meeting could mark, as (key, name); [decisions] and [discussed] are the
+     * notes' two headings, in the app's language.
      */
-    fun fromMeeting(m: Meeting, groupId: String, title: String): Activity = Activity(
-        id = "", date = m.date, kind = "", involvement = Activity.HELD, title = m.title.ifBlank { title },
-        partners = m.outsideOrgs, place = m.place, fromMeeting = "$groupId/${m.id}")
+    fun fromMeeting(m: Meeting, groupId: String, title: String, people: List<Pair<String, String>> = emptyList(),
+                    decisions: String = "", discussed: String = ""): Activity {
+        val names = people.toMap()
+        val present = m.present.distinct().mapNotNull { key -> names[key]?.trim()?.takeIf { it.isNotEmpty() }?.let { key to it } }
+        return Activity(
+            id = "", date = m.date, kind = KIND_MEETING, involvement = Activity.HELD, title = m.title.ifBlank { title },
+            partners = m.outsideOrgs, place = m.place, fromMeeting = "$groupId/${m.id}",
+            members = present.filter { it.first.startsWith(MEMBER_KEY) }.map { (key, name) -> ActivityMember(key.removePrefix(MEMBER_KEY), name) },
+            guests = present.filterNot { it.first.startsWith(MEMBER_KEY) }.map { it.second },
+            notes = meetingNotes(m, decisions, discussed))
+    }
+
+    /** The decisions, then what was discussed, each numbered under its heading; "" when there is neither. */
+    fun meetingNotes(m: Meeting, decisions: String, discussed: String): String = listOf(
+        decisions to m.decisions.map { it.text },
+        discussed to m.discussed.map { d -> listOf(d.title, d.notes).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(": ") }
+    ).mapNotNull { (heading, lines) ->
+        lines.map { it.trim() }.filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }
+            ?.mapIndexed { i, line -> "${i + 1}. $line" }?.let { (listOf(heading) + it).joinToString("\n") }
+    }.joinToString("\n\n")
+
+    private const val KIND_MEETING = "@meeting"
+    private const val MEMBER_KEY = "m:"
 }
+
+/**
+ * A held meeting sent to Activities by one of its committee's people who cannot record activities (owner, 2026-12-27),
+ * waiting, already filled in ([activity]), for those who record activities. Its id is the one its activity will have.
+ */
+data class ActivityRequest(val id: String, val activity: Activity, val groupName: String, val requestedBy: String, val requestedByEmail: String)
 
 /** Reads and saves activities (organizations/{org}/activities) and their settings. */
 class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
@@ -349,6 +378,55 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
 
     /** The id of the activity prepared from [meeting] ("<group id>/<meeting id>"), as the database requires it. */
     fun fromMeetingId(meeting: String): String = "meeting_" + meeting.replace('/', '_')
+
+    private fun requests(orgId: String) = db.collection("organizations/$orgId/activityRequests")
+
+    /** Meetings sent to Activities and waiting to be added, live (for those who record activities). */
+    fun watchRequests(orgId: String): Flow<Result<List<ActivityRequest>>> = requests(orgId).watch { snapshot ->
+        snapshot.documents.map { d ->
+            @Suppress("UNCHECKED_CAST")
+            ActivityRequest(d.id, Activity(id = "", date = d.getString("date").orEmpty(), kind = d.getString("kind").orEmpty(),
+                involvement = d.getString("involvement") ?: Activity.HELD, title = d.getString("title").orEmpty(),
+                partners = (d.get("partners") as? List<*>).orEmpty().filterIsInstance<String>(), place = d.getString("place").orEmpty(),
+                members = (d.get("members") as? List<Map<String, Any?>>).orEmpty().mapNotNull { m ->
+                    (m["id"] as? String)?.let { ActivityMember(it, m["name"] as? String ?: "") } },
+                guests = (d.get("guests") as? List<*>).orEmpty().filterIsInstance<String>(), notes = d.getString("notes").orEmpty(),
+                fromMeeting = d.getString("fromMeeting").orEmpty()),
+                d.getString("groupName").orEmpty(), d.getString("requestedBy").orEmpty(), d.getString("requestedByEmail").orEmpty())
+        }.sortedBy { it.activity.date }
+    }
+
+    /** Whether this person has sent [meeting] ("<group id>/<meeting id>") and it still waits, live; null until known. */
+    fun watchMyRequest(orgId: String, meeting: String): Flow<Result<Boolean>> =
+        requests(orgId).document(fromMeetingId(meeting)).watch { it.exists() }
+
+    /** Sends a held meeting's prepared [activity] to those who record activities, in [byName]'s name, with its history entry. */
+    suspend fun sendRequest(orgId: String, activity: Activity, groupName: String, byName: String, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            val data = hashMapOf<String, Any>(
+                "date" to activity.date, "kind" to activity.kind, "involvement" to activity.involvement, "title" to activity.title.trim(),
+                "partners" to activity.partners, "place" to activity.place.trim(),
+                "members" to activity.members.map { mapOf("id" to it.id, "name" to it.name) }, "guests" to activity.guests,
+                "notes" to activity.notes.trim(), "fromMeeting" to activity.fromMeeting, "groupName" to groupName.trim(),
+                "requestedBy" to byName.trim().take(200), "requestedByEmail" to actor.email,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+            db.batch().apply {
+                set(requests(orgId).document(fromMeetingId(activity.fromMeeting)), data)
+                set(db.collection("organizations/$orgId/auditLog").document(),
+                    historyEntry(actor, "member", "activity.requested", activity.title.ifBlank { activity.date }))
+            }.commit().await()
+            ActionResult.Done
+        }
+
+    /** Lets a waiting meeting go without adding it (those who record activities), with its history entry. */
+    suspend fun dropRequest(orgId: String, request: ActivityRequest, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch().apply {
+            delete(requests(orgId).document(request.id))
+            set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", "activity.request_dropped", request.activity.title.ifBlank { request.activity.date }))
+        }.commit().await()
+        ActionResult.Done
+    }
 
     /** Whether an activity was prepared from [meeting] ("<group id>/<meeting id>"), live: false when none, null until read. */
     fun watchFromMeeting(orgId: String, meeting: String): Flow<Result<Boolean>> =
@@ -462,9 +540,11 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         if (activity.id.isEmpty() && activity.fromMeeting.isNotEmpty()) {
             // Added from a meeting: read and written as one step, so if a colleague adds it at the same moment, one of
             // the two finds it there and is told so, instead of writing over it (reviewer, 2026-12-27).
+            // A request to add it, if one waits, goes with it.
+            val request = requests(orgId).document(fromMeetingId(activity.fromMeeting))
             val added = db.runTransaction { t ->
                 if (t.get(ref).exists()) false
-                else { t.set(ref, data); names?.let { t.set(namesDoc(orgId), it) }; t.set(log, history); true }
+                else { t.set(ref, data); names?.let { t.set(namesDoc(orgId), it) }; t.set(log, history); t.delete(request); true }
             }.await()
             if (!added) return@attempt ActionResult.Problem(R.string.meeting_in_activities)
         } else db.batch().apply {

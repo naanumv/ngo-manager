@@ -33,7 +33,8 @@ private sealed interface Place {
     data class Details(val activity: Activity) : Place
     /** Certificates for those who took part in [activity] and have none of that kind from it yet. */
     data class Certificates(val activity: Activity) : Place
-    data class Edit(val start: Activity?) : Place
+    /** [request]: opened from a meeting sent to Activities, which goes once it is added or let go. */
+    data class Edit(val start: Activity?, val request: mv.mns.ngo.data.ActivityRequest? = null) : Place
     data object Setup : Place
     data object Import : Place
     data class Field(val field: mv.mns.ngo.data.FormField?) : Place
@@ -107,6 +108,9 @@ fun ActivitiesArea(
         }
     }
 
+    // Meetings sent from committees, waiting to be added (owner, 2026-12-27), for those who record activities.
+    var requests by remember { mutableStateOf<List<mv.mns.ngo.data.ActivityRequest>>(emptyList()) }
+    LaunchedEffect(reload, canEdit) { if (canEdit) source.watchRequests(orgId).collect { answer -> answer.getOrNull()?.let { requests = it } } }
     val all = (state as? ActivitiesList.Loaded)?.list.orEmpty()
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -143,7 +147,9 @@ fun ActivitiesArea(
                 partnerGroups = if (canEdit) mv.mns.ngo.data.PartnerNames.alike(all, settings.partnersApart).size else 0,
                 onPartners = { returnTo = "partners"; go(Place.Partners) },
                 pastGuests = if (canEdit && keepIn.any { it.id == mv.mns.ngo.data.BuiltInGroups.GUESTS }) mv.mns.ngo.data.PastGuests.of(all).size else 0,
-                onPastGuests = { returnTo = "past-guests"; go(Place.PastGuests) }
+                onPastGuests = { returnTo = "past-guests"; go(Place.PastGuests) },
+                requests = requests,
+                onRequest = { r -> returnTo = null; go(Place.Edit(r.activity, r)) }
             )
         }
         is Place.Details -> {
@@ -219,6 +225,7 @@ fun ActivitiesArea(
                     }
                 },
                 onCancel = back,
+                onDrop = shown.request?.let { r -> { run(R.string.activity_request_dropped, { source.dropRequest(orgId, r, actor) }) { place = Place.List } } },
                 memberForm = memberForm,
                 officeHolders = officeHolders,
                 others = others.values.filter { it.current }.map { mv.mns.ngo.data.ActivityMember(it.id, it.name) to it.roles },

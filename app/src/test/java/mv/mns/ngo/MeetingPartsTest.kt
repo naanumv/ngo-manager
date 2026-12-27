@@ -11,6 +11,7 @@ import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.ui.meetings.FORM_RECORD
 import mv.mns.ngo.ui.meetings.MeetingPage
 import mv.mns.ngo.ui.meetings.MeetingRights
+import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -72,7 +73,7 @@ class MeetingPartsTest {
             discussed = listOf(mv.mns.ngo.data.Discussed("x", "Plans")))
         compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MeetingView(m, Group("ed", "Education committee"), listOf("m:1" to "Ali"), rights,
             busy = false, notice = null, tasks = null, minutes = { emptyList() }, onApprove = {}, onCorrection = {}, onChange = {}, onStart = null,
-            onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {}, onToActivity = {}, onCommitteeNote = {}) } }
+            onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {}, toActivities = mv.mns.ngo.ui.meetings.ActivityLink(onAdd = {}), onCommitteeNote = {}) } }
         org.junit.Assert.assertTrue(compose.classicRows().toString(), "Add to Activities" in compose.classicRows().joinToString("|"))
         // A note for the committee about it, in its own notes (no second kind of private note).
         org.junit.Assert.assertTrue(compose.classicRows().toString(), "Write a committee note about this meeting" in compose.classicRows().joinToString("|"))
@@ -85,9 +86,36 @@ class MeetingPartsTest {
         val m = Meeting("m1", "2026-12-21", held = true, status = Meeting.APPROVED, present = listOf("m:1"))
         var added = false
         compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MinutesPage("Executive committee meeting", listOf("Present", "Ali"), null, onBack = {},
-            first = mv.mns.ngo.ui.meetings.activityRow(m, null, busy = false) { added = true }) } }
+            first = mv.mns.ngo.ui.meetings.activityRow(m, mv.mns.ngo.ui.meetings.ActivityLink(onAdd = { added = true }), busy = false)) } }
         assertEquals("Add to Activities", compose.classicRows().first())
         compose.tapRow("Add to Activities")
         org.junit.Assert.assertTrue(added)
+    }
+
+    @Test
+    fun aJointMeetingKeptByAnotherCommitteeReadsNameFirstAsOwnMeetingsDo() {
+        // Owner, 2026-12-27: in Hingaa committee the joint meeting began with its date, its own meetings with their name.
+        var row: ClassicRow.Item? = null
+        compose.setContent { NgoTheme { row = mv.mns.ngo.ui.meetings.jointRow(mv.mns.ngo.data.JointMeeting("m1", "tc", "thauleemee committee",
+            "2026-12-21", "Keerithi Quraana Behey Qaumee Marukaza Eku", held = true), "open") {} } }
+        compose.waitForIdle()
+        assertEquals("Keerithi Quraana Behey Qaumee Marukaza Eku", row!!.line)
+        assertEquals("Dec 21, 2026. Kept by thauleemee committee.", row!!.detail)
+    }
+
+    @Test
+    fun oneWhoCannotRecordActivitiesSendsTheMeetingThereAndIsToldItWaits() {
+        // Owner, 2026-12-27: a minute taker or chair without the right to record activities sends it, to be added.
+        val m = Meeting("m1", "2026-12-21", held = true, status = Meeting.APPROVED, present = listOf("m:1"))
+        var sent = false
+        val waiting = androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MinutesPage("Executive committee meeting", listOf("Present", "Ali"), null, onBack = {},
+            first = mv.mns.ngo.ui.meetings.activityRow(m, mv.mns.ngo.ui.meetings.ActivityLink(sent = waiting.value, onSend = { sent = true }), busy = false)) } }
+        assertEquals("Send to Activities", compose.classicRows().first())
+        compose.tapRow("Send to Activities")
+        org.junit.Assert.assertTrue(sent)
+        waiting.value = true
+        compose.waitForIdle()
+        assertEquals("Sent to Activities, waiting to be added.", compose.classicRows().first())
     }
 }

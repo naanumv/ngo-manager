@@ -212,8 +212,16 @@ fun MeetingsArea(
     /** Another group's people and the emails of those who use the app (key -> email): for joint meetings. */
     peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() },
     emailsOf: (Group) -> Map<String, String> = { emptyMap() },
-    /** For those who record activities: a held meeting offers to become one (reviewer, 2026-12-21). */
-    onToActivity: ((Meeting) -> Unit)? = null,
+    /**
+     * For those who record activities: a held meeting offers to become one (reviewer, 2026-12-21), with the activity
+     * already filled in from it (owner, 2026-12-27).
+     */
+    onToActivity: ((Meeting, mv.mns.ngo.data.Activity) -> Unit)? = null,
+    /**
+     * Activities is on but this person cannot record activities: its chairs and those who record its meetings send a
+     * held meeting there instead, to be added by those who can (owner, 2026-12-27).
+     */
+    sendsToActivities: Boolean = false,
     source: MeetingsSource = MeetingsSource()
 ) {
     mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.groupTopic(orgId, group.id))
@@ -436,16 +444,35 @@ fun MeetingsArea(
             if (onToActivity != null && meeting.held) LaunchedEffect(meeting.id) {
                 mv.mns.ngo.data.ActivitiesSource().watchFromMeeting(orgId, "${group.id}/${meeting.id}").collect { a -> a.getOrNull()?.let { inActivities = it } }
             }
+            // Sent by this person and still waiting to be added, for those who send it rather than add it.
+            val sends = onToActivity == null && sendsToActivities && (rights.canRecord || rights.isChair)
+            var sentByMe by remember(meeting.id) { mutableStateOf<Boolean?>(null) }
+            if (sends && meeting.held) LaunchedEffect(meeting.id) {
+                mv.mns.ngo.data.ActivitiesSource().watchMyRequest(orgId, "${group.id}/${meeting.id}").collect { a -> a.getOrNull()?.let { sentByMe = it } }
+            }
+            val decisionsHeading = stringResource(R.string.minutes_heading_decisions)
+            val discussedHeading = stringResource(R.string.discussed_heading)
+            val heading = stringResource(R.string.meeting_heading, group.name)
+            fun draft() = mv.mns.ngo.data.ActivityRules.fromMeeting(meeting, group.id, heading, peopleAt(meeting), decisionsHeading, discussedHeading)
+            val toActivities = when {
+                onToActivity != null -> ActivityLink(inActivities, onAdd = { onToActivity(meeting, draft()) })
+                sends -> ActivityLink(sent = sentByMe, onSend = {
+                    act(R.string.meeting_sent_to_activities_done, {
+                        mv.mns.ngo.data.ActivitiesSource().sendRequest(orgId, draft(), group.name, rights.myName, actor)
+                    }) {}
+                })
+                else -> null
+            }
             // Once approved, those who do not record it read it as its minutes. Whoever may add activities still finds
             // "Add to Activities" there (owner, 2026-12-27: the owner, not the committee's minute taker, never saw it).
             if (meeting.held && meeting.approved && !rights.canRecord) {
                 MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() },
-                    first = activityRow(meeting, inActivities, busy, onToActivity?.let { go -> { go(meeting) } }), headings = template.headings)
+                    first = activityRow(meeting, toActivities, busy), headings = template.headings)
                 return
             }
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
                 counted = countedAt(meeting), membersOf = { g -> membersAt(meeting, g) },
-                inActivities = inActivities, onToActivity = onToActivity?.let { go -> { go(meeting) } },
+                toActivities = toActivities,
                 onCommitteeNote = onCommitteeNote?.takeIf { meeting.jointWith.isNotEmpty() }?.let { write -> { write(group.id, meetingName(meeting), meeting.id) } },
                 jointGroups = meeting.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }, peopleOf = peopleOf,
                 tasks = tasks,
@@ -695,10 +722,7 @@ fun MeetingsArea(
                 }
                 if (joint.isNotEmpty()) {
                     add(ClassicRow.Heading("h-joint", pluralStringResource(R.plurals.meetings_joint_heading, joint.size, joint.size)))
-                    joint.forEach { j ->
-                        add(ClassicRow.Item("j-${j.id}", listOf(Dates.shown(j.date), j.title).filter { it.isNotBlank() }.joinToString(", "),
-                            stringResource(R.string.meeting_joint_kept_by, j.fromName), openLabel) { notice = null; jointOpen = j.id })
-                    }
+                    joint.forEach { j -> add(jointRow(j, openLabel) { notice = null; jointOpen = j.id }) }
                 }
                 add(ClassicRow.Heading("count", pluralStringResource(R.plurals.meetings_count, held.size, held.size)))
                 if (held.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_none), tone = ClassicRow.EMPTY))
@@ -743,8 +767,7 @@ internal fun MeetingView(
     jointGroups: List<Group> = emptyList(),
     peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() },
     /** Whether it is in Activities already (null until known), and adding it; null: not offered to this person. */
-    inActivities: Boolean? = null,
-    onToActivity: (() -> Unit)? = null,
+    toActivities: ActivityLink? = null,
     /** At a joint meeting: a note for this committee about it, in its notes, which the other committees never see. */
     onCommitteeNote: (() -> Unit)? = null,
     /** Who counts at it: the members on its day (all committees at a joint meeting), and one committee's. */
@@ -859,7 +882,7 @@ internal fun MeetingView(
                     add(ClassicRow.Action("task-give", stringResource(R.string.meeting_task_give), enabled = !busy) { tasks.onGive(meeting, null) })
                 }
             }
-            activityRow(meeting, inActivities, busy, onToActivity)?.let { add(it) }
+            activityRow(meeting, toActivities, busy)?.let { add(it) }
             if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
                 add(ClassicRow.Action("approve", stringResource(R.string.meeting_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
             }
@@ -1831,16 +1854,35 @@ internal fun DecisionPage(
 }
 
 /**
+ * A joint meeting another committee keeps, read as the committee's own meetings are (owner, 2026-12-27): its name
+ * first, then when, then who keeps it. The committees sign, as its approval is the keeping committee's to show.
+ */
+@Composable
+internal fun jointRow(j: mv.mns.ngo.data.JointMeeting, openLabel: String, onOpen: () -> Unit): ClassicRow.Item =
+    ClassicRow.Item("j-${j.id}", j.title.ifBlank { stringResource(R.string.meeting_heading, j.fromName) },
+        sentences(listOf(Dates.shown(j.date), stringResource(R.string.meeting_joint_kept_by, j.fromName))), openLabel,
+        R.drawable.ic_tool_groups, STATE_PLANNED, onOpen)
+
+/**
  * Meeting to activity: once (one link), for every official meeting held, wherever the meeting is read. Offered unless
  * known to be there already (owner, 2026-12-27: it never showed while the check had not answered); adding it twice is
  * refused anyway, as it is added in one step under the meeting's own id.
  */
 @Composable
-internal fun activityRow(meeting: Meeting, inActivities: Boolean?, busy: Boolean, onToActivity: (() -> Unit)?): ClassicRow? = when {
-    onToActivity == null || !meeting.official || !meeting.held || meeting.notHeld -> null
-    inActivities == true -> ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities))
-    else -> ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = onToActivity)
+internal fun activityRow(meeting: Meeting, link: ActivityLink?, busy: Boolean): ClassicRow? = when {
+    link == null || !meeting.official || !meeting.held || meeting.notHeld -> null
+    link.onAdd != null && link.added == true -> ClassicRow.Line("in-activities", stringResource(R.string.meeting_in_activities))
+    link.onAdd != null -> ClassicRow.Action("to-activity", stringResource(R.string.meeting_to_activity), enabled = !busy, onClick = link.onAdd)
+    link.onSend != null && link.sent == true -> ClassicRow.Line("sent-to-activities", stringResource(R.string.meeting_sent_to_activities), tone = ClassicRow.WAIT)
+    link.onSend != null -> ClassicRow.Action("send-to-activities", stringResource(R.string.meeting_send_to_activities), enabled = !busy, onClick = link.onSend)
+    else -> null
 }
+
+/**
+ * What a held meeting offers toward Activities: adding it ([onAdd], for those who record activities; [added] once it is
+ * there), or sending it to them ([onSend]; [sent] while this person's request waits). Null values: not known yet.
+ */
+internal data class ActivityLink(val added: Boolean? = null, val onAdd: (() -> Unit)? = null, val sent: Boolean? = null, val onSend: (() -> Unit)? = null)
 
 /**
  * A group's meetings as those outside it see them: only what it has shared with everyone (when,

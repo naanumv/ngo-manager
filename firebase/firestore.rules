@@ -1865,6 +1865,38 @@ service cloud.firestore {
         allow delete: if can(org, 'activities.edit') || clearingTests(org);
       }
 
+      // -- A held meeting sent to Activities by one of its committee's people who cannot record activities (owner,
+      //    2026-12-27): it waits, already filled in, for those who record activities, who add it or let it go. One per
+      //    meeting, under the id its activity will have; not sent once that activity exists. --
+      match /activityRequests/{req} {
+        function validRequest() {
+          let d = request.resource.data;
+          let from = d.get('fromMeeting', '');
+          return d.keys().hasOnly(['date', 'kind', 'involvement', 'title', 'partners', 'place', 'members', 'guests', 'notes',
+                                   'fromMeeting', 'groupName', 'requestedBy', 'requestedByEmail', 'updatedBy', 'updatedAt'])
+            && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && d.title is string && d.title.size() <= 300 && d.notes is string && d.notes.size() <= 20000
+            && d.members is list && d.members.size() <= 1000 && d.guests is list && d.guests.size() <= 1000
+            && d.requestedByEmail == myEmail() && d.requestedBy is string && d.requestedBy.size() <= 200
+            && from is string && from.split('/').size() == 2 && req == 'meeting_' + from.replace('/', '_');
+        }
+        // Sent by someone in the meeting's committee, about a meeting held there, not yet in Activities.
+        function fromTheirMeeting() {
+          let from = request.resource.data.fromMeeting.split('/');
+          let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(from[0])).data;
+          return (myEmail() in g.emails || get(accountPath(org)).data.get('position', '') in g.get('orgPositions', [])
+                  || myEmail() in g.get('recorders', []) || myEmail() in g.get('chairEmails', []))
+            && get(/databases/$(database)/documents/organizations/$(org)/groups/$(from[0])/meetings/$(from[1])).data.get('held', true) == true
+            && !exists(/databases/$(database)/documents/organizations/$(org)/activities/$(req));
+        }
+        // Those who record activities see them all; the sender sees their own (to know it was sent).
+        allow get: if can(org, 'activities.edit') || (member(org) && (resource == null || resource.data.requestedByEmail == myEmail()));
+        allow list: if can(org, 'activities.edit');
+        allow create: if member(org) && featureOn(org, 'activities.edit') && validRequest() && stamped() && fromTheirMeeting();
+        allow update: if false;
+        allow delete: if can(org, 'activities.edit') || (member(org) && resource.data.requestedByEmail == myEmail()) || clearingTests(org);
+      }
+
       // -- History of changes: anyone working in the organisation adds entries about their own
       //    actions; nobody can edit or delete an entry. The platform admin records its actions on
       //    the organisation here too, so the organisation sees them, but cannot read the history. --

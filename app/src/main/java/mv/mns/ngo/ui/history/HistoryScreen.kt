@@ -315,6 +315,8 @@ fun historySentence(entry: HistoryEntry): String {
         "activity.added" -> stringResource(R.string.history_activity_added, who, about)
         "activity.changed" -> stringResource(R.string.history_activity_changed, who, about)
         "activity.deleted" -> stringResource(R.string.history_activity_deleted, who, about)
+        "activity.requested" -> stringResource(R.string.history_activity_requested, who, about)
+        "activity.request_dropped" -> stringResource(R.string.history_activity_request_dropped, who, about)
         "activity.partner_renamed" -> stringResource(R.string.history_partner_renamed, who, about, entry.details.firstOrNull().orEmpty())
         "activity.kinds" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_activity_kinds, who)

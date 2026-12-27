@@ -178,7 +178,10 @@ fun ActivitiesListScreen(
     onPartners: () -> Unit = {},
     /** How many guest names in past activities are not kept in People yet (offered to bring in when more than none). */
     pastGuests: Int = 0,
-    onPastGuests: () -> Unit = {}
+    onPastGuests: () -> Unit = {},
+    /** Meetings sent from committees, waiting to be added (owner, 2026-12-27), first, for those who record activities. */
+    requests: List<mv.mns.ngo.data.ActivityRequest> = emptyList(),
+    onRequest: (mv.mns.ngo.data.ActivityRequest) -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which activities are shown (owner, 2026-11-16): this year unless the person chooses otherwise. Each condition
@@ -212,6 +215,15 @@ fun ActivitiesListScreen(
             onExport?.takeIf { hasActivities }?.let { ClassicRow.Chip("export", stringResource(R.string.activity_export), R.drawable.ic_action_export, it) },
             if (canSetUp) ClassicRow.Chip("setup", stringResource(R.string.activity_setup_heading), R.drawable.ic_action_settings, onKinds) else null)
         if (tools.isNotEmpty()) add(ClassicRow.Chips("tools", tools))
+        // Waiting to be added: each opens its activity already filled in, to check and add.
+        if (canEdit && requests.isNotEmpty()) {
+            add(ClassicRow.Heading("h-requests", pluralStringResource(R.plurals.activity_requests_heading, requests.size, requests.size)))
+            requests.forEach { r ->
+                add(ClassicRow.Item("r-${r.id}", r.activity.title.ifBlank { r.groupName },
+                    stringResource(R.string.activity_request_detail, Dates.shown(r.activity.date), r.requestedBy), openLabel,
+                    R.drawable.ic_tone_wait) { onRequest(r) })
+            }
+        }
         when (state) {
             ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is ActivitiesList.Problem -> {
@@ -394,7 +406,9 @@ fun ActivityEditScreen(
      */
     newGuestsInto: String? = null,
     /** Those of [others] in the Guests group: offered first when a guest is chosen. */
-    inGuests: Set<String> = emptySet()
+    inGuests: Set<String> = emptySet(),
+    /** Opened from a meeting sent to Activities: lets it go without adding it (owner, 2026-12-27). */
+    onDrop: (() -> Unit)? = null
 ) {
     val isNew = start == null || start.id.isEmpty()
     var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
@@ -828,6 +842,11 @@ fun ActivityEditScreen(
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
+        }
+        onDrop?.let { drop ->
+            TextButton(onClick = drop, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.activity_request_drop))
+            }
         }
     }
     LaunchedEffect(backFromPicking) { if (backFromPicking) runCatching { pickFocus.requestFocus() } }

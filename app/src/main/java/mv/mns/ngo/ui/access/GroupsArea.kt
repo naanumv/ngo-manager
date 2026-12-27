@@ -70,7 +70,9 @@ fun GroupsArea(
     /** How this person is named (their member record), for those reading their notices and confirmations. */
     myName: String? = null,
     /** For those who record activities: a held meeting becomes an activity draft (group, meeting). */
-    onToActivity: ((Group, mv.mns.ngo.data.Meeting) -> Unit)? = null,
+    onToActivity: ((Group, mv.mns.ngo.data.Meeting, mv.mns.ngo.data.Activity) -> Unit)? = null,
+    /** Activities is on but this person cannot record activities: meetings are sent there instead (owner, 2026-12-27). */
+    sendsToActivities: Boolean = false,
     source: GroupsSource = GroupsSource(),
     access: AccessSource = AccessSource(),
     people: PeopleSource = PeopleSource(),
@@ -219,7 +221,8 @@ fun GroupsArea(
                     onOpen = { meetingTask = it }),
                 peopleOf = ::peopleOf,
                 emailsOf = ::emailsOf,
-                onToActivity = onToActivity?.let { go -> { m: mv.mns.ngo.data.Meeting -> go(group, m) } },
+                onToActivity = onToActivity?.let { go -> { m: mv.mns.ngo.data.Meeting, a: mv.mns.ngo.data.Activity -> go(group, m, a) } },
+                sendsToActivities = sendsToActivities,
                 onBack = back
             )
         } else {

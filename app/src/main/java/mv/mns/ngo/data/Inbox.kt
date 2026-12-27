@@ -29,6 +29,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
         const val TASKS_DUE = "tasks_due"
         /** Signatures waiting for approval, for those who approve them (owner, 2026-12-20). */
         const val SIGNATURES = "signatures"
+        /** Meetings sent from committees to be added to Activities, for those who record activities (owner, 2026-12-27). */
+        const val ACTIVITIES = "activities"
     }
 }
 
@@ -38,7 +40,7 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
  */
 class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource(),
                   private val applications: ApplicationsSource = ApplicationsSource(), private val tasks: TasksSource = TasksSource(),
-                  private val signatures: SignaturesSource = SignaturesSource()) {
+                  private val signatures: SignaturesSource = SignaturesSource(), private val activities: ActivitiesSource = ActivitiesSource()) {
 
     fun watch(membership: Membership, email: String, linked: Boolean, seen: Long, moneySeen: Long = 0): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
@@ -91,8 +93,13 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
             else signatures.watchAll(membership.orgId, approvedOnly = false).map { answer ->
                 listOfNotNull(answer.getOrNull().orEmpty().count { !it.approved }.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.SIGNATURES, it) })
             }
+        val meetingsToAdd: Flow<List<WaitingItem>> =
+            if (!membership.can(Permission.EditActivities.id)) flowOf(emptyList())
+            else activities.watchRequests(membership.orgId).map { answer ->
+                listOfNotNull(answer.getOrNull()?.size?.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.ACTIVITIES, it) })
+            }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks, toApprove)) { parts -> parts.flatMap { it } }
+        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks, toApprove, meetingsToAdd)) { parts -> parts.flatMap { it } }
     }
 }
 

@@ -458,10 +458,11 @@ fun SignedInArea(
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart, sharedMeeting) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; sharedMeeting = null; leaveTool() },
             start = groupsStart, myName = person.name?.ifBlank { null }, startPlanLink = sharedMeeting,
-            onToActivity = if (current.can(Permission.EditActivities.id) && canSeeActivities(current)) ({ g, m ->
-                activityDraft = mv.mns.ngo.data.ActivityRules.fromMeeting(m, g.id, context.getString(R.string.meeting_heading, g.name)) to (g.id to m.id)
+            onToActivity = if (current.can(Permission.EditActivities.id) && canSeeActivities(current)) ({ g, m, a ->
+                activityDraft = a to (g.id to m.id)
                 tool = TOOL_ACTIVITIES
-            }) else null) }
+            }) else null,
+            sendsToActivities = current.has(mv.mns.ngo.data.Feature.Activities) && !current.can(Permission.EditActivities.id)) }
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
         mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = { sharedReport = null; leaveTool() }, myName = person.name?.ifBlank { null } ?: actor.email,
             startShared = sharedReport)
@@ -585,6 +586,11 @@ fun SignedInArea(
                     pluralStringResource(R.plurals.tasks_due_waiting, item.count, item.count),
                     stringResource(R.string.tasks_due_waiting_detail)) {
                     backFromTool = null; tool = TOOL_TASKS
+                }
+                WaitingItem.ACTIVITIES -> HomeWaiting(WAITING_ACTIVITIES,
+                    pluralStringResource(R.plurals.activity_requests_waiting, item.count, item.count),
+                    stringResource(R.string.activity_requests_waiting_detail)) {
+                    backFromTool = null; activityDraft = null; tool = TOOL_ACTIVITIES
                 }
                 WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
                     pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
@@ -727,6 +733,7 @@ private const val WAITING_TASKS_DUE = HomeWaiting.PREFIX + WaitingItem.TASKS_DUE
 private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLICATIONS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
+private const val WAITING_ACTIVITIES = HomeWaiting.PREFIX + WaitingItem.ACTIVITIES
 private const val WAITING_MY_MONEY = HomeWaiting.PREFIX + WaitingItem.MY_MONEY
 
 /** "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval." Only the parts not zero, most urgent first. */

@@ -7066,4 +7066,21 @@
         <item quantity="other">%d comments</item>
     </plurals>
     <string name="policy_comments_latest">Latest on %1$s</string>
+    <string name="meeting_send_to_activities">Send to Activities</string>
+    <string name="meeting_sent_to_activities">Sent to Activities, waiting to be added.</string>
+    <string name="meeting_sent_to_activities_done">Sent to Activities. Those who record activities will add it.</string>
+    <plurals name="activity_requests_heading">
+        <item quantity="one">%1$d meeting sent to be added</item>
+        <item quantity="other">%1$d meetings sent to be added</item>
+    </plurals>
+    <string name="activity_request_detail">%1$s. Sent by %2$s.</string>
+    <string name="activity_request_drop">Don\'t add it</string>
+    <string name="activity_request_dropped">Let go. It was not added to Activities.</string>
+    <plurals name="activity_requests_waiting">
+        <item quantity="one">%1$d meeting to add to Activities</item>
+        <item quantity="other">%1$d meetings to add to Activities</item>
+    </plurals>
+    <string name="activity_requests_waiting_detail">Sent from committee meetings, already filled in</string>
+    <string name="history_activity_requested">%1$s sent the meeting %2$s to Activities.</string>
+    <string name="history_activity_request_dropped">%1$s let go of the meeting %2$s sent to Activities, without adding it.</string>
 </resources>

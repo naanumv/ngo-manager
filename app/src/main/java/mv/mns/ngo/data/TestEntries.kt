@@ -223,7 +223,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                 listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p
             } + ids("$o/policyComments") + ids("$o/groups").flatMap { g -> ids("${g.path}/policyComments") }
             TestPiece.CALENDAR -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/calendar") + ids("$o/calendarDraft") + ids("$o/classDraws")
-            TestPiece.ACTIVITIES -> ids("$o/activities")
+            TestPiece.ACTIVITIES -> ids("$o/activities") + ids("$o/activityRequests")
             TestPiece.TASKS -> if (!has(orgId, Feature.Tasks)) emptyList() else ids("$o/tasks").flatMap { t -> ids("${t.path}/log") + t }
             TestPiece.FEE_PAYMENTS -> if (!has(orgId, Feature.Fees)) emptyList() else ids("$o/feePayments")
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
@@ -334,7 +334,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.MEMBER_CHANGES to size("$o/changeRequests"),
             TestPiece.MEMBER_LETTERS to size("$o/letters"),
             TestPiece.MEMBER_CERTIFICATES to size("$o/certificates"),
-            TestPiece.ACTIVITIES to size("$o/activities"),
+            TestPiece.ACTIVITIES to size("$o/activities") + size("$o/activityRequests"),
             TestPiece.TASKS to if (has(orgId, Feature.Tasks)) size("$o/tasks") else 0,
             TestPiece.FEE_PAYMENTS to if (has(orgId, Feature.Fees)) size("$o/feePayments") else 0,
             TestPiece.MEETINGS_HELD to groups.sumOf { size("${it.path}/meetings") },

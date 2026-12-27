@@ -42,7 +42,7 @@ class LargeTextTest {
         compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MeetingView(m, ed, people, rights, busy = false, notice = null, tasks = null,
             minutes = { emptyList() }, onApprove = {}, onCorrection = {}, onChange = {}, onStart = null, onJoinLive = null, onCancelMeeting = null,
             onRecordIt = null, onRemove = null, onBack = {}, jointGroups = listOf(hg), peopleOf = { g -> if (g.id == "ed") people else listOf("e" to "Mohamed") },
-            onToActivity = {}, onCommitteeNote = {}) } }
+            toActivities = mv.mns.ngo.ui.meetings.ActivityLink(onAdd = {}), onCommitteeNote = {}) } }
         val rows = compose.classicRows().joinToString("|")
         // (A row of figures is read by its first figure here; each figure is its own view.)
         listOf("Minutes approved", "Present", "Quorum", "Education committee: Present: 2 of 4",

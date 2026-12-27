@@ -371,20 +371,61 @@ class ActivitiesTest {
     }
 
     @Test
-    fun aMeetingBecomesAnActivityDraftWithoutItsDiscussionsDecisionsOrNotes() {
-        // Reviewer, 2026-12-21: date, title, place and outside organisations; nothing confidential; one link per meeting.
+    fun aMeetingBecomesAnActivityFilledInFromIt() {
+        // Owner, 2026-12-27: kind Meeting, the members present (any committee at a joint meeting), others present as
+        // guests, and its decisions and discussions as the notes; never its own private notes. One link per meeting.
         val m = mv.mns.ngo.data.Meeting("m1", "2026-12-20", held = true, place = "Hithadhoo hall", outsideOrgs = listOf("Ministry of Education"),
-            minutes = "Private notes", decisions = listOf(mv.mns.ngo.data.Decision("d1", "Keep the budget")),
-            discussed = listOf(mv.mns.ngo.data.Discussed("n1", "Staff matter")))
-        val draft = ActivityRules.fromMeeting(m, "ex", "Executive meeting")
+            minutes = "Private notes", present = listOf("m:p1", "m:p2", "e:guest@x.mv", "m:gone"),
+            decisions = listOf(mv.mns.ngo.data.Decision("d1", "Keep the budget"), mv.mns.ngo.data.Decision("d2", "Hold the camp in March")),
+            discussed = listOf(mv.mns.ngo.data.Discussed("n1", "Staff matter", "Noted for next time")))
+        val people = listOf("m:p1" to "Aminath Ali", "m:p2" to "Ali Sameem", "e:guest@x.mv" to "Hussain Shareef")
+        val draft = ActivityRules.fromMeeting(m, "ex", "Executive meeting", people, "Decisions", "Discussed or noted")
         assertEquals("", draft.id)
         assertEquals("2026-12-20", draft.date)
+        assertEquals("@meeting", draft.kind)
         assertEquals("Executive meeting", draft.title)
         assertEquals("Hithadhoo hall", draft.place)
         assertEquals(listOf("Ministry of Education"), draft.partners)
         assertEquals("ex/m1", draft.fromMeeting)
-        assertEquals("", draft.notes)
+        assertEquals(listOf(ActivityMember("p1", "Aminath Ali"), ActivityMember("p2", "Ali Sameem")), draft.members)
+        assertEquals(listOf("Hussain Shareef"), draft.guests)
+        assertEquals("Decisions\n1. Keep the budget\n2. Hold the camp in March\n\nDiscussed or noted\n1. Staff matter: Noted for next time", draft.notes)
+        org.junit.Assert.assertFalse(draft.notes.contains("Private notes"))
+        // Nothing decided or discussed: no notes, not empty headings.
+        assertEquals("", ActivityRules.fromMeeting(m.copy(decisions = emptyList(), discussed = emptyList()), "ex", "x", people, "Decisions", "Discussed").notes)
         // Repeating an activity made from a meeting is not that meeting.
         assertEquals("", ActivityRules.repeat(draft.copy(id = "a1"), "2026-12-27").fromMeeting)
+    }
+
+    @Test
+    fun meetingsSentFromCommitteesWaitFirstAndOpenFilledInWithALetGo() {
+        // Owner, 2026-12-27: those who record activities find them first, each opening already filled in.
+        val draft = Activity("", "2026-12-21", "@meeting", Activity.HELD, title = "Keerithi Quraana", fromMeeting = "tc/m1",
+            members = listOf(ActivityMember("p1", "Aminath Ali")), notes = "Decisions\n1. Hold it")
+        val request = mv.mns.ngo.data.ActivityRequest("meeting_tc_m1", draft, "thauleemee committee", "Ali Sameem", "ali@x.mv")
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            NgoTheme {
+                ActivitiesListScreen(ActivitiesList.Loaded(emptyList()), canEdit = true, notice = null, returnTo = null,
+                    onAdd = {}, onOpen = {}, onKinds = {}, onReload = {}, onBack = {}, requests = listOf(request), onRequest = { opened += it.id })
+            }
+        }
+        org.junit.Assert.assertTrue(compose.classicHeading("1 meeting sent to be added"))
+        compose.tapRow("Keerithi Quraana")
+        assertEquals(listOf("meeting_tc_m1"), opened)
+    }
+
+    @Test
+    fun aMeetingSentToActivitiesCanBeLetGoFromItsForm() {
+        var dropped = false
+        val draft = Activity("", "2026-12-21", "@meeting", Activity.HELD, title = "Keerithi Quraana", fromMeeting = "tc/m1")
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.activities.ActivityEditScreen(draft, emptyList(), mv.mns.ngo.data.ActivitySettings(), emptyList(), false, null,
+                    onSave = {}, onCancel = {}, onDrop = { dropped = true })
+            }
+        }
+        compose.onNodeWithText("Don't add it").performScrollTo().performClick()
+        org.junit.Assert.assertTrue(dropped)
     }
 }
