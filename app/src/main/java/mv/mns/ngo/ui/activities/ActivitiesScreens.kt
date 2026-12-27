@@ -212,11 +212,6 @@ fun ActivitiesListScreen(
             onExport?.takeIf { hasActivities }?.let { ClassicRow.Chip("export", stringResource(R.string.activity_export), R.drawable.ic_action_export, it) },
             if (canSetUp) ClassicRow.Chip("setup", stringResource(R.string.activity_setup_heading), R.drawable.ic_action_settings, onKinds) else null)
         if (tools.isNotEmpty()) add(ClassicRow.Chips("tools", tools))
-        // Offers to tidy, only while there is something to tidy.
-        if (pastGuests > 0) add(ClassicRow.Action("past-guests", pluralStringResource(R.plurals.activity_past_guests_offer, pastGuests, pastGuests),
-            ClassicRow.QUIET, onClick = onPastGuests))
-        if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups),
-            ClassicRow.QUIET, onClick = onPartners))
         when (state) {
             ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is ActivitiesList.Problem -> {
@@ -230,13 +225,17 @@ fun ActivitiesListScreen(
                     val now = today()
                     val thisMonth = state.list.count { it.date.take(7) == now.take(7) }
                     val thisYear = state.list.count { it.date.take(4) == now.take(4) }
-                    add(ClassicRow.Line("counts", stringResource(R.string.activities_counts, thisMonth, thisYear)))
+                    // As two cards (reviewer, 2026-12-27: a compact dashboard before the list).
+                    add(ClassicRow.Figures("counts", listOf(ClassicRow.Figure(stringResource(R.string.activities_stat_month), thisMonth.toString()),
+                        ClassicRow.Figure(stringResource(R.string.activities_stat_year), thisYear.toString()))))
                     // The filter opens on its own page, like the members filter; it says what it shows, and how many.
                     add(ClassicRow.Action("filter", stringResource(R.string.finance_filter_button, filterWords(filter)), dropDown = true) {
                         filtering = true
                     })
                     val inFilter = filter.apply(state.list)
-                    add(ClassicRow.Line("showing", pluralStringResource(R.plurals.activities_showing, state.list.size, inFilter.size, state.list.size), live = true))
+                    // Said only when the filter leaves some out.
+                    if (inFilter.size != state.list.size)
+                        add(ClassicRow.Line("showing", pluralStringResource(R.plurals.activities_showing, state.list.size, inFilter.size, state.list.size), live = true))
                     val shown = ActivityRules.sorted(ActivityRules.matching(inFilter, query))
                     if (shown.isEmpty() && query.isBlank()) {
                         add(ClassicRow.Line("none-year", stringResource(R.string.activities_none_match), live = true, tone = ClassicRow.EMPTY))
@@ -255,6 +254,11 @@ fun ActivitiesListScreen(
                 }
             }
         }
+        // Offers to tidy, only while there is something to tidy, after the list: occasional, not in the way of it.
+        if (pastGuests > 0) add(ClassicRow.Action("past-guests", pluralStringResource(R.plurals.activity_past_guests_offer, pastGuests, pastGuests),
+            ClassicRow.QUIET, onClick = onPastGuests))
+        if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups),
+            ClassicRow.QUIET, onClick = onPartners))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
     }
     ClassicPage(top = {

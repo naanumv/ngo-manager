@@ -1497,7 +1497,6 @@
     <string name="activities_entry_detail">What we did and took part in, day by day</string>
     <string name="activities_add">Record an activity</string>
     <string name="activities_none">No activities recorded yet.</string>
-    <string name="activities_counts">This month: %1$d. This year: %2$d.</string>
     <string name="activities_search">Search activities</string>
     <string name="activities_month">%1$s (%2$d)</string>
     <string name="kind_meeting">Meeting</string>
@@ -6988,4 +6987,6 @@
     <string name="decision_approves_report_help">The annual report then says it was approved here, with the votes.</string>
     <string name="reports_fill_approved_votes">Approved at the annual general meeting held on %1$s: %2$d members voted, %3$d for, %4$d against, %5$d abstained.</string>
     <string name="reports_fill_plans_proposed">The plans below are proposed, from next year\'s budgets, for the general meeting to approve.</string>
+    <string name="activities_stat_month">This month</string>
+    <string name="activities_stat_year">This year</string>
 </resources>

@@ -1286,7 +1286,6 @@
     <string name="activities_entry_detail">ކޮންމެ ދުވަހަކު ކުރި އަދި ބައިވެރިވި ކަންތައްތައް</string>
     <string name="activities_add">ހަރަކާތެއް ރެކޯޑު ކުރޭ</string>
     <string name="activities_none">އަދި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
-    <string name="activities_counts">މި މަހު: %1$d. މި އަހަރު: %2$d.</string>
     <string name="activities_search">ހަރަކާތްތައް ހޯއްދަވާ</string>
     <string name="activities_month">%1$s (%2$d)</string>
     <string name="kind_meeting">ބައްދަލުވުން</string>
