@@ -1170,13 +1170,15 @@ internal fun MeetingPage(
                 SectionTitle(stringResource(R.string.meeting_parts_heading))
                 Section {
                     val presentCount = (groupPeople + jointPeople(jointWith)).map { it.first }.distinct().count { it in present }
+                    val nothingYet = stringResource(R.string.meeting_part_empty)
                     listOf(
                         PART_DETAILS to (stringResource(R.string.meeting_part_details) to listOf(Dates.shown(date), time, place).filter { it.isNotBlank() }.joinToString(", ")),
                         PART_PEOPLE to (stringResource(R.string.meeting_attendance) to stringResource(R.string.meeting_part_people_said, presentCount, apologies.size)),
-                        PART_DISCUSSED to (stringResource(R.string.discussed_heading) to discussed.size.toString()),
-                        PART_DECISIONS to (stringResource(R.string.meeting_part_decisions) to decisions.size.toString()),
+                        // What each holds in words, not a bare number (reviewer, 2026-12-27): its first items, or nothing yet.
+                        PART_DISCUSSED to (stringResource(R.string.discussed_heading) to (partSummary(discussed.map { it.title }) ?: nothingYet)),
+                        PART_DECISIONS to (stringResource(R.string.meeting_part_decisions) to (partSummary(decisions.map { it.text }) ?: nothingYet)),
                         PART_NOTES to (stringResource(notesLabel) to stringResource(if (minutes.isBlank() && closingNote.isBlank()) R.string.meeting_part_empty else R.string.meeting_part_written)),
-                        PART_FOLLOW_UPS to (stringResource(R.string.follow_ups_heading) to followUps.size.toString())
+                        PART_FOLLOW_UPS to (stringResource(R.string.follow_ups_heading) to (partSummary(followUps.map { it.what }) ?: nothingYet))
                     ).forEachIndexed { i, (id, words) ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(verticalAlignment = Alignment.CenterVertically,
@@ -1494,6 +1496,14 @@ private const val PART_DECISIONS = "decisions"
 private const val PART_NOTES = "notes"
 private const val PART_FOLLOW_UPS = "follow-ups"
 private val MEETING_PARTS = listOf(PART_DETAILS, PART_PEOPLE, PART_DISCUSSED, PART_DECISIONS, PART_NOTES, PART_FOLLOW_UPS)
+
+/** A part's first two items in short ("Book the boat; Call the council …"), or null when it has none. */
+internal fun partSummary(items: List<String>): String? {
+    val shown = items.filter { it.isNotBlank() }
+    if (shown.isEmpty()) return null
+    fun short(t: String) = t.trim().replace(Regex("\\s+"), " ").let { if (it.length > 60) it.take(57).trimEnd() + "…" else it }
+    return shown.take(2).joinToString("; ") { short(it) } + if (shown.size > 2) " …" else ""
+}
 
 /** "2. Words", unless the words already begin with their own number ("1." or "1)"). */
 internal fun numbered(index: Int, words: String): String =

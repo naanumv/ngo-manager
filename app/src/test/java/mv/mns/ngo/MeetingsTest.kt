@@ -491,4 +491,10 @@ class MeetingsTest {
         assertEquals("3) Camp", mv.mns.ngo.ui.meetings.numbered(1, " 3) Camp"))
         assertEquals("2. Camp", mv.mns.ngo.ui.meetings.numbered(1, "Camp"))
     }
+
+    @Test
+    fun aPartIsSummedUpInWordsNotABareNumber() {
+        assertEquals(null, mv.mns.ngo.ui.meetings.partSummary(emptyList()))
+        assertEquals("Book the boat; Call the council …", mv.mns.ngo.ui.meetings.partSummary(listOf("Book the boat", "Call  the council", "Pay")))
+    }
 }

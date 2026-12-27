@@ -53,7 +53,8 @@ class ReviewRound4ShotsTest {
         File("build/screenshots-round4").apply { mkdirs() }.resolve("$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private val ex = Group("ex", "Executive committee")
+    // With a quorum of half, so the attendance part shows it.
+    private val ex = Group("ex", "Executive committee", quorum = mv.mns.ngo.data.Quorum(50))
     private val rights = MeetingRights(canRecord = true, inGroup = true, canPlan = true, isChair = true, isMinuteTaker = false,
         canStart = true, chairKeys = emptySet(), approvers = emptyList(), approvalsNeeded = 0, noApproval = true,
         myEmail = "aminath@example.org", myName = "Aminath Ali")
@@ -71,9 +72,18 @@ class ReviewRound4ShotsTest {
             minutesOf = { emptyList() }, onBack = {}) } }
 
     @Test fun r01_meetingParts() { meetingPage(); shot("01 A held meeting's record: what is recorded so far, and its parts") }
-    @Test fun r02_meetingPartsScrolled() { meetingPage(); compose.onNodeWithText("To follow up").performScrollTo(); shot("02 A held meeting's record, scrolled: the parts and the buttons") }
+    @Test fun r02_meetingPartsScrolled() {
+        meetingPage()
+        compose.onNodeWithText("Cancel").performScrollTo()
+        shot("02 A held meeting's record, scrolled to the end: the last parts and its buttons")
+    }
     @Test fun r03_meetingDecisions() { meetingPage(); compose.onNodeWithText("Decisions").performScrollTo().performClick(); shot("03 One part on its own page: Decisions") }
-    @Test fun r04_meetingAttendance() { meetingPage(); compose.onNodeWithText("Who was there").performScrollTo().performClick(); shot("04 One part on its own page: Who was there, with the quorum") }
+    @Test fun r04_meetingAttendance() {
+        meetingPage()
+        compose.onNodeWithText("Who was there").performScrollTo().performClick()
+        compose.onNodeWithText("Quorum", substring = true).performScrollTo()
+        shot("04 One part on its own page: Who was there, with the quorum")
+    }
     @Test fun r05_meetingDark() { meetingPage(dark = true); shot("05 A held meeting's record, dark") }
     @Test fun r06_meetingLargest() { RuntimeEnvironment.setFontScale(2f); meetingPage(); shot("06 A held meeting's record, text at 200 percent") }
     @Test @Config(qualifiers = "dv-w390dp-h844dp-xxhdpi") fun r07_meetingDhivehi() { meetingPage(); shot("07 A held meeting's record, Dhivehi") }
