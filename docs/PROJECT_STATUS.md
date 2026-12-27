@@ -106,6 +106,14 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-27, later (on redesign; round 38 with the translator before build 277)
+- Classes: a student's dashboard ("Your learning"): a card per class with their attendance and released result, from
+  their own view of each class (students cannot read the sessions themselves).
+- Annual report: a completion dashboard (done, being written, not started), "Continue" to the next section, states in
+  colour; buttons that put list, table-cell and heading marks where the cursor is (the end when it was never placed).
+- Meetings: "Recorded so far" at the top of a meeting's record.
+- Checked: sign-in already has show password and the choose-a-password link.
+
 ## 2026-12-27 (on redesign; round 37 with the translator before build 276)
 After the reviewer's review of build 275 and the owner's notes:
 - Fixed: an emptied decision is removed (a past meeting is never forced to have one); "Discussed or noted" labels say
