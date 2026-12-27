@@ -825,6 +825,32 @@ service cloud.firestore {
               || (pos in g.get('approverPositions', []) && !(holder in g.get('positionsLeftOut', []))) || holder in g.get('approverHolders', [])
           };
         }
+        // The same places as meetingRoles, one at a time (2026-12-27): a meeting's save works out only the place it
+        // needs, so its checks stay well under the rules' limit of expressions (meetingRoles builds all four at once).
+        function positionHolder() {
+          let pos = get(accountPath(org)).data.get('position', '');
+          return { 'pos': pos, 'holder': (pos is string ? pos : '') + '|' + myEmail() };
+        }
+        function recordsMeetings() {
+          let g = groupAt(group);
+          let p = positionHolder();
+          return (can(org, 'meetings.record') && inGroup(group)) || myEmail() in g.get('recorders', [])
+            || (p.pos in g.get('recorderPositions', []) && !(p.holder in g.get('positionsLeftOut', [])))
+            || p.holder in g.get('recorderHolders', []);
+        }
+        // Planning by name or place only: a group with no planners lets its recorders plan, and they record anyway.
+        function plansMeetingsByPlace() {
+          let g = groupAt(group);
+          let p = positionHolder();
+          return myEmail() in g.get('plannerEmails', []) || (p.pos in g.get('plannerPositions', []) && !(p.holder in g.get('positionsLeftOut', [])))
+            || p.holder in g.get('plannerHolders', []);
+        }
+        function approvesMeetings() {
+          let g = groupAt(group);
+          let p = positionHolder();
+          return !('approverEmails' in g) || myEmail() in g.get('approverEmails', [])
+            || (p.pos in g.get('approverPositions', []) && !(p.holder in g.get('positionsLeftOut', []))) || p.holder in g.get('approverHolders', []);
+        }
         function plansOrChairs() {
           let r = meetingRoles();
           return member(org) && featureOn(org, 'meetings.record') && (r.plans || r.chairs);
@@ -1234,7 +1260,7 @@ service cloud.firestore {
           // record the group's meetings and also manage the organisation bring them in, or undo an import.
           // Checked on its own path (managing first, the cheaper test), so the rule stays within its limits.
           function importsMeetings() {
-            return can(org, 'org.manage') && member(org) && featureOn(org, 'meetings.record') && meetingRoles().records;
+            return can(org, 'org.manage') && member(org) && featureOn(org, 'meetings.record') && recordsMeetings();
           }
           // One of those asked adds their own approval; the one that makes enough approves it.
           function approving() {
@@ -1264,7 +1290,9 @@ service cloud.firestore {
           // one moves the later ones on.
           function approvedKeys() {
             return ['date', 'time', 'endTime', 'kind', 'title', 'place', 'agenda', 'present', 'late', 'apologies', 'absent',
-              'guests', 'chair', 'closingNote', 'votes', 'approvers', 'approvalsNeeded', 'approvals'];
+              'guests', 'chair', 'closingNote', 'votes', 'approvers', 'approvalsNeeded', 'approvals',
+              // What was discussed, the notes and who took part are what was approved too (reviewer, 2026-12-27).
+              'discussed', 'minutes', 'jointWith', 'outsideOrgs'];
           }
           // The decisions as approved: each the same but for whether it is shared (sharing needs no new approval). Looked
           // at one by one up to 20 (the rules have no loops); a meeting with more keeps them exactly as approved.
@@ -1321,10 +1349,9 @@ service cloud.firestore {
           allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org) || takesPart(resource.data);
           // Those who record write any meeting; a planner writes only a notice of one not yet held.
           function writes() {
-            let r = meetingRoles();
             return member(org) && featureOn(org, 'meetings.record')
-              && (r.records || (r.plans && request.resource.data.held == false
-                    && (resource == null || resource.data.get('held', true) == false)));
+              && (recordsMeetings() || (request.resource.data.held == false
+                    && (resource == null || resource.data.get('held', true) == false) && plansMeetingsByPlace()));
           }
           allow create: if stamped() && validMeeting() && recordingKeepsApprovals() && voteKeptAsOpened()
             && ((request.resource.data.get('imported', false) == true && importsMeetings())
@@ -1333,7 +1360,7 @@ service cloud.firestore {
           allow update: if stamped()
             && ((askingCorrection() && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
                 || (approving() && member(org) && featureOn(org, 'meetings.record') && inGroup(group)
-                    && (groupAt(group).get('approval', '@most') in ['@most', '@none'] || meetingRoles().approves))
+                    && (groupAt(group).get('approval', '@most') in ['@most', '@none'] || approvesMeetings()))
                 || (validMeeting() && notApprovingByRecording() && recordingKeepsApprovals() && voteKeptAsOpened() && writes() && jointKept()));
           // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
           // minutes are never deleted.

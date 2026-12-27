@@ -3746,9 +3746,15 @@ describe("self-audit 2026-12-18: the rest of the app", () => {
     // Changing who came, or a decision's words, while staying approved: refused.
     await assertFails(updateDoc(doc(as(member), meetingPath), { present: ["m:1", "m:2"], ...stamp(member) }));
     await assertFails(updateDoc(doc(as(member), meetingPath), { decisions: [decision({ text: "Buy 100 braille books" })], ...stamp(member) }));
-    // Sharing a decision, follow-ups and the group's own notes need no new approval.
+    // What was discussed, the notes and who took part are approved too (reviewer, 2026-12-27): changing them while
+    // staying approved is refused.
+    await assertFails(updateDoc(doc(as(member), meetingPath), { minutes: "Talked about the library", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { discussed: [{ id: "n1", title: "Library", notes: "", agendaItem: -1 }], ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { jointWith: ["fin"], ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { outsideOrgs: ["Ministry"], ...stamp(member) }));
+    // Sharing a decision and follow-ups need no new approval.
     await assertSucceeds(updateDoc(doc(as(member), meetingPath), { decisions: [decision({ shared: false })], ...stamp(member) }));
-    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { minutes: "Talked about the library", ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { followUps: [{ id: "f1", what: "Call", who: "", due: "", done: true, decision: "" }], ...stamp(member) }));
     // Its number moves on when an earlier meeting of the year is recorded later.
     await assertSucceeds(updateDoc(doc(as(member), meetingPath), { number: "2026/02", ...stamp(member) }));
     // Changed and sent back to those who approve, starting again with no approvals: accepted.
@@ -3870,7 +3876,9 @@ describe("auditor round 4 (2026-12-18): other ways in", () => {
     // Minutes from before statuses existed (none): changed only as they were approved.
     await seed(`organizations/${ORG}/groups/edu/meetings/old`, { date: "2025-01-01", held: true, present: ["m:1"], decisions: [decision()] });
     await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/old`), { present: ["m:1", "m:2"], ...stamp(member) }));
-    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/old`), { minutes: "Notes", ...stamp(member) }));
+    // Their notes are approved words too (reviewer, 2026-12-27); follow-ups being done are not.
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/old`), { minutes: "Notes", ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/old`), { followUps: [], ...stamp(member) }));
   });
 
   it("an approval given never counts for words changed after it: changing them while waiting starts again", async () => {
