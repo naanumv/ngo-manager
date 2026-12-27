@@ -7035,4 +7035,5 @@
         <item quantity="other">Held on %d days.</item>
     </plurals>
     <string name="reports_fill_class_attendance">Attendance %1$d%%.</string>
+    <string name="class_mark_today">Mark today\'s class: %1$s</string>
 </resources>

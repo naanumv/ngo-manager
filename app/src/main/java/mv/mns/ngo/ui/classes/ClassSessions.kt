@@ -68,9 +68,12 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
                           /** Joined into another class: its days kept are filled in or brought in, no new day is added. */
                           pastOnly: Boolean = false,
                           /** Days holding only the teachers' attendance: a students' day marked on one of them becomes that day. */
-                          teacherDays: List<ClassSession> = emptyList()) {
+                          teacherDays: List<ClassSession> = emptyList(),
+                          /** Opened from "Mark today's class" (reviewer, 2026-12-27: the teacher's day in one tap): today's
+                           *  marking starts at once, for those who keep the class. */
+                          startToday: Boolean = false) {
     val myName = LocalMyName.current
-    var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var open by rememberSaveable(c.id) { mutableStateOf<String?>(if (startToday && keeps) NEW else null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -80,7 +83,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     // from there. Only those days are marked (owner, 2026-12-07): a class held another day is first moved or added.
     val entries = rememberEntries(orgId)
     val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
-    var newDay by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var newDay by rememberSaveable(c.id) { mutableStateOf<String?>(if (startToday && keeps) Conditions.today() else null) }
     // The buttons a day not on the timetable is first moved or added with, named in the message that says so.
     val dayButtons = listOf(stringResource(R.string.class_change_move), stringResource(R.string.class_change_extra),
         stringResource(R.string.class_days_changed))

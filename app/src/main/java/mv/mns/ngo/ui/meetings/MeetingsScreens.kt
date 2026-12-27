@@ -525,14 +525,23 @@ fun MeetingsArea(
             m.place.ifBlank { null },
             if (m.held) presentWords else null,
             if (m.held) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size) else null,
-            if (m.held && !m.approved) approvalWords(m) else null,
+            if (m.held) approvalWords(m) else null,
             stringResource(R.string.meeting_imported_short).takeIf { m.imported },
             togetherWords(m).ifBlank { null },
             stringResource(R.string.live_now).takeIf { m.live },
             notHeldWords(m)
         ).joinToString(". ")
+        // Its state at a glance (reviewer, 2026-12-27): approved, still a draft or waiting for approval, live, or called off;
+        // the same state is said in its words, so the sign is for the eye only.
+        val (sign, colour) = when {
+            m.live -> R.drawable.ic_tone_warn to STATE_LIVE
+            m.notHeld -> R.drawable.ic_tone_empty to STATE_OFF
+            m.held && m.approved -> R.drawable.ic_tone_good to STATE_DONE
+            m.held -> R.drawable.ic_tone_wait to STATE_WAITING
+            else -> R.drawable.ic_tool_groups to STATE_PLANNED
+        }
         return ClassicRow.Item(m.id, listOf(m.number, Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
-            detail.ifEmpty { null }, openLabel) { notice = null; isNew = false; form = null; open = m }
+            detail.ifEmpty { null }, openLabel, sign, colour) { notice = null; isNew = false; form = null; open = m }
     }
     // A shared link (owner, 2026-12-16): the new meeting's form opens once, online, with it as its link.
     var planned by rememberSaveable { mutableStateOf(false) }
@@ -1534,6 +1543,12 @@ private const val PART_PEOPLE = "people"
 private const val PART_DISCUSSED = "discussed"
 private const val PART_DECISIONS = "decisions"
 private const val PART_NOTES = "notes"
+/** The colours of a meeting's state in the list: approved, waiting, live, called off, planned. */
+private const val STATE_DONE = 0xFF1B6B35.toInt()
+private const val STATE_WAITING = 0xFF8A5A00.toInt()
+private const val STATE_LIVE = 0xFFA0154A.toInt()
+private const val STATE_OFF = 0xFF5F6368.toInt()
+private const val STATE_PLANNED = 0xFF2C5378.toInt()
 /** "Someone else" in the follow-up's Who: typed, not chosen. */
 private const val WHO_OTHER = "@other"
 private const val PART_FOLLOW_UPS = "follow-ups"

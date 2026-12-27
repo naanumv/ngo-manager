@@ -171,7 +171,7 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
         mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.classTopic(orgId, shown.id))
         // Opened at it from elsewhere (People, or Home's requests to be excused): Back goes straight back there.
         val back: () -> Unit = if (shown.id == startClass || shown.id == startExcusesOf) onBack
-            else ({ returnTo = openAt?.let { "a-$it-${shown.id}" } ?: "c-${shown.id}"; open = null; openAt = null; notice = null })
+            else ({ returnTo = openAt?.let { if (it == PAGE_TODAY) "today-${shown.id}" else "a-$it-${shown.id}" } ?: "c-${shown.id}"; open = null; openAt = null; notice = null })
         androidx.compose.runtime.key(shown.id) {
             ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back,
                 startPage = when { shown.id == startExcusesOf -> PAGE_EXCUSES; shown.id == startClass && startLink != null -> PAGE_LINK; else -> openAt },
@@ -245,6 +245,12 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
                 })
             }
         } else if (kept.isNotEmpty()) add(ClassicRow.Line("attention-none", stringResource(R.string.classes_attention_none), tone = ClassicRow.GOOD))
+        // The teacher's day first (reviewer, 2026-12-27): a class they keep that is held today, marked in one tap.
+        next.filter { n -> n.date == clockDay && kept.any { it.id == n.meeting.cls.id } }.distinctBy { it.meeting.cls.id }.forEach { n ->
+            add(ClassicRow.Action("today-${n.meeting.cls.id}", stringResource(R.string.class_mark_today, n.meeting.cls.name), ClassicRow.FILLED) {
+                open = n.meeting.cls.id; openAt = PAGE_TODAY; notice = null
+            })
+        }
         if (next.isNotEmpty()) {
             add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
             addAll(nextRows(next, clockDay, clockNow, showClass = true, onOpen = { n -> open = n.meeting.cls.id; returnTo = "c-${n.meeting.cls.id}"; notice = null }))
@@ -608,6 +614,13 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 accepted = excuses.orEmpty().filter { it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED })
             return
         }
+        PAGE_TODAY -> {
+            // Straight to today's marking; Back returns to where "Mark today's class" was.
+            SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = if (startPage == PAGE_TODAY) onBack else leave,
+                allSessions = sessions, teacherDays = allDays.orEmpty().filter { it.teachersOnly },
+                accepted = excuses.orEmpty().filter { it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED }, startToday = true)
+            return
+        }
         // From Home's "asked to be excused", Back returns to Home (owner, 2026-12-05), not to the class.
         PAGE_TEACHERS -> {
             // Owner, 2026-12-07: those who look after or view the class see every teacher; a teacher sees their own.
@@ -824,6 +837,8 @@ private const val PAGE_TERMS = "terms"
 private const val ALL_TERMS = "@all"
 private const val PAGE_PLAN = "plan"
 private const val PAGE_SESSIONS = "sessions"
+/** Today's class day, opened for marking at once (from the classes page). */
+private const val PAGE_TODAY = "today"
 private const val PAGE_TEACHERS = "teachers"
 private const val PAGE_RULES = "rules"
 private const val PAGE_TESTS = "tests"
