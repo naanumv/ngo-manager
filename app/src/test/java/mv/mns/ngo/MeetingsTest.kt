@@ -509,4 +509,13 @@ class MeetingsTest {
         org.junit.Assert.assertEquals("Special meeting. Present: 2 of 5. Minutes approved.",
             mv.mns.ngo.ui.meetings.sentences(listOf("Special meeting", "Present: 2 of 5.", "Minutes approved.")))
     }
+
+    @org.junit.Test
+    fun eachCommitteesApprovalOfJointMinutesIsCountedFromItsOwnPeople() {
+        val m = mv.mns.ngo.data.Meeting("m", "2026-12-21", held = true, status = mv.mns.ngo.data.Meeting.FOR_APPROVAL,
+            approvers = listOf("a@x.mv", "b@x.mv", "c@x.mv"), approvals = listOf("a@x.mv"), jointWith = listOf("hg"))
+        org.junit.Assert.assertEquals(mv.mns.ngo.data.JointApproval(2, 1), mv.mns.ngo.data.JointApproval.of(m, setOf("a@x.mv", "b@x.mv")))
+        // A committee none of whose people were asked says so, never "approved".
+        org.junit.Assert.assertEquals(mv.mns.ngo.data.JointApproval(0, 0), mv.mns.ngo.data.JointApproval.of(m, setOf("z@x.mv")))
+    }
 }
