@@ -536,6 +536,10 @@ fun GroupPage(
                                     draft = draft.copy(meetingKinds = Meeting.KINDS.filter { it in (if (on) meetingKinds + kind else meetingKinds - kind) })
                                 }
                             }
+                            // Import meetings, as the other imports (owner, 2026-12-27): shown only while it is on here.
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            CheckRow(stringResource(R.string.group_meetings_import), stringResource(R.string.group_meetings_import_help),
+                                draft.meetingsImportOn, edit) { draft = draft.copy(meetingsImportOn = it) }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             // Notices approved by whoever holds a chair place, so a new chair approves with nothing to update.
                             DropDownChoice(stringResource(R.string.group_notice_approval), listOf("no" to stringResource(R.string.group_notice_approval_no),

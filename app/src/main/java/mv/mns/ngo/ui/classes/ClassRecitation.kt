@@ -482,6 +482,8 @@ private fun MemorisedImportPage(c: SchoolClass, busy: Boolean, onImport: (Map<St
     BackHandler(enabled = !busy, onBack = onBack)
     Page(top = { ClassHeading(stringResource(R.string.recitation_import_open)) }) {
         Text(stringResource(R.string.recitation_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.memorised(c.students.map { it.name }), "Memorised",
+            stringResource(R.string.recitation_import_open))
         Button(onClick = { chooseFile.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.import_choose_file))
         }

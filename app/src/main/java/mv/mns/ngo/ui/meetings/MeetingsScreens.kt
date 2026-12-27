@@ -554,15 +554,18 @@ fun MeetingsArea(
         }
         // Those who record its meetings and manage the organisation, and the owner, who sets it up (owner and reviewer,
         // 2026-12-27; the database allows the owner to bring past records in, not to record).
-        if ((rights.canRecord || ownerImports) && canImport) {
+        // Only while importing is on in the group's settings, as members, finance and activities (owner, 2026-12-27).
+        val mayImport = (rights.canRecord || ownerImports) && canImport
+        if (mayImport && group.meetingsImportOn) {
             add(ClassicRow.Action(IMPORT, stringResource(R.string.meetings_import_action)) { notice = null; importing = IMPORT })
             if (meetings.any { it.imported }) add(ClassicRow.Action(IMPORTS, stringResource(R.string.meetings_imports_action)) { notice = null; importing = IMPORTS })
-            // Whoever may import the group's meetings may also export them to import again (owner, 2026-11-12).
-            if (meetings.any { it.held }) add(ClassicRow.Action("export", stringResource(R.string.meetings_export)) {
-                notice = mv.mns.ngo.ui.ShareFile.table(context, MeetingsImport.asFile(meetings) { key -> names[key] ?: key }, "Meetings",
-                    context.getString(R.string.meetings_export_file, group.name, today))
-            })
         }
+        // Whoever may import the group's meetings may also export them, as a copy to keep or import again (owner,
+        // 2026-11-12); a copy is wanted whether importing is on or not.
+        if (mayImport && meetings.any { it.held }) add(ClassicRow.Action("export", stringResource(R.string.meetings_export)) {
+            notice = mv.mns.ngo.ui.ShareFile.table(context, MeetingsImport.asFile(meetings) { key -> names[key] ?: key }, "Meetings",
+                context.getString(R.string.meetings_export_file, group.name, today))
+        })
         quorumWords(group.quorum)?.let { add(ClassicRow.Line("quorum", it)) }
         if (meetings.any { mv.mns.ngo.data.Attendance.counts(it) }) {
             add(ClassicRow.Action(ATTENDANCE, stringResource(R.string.attendance_action)) { notice = null; attendance = true })

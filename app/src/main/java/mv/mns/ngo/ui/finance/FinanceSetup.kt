@@ -669,6 +669,7 @@ internal fun FinanceImportPage(
             clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.Table.line(columns)))
             status = R.string.import_columns_copied
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
+        mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.finance(), "Cash book", stringResource(R.string.import_what_entries))
 
         SectionTitle(stringResource(R.string.import_add_heading))
         Section {

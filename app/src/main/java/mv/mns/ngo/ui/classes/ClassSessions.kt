@@ -834,6 +834,8 @@ private fun TeacherImportPage(c: SchoolClass, sessions: List<ClassSession>, busy
     Page(top = { ClassHeading(stringResource(R.string.teacher_import_heading, c.name)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
         said(stringResource(R.string.teacher_import_intro))
+        if (fileName == null) mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.teachers(c.teachers.map { it.name }), "Teachers",
+            stringResource(R.string.teacher_import_heading, c.name))
         if (fileName == null) {
             Button(onClick = { chooseFile.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.import_choose_file))
@@ -999,6 +1001,9 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
     Page(top = { ClassHeading(stringResource(R.string.class_import_heading, c.name)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
         Text(stringResource(R.string.class_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        // A register with the class's own students, which imports as it is (owner, 2026-12-27).
+        if (fileName == null) mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.attendance(c.students.map { it.name }), "Attendance",
+            stringResource(R.string.class_import_heading, c.name))
         if (fileName == null) {
             Button(onClick = { chooseFile.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.import_choose_file))

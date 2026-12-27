@@ -55,6 +55,9 @@ internal fun PostsImportPage(groupName: String, existing: List<Note>, busy: Bool
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.posts_import_intro, groupName)))
+        // How to make the file, until one is chosen (owner, 2026-12-27).
+        if (posts == null) addAll(mv.mns.ngo.ui.fileGuideRows(mv.mns.ngo.data.ImportSamples.posts(), "Posts",
+            stringResource(R.string.posts_import_heading, groupName)))
         add(ClassicRow.Action("choose", stringResource(R.string.import_choose_file), if (posts == null) ClassicRow.FILLED else ClassicRow.OUTLINED,
             enabled = !busy) { choose.launch(arrayOf("*/*")) })
         if (unreadable) add(ClassicRow.Line("unreadable", stringResource(R.string.posts_import_unreadable), error = true, live = true))

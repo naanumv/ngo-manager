@@ -96,6 +96,7 @@ internal fun BudgetsImportPage(existing: List<Budget>, kindNames: Map<String, St
             clipboard.setText(AnnotatedString(Table.line(BudgetsImport.COLUMN_NAMES)))
             status = R.string.import_columns_copied
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
+        mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.budgets(), "Budgets", stringResource(R.string.import_what_budgets))
 
         SectionTitle(stringResource(R.string.import_add_heading))
         if (fileName == null) {

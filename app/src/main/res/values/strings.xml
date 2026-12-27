@@ -6995,4 +6995,11 @@
         <item quantity="one">%1$d student present now has %2$s out of %3$s. Change only those who differ.</item>
         <item quantity="other">All %1$d students present now have %2$s out of %3$s. Change only those who differ.</item>
     </plurals>
+    <string name="group_meetings_import">Import meetings</string>
+    <string name="group_meetings_import_help">Shows Import past meetings on this group\'s meetings, for bringing in minutes kept before the app. Turn it off when you\'re done.</string>
+    <string name="import_example_row">An example row</string>
+    <string name="import_example_cell">%1$s: %2$s</string>
+    <string name="import_formats">Dates as 13/02/2025, day first. Times as 16:00. Amounts as 1200 or 1200.50, without the currency. Leave a cell empty when it has nothing.</string>
+    <string name="import_share_sample">Share a sample file</string>
+    <string name="import_sample_file">%1$s, sample</string>
 </resources>

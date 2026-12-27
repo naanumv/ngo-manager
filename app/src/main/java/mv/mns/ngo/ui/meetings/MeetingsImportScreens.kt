@@ -113,6 +113,9 @@ internal fun MeetingsImportPage(
             clipboard.setText(AnnotatedString(Table.line(MeetingsImport.COLUMN_NAMES)))
             status = R.string.import_columns_copied
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
+        // The group's own people are those present in the sample, so it imports as it is.
+        mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.meetings(people.map { it.second }), "Meetings",
+            stringResource(R.string.meetings_import_heading, group.name))
 
         SectionTitle(stringResource(R.string.import_add_heading))
         if (fileName == null) {

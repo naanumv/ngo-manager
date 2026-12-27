@@ -218,6 +218,9 @@ fun ActivityImportScreen(
         Paragraph(stringResource(R.string.import_your_columns, header.joinToString(", ")))
         OutlinedButton(onClick = { clipboard.setText(AnnotatedString(Table.line(header))); status = R.string.import_columns_copied },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
+        // The sample is in the export's columns, with members' names from the register so they are found.
+        mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.activities(settings.form, members.filter { it.current }.map { it.name }),
+            "Activities", stringResource(R.string.activity_import_heading))
 
         SectionTitle(stringResource(R.string.import_add_heading))
         if (fileName == null) {

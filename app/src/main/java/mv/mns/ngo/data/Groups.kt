@@ -157,6 +157,9 @@ data class Group(
     val offerAbstain: Boolean = true,
     /** The kinds of its meetings ([Meeting.KINDS]) chosen in its settings; empty: as [meetingKindsNow] gives by its place. */
     val meetingKinds: List<String> = emptyList(),
+    /** Whether Import meetings shows on its meetings (owner, 2026-12-27: as with members, finance and activities, on
+     *  only while past records are being brought in, then turned off). */
+    val meetingsImportOn: Boolean = false,
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** Whether who approves is kept flat for the database rules (groups saved before 2026-12-18 are not, until saved once). */
@@ -561,7 +564,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             } else emptyList<Map<String, Any>>(),
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
-            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain, "meetingKinds" to g.meetingKinds,
+            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain, "meetingKinds" to g.meetingKinds, "meetingsImportOn" to g.meetingsImportOn,
             "approval" to g.approval,
             "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy, "importsPosts" to g.importsPosts,
             "noticesChangedByAll" to g.noticesChangedByAll, "noticeKinds" to g.noticeKinds,
@@ -658,6 +661,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 minuteTakersMarkAttendance = d["minuteTakersMarkAttendance"] == true,
                 offerAbstain = d["offerAbstain"] != false,
                 meetingKinds = strings(d["meetingKinds"]).filter { it in Meeting.KINDS },
+                meetingsImportOn = d["meetingsImportOn"] == true,
                 approval = d["approval"] as? String ?: Group.MOST,
                 approversFlat = d.containsKey("approverEmails"),
                 noticePosters = (d["noticePosters"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }

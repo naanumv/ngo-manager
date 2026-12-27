@@ -6979,4 +6979,5 @@
     <string name="reports_fill_plans_proposed">ތިރީގައިވާ ޕްލޭންތަކަކީ ޢާންމު ޖަލްސާއިން ފާސްކުރުމަށްޓަކައި، ކުރިއަށް އޮތް އަހަރުގެ ބަޖެޓުތަކުން ހުށަހަޅާފައިވާ ޕްލޭންތަކެކެވެ.</string>
     <string name="activities_stat_month">މި މަހު</string>
     <string name="activities_stat_year">މި އަހަރު</string>
+    <string name="import_example_cell">%1$s: %2$s</string>
 </resources>

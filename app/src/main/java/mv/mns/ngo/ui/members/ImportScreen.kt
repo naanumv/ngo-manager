@@ -228,6 +228,8 @@ fun ImportScreen(
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(stringResource(R.string.import_copy_columns)) }
+        if (mode != "update") mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.members(columns, form, yesWord), "Members",
+            stringResource(R.string.import_heading))
 
         SectionTitle(stringResource(R.string.import_add_heading))
         if (fileName == null) {
