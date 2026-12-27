@@ -7066,7 +7066,4 @@
         <item quantity="other">%d comments</item>
     </plurals>
     <string name="policy_comments_latest">Latest on %1$s</string>
-    <string name="meeting_approvals_heading">Approval of the minutes</string>
-    <string name="meeting_approval_by">approved by %1$d of the %2$d asked</string>
-    <string name="meeting_approval_none_asked">none of its people asked to approve</string>
 </resources>

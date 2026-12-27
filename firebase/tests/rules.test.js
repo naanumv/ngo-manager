@@ -1105,6 +1105,21 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(treasurer), main)));
   });
 
+  it("a joint meeting's minutes are approved by the committee that kept it, as its own rule says; the others are not asked (owner, 2026-12-27)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/hingaa`), group("Hingaa committee", { emails: [member.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/hingaa/meetings/j1`), { date: "2026-12-21", held: true, present: [], decisions: [],
+        jointWith: ["edu"], status: "approval", approvers: [member.email], approvalsNeeded: 1, approvals: [] });
+    });
+    const path = `organizations/${ORG}/groups/hingaa/meetings/j1`;
+    // Someone of the committee taking part cannot approve it.
+    await assertFails(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email], status: "approved", ...stamp(treasurer) }));
+    // The keeping committee's approver does.
+    await assertSucceeds(updateDoc(doc(as(member), path), { approvals: [member.email], status: "approved", ...stamp(member) }));
+  });
+
   it("a meeting is approved only by those asked, once enough have; recording cannot approve it", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

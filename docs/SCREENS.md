@@ -8,7 +8,7 @@ approved for testing; Open = known points still to do. Both languages: every tex
 Dhivehi (a test refuses a build otherwise), so it is not a column. Real screen readers: the owner checks with TalkBack and
 Jieshuo+ on his phone and in his recordings, area by area (below); not yet tracked screen by screen.
 
-Total: 288 screens in 20 areas; 20 approved in the design rounds, 174 changed since 21 Dec, 105 tested, 6 tested at large text, 10 approved for testing by the reviewer.
+Total: 288 screens in 20 areas; 20 approved in the design rounds, 125 changed since 21 Dec, 105 tested, 6 tested at large text, 10 approved for testing by the reviewer.
 
 Owner's recordings so far (real phone, screen reader and large text by a colleague): Home, the tools, Classes (as manager
 and as teacher), Meetings and committees, the annual report, notices, finance. Still to record: a student-only account.
@@ -31,12 +31,12 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 | PlacePaymentsPage | BudgetScreens.kt | Putting a budget's payments that are on no line on their lines in one step (owner, 2026-11-03: |  |  | yes |  |  |  |  |
 | PlanSuggestionsPage | BudgetScreens.kt | Finance, Budgets, "Plan 2027": |  |  | yes |  |  |  |  |
 | BudgetsImportPage | BudgetsImportScreen.kt | Importing budgets (owner, 2026-11-10), chosen on the import page, with the same steps as the other imports: |  | yes | yes |  |  |  |  |
-| ContactEditPage | ContactScreens.kt | Correcting one contact: |  | yes | yes |  |  |  |  |
-| ContactPage | ContactScreens.kt | Choosing who was paid (or who paid): |  | yes | yes |  |  |  |  |
-| ContactsPage | ContactScreens.kt | Finance -> Contacts: |  | yes |  |  |  |  |  |
-| MemberChoicePage | ContactScreens.kt | "This is a member": |  | yes |  |  |  |  |  |
-| NewContactPage | ContactScreens.kt | Adding someone new: |  | yes |  |  |  |  |  |
-| SortContactsPage | ContactScreens.kt | "Which of your contacts are people?" (owner, 2026-12-01): |  | yes | yes |  |  |  |  |
+| ContactEditPage | ContactScreens.kt | Correcting one contact: |  |  | yes |  |  |  |  |
+| ContactPage | ContactScreens.kt | Choosing who was paid (or who paid): |  |  | yes |  |  |  |  |
+| ContactsPage | ContactScreens.kt | Finance -> Contacts: |  |  |  |  |  |  |  |
+| MemberChoicePage | ContactScreens.kt | "This is a member": |  |  |  |  |  |  |  |
+| NewContactPage | ContactScreens.kt | Adding someone new: |  |  |  |  |  |  |  |
+| SortContactsPage | ContactScreens.kt | "Which of your contacts are people?" (owner, 2026-12-01): |  |  | yes |  |  |  |  |
 | CoverPage | EntryForm.kt | Covering a part bigger than its line has left from the budget's other lines, as professional budgets do (a virement): |  |  |  |  |  |  |  |
 | EntryForm | EntryForm.kt | Recording money in, money out, a transfer or a refund (or changing one). |  |  |  |  |  |  |  |
 | PurposePage | EntryForm.kt | Choosing the event or project a line was for (a budget, one named before, a new one typed, or none), or its label. |  |  |  |  |  |  |  |
@@ -75,12 +75,12 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 | Screen | File | What it is | Redesigned | Changed | Tested | Large text | Pictures | Reviewer | Open |
 |---|---|---|---|---|---|---|---|---|---|
 | CardDesignPage | CardDesign.kt | A class's report card design, from its settings (owner, 2026-12-18): |  | yes | yes |  |  |  | zoom on the page picture |
-| CalendarArea | ClassCalendarScreens.kt | The timetable and calendar of one's classes (owner, 2026-12-03: |  | yes |  |  |  |  |  |
-| DayPage | ClassCalendarScreens.kt | One day: |  | yes |  |  |  |  |  |
-| EntryPage | ClassCalendarScreens.kt | One entry of the academic calendar: | yes | yes | yes |  | yes |  |  |
-| MonthPage | ClassCalendarScreens.kt | A month, day by day (owner, 2026-12-06: |  | yes |  |  |  |  |  |
-| ChangePage | ClassChanges.kt | One day changed: |  | yes |  |  |  |  |  |
-| ChangesArea | ClassChanges.kt | A class's days changed (owner, 2026-12-03: |  | yes |  |  |  |  |  |
+| CalendarArea | ClassCalendarScreens.kt | The timetable and calendar of one's classes (owner, 2026-12-03: |  |  |  |  |  |  |  |
+| DayPage | ClassCalendarScreens.kt | One day: |  |  |  |  |  |  |  |
+| EntryPage | ClassCalendarScreens.kt | One entry of the academic calendar: | yes |  | yes |  | yes |  |  |
+| MonthPage | ClassCalendarScreens.kt | A month, day by day (owner, 2026-12-06: |  |  |  |  |  |  |  |
+| ChangePage | ClassChanges.kt | One day changed: |  |  |  |  |  |  |  |
+| ChangesArea | ClassChanges.kt | A class's days changed (owner, 2026-12-03: |  |  |  |  |  |  |  |
 | AskExcusePage | ClassExcuses.kt | A student asks to be excused from a coming class (owner, 2026-12-03): |  |  |  |  |  |  |  |
 | ExcusesArea | ClassExcuses.kt | Requests to be excused, for the class's teachers and those who look after it: |  |  |  |  |  |  |  |
 | JoinPage | ClassJoinScreens.kt | Joining this class into another from a day (owner, 2026-12-03: |  |  |  |  |  |  |  |
@@ -139,15 +139,15 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 | PeoplePage | ExportScreens.kt | Everyone in the export, ticked; |  |  |  |  |  |  |  |
 | RowFixPage | ImportFix.kt | One row of the table as a small form: |  |  |  |  |  |  |  |
 | ImportScreen | ImportScreen.kt | Importing members from a spreadsheet: |  | yes | yes |  |  |  |  |
-| CheckMemberPage | MemberCard.kt | Checking a member card (owner, 2026-12-18), for those who see the members list: |  | yes | yes |  |  |  |  |
-| MemberCardDesignPage | MemberCard.kt | How the organisation's member card looks (owner, 2026-12-20): | yes | yes | yes |  |  |  |  |
+| CheckMemberPage | MemberCard.kt | Checking a member card (owner, 2026-12-18), for those who see the members list: |  |  | yes |  |  |  |  |
+| MemberCardDesignPage | MemberCard.kt | How the organisation's member card looks (owner, 2026-12-20): | yes |  | yes |  |  |  |  |
 | ConditionPage | MemberFilterScreens.kt | One condition, asked by the question's kind of answer. |  |  |  |  |  |  |  |
 | MemberFilterPage | MemberFilterScreens.kt | Choosing which members to show (or export): |  |  | yes |  |  |  |  |
-| GiveAccessScreen | MembersScreens.kt | Giving app access to many members at once (the ones the members list shows, with its filter): |  | yes |  |  |  |  |  |
-| MemberDetailsScreen | MembersScreens.kt | One member's details. |  | yes | yes |  |  |  |  |
-| MemberEditScreen | MembersScreens.kt | Adding a member ([existing] null) or changing one. |  | yes | yes |  |  |  |  |
-| MembersListScreen | MembersScreens.kt | The members register: |  | yes | yes |  |  |  |  |
-| memberRow | MembersScreens.kt |  |  | yes |  |  |  |  |  |
+| GiveAccessScreen | MembersScreens.kt | Giving app access to many members at once (the ones the members list shows, with its filter): |  |  |  |  |  |  |  |
+| MemberDetailsScreen | MembersScreens.kt | One member's details. |  |  | yes |  |  |  |  |
+| MemberEditScreen | MembersScreens.kt | Adding a member ([existing] null) or changing one. |  |  | yes |  |  |  |  |
+| MembersListScreen | MembersScreens.kt | The members register: |  |  | yes |  |  |  |  |
+| memberRow | MembersScreens.kt |  |  |  |  |  |  |  |  |
 | FieldEditScreen | MembersSetup.kt | Adding a field ([existing] null) or changing one. |  |  | yes |  |  |  |  |
 | MembersSetupScreen | MembersSetup.kt | Setting up the members register: |  |  | yes |  |  |  |  |
 | MyDetailsArea | MyDetails.kt | "My details" (from the Menu): |  | yes |  |  |  |  |  |
@@ -199,10 +199,10 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 | MyOrganisationsScreen | HomeScreens.kt | The organisations that have registered this person's email. |  | yes | yes |  |  |  |  |
 | OrganisationHomeScreen | HomeScreens.kt | Inside one organisation. | yes | yes | yes |  | yes | approved for testing |  |
 | SettingsScreen | HomeScreens.kt | The person's own settings on this phone, in sections that grow with the app: | yes | yes | yes |  |  |  |  |
-| InboxPage | MainSections.kt | Inbox: | yes | yes | yes |  | yes | approved for testing |  |
-| MePage | MainSections.kt | Me (redesign, 2026-12-20, settings grouped as Telegram's, as the owner asked): | yes | yes | yes |  | yes | approved for testing |  |
-| OrgSettingsPage | MainSections.kt | The organisation's settings (redesign stage 2, approved design 15), only what this person may change, grouped: | yes | yes | yes |  | yes | approved for testing |  |
-| ToolsPage | MainSections.kt | Tools: | yes | yes | yes |  | yes | approved for testing |  |
+| InboxPage | MainSections.kt | Inbox: | yes |  | yes |  | yes | approved for testing |  |
+| MePage | MainSections.kt | Me (redesign, 2026-12-20, settings grouped as Telegram's, as the owner asked): | yes |  | yes |  | yes | approved for testing |  |
+| OrgSettingsPage | MainSections.kt | The organisation's settings (redesign stage 2, approved design 15), only what this person may change, grouped: | yes |  | yes |  | yes | approved for testing |  |
+| ToolsPage | MainSections.kt | Tools: | yes |  | yes |  | yes | approved for testing |  |
 | OrgProfileEditPage | OrgProfileScreens.kt | Changing the profile: | yes |  |  |  |  |  |  |
 | OrgProfilePage | OrgProfileScreens.kt |  | yes |  | yes |  |  |  |  |
 | HomeArrangePage | SettingsPages.kt | Settings, Arrange Home: |  | yes | yes |  |  |  |  |
@@ -222,14 +222,14 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 | SectionFormatPage | AnnualReportArea.kt | Adding or changing a section: |  | yes |  |  |  |  |  |
 | SectionPage | AnnualReportArea.kt | One section: |  | yes | yes |  |  |  |  |
 | YearsPage | AnnualReportArea.kt | Every year's report, newest first; |  | yes |  |  |  |  |  |
-| CategoriesPage | ChooseWhatGoesIn.kt | The categories in the report's order: |  | yes |  |  |  |  |  |
-| CategoryNamePage | ChooseWhatGoesIn.kt | Naming a new category, or renaming one. |  | yes |  |  |  |  |  |
-| JoinPage | ChooseWhatGoesIn.kt | Joining several items under one category into one point of the report, by name (owner, 2026-11-16: |  | yes |  |  |  |  |  |
-| Overview | ChooseWhatGoesIn.kt | The categories, the items under each, those left out and those still to sort; |  | yes |  |  |  |  |  |
-| SentencePage | ChooseWhatGoesIn.kt | One sentence of the report, to edit (as the activities quick report is edited). |  | yes |  |  |  |  |  |
-| SortPage | ChooseWhatGoesIn.kt | One item at a time: |  | yes |  |  |  |  |  |
-| TickItemsPage | ChooseWhatGoesIn.kt | Ticking several items, then "Put the ticked under" one category, Leave out or a new category, in one step (owner, 2026-11-03); |  | yes |  |  |  |  |  |
-| TickPage | ChooseWhatGoesIn.kt | A page of things to tick in or out of the report, and choices of how it is grouped; |  | yes |  |  |  |  |  |
+| CategoriesPage | ChooseWhatGoesIn.kt | The categories in the report's order: |  |  |  |  |  |  |  |
+| CategoryNamePage | ChooseWhatGoesIn.kt | Naming a new category, or renaming one. |  |  |  |  |  |  |  |
+| JoinPage | ChooseWhatGoesIn.kt | Joining several items under one category into one point of the report, by name (owner, 2026-11-16: |  |  |  |  |  |  |  |
+| Overview | ChooseWhatGoesIn.kt | The categories, the items under each, those left out and those still to sort; |  |  |  |  |  |  |  |
+| SentencePage | ChooseWhatGoesIn.kt | One sentence of the report, to edit (as the activities quick report is edited). |  |  |  |  |  |  |  |
+| SortPage | ChooseWhatGoesIn.kt | One item at a time: |  |  |  |  |  |  |  |
+| TickItemsPage | ChooseWhatGoesIn.kt | Ticking several items, then "Put the ticked under" one category, Leave out or a new category, in one step (owner, 2026-11-03); |  |  |  |  |  |  |  |
+| TickPage | ChooseWhatGoesIn.kt | A page of things to tick in or out of the report, and choices of how it is grouped; |  |  |  |  |  |  |  |
 
 ## activities (14)
 
@@ -254,19 +254,19 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 
 | Screen | File | What it is | Redesigned | Changed | Tested | Large text | Pictures | Reviewer | Open |
 |---|---|---|---|---|---|---|---|---|---|
-| EveryoneScreen | PeopleArea.kt |  |  | yes | yes |  |  |  |  |
-| PeopleArea | PeopleArea.kt | People (owner, 2026-12-01: |  | yes |  |  |  |  |  |
-| PersonFormScreen | PeopleArea.kt | The one form for a person, for both screens above: |  | yes |  |  |  |  |  |
-| PersonScreen | PeopleArea.kt | One person in one view: |  | yes | yes |  |  |  |  |
-| RolePersonScreen | PeopleArea.kt | One person's place in a role: |  | yes | yes |  |  |  |  |
-| RoleSetupScreen | PeopleArea.kt | One role's set up: |  | yes |  |  |  |  |  |
-| RolesSetupScreen | PeopleArea.kt | The organisation's roles, each opening its own set up, and adding a role. |  | yes | yes |  |  |  |  |
-| SamePairScreen | PeopleArea.kt | Two records that may be one person (owner, 2026-12-03: |  | yes |  |  |  |  |  |
-| TwiceScreen | PeopleArea.kt | Records that may be one person, each pair said in one line ("Ahmed Ali (Guests) and Ahmed Ali (Paid or paying)"). |  | yes |  |  |  |  |  |
-| row | PeopleArea.kt |  |  | yes | yes | yes |  |  |  |
-| takenFrom | PeopleArea.kt |  |  | yes |  |  |  |  |  |
-| told | PeopleArea.kt |  |  | yes |  |  |  |  |  |
-| PersonFindPage | PersonSearch.kt | Finding someone to add, or adding someone new (owner, 2026-12-06). |  | yes |  |  |  |  |  |
+| EveryoneScreen | PeopleArea.kt |  |  |  | yes |  |  |  |  |
+| PeopleArea | PeopleArea.kt | People (owner, 2026-12-01: |  |  |  |  |  |  |  |
+| PersonFormScreen | PeopleArea.kt | The one form for a person, for both screens above: |  |  |  |  |  |  |  |
+| PersonScreen | PeopleArea.kt | One person in one view: |  |  | yes |  |  |  |  |
+| RolePersonScreen | PeopleArea.kt | One person's place in a role: |  |  | yes |  |  |  |  |
+| RoleSetupScreen | PeopleArea.kt | One role's set up: |  |  |  |  |  |  |  |
+| RolesSetupScreen | PeopleArea.kt | The organisation's roles, each opening its own set up, and adding a role. |  |  | yes |  |  |  |  |
+| SamePairScreen | PeopleArea.kt | Two records that may be one person (owner, 2026-12-03: |  |  |  |  |  |  |  |
+| TwiceScreen | PeopleArea.kt | Records that may be one person, each pair said in one line ("Ahmed Ali (Guests) and Ahmed Ali (Paid or paying)"). |  |  |  |  |  |  |  |
+| row | PeopleArea.kt |  |  |  | yes | yes |  |  |  |
+| takenFrom | PeopleArea.kt |  |  |  |  |  |  |  |  |
+| told | PeopleArea.kt |  |  |  |  |  |  |  |  |
+| PersonFindPage | PersonSearch.kt | Finding someone to add, or adding someone new (owner, 2026-12-06). |  |  |  |  |  |  |  |
 | QuestionsScreen | QuestionsScreen.kt | Every question about people on one screen (owner, 2026-12-01): |  |  | yes |  |  |  |  |
 
 ## policies (13)
@@ -291,9 +291,9 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 
 | Screen | File | What it is | Redesigned | Changed | Tested | Large text | Pictures | Reviewer | Open |
 |---|---|---|---|---|---|---|---|---|---|
-| AccessEditScreen | AccessScreens.kt | Adding a person ([existing] is null) or changing someone's access. | yes | yes | yes |  | yes | approved for testing |  |
-| AccessListScreen | AccessScreens.kt | Everyone who may use the app in this organisation, and a way to add someone. | yes | yes | yes |  |  |  |  |
-| row | AccessScreens.kt |  |  | yes | yes | yes |  |  |  |
+| AccessEditScreen | AccessScreens.kt | Adding a person ([existing] is null) or changing someone's access. | yes |  | yes |  | yes | approved for testing |  |
+| AccessListScreen | AccessScreens.kt | Everyone who may use the app in this organisation, and a way to add someone. | yes |  | yes |  |  |  |  |
+| row | AccessScreens.kt |  |  |  | yes | yes |  |  |  |
 | GroupsArea | GroupsArea.kt | Groups (Home -> Committees and teams): |  | yes |  |  |  |  |  |
 | GroupPage | GroupsScreens.kt | A group's set-up form, for those who may change it (or add one): |  | yes | yes |  |  |  |  |
 | GroupPeoplePage | GroupsScreens.kt | Who is in a group, each with their place in it ("Ali Sameem, Naibu raees"). |  | yes |  |  |  |  |  |
@@ -302,8 +302,8 @@ and as teacher), Meetings and committees, the annual report, notices, finance. S
 | GroupsScreen | GroupsScreens.kt | The organisation's groups as a ladder: |  | yes | yes |  |  |  |  |
 | PositionEditScreen | PositionsScreens.kt | Adding a position ([existing] null) or changing one: | yes |  | yes |  |  | approved for testing |  |
 | PositionsScreen | PositionsScreens.kt | The organisation's positions, each a button with its permissions and how many people hold it. |  |  | yes |  |  |  |  |
-| PermissionPeopleScreen | WhoCanScreen.kt | One permission and everyone with access, each a checkbox: |  | yes | yes |  |  |  |  |
-| WhoCanScreen | WhoCanScreen.kt | "Who can do what": |  | yes | yes |  |  |  |  |
+| PermissionPeopleScreen | WhoCanScreen.kt | One permission and everyone with access, each a checkbox: |  |  | yes |  |  |  |  |
+| WhoCanScreen | WhoCanScreen.kt | "Who can do what": |  |  | yes |  |  |  |  |
 
 ## tasks (7)
 

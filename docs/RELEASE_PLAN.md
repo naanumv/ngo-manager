@@ -22,8 +22,8 @@ annual report drafts and Word, notes as Word and PDF, class role fixes. **Still 
 reviewer's condition): past attendance and quorum on the owner's phone (a member added and removed after a meeting),
 and committee-only notes from two accounts.
 
-**Blocking publishing:** only those two checks on 281 and the owner's go-ahead. Each committee approving joint minutes
-on its own is shown, not yet required (open; needs agreement on who approves for each committee); it does not block.
+**Blocking publishing:** only those two checks on 281 and the owner's go-ahead. Joint minutes: approved by the committee
+that kept the meeting, by its own approval rule (owner, 2026-12-27); the other committees are not asked (rules test).
 
 **Next stable release: 0.1.281**, as an important update, on these steps:
 1. Backup first. The automatic weekly backup is not set up yet (its read-only robot account and passphrase wait for the

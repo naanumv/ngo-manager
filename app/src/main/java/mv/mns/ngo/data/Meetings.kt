@@ -1094,15 +1094,3 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
 /** A joint meeting listed in a committee taking part, opened from the committee that keeps it ([from]). */
 data class JointMeeting(val id: String, val from: String, val fromName: String, val date: String, val title: String, val held: Boolean)
-
-/**
- * One committee's part in approving a joint meeting's minutes: how many of its people were asked and how many have
- * approved (reviewer, 2026-12-27: each committee's approval said, never one green "approved" for all).
- */
-data class JointApproval(val asked: Int, val approved: Int) {
-    companion object {
-        /** [emails]: the committee's people's addresses. */
-        fun of(m: Meeting, emails: Set<String>): JointApproval =
-            JointApproval(m.approvers.count { it in emails }, m.approvals.count { it in emails && it in m.approvers })
-    }
-}

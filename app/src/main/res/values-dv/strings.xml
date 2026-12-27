@@ -7027,4 +7027,37 @@
         <item quantity="other">މިއީ %1$d ކުލާހެއްގެ ރިޕޯޓް ކާޑު ޑިޒައިންގެ ބަދަލުގައި ބޭނުންކުރެވޭނެ ޑިޒައިނެކެވެ: %2$s. މިހާރު ދޫކޮށްފައިވާ ކާޑުތައް ހުންނާނީ ދޫކުރިއިރު ހުރި ޑިޒައިނަށެވެ.</item>
     </plurals>
     <string name="design_undo">އެންމެ ފަހުން ގެނައި ބަދަލު އަނބުރާ ގެންދޭ</string>
+    <string name="meeting_minutes_approved">ޔައުމިއްޔާ ފާސްކުރެވިއްޖެ</string>
+    <string name="meeting_quorum_met_short">ކޯރަމް ހަމަވި</string>
+    <string name="meeting_quorum_not_met_short">ކޯރަމް ހަމައެއްނުވި</string>
+    <string name="meeting_quorum_not_met_for">ކޯރަމް ހަމަނުވާ: %1$s</string>
+    <string name="meeting_fig_present">ހާޒިރު</string>
+    <string name="meeting_fig_of">%2$d އަކުން %1$d</string>
+    <string name="meeting_fig_discussed">މަޝްވަރާކުރެވުނު</string>
+    <string name="meeting_fig_decisions">ނިންމުންތައް</string>
+    <string name="meeting_quorum_heading">ކޯރަމް</string>
+    <string name="reports_filled_on">އެޕުން އަޅާފައިވަނީ %1$s ގައި. އޭގެ ފަހުން ރެކޯޑުކުރި އެއްވެސް ކަމެއް، އަލުން ނާޅަނީސް މި ރިޕޯޓަކަށް ނާންނާނެއެވެ.</string>
+    <string name="reports_read_save">ރިޕޯޓު ކިޔާ، ރައްކާކުރޭ ނުވަތަ ޙިއްޞާކުރޭ</string>
+    <string name="group_section_everyday">މި ކޮމިޓީގައި</string>
+    <string name="group_section_setup">ސެޓަޕް</string>
+    <string name="group_nav_notices">މެންބަރުންނަށް ޢާންމުކުރާ ނޯޓިސްތައް</string>
+    <string name="group_nav_tasks">ހަވާލުކުރާ އަދި ބަލަހައްޓާ މަސައްކަތްތައް</string>
+    <string name="group_nav_rules">ކަންކަން ހިނގާ އުޞޫލުތައް</string>
+    <string name="group_nav_change">ނަން، މެންބަރުން، ކޯރަމް އަދި ސެޓިންގްސް</string>
+    <string name="meeting_committee_note">މި ބައްދަލުވުމާ ގުޅޭ ކޮމިޓީ ނޯޓެއް ލިޔުއްވާ</string>
+    <string name="meeting_committee_note_who">%1$s ގެ ނޯޓުތަކުގައި: ފެންނާނީ ހަމައެކަނި އެ ކޮމިޓީގެ މީހުންނަށެވެ</string>
+    <string name="class_section_about">މި ކުލާހާ ބެހޭގޮތުން</string>
+    <string name="elements_align_page">ސަފުހާގައި ބައިންދާނެ ތަން</string>
+    <string name="elements_align_left">ވާތު ހަވާސާއަށް</string>
+    <string name="elements_align_centre_page">ހުރަހަށް މެދަށް</string>
+    <string name="elements_align_right">ކަނާތު ހަވާސާއަށް</string>
+    <string name="elements_align_top">މަތީ ހަވާސާއަށް</string>
+    <string name="elements_align_middle">ދިގަށް ސަފުހާގެ މެދަށް</string>
+    <string name="elements_align_bottom">ތިރީ ހަވާސާއަށް</string>
+    <string name="policy_comments_none_yet">އަދި އެއްވެސް ޚިޔާލެއް ނެތެވެ</string>
+    <plurals name="policy_comments_said">
+        <item quantity="one">%d ޚިޔާލު</item>
+        <item quantity="other">%d ޚިޔާލު</item>
+    </plurals>
+    <string name="policy_comments_latest">އެންމެ ފަހުން: %1$s</string>
 </resources>

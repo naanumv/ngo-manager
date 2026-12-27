@@ -443,7 +443,6 @@ fun MeetingsArea(
             }
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
                 counted = countedAt(meeting), membersOf = { g -> membersAt(meeting, g) },
-                approvalsOf = { g -> mv.mns.ngo.data.JointApproval.of(meeting, (if (g.id == group.id) emails else emailsOf(g)).values.toSet()) },
                 inActivities = inActivities, onToActivity = onToActivity?.let { go -> { go(meeting) } },
                 onCommitteeNote = onCommitteeNote?.takeIf { meeting.jointWith.isNotEmpty() }?.let { write -> { write(group.id, meetingName(meeting), meeting.id) } },
                 jointGroups = meeting.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }, peopleOf = peopleOf,
@@ -748,9 +747,7 @@ internal fun MeetingView(
     onCommitteeNote: (() -> Unit)? = null,
     /** Who counts at it: the members on its day (all committees at a joint meeting), and one committee's. */
     counted: List<Pair<String, String>> = people,
-    membersOf: (Group) -> List<Pair<String, String>> = peopleOf,
-    /** At a joint meeting, how each committee's people asked to approve the minutes stand. */
-    approvalsOf: (Group) -> mv.mns.ngo.data.JointApproval = { mv.mns.ngo.data.JointApproval(0, 0) }
+    membersOf: (Group) -> List<Pair<String, String>> = peopleOf
 ) {
     val uriHandler = LocalUriHandler.current
     val together = jointWords(jointGroups)(meeting)
@@ -827,17 +824,6 @@ internal fun MeetingView(
                 quorumLine(g, came, own.size)?.let { line ->
                     Triple(g, if (jointGroups.isEmpty()) line else stringResource(R.string.meeting_joint_group_line, g.name,
                         sentences(listOf(stringResource(R.string.meeting_present_count, came, own.size), line))), came >= needed)
-                }
-            }
-            // The minutes' approval, committee by committee (reviewer, 2026-12-27): who of each committee was asked and
-            // has approved, said apart from the quorum and from the meeting being held.
-            if (jointGroups.isNotEmpty() && meeting.status != Meeting.DRAFT && !meeting.imported) {
-                add(ClassicRow.Heading("h-approvals", stringResource(R.string.meeting_approvals_heading)))
-                (listOf(group) + jointGroups).forEach { g ->
-                    val a = approvalsOf(g)
-                    add(ClassicRow.Line("ap-${g.id}", stringResource(R.string.meeting_joint_group_line, g.name,
-                        if (a.asked == 0) stringResource(R.string.meeting_approval_none_asked) else stringResource(R.string.meeting_approval_by, a.approved, a.asked)),
-                        tone = when { a.asked == 0 -> ClassicRow.EMPTY; a.approved >= a.asked -> ClassicRow.GOOD; else -> ClassicRow.WAIT }))
                 }
             }
             if (quorums.isNotEmpty()) {

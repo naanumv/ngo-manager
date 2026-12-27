@@ -112,7 +112,7 @@ From the review of 280 and the owner. App tests 964 (only the Dhivehi checks wai
   tests for adding, removing and replacing members after a meeting.
 - Meetings list: name first, then when; "Minutes approved" apart from the quorum; no double full stops (sentences()).
   Meeting page: figures (present, discussed, decisions), a Quorum part per committee in colour and words, and for joint
-  meetings each committee's approval of the minutes (shown; requiring it waits for the owner's choice of approvers).
+  meetings: approved by the committee that kept it, by its own rule (owner's decision; the others are not asked).
 - Joint meetings: the separate private notes removed (page, data, rules); "Write a committee note about this meeting"
   opens the committee's own notes for that meeting (owner's choice). Rules test: the keeping committee, the owner and
   another organisation cannot read it.
