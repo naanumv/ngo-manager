@@ -7036,4 +7036,9 @@
     </plurals>
     <string name="reports_fill_class_attendance">Attendance %1$d%%.</string>
     <string name="class_mark_today">Mark today\'s class: %1$s</string>
+    <plurals name="class_card_design_replace_sure">
+        <item quantity="one">This design replaces the report card design of %1$d class: %2$s. Cards already released keep the design they were released with.</item>
+        <item quantity="other">This design replaces the report card design of %1$d classes: %2$s. Cards already released keep the design they were released with.</item>
+    </plurals>
+    <string name="design_undo">Undo the last change</string>
 </resources>

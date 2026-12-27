@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -76,12 +77,20 @@ class DesignScreensTest {
         compose.chooseFromDropDown("Colours", "Its own colours")
         assertEquals(listOf<Pair<Int?, Int?>>(Looks.NAVY to Looks.TEAL), colours)
         compose.onNode(hasText("Save") and hasClickAction()).assertDoesNotExist()
+        // Asked first, naming the classes whose design it replaces (reviewer, 2026-12-27); nothing changes until confirmed.
         tap("Use it for all 2 other classes you look after")
+        assertTrue(usedFor.isEmpty())
+        compose.onNodeWithText("This design replaces the report card design of 2 classes: Quran class, Sign language. " +
+            "Cards already released keep the design they were released with.").assertExists()
+        tap("Use it for the 2 chosen classes")
         assertEquals(listOf(listOf("c2", "c3")), usedFor)
         tap("Choose classes to use it for")
         tap("Sign language")
         tap("Use it for the chosen class")
+        tap("Use it for the chosen class")
         assertEquals(listOf("c3"), usedFor.last())
+        // A change was made here, so it can be undone.
+        compose.onNodeWithText("Undo the last change").assertExists()
     }
 
     @Test

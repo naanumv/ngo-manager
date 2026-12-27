@@ -83,7 +83,14 @@ internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, or
                             onElements: (List<mv.mns.ngo.data.DesignElement>) -> Unit = {}) {
     var choosing by rememberSaveable(c.id) { mutableStateOf(false) }
     var chosen by rememberSaveable(c.id) { mutableStateOf(listOf<String>()) }
-    androidx.activity.compose.BackHandler(enabled = !busy, onBack = { if (choosing) choosing = false else onBack() })
+    // Classes whose design is about to be replaced, asked first (reviewer, 2026-12-27: never applied to others in one tap).
+    var confirming by remember(c.id) { mutableStateOf<List<SchoolClass>?>(null) }
+    // The designs before each change made here, newest last, so the last change can be undone (each choice saves at once).
+    var before by remember(c.id) { mutableStateOf(listOf<DocDesign>()) }
+    fun changing(then: () -> Unit) { before = (before + design).takeLast(20); then() }
+    androidx.activity.compose.BackHandler(enabled = !busy, onBack = {
+        when { confirming != null -> confirming = null; choosing -> choosing = false; else -> onBack() }
+    })
     val paragraph = Modifier.padding(horizontal = 4.dp)
     val first = c.plan.parts.firstOrNull()?.id
     val sampleTest = stringResource(R.string.class_card_sample_test)
@@ -93,6 +100,18 @@ internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, or
         complete = true, grade = stringResource(R.string.class_card_sample_grade), attendance = 95, place = 1,
         testsOf = { part -> if (part == first) listOf(sampleTest to sampleMark) else emptyList() }, on = mv.mns.ngo.data.Conditions.today(), design = design)
     Page(top = { ClassHeading(stringResource(R.string.class_card_design_heading, c.name)) }) {
+        confirming?.let { others ->
+            StatusText(pluralStringResource(R.plurals.class_card_design_replace_sure, others.size, others.size, others.joinToString(", ") { it.name }),
+                isError = true, paragraph)
+            Button(onClick = { onUseFor(others); confirming = null; choosing = false; chosen = emptyList() }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(pluralStringResource(R.plurals.class_card_design_use_chosen, others.size, others.size))
+            }
+            OutlinedButton(onClick = { confirming = null }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+            return@Page
+        }
         if (choosing) {
             Text(stringResource(R.string.class_card_design_choose_about), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
             Section {
@@ -101,7 +120,7 @@ internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, or
                 }
             }
             notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
-            Button(onClick = { onUseFor(kept.filter { it.id in chosen }); choosing = false; chosen = emptyList() }, enabled = !busy && chosen.isNotEmpty(),
+            Button(onClick = { confirming = kept.filter { it.id in chosen } }, enabled = !busy && chosen.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(pluralStringResource(R.plurals.class_card_design_use_chosen, chosen.size, chosen.size))
             }
@@ -114,19 +133,32 @@ internal fun CardDesignPage(c: SchoolClass, design: DocDesign, look: OrgLook, or
             ReportCardPdf.firstPage(sample, look, design)
         }
         Text(stringResource(R.string.class_card_design_about), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
-        mv.mns.ngo.ui.documents.DesignChoices(design, Looks.CARD_PARTS.map { it to CARD_PART_WORDS.getValue(it) }, !busy, look, onColours) { changed ->
+        // Undo: the design as it was before the last change made here, put back the same way, one choice at a time.
+        if (before.isNotEmpty()) OutlinedButton(onClick = {
+            val was = before.last()
+            before = before.dropLast(1)
+            if (was.layout != design.layout) onLayout(was.layout)
+            (was.hidden - design.hidden).forEach { onPart(it, false) }
+            (design.hidden - was.hidden).forEach { onPart(it, true) }
+            if (was.main != design.main || was.accent != design.accent) onColours(was.main, was.accent)
+            if (was.elements != design.elements) onElements(was.elements)
+        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.design_undo)) }
+        mv.mns.ngo.ui.documents.DesignChoices(design, Looks.CARD_PARTS.map { it to CARD_PART_WORDS.getValue(it) }, !busy, look,
+            { m, a -> changing { onColours(m, a) } }) { changed ->
             // Only what changed is saved, so two people choosing together never undo each other.
-            if (changed.layout != design.layout) onLayout(changed.layout)
-            (changed.hidden - design.hidden).forEach { onPart(it, false) }
-            (design.hidden - changed.hidden).forEach { onPart(it, true) }
+            changing {
+                if (changed.layout != design.layout) onLayout(changed.layout)
+                (changed.hidden - design.hidden).forEach { onPart(it, false) }
+                (design.hidden - changed.hidden).forEach { onPart(it, true) }
+            }
         }
-        mv.mns.ngo.ui.documents.ElementsEditor(design, look, orgName, !busy, ReportCardPdf.body(sample), onElements)
+        mv.mns.ngo.ui.documents.ElementsEditor(design, look, orgName, !busy, ReportCardPdf.body(sample)) { els -> changing { onElements(els) } }
         Section {
             SectionTitle(stringResource(R.string.class_card_design_for))
             if (kept.isEmpty()) Text(stringResource(R.string.class_card_design_no_others), style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(16.dp))
             else {
-                Button(onClick = { onUseFor(kept) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {
+                Button(onClick = { confirming = kept }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {
                     Text(pluralStringResource(R.plurals.class_card_design_use_all, kept.size, kept.size))
                 }
                 OutlinedButton(onClick = { choosing = true }, enabled = !busy,

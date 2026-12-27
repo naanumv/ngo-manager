@@ -303,12 +303,16 @@ internal fun CertificateLookPage(settings: CertificateSettings, positions: List<
     val sample = Certificate("sample", java.time.LocalDate.now().year.toString() + "/1", sampleKind, openingOf(sampleKind),
         personName = stringResource(R.string.design_sample_signer), title = titleOf(sampleKind), words = sampleWords,
         issuedOn = mv.mns.ngo.data.Conditions.today(), signers = signersNow(settings, positions, holders), design = design)
+    // The design before each change made here, per design being changed, so the last change can be undone (reviewer,
+    // 2026-12-27: every choice saves at once, so undo is how a mistake is taken back).
+    var before by remember { mutableStateOf(mapOf<String, List<DocDesign>>()) }
     // Saved merged into what is kept, so colours taken off are taken off the kept design too.
-    fun save(d: DocDesign) {
+    fun keep(d: DocDesign) {
         val whole: Map<String, Any> = d.stored() + listOfNotNull(("main" to com.google.firebase.firestore.FieldValue.delete()).takeIf { d.main == null },
             ("accent" to com.google.firebase.firestore.FieldValue.delete()).takeIf { d.accent == null })
         onChange(if (kind == null) mapOf("design" to whole) else mapOf("designs" to mapOf(kind to whole)))
     }
+    fun save(d: DocDesign) { before = before + (forKind to (before[forKind].orEmpty() + design).takeLast(20)); keep(d) }
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val body = certificateBody(sample)
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -330,6 +334,10 @@ internal fun CertificateLookPage(settings: CertificateSettings, positions: List<
                 Text(stringResource(if (ownDesign) R.string.certificate_kind_use_shared else R.string.certificate_kind_make_own))
             }
         }
+        val undo = before[forKind].orEmpty()
+        if ((kind == null || ownDesign) && undo.isNotEmpty()) OutlinedButton(onClick = {
+            before = before + (forKind to undo.dropLast(1)); keep(undo.last())
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.design_undo)) }
         if (kind == null || ownDesign) mv.mns.ngo.ui.documents.DesignChoices(design, CERTIFICATE_PARTS, true, look,
             onColours = { main, accent -> save(design.copy(main = main, accent = accent)) }) { save(it) }
         if (kind == null || ownDesign) mv.mns.ngo.ui.documents.ElementsEditor(design, look, orgName, true, body) { save(design.copy(elements = it)) }
