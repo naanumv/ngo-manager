@@ -195,6 +195,7 @@ fun GroupsArea(
                 startMeeting = startMeeting,
                 planLink = startPlanLink?.takeIf { it.first == group.id }?.second,
                 canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
+                ownerImports = membership.owner,
                 otherGroups = all.filter { it.id != group.id && !it.closed },
                 stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }, memberForm),
                 myKeys = mv.mns.ngo.data.Attendance.myKeys(group, holders, actor.email, myMember),

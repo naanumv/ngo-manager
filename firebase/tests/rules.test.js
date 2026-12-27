@@ -1134,6 +1134,19 @@ describe("groups", () => {
     // Approved minutes are never deleted, except an import being undone by those who may import.
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/p1`)));
     await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/p1`)));
+    // The owner brings them in too without being in the group, and can undo it (owner and reviewer, 2026-12-27),
+    // but cannot record or change the committee's own meetings that way.
+    const odb = as(owner);
+    const ob = writeBatch(odb);
+    ob.set(doc(odb, `organizations/${ORG}/groups/edu/meetings/p2`), past(owner));
+    ob.set(doc(odb, `organizations/${ORG}/sharedMeetings/p2`), { groupId: "edu", groupName: "Education committee", audience: "@all",
+      date: "2025-01-27", present: ["Hussain Shareef"], total: 1, decisions: ["Budget 40,000"], approved: true, minutes: [], ...stamp(owner) });
+    await assertSucceeds(ob.commit());
+    const ub = writeBatch(odb);
+    ub.delete(doc(odb, `organizations/${ORG}/groups/edu/meetings/p2`));
+    ub.delete(doc(odb, `organizations/${ORG}/sharedMeetings/p2`));
+    await assertSucceeds(ub.commit());
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/o1`), { ...past(owner), imported: false, status: "draft" }));
     // A meeting recorded in the app cannot be marked imported later to skip its approval.
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m5`),
       { date: "2026-10-27", present: [], decisions: [], status: "draft", ...stamp(member) }));

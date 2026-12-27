@@ -181,6 +181,8 @@ fun MeetingsArea(
     emails: Map<String, String> = emptyMap(),
     /** Brings in past meetings from a file: those who record its meetings and manage the organisation (the rules agree). */
     canImport: Boolean = false,
+    /** The organisation's owner: may bring in a group's past meetings without recording its meetings. */
+    ownerImports: Boolean = false,
     /** The organisation's other groups, whose planned meetings a new one is checked against (see [Clashes]). */
     otherGroups: List<Group> = emptyList(),
     /** Who was in the group when, for attendance (see [Attendance.stintsOf]); this person's own keys in it. */
@@ -550,7 +552,9 @@ fun MeetingsArea(
                 open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience, kind = group.meetingKindsNow.first())
             })
         }
-        if (rights.canRecord && canImport) {
+        // Those who record its meetings and manage the organisation, and the owner, who sets it up (owner and reviewer,
+        // 2026-12-27; the database allows the owner to bring past records in, not to record).
+        if ((rights.canRecord || ownerImports) && canImport) {
             add(ClassicRow.Action(IMPORT, stringResource(R.string.meetings_import_action)) { notice = null; importing = IMPORT })
             if (meetings.any { it.imported }) add(ClassicRow.Action(IMPORTS, stringResource(R.string.meetings_imports_action)) { notice = null; importing = IMPORTS })
             // Whoever may import the group's meetings may also export them to import again (owner, 2026-11-12).

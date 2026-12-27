@@ -1260,7 +1260,9 @@ service cloud.firestore {
           // record the group's meetings and also manage the organisation bring them in, or undo an import.
           // Checked on its own path (managing first, the cheaper test), so the rule stays within its limits.
           function importsMeetings() {
-            return can(org, 'org.manage') && member(org) && featureOn(org, 'meetings.record') && recordsMeetings();
+            // The owner too, who sets the organisation up (owner and reviewer, 2026-12-27): bringing in past records only,
+            // never recording or changing a committee's own meetings.
+            return featureOn(org, 'meetings.record') && (isOwner(org) || (can(org, 'org.manage') && member(org) && recordsMeetings()));
           }
           // One of those asked adds their own approval; the one that makes enough approves it.
           function approving() {
@@ -1491,15 +1493,24 @@ service cloud.firestore {
           let m = getAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(id)/meetings/$(meeting)).data;
           return member(org) && m.get('status', '') == 'approved' && myEmail() in m.get('approvals', []);
         }
+        // The owner bringing in a past meeting in this same step (2026-12-27): its shared summary goes with it.
+        function importedNowByOwner(id) {
+          let m = getAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(id)/meetings/$(meeting)).data;
+          return m.get('imported', false) == true && isOwner(org);
+        }
         allow read: if featureOn(org, 'meetings.record') && member(org);
         allow create, update: if stamped()
           && request.resource.data.audience == '@all'
           && request.resource.data.groupId is string
-          && (recordsFor(request.resource.data.groupId) || approvedNowBy(request.resource.data.groupId))
+          && (recordsFor(request.resource.data.groupId) || approvedNowBy(request.resource.data.groupId)
+              || importedNowByOwner(request.resource.data.groupId))
           && (resource == null || resource.data.groupId == request.resource.data.groupId)
           && existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(request.resource.data.groupId)/meetings/$(meeting));
         // Taken back when the group stops sharing it (or never shared it: nothing to take back).
-        allow delete: if (resource == null && member(org)) || (resource != null && recordsFor(resource.data.groupId)) || clearingTests(org);
+        // Undoing an owner's import takes the shared summary with the imported meeting, in the same step.
+        allow delete: if (resource == null && member(org)) || (resource != null && recordsFor(resource.data.groupId)) || clearingTests(org)
+          || (resource != null && isOwner(org) && existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(resource.data.groupId)/meetings/$(meeting)) == false
+              && get(/databases/$(database)/documents/organizations/$(org)/groups/$(resource.data.groupId)/meetings/$(meeting)).data.get('imported', false) == true);
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation
