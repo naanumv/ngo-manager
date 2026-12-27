@@ -2614,7 +2614,6 @@
     <string name="reports_not_written">Not written yet</string>
     <string name="reports_section_done">Done</string>
     <string name="reports_in_progress">Being written</string>
-    <string name="reports_read">Read the whole report</string>
     <string name="reports_sections">Sections</string>
     <string name="reports_this_format">Sections of this report</string>
     <string name="reports_back">Back to the reports</string>
@@ -7050,4 +7049,6 @@
     <string name="meeting_fig_discussed">Discussed</string>
     <string name="meeting_fig_decisions">Decisions</string>
     <string name="meeting_quorum_heading">Quorum</string>
+    <string name="reports_filled_on">Filled from the app on %1$s. Anything recorded since is not in it until you fill it again.</string>
+    <string name="reports_read_save">Read, save or share the report</string>
 </resources>

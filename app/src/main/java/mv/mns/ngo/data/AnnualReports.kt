@@ -164,6 +164,8 @@ data class SectionChoices(
      * committee's own paragraphs around it stay.
      */
     val filled: String = "",
+    /** The day [filled] was put in ("2026-12-03"): a filled part is a copy of that day, not live (reviewer, 2026-12-27). */
+    val filledOn: String = "",
     /**
      * Activities joined into one point of the report (owner, 2026-11-16: the NAPDI launch, orientation and committee
      * meetings said once, though not a series): sort item key to the point's name. Only the report is changed; the
@@ -288,6 +290,7 @@ data class SectionChoices(
                 sentences = map(base.sentences, mine.sentences, theirs.sentences),
                 basedOn = map(base.basedOn, mine.basedOn, theirs.basedOn),
                 filled = one(base.filled, mine.filled, theirs.filled),
+                filledOn = one(base.filledOn, mine.filledOn, theirs.filledOn),
                 points = map(base.points, mine.points, theirs.points),
                 fullList = one(base.fullList, mine.fullList, theirs.fullList),
                 counts = one(base.counts, mine.counts, theirs.counts)
@@ -297,7 +300,7 @@ data class SectionChoices(
         fun write(c: SectionChoices): Map<String, Any> = mapOf(
             "categories" to c.categories.map { mapOf("id" to it.id, "name" to it.name) },
             "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "incomeAs" to c.incomeAs, "groupBy" to c.groupBy,
-            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn, "filled" to c.filled,
+            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn, "filled" to c.filled, "filledOn" to c.filledOn,
             "points" to c.points, "fullList" to c.fullList, "counts" to c.counts)
 
         private fun strings(value: Any?): Map<String, String> =
@@ -317,7 +320,7 @@ data class SectionChoices(
                 groupBy = m["groupBy"] as? String ?: "",
                 categoryTogether = (m["categoryTogether"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is Boolean) k to v else null }.toMap(),
                 sentences = strings(m["sentences"]),
-                basedOn = strings(m["basedOn"]), filled = m["filled"] as? String ?: "",
+                basedOn = strings(m["basedOn"]), filled = m["filled"] as? String ?: "", filledOn = m["filledOn"] as? String ?: "",
                 points = strings(m["points"]), fullList = m["fullList"] as? String ?: "", counts = m["counts"] as? Boolean ?: false)
         }
     }

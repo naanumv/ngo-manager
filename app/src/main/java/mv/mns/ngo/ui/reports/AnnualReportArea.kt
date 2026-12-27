@@ -240,7 +240,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                             wrote = wrote + draftKey
                             saveProblem = null
                             if (block != null && block != r.choices(s.id).filled)
-                                source.saveChoices(orgId, r.year, s.id, r.choices(s.id), r.choices(s.id).copy(filled = block), actor)
+                                source.saveChoices(orgId, r.year, s.id, r.choices(s.id), r.choices(s.id).copy(filled = block, filledOn = Conditions.today()), actor)
                         }
                         // Someone else's words came first: the page shows them with these, to put together.
                         is ActionResult.Problem -> if (res.message != R.string.report_section_changed_meanwhile) saveProblem = Notice(res.message, args = res.args)
@@ -268,6 +268,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
                 lastFilled = r.choices(s.id).filled,
+                lastFilledOn = r.choices(s.id).filledOn,
                 saved = base,
                 onWords = { text, block -> saveNow(text, block) },
                 onDone = { done -> scope.launch { (source.markDone(orgId, r.year, s.id, done, actor) as? ActionResult.Problem)?.let {
@@ -480,7 +481,8 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
             ClassicRow.Figure(notYet, notStarted.toString()))))
         val next = r.sections.firstOrNull { it.id !in r.done }
         if (canEdit && next != null) add(ClassicRow.Action("next", stringResource(R.string.reports_next_section, next.title), ClassicRow.FILLED) { onSection(next.id) })
-        add(ClassicRow.Action("read", stringResource(R.string.reports_read), if (next == null || !canEdit) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onRead))
+        // Its name says saving is there too (owner, 2026-12-27: not found): Word or PDF at any time, a draft marked so.
+        add(ClassicRow.Action("read", stringResource(R.string.reports_read_save), if (next == null || !canEdit) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onRead))
         add(ClassicRow.Heading("h-sections", stringResource(R.string.reports_sections)))
         r.sections.forEachIndexed { i, s ->
             val text = r.text(s.id)
@@ -489,7 +491,7 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
                 text.isBlank() -> notYet to 0xFF5F6B73.toInt()
                 else -> stringResource(R.string.reports_in_progress) to 0xFF8A5A00.toInt()
             }
-            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOfNotNull(state, presenceWords(busyWith(s.id)), text.take(160).replace('\n', ' '))
+            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOfNotNull(state, presenceWords(busyWith(s.id)), previewOf(text))
                 .filter { it.isNotBlank() }.joinToString(". "), open,
                 if (s.id in r.done) R.drawable.ic_action_done else R.drawable.ic_action_edit, accent) { onSection(s.id) })
         }
@@ -518,6 +520,8 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
                         warning: String? = null,
                         /** The part the app filled last time ([mv.mns.ngo.data.SectionChoices.filled]). */
                         lastFilled: String = "",
+                        /** The day it was filled, to say the filled part is a copy of that day. */
+                        lastFilledOn: String = "",
                         /** Who else is writing or sorting this section now. */
                         others: List<mv.mns.ngo.data.ReportPresence> = emptyList(),
                         /** The section's words saved by someone else since this person started; null when none. */
@@ -551,6 +555,10 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
             notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
         }
         presenceWords(others)?.let { StatusText(it, isError = false, paragraph) }
+        // A filled part is a copy of the day it was filled (reviewer, 2026-12-27: a meeting recorded since did not
+        // show): said, so filling again is chosen knowingly; it is never changed by itself.
+        if (!filledNow && lastFilledOn.isNotEmpty() && lastFilled.isNotBlank() && text.contains(lastFilled))
+            StatusText(stringResource(R.string.reports_filled_on, Dates.shown(lastFilledOn)), isError = false, paragraph, live = false)
         // Saved by someone else while this person was writing: their words shown; these kept in the box, never lost.
         if (canEdit && theirs != null && draft != null) {
             StatusText(stringResource(R.string.report_section_changed_meanwhile), isError = true, paragraph)
@@ -1258,6 +1266,14 @@ internal fun classLines(context: android.content.Context, classes: List<mv.mns.n
             c.days?.let { context.resources.getQuantityString(R.plurals.reports_fill_class_days, it, it) },
             c.attendance?.let { context.getString(R.string.reports_fill_class_attendance, it) }).joinToString(" ")
     }
+
+/**
+ * A section's first words for the list, as reading (reviewer, 2026-12-27: Finance showed rows of a table with their |
+ * marks): table rows and list marks left out of the preview; the whole table stays in the section and the document.
+ */
+internal fun previewOf(text: String): String? = text.lines().map { it.trim() }
+    .filter { it.isNotEmpty() && !it.contains(" | ") && !it.startsWith("|") }
+    .joinToString(" ") { it.removePrefix("• ").trimEnd(':') }.take(160).ifBlank { null }
 
 /** The annual general meeting after [year], where its report is approved. */
 internal fun reportMeeting(meetings: List<mv.mns.ngo.data.Meeting>, year: String): mv.mns.ngo.data.Meeting? =
