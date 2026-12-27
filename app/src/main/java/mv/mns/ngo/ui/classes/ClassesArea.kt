@@ -462,15 +462,26 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             BackHandler { backFrom = PAGE_MANAGE; page = null }
             val rows = buildList {
                 notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-                add(ClassicRow.Action(PAGE_SETUP, stringResource(R.string.class_change_details)) { page = PAGE_SETUP; onNotice(null) })
-                add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
-                add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
-                    else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
-                add(ClassicRow.Action(PAGE_CARD_DESIGN, stringResource(R.string.class_card_design_open,
-                    mv.mns.ngo.ui.documents.layoutWords(LocalClassDocs.current.designOf(c.id).layout))) { page = PAGE_CARD_DESIGN; onNotice(null) })
-                if (membership.can(Permission.ManageClasses.id) && c.joinedInto == null && !c.finished)
-                    add(ClassicRow.Action(PAGE_JOIN, stringResource(R.string.class_join_into)) { page = PAGE_JOIN; onNotice(null) })
-                add(ClassicRow.Action("back", stringResource(R.string.class_back)) { backFrom = PAGE_MANAGE; page = null })
+                // Rows that open their page, each with its picture (reviewer, 2026-12-27: grouped rows, not a stack of
+                // large buttons); combining into another class, which changes more, set apart below.
+                val accent = mv.mns.ngo.ui.home.toolAccent("classes")
+                val open = stringResource(R.string.org_open)
+                add(ClassicRow.Item(PAGE_SETUP, stringResource(R.string.class_change_details), null, open, R.drawable.ic_action_edit, accent) {
+                    page = PAGE_SETUP; onNotice(null) })
+                add(ClassicRow.Item(PAGE_PLAN, stringResource(R.string.class_plan_open), null, open, R.drawable.ic_tool_reports, accent) {
+                    page = PAGE_PLAN; onNotice(null) })
+                add(ClassicRow.Item(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
+                    else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size), null, open, R.drawable.ic_tool_tasks, accent) {
+                    page = PAGE_TERMS; onNotice(null) })
+                add(ClassicRow.Item(PAGE_CARD_DESIGN, stringResource(R.string.class_card_design_open,
+                    mv.mns.ngo.ui.documents.layoutWords(LocalClassDocs.current.designOf(c.id).layout)), null, open, R.drawable.ic_tool_policies, accent) {
+                    page = PAGE_CARD_DESIGN; onNotice(null) })
+                if (membership.can(Permission.ManageClasses.id) && c.joinedInto == null && !c.finished) {
+                    add(ClassicRow.Divider("d-join"))
+                    add(ClassicRow.Item(PAGE_JOIN, stringResource(R.string.class_join_into), null, open, R.drawable.ic_tool_groups, accent) {
+                        page = PAGE_JOIN; onNotice(null) })
+                }
+                add(ClassicRow.Action("back", stringResource(R.string.class_back), ClassicRow.QUIET) { backFrom = PAGE_MANAGE; page = null })
             }
             ClassicPage(top = { ClassHeading(stringResource(R.string.class_settings_heading, c.name)) }, rows = rows, focusId = backFrom)
             return
