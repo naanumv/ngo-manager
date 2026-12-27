@@ -254,9 +254,9 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         } + ids("${n.path}/count") + n
     }
 
-    /** Everything under a meeting: who voted, the ballots and their counts. */
+    /** Everything under a meeting: who voted, the ballots and their counts, and committees' own notes at a joint one. */
     private suspend fun meetingParts(m: DocumentReference): List<DocumentReference> =
-        ids("${m.path}/voters") + ids("${m.path}/ballots") + ids("${m.path}/tally") + ids("${m.path}/ballotCount")
+        ids("${m.path}/voters") + ids("${m.path}/ballots") + ids("${m.path}/tally") + ids("${m.path}/ballotCount") + ids("${m.path}/private")
 
     /** A joint meeting's pointers in the committees taking part (groups/<other>/joint/<meeting>). */
     private suspend fun jointPointers(g: DocumentReference, m: DocumentReference): List<DocumentReference> {

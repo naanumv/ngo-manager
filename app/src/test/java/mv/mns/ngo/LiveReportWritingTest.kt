@@ -134,4 +134,17 @@ class LiveReportWritingTest {
         val lost = mv.mns.ngo.ui.reports.approvalLines(context, listOf(agm.copy(decisions = listOf(vote.copy(inFavour = 2, against = 30)))), "2025", null)
         assertEquals(context.getString(R.string.reports_fill_approval_pending), lost.first())
     }
+
+    @Test
+    fun aReportNotYetApprovedIsSavedAsADraft_sayingWhichSectionsAreNotFinished() {
+        // Owner, 2026-12-27: Word at any time, with "Draft, not yet approved" at the top.
+        val vote = mv.mns.ngo.data.Decision("d", "Annual report approved", approvesReport = "2025")
+        val agm = mv.mns.ngo.data.Meeting("g", "2026-02-10", held = true, kind = mv.mns.ngo.data.Meeting.ANNUAL, decisions = listOf(vote))
+        assertTrue(mv.mns.ngo.ui.reports.reportApproval(listOf(agm), "2025") != null)
+        assertEquals(null, mv.mns.ngo.ui.reports.reportApproval(listOf(agm.copy(decisions = emptyList())), "2025"))
+        val html = mv.mns.ngo.ui.reports.reportDocument("Report 2025", listOf("1. About (not finished)" to "Words"), "Draft, not yet approved.")
+        assertTrue(html.indexOf("Draft, not yet approved.") in html.indexOf("</h1>")..html.indexOf("<h2>"))
+        assertTrue("1. About (not finished)" in html)
+        assertTrue("Draft" !in mv.mns.ngo.ui.reports.reportDocument("Report 2025", listOf("1. About" to "Words")))
+    }
 }

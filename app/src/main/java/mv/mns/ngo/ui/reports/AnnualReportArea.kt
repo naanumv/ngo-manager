@@ -327,7 +327,15 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val r = list.firstOrNull { it.year == shown.year }
             if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             BackHandler { go(Place.Report(r.year)) }
-            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign, onBack = { go(Place.Report(r.year)) })
+            // Approved only once the meeting after the year passed it (reviewer, 2026-12-27); until then every copy says draft.
+            val approved by androidx.compose.runtime.produceState<Boolean?>(null, r.year) {
+                value = runCatching {
+                    val source = mv.mns.ngo.data.ReportFillSource()
+                    reportApproval((source.meetings(orgId, r.year) + source.meetings(orgId, (r.year.toInt() + 1).toString())).flatMap { it.meetings }, r.year) != null
+                }.getOrDefault(false)
+            }
+            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign, draft = approved != true,
+                onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
             val back = { if (shown.year != null) go(Place.Report(shown.year)) else go(Place.Years) }
@@ -658,22 +666,30 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
 
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
-private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, onBack: () -> Unit) {
+private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, draft: Boolean,
+                     onBack: () -> Unit) {
     val context = LocalContext.current
     val title = stringResource(R.string.reports_file_title, orgName, r.year).trim()
-    val parts = r.sections.mapIndexed { i, s -> "${i + 1}. ${s.title}" to r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) } }
+    // A draft can be saved and shared at any time (owner, 2026-12-27), as drafts are passed round for comments: it says
+    // so at the top, and each section not yet marked done says it is not finished.
+    val marker = if (draft) stringResource(R.string.reports_draft_marker) else null
+    val notFinished = stringResource(R.string.reports_section_not_finished)
+    val parts = r.sections.mapIndexed { i, s ->
+        val heading = "${i + 1}. ${s.title}"
+        (if (draft && s.id !in r.done) "$heading ($notFinished)" else heading) to r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) }
+    }
     var status by remember { mutableStateOf<Int?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         status = runCatching {
-            context.contentResolver.openOutputStream(uri)!!.use { it.write(reportDocument(title, parts).toByteArray(Charsets.UTF_8)) }
+            context.contentResolver.openOutputStream(uri)!!.use { it.write(reportDocument(title, parts, marker).toByteArray(Charsets.UTF_8)) }
         }.fold({ R.string.reports_saved }, { R.string.export_failed })
     }
     // The official document (owner, 2026-12-20): cover, contents with pages, each section on its own pages, numbered.
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val coverTitle = stringResource(R.string.reports_pdf_title, r.year)
     val registration = r.sections.firstOrNull { it.kind == mv.mns.ngo.data.ReportKind.ORGANISATION }?.registration.orEmpty()
-    val cover = listOfNotNull(registration.ifBlank { null }?.let { stringResource(R.string.reports_pdf_registration, it) })
+    val cover = listOfNotNull(registration.ifBlank { null }?.let { stringResource(R.string.reports_pdf_registration, it) }, marker)
     val pdfWords = AnnualReportPdf.Words(stringResource(R.string.reports_pdf_contents), stringResource(R.string.reports_pdf_section),
         stringResource(R.string.reports_pdf_page))
     fun pdf(): ByteArray? = runCatching { AnnualReportPdf.make(look, design, orgName, coverTitle, cover, parts, pdfWords, rtl) }.getOrNull()
@@ -685,7 +701,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
         pdfBytes = null
     }
     val lines = parts.flatMap { (heading, words) -> listOf(heading) + words.lines().map { spokenLine(it) } }
-    mv.mns.ngo.ui.meetings.MinutesPage(title, lines, null, onBack = onBack,
+    mv.mns.ngo.ui.meetings.MinutesPage(title, lines, marker, onBack = onBack,
         first = ClassicRow.Action("save-pdf", stringResource(R.string.reports_save_pdf), ClassicRow.FILLED) {
             pdf()?.let { pdfBytes = it; savePdf.launch("$title.pdf") } ?: run { status = R.string.export_failed }
         },
@@ -713,7 +729,7 @@ private val TABLE = Regex("\\s\\|\\s?|\\s?\\|\\s")
  * a short line ending with ":" is a small heading ("Decisions:"); other lines are paragraphs. Written in
  * a right-to-left script (Dhivehi, Arabic), the whole file reads right to left, in a Thaana font.
  */
-internal fun reportDocument(title: String, parts: List<Pair<String, String>>): String {
+internal fun reportDocument(title: String, parts: List<Pair<String, String>>, draft: String? = null): String {
     val all = title + parts.joinToString("") { it.first + it.second }
     val rtl = all.any { it in '\u0780'..'\u07BF' || it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
     val font = if (rtl) "Faruma, 'MV Boli', Arial" else "Calibri, Arial"
@@ -722,6 +738,8 @@ internal fun reportDocument(title: String, parts: List<Pair<String, String>>): S
         "table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4pt;vertical-align:top}"
     return "<html${if (rtl) " dir=\"rtl\"" else ""}><head><meta charset=\"utf-8\"><title>${esc(title)}</title><style>$style</style></head>" +
         "<body${if (rtl) " dir=\"rtl\"" else ""}><h1>${esc(title)}</h1>" +
+        // The draft marker in red under the title, where anyone opening the file sees it first.
+        (draft?.let { "<p style=\"color:#B00020;font-weight:bold;text-align:center\">${esc(it)}</p>" } ?: "") +
         parts.joinToString("") { (heading, words) -> "<h2>${esc(heading)}</h2>" + blocks(words) } + "</body></html>"
 }
 
@@ -1214,21 +1232,29 @@ private fun reasonWords(context: android.content.Context, reason: String): Strin
     else -> reason
 }
 
+/** The annual general meeting after [year], where its report is approved. */
+internal fun reportMeeting(meetings: List<mv.mns.ngo.data.Meeting>, year: String): mv.mns.ngo.data.Meeting? =
+    meetings.filter { it.kind == mv.mns.ngo.data.Meeting.ANNUAL && it.date > "$year-12-31" }.minByOrNull { it.date }
+
+/** The passed decision of that meeting marked as approving [year]'s report; null while the report is a draft. */
+internal fun reportApproval(meetings: List<mv.mns.ngo.data.Meeting>, year: String): mv.mns.ngo.data.Decision? =
+    reportMeeting(meetings, year)?.decisions?.firstOrNull { it.approvesReport == year && it.passed }
+
 /**
  * Approval: the annual general meeting after the year that approves the report (or a line to complete
  * after it), a table to sign for each office holder, and "Prepared by" and "Checked by" to sign.
  */
 internal fun approvalLines(context: android.content.Context, meetings: List<mv.mns.ngo.data.Meeting>, year: String, h: mv.mns.ngo.data.OfficeHolders?): List<String> {
-    val agm = meetings.filter { it.kind == mv.mns.ngo.data.Meeting.ANNUAL && it.date > "$year-12-31" }.minByOrNull { it.date }
+    val agm = reportMeeting(meetings, year)
     fun s(id: Int) = context.getString(id)
     return buildList {
         // As the ministry's form says it (owner, 2026-12-27; BVISM 2025: "by a majority of the 33 members who voted"): the
         // vote on the report when the meeting recorded one, otherwise how many were present.
         // Only a decision marked as approving this year's report says it was approved (reviewer, 2026-12-27): by vote,
         // with who voted and how; agreed by everyone, with how many were present; none marked: still to be approved.
-        val approval = agm?.decisions?.firstOrNull { it.approvesReport == year }
+        val approval = reportApproval(meetings, year)
         add(when {
-            agm == null || approval == null || !approval.passed -> s(R.string.reports_fill_approval_pending)
+            agm == null || approval == null -> s(R.string.reports_fill_approval_pending)
             approval.how == mv.mns.ngo.data.Decision.BY_VOTE -> context.getString(R.string.reports_fill_approved_votes, Dates.shown(agm.date),
                 approval.inFavour + approval.against + approval.abstained, approval.inFavour, approval.against, approval.abstained)
             else -> context.getString(R.string.reports_fill_approved_at, Dates.shown(agm.date), agm.present.size)

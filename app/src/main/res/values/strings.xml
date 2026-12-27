@@ -7002,4 +7002,13 @@
     <string name="import_formats">Dates as 13/02/2025, day first. Times as 16:00. Amounts as 1200 or 1200.50, without the currency. Leave a cell empty when it has nothing.</string>
     <string name="import_share_sample">Share a sample file</string>
     <string name="import_sample_file">%1$s, sample</string>
+    <string name="reports_draft_marker">Draft, not yet approved. Sections marked not finished are still being written.</string>
+    <string name="reports_section_not_finished">not finished</string>
+    <string name="meeting_private_notes">%1$s\'s own notes</string>
+    <string name="meeting_private_notes_who">Only this committee\'s people see them</string>
+    <string name="meeting_private_notes_help">Notes for %1$s alone. The other committees at this meeting never see them, and they are not part of the minutes.</string>
+    <string name="meeting_private_notes_box">Our notes</string>
+    <string name="meeting_private_notes_by">Last written by %1$s.</string>
+    <string name="meeting_private_notes_saved">Your committee\'s notes are saved.</string>
+    <string name="meeting_private_notes_unreadable">These notes could not be opened. Only the committee\'s own people can open them.</string>
 </resources>

@@ -1100,6 +1100,35 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(treasurer), main)));
   });
 
+  it("at a joint meeting each committee's own notes are kept apart: only its people read or write them (reviewer, 2026-12-27)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email], recorders: [member.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/j1`), { date: "2026-12-20", present: [], decisions: [],
+        status: "draft", jointWith: ["edu"] });
+    });
+    const ours = `organizations/${ORG}/groups/board/meetings/j1/private/edu`;
+    const theirs = `organizations/${ORG}/groups/board/meetings/j1/private/board`;
+    const notes = (who) => ({ notes: "Our view before the vote", byName: "Someone", ...stamp(who) });
+    // The education committee writes and reads its own notes on the board's joint meeting.
+    await assertSucceeds(setDoc(doc(as(treasurer), ours), notes(treasurer)));
+    await assertSucceeds(getDoc(doc(as(treasurer), ours)));
+    // The board keeping the record never reads them, nor writes in the education committee's name.
+    await assertFails(getDoc(doc(as(member), ours)));
+    await assertFails(setDoc(doc(as(member), ours), notes(member)));
+    // The board's own notes: the board only.
+    await assertSucceeds(setDoc(doc(as(member), theirs), notes(member)));
+    await assertFails(getDoc(doc(as(treasurer), theirs)));
+    // Only notes: nothing else goes in.
+    await assertFails(setDoc(doc(as(treasurer), ours), { ...notes(treasurer), decisions: [] }));
+    // A committee not taking part has no notes there, even one the person is in.
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board/meetings/j1`), { jointWith: [] });
+    });
+    await assertFails(getDoc(doc(as(treasurer), ours)));
+  });
+
   it("a meeting is approved only by those asked, once enough have; recording cannot approve it", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

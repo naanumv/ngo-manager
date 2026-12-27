@@ -1460,6 +1460,20 @@ service cloud.firestore {
               && !exists(voterPath(request.resource.data.vote)) && existsAfter(voterPath(request.resource.data.vote))
               && request.resource.data.keys().hasOnly(['vote', 'choice', 'name']) && request.resource.data.name is string;
           }
+          // A committee's own notes at a joint meeting (reviewer, 2026-12-27): kept apart from the shared record, read and
+          // written only by that committee's people; neither the other committees nor those overseeing see them.
+          match /private/{committee} {
+            function ours() {
+              return member(org) && featureOn(org, 'meetings.record') && inGroup(committee)
+                && (committee == group || committee in meetingNow().get('jointWith', []));
+            }
+            allow read: if ours() || clearingTests(org);
+            allow create, update: if ours() && stamped()
+              && request.resource.data.keys().hasOnly(['notes', 'byName', 'updatedBy', 'updatedAt'])
+              && request.resource.data.notes is string && request.resource.data.notes.size() <= 100000
+              && request.resource.data.byName is string && request.resource.data.byName.size() <= 200;
+            allow delete: if ours() || clearingTests(org);
+          }
         }
       }
 
