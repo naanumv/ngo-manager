@@ -7060,4 +7060,21 @@
         <item quantity="other">%d ޚިޔާލު</item>
     </plurals>
     <string name="policy_comments_latest">އެންމެ ފަހުން: %1$s</string>
+    <string name="meeting_send_to_activities">ހަރަކާތްތަކުގެ ތެރެއަށް ފޮނުވާ</string>
+    <string name="meeting_sent_to_activities">ހަރަކާތްތަކުގެ ތެރެއަށް ފޮނުވިފައި، އިތުރުކުރުމަށް މަޑުކުރަނީ.</string>
+    <string name="meeting_sent_to_activities_done">ހަރަކާތްތަކުގެ ތެރެއަށް ފޮނުވިއްޖެ. ހަރަކާތްތައް ރެކޯޑުކުރާ ބޭފުޅުން އެ އިތުރުކުރައްވާނެއެވެ.</string>
+    <plurals name="activity_requests_heading">
+        <item quantity="one">އިތުރުކުރުމަށް ފޮނުވާފައިވާ %1$d ބައްދަލުވުން</item>
+        <item quantity="other">އިތުރުކުރުމަށް ފޮނުވާފައިވާ %1$d ބައްދަލުވުން</item>
+    </plurals>
+    <string name="activity_request_detail">%1$s. ފޮނުވީ %2$s.</string>
+    <string name="activity_request_drop">އިތުރުނުކުރޭ</string>
+    <string name="activity_request_dropped">ދޫކޮށްލެވިއްޖެ. ހަރަކާތްތަކުގެ ތެރެއަކަށް އިތުރެއް ނުކުރެއެވެ.</string>
+    <plurals name="activity_requests_waiting">
+        <item quantity="one">ހަރަކާތްތަކަށް އިތުރުކުރަންޖެހޭ %1$d ބައްދަލުވުން</item>
+        <item quantity="other">ހަރަކާތްތަކަށް އިތުރުކުރަންޖެހޭ %1$d ބައްދަލުވުން</item>
+    </plurals>
+    <string name="activity_requests_waiting_detail">ކޮމިޓީ ބައްދަލުވުންތަކުން ފޮނުވާފައި، މަޢުލޫމާތު ވަނީ ފުރިހަމަކުރެވިފައި</string>
+    <string name="history_activity_requested">%1$s ވަނީ %2$s ބައްދަލުވުން ހަރަކާތްތަކުގެ ތެރެއަށް ފޮނުވާފައެވެ.</string>
+    <string name="history_activity_request_dropped">ހަރަކާތްތަކުގެ ތެރެއަށް ފޮނުވި %2$s ބައްދަލުވުން، އިތުރުނުކޮށް %1$s ވަނީ ދޫކޮށްލާފައެވެ.</string>
 </resources>

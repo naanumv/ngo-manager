@@ -118,7 +118,7 @@ while others have it open) shows at once for everyone who may see it, without le
   the committee, meeting held, not yet in Activities, own name; read by activities.edit and the sender; deleted by
   activities.edit or the sender). Shown first in Activities ("N meetings sent to be added") and on Home's Waiting; opens
   the form filled in; adding it removes the request in the same transaction; "Don't add it" lets it go (history entry).
-  Cleared with Activities in Clear test entries. Rules tests 277; app tests 968 (2 waiting for round 44's Dhivehi).
+  Cleared with Activities in Clear test entries. Rules tests 277; app tests 968. Round 44 applied (11, placeholders checked).
 
 ## 2026-12-27, late (for build 282; no new texts)
 - Add to Activities on approved meetings for those who don't record them: the real cause was that an approved meeting opens as its minutes for anyone who is not its chair or minute taker (the owner included), and that page had no Add to Activities. It now carries the same row (activityRow, shared with the meeting page). Not about Home's arrangement: Activities taken off Home stays in Tools with the same rights. Test in MeetingPartsTest; app tests 964.
