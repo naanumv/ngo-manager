@@ -6973,14 +6973,14 @@
     <string name="reports_format_list">Start a list item</string>
     <string name="reports_format_cell">Next table cell</string>
     <string name="reports_format_heading">End this line as a small heading</string>
-    <string name="meeting_record_summary">Recorded so far: %1$d present, %2$d discussed or noted, %3$d decisions, %4$d follow-up actions.</string>
     <string name="meeting_parts_heading">Parts of the record</string>
     <string name="meeting_part_details">Date, place and who takes part</string>
-    <string name="meeting_part_people_said">%1$d present, %2$d apologies</string>
+    <string name="meeting_part_people_said">Present: %1$d. Apologies: %2$d.</string>
     <string name="meeting_part_decisions">Decisions</string>
     <string name="meeting_part_empty">Nothing written yet</string>
     <string name="meeting_part_written">Written</string>
     <string name="meeting_part_heading">%1$s meeting: %2$s</string>
     <string name="meeting_parts_back">Back to the parts</string>
     <string name="reports_fill_approved_by_vote">Approved at the annual general meeting held on %1$s, by a majority of the %2$d members who voted.</string>
+    <string name="meeting_record_so_far">Recorded so far. Present: %1$d. Discussed or noted: %2$d. Decisions: %3$d. Follow-up actions: %4$d.</string>
 </resources>

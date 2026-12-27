@@ -37,7 +37,7 @@ class MeetingPartsTest {
             onBack = {}) } }
         // The overview: the parts, each with what it holds; no part's fields yet.
         compose.onNodeWithText("Parts of the record").performScrollTo()
-        compose.onNodeWithText("1 present, 0 apologies").assertExists()
+        compose.onNodeWithText("Present: 1. Apologies: 0.").assertExists()
         compose.onNodeWithText("What was decided", substring = true).assertDoesNotExist()
         // A part opens on its own, under its own heading, and comes back to the parts.
         compose.onNodeWithText("Decisions").performScrollTo().performClick()

@@ -1151,7 +1151,7 @@ internal fun MeetingPage(
             // what is done before going through the form.
             val presentHere = (groupPeople + jointPeople(jointWith)).map { it.first }.distinct().count { it in present }
             Section {
-                Text(stringResource(R.string.meeting_record_summary, presentHere, discussed.size, decisions.size, followUps.size),
+                Text(stringResource(R.string.meeting_record_so_far, presentHere, discussed.size, decisions.size, followUps.size),
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             }
             // The record in parts (reviewer, 2026-12-27: a workspace, not one long form): each part its own page, said

@@ -6967,5 +6967,4 @@
     <string name="reports_format_list">ލިސްޓަށް އައިޓަމެއް އިތުރުކުރޭ</string>
     <string name="reports_format_cell">ތާވަލުގެ ޖެހިގެން އިން ގޮޅި</string>
     <string name="reports_format_heading">ކުރު ސުރުޚީއެއްގެ ގޮތުގައި މި ފޮޅުވަތް ނިންމާލާ</string>
-    <string name="meeting_record_summary">މިހާތަނަށް ރެކޯޑުކުރެވުނީ: %1$d ހާޒިރު، %2$d މަޝްވަރާކުރެވުނު/ފާހަގަކުރެވުނު ކަންތައް، %3$d ނިންމުން، %4$d ފޮލޯއަޕް މަސައްކަތް.</string>
 </resources>
