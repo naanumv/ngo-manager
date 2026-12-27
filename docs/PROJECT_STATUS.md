@@ -106,6 +106,8 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## TEST BUILD 281 (2026-12-27, main ab2652d): round 43 in (30 texts; 3 for removed approval keys skipped). Joint meeting minutes approved only by the keeping committee, by its own approval setting. App tests 963, rules 276. APK signer SHA-256 9ecbaa45...caefdb checked.
+
 ## 2026-12-27, night (on redesign, for build 281; one translator round 43 of 33 texts)
 From the review of 280 and the owner. App tests 964 (only the Dhivehi checks wait), rules 275.
 - Past meetings counted against who was in the committee that day (Attendance.membersOn, from join and leave days);
