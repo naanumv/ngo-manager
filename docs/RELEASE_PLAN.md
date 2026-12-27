@@ -1,3 +1,42 @@
+# From 0.1.271 to the next stable release (2026-12-27, for the reviewer's questions on build 280)
+
+**Where things are.** Phones are offered 0.1.271 (ngo/update.json in mns-public, checked 2026-12-27). Test builds have
+reached 280; 281 is next. The database rules in production are those of main 6117c84 (installed with test build 280 by
+"Test and install database rules"), which the new app is tested against (every rules test uses the app's own write shapes).
+
+**Is production compatible with 271?** Reading everything, and almost all work, yes. Refused for 271 under these rules:
+- changing the notes, what was discussed, the written minutes, the committees or organisations taking part, or whether
+  it was held, official or imported, of minutes already approved (since 279 and 280 these are part of what was approved;
+  271 would save such a change without sending it back for approval, so the save is refused and an error shown).
+  The new app sends such a change back for approval instead.
+Nothing else 271 does is refused: the activity-from-meeting link, the meeting import switch, and the owner's import
+are new and only allow more. No conversion of stored data was needed.
+
+**Are users seeing refused saves?** None reported to us (users report through "Report a problem" and the owner). The app
+keeps no record of refused saves, so this cannot be known for certain; the case above needs approved minutes changed
+in 271, which is rare.
+
+**Ready for the public:** everything in 272-281 that the owner and reviewer have checked: the redesign rounds, meetings
+in parts, past attendance counted by the day's members, committee notes on joint meetings, imports with samples,
+annual report drafts and Word, notes as Word and PDF, class role fixes. **Still to verify before it goes out** (the
+reviewer's condition): past attendance and quorum on the owner's phone (a member added and removed after a meeting),
+and committee-only notes from two accounts.
+
+**Blocking publishing:** only those two checks on 281 and the owner's go-ahead. Each committee approving joint minutes
+on its own is shown, not yet required (open; needs agreement on who approves for each committee); it does not block.
+
+**Next stable release: 0.1.281**, as an important update, on these steps:
+1. Backup first. The automatic weekly backup is not set up yet (its read-only robot account and passphrase wait for the
+   owner); so the owner takes the app's own exports the same day: Finance audit pack, Members export, Activities export,
+   and each committee's meetings export ("to import again"). Each is kept off the phone.
+2. Main is already at the tested commit (rules installed from it); publish.yml (not a test) publishes 281, signed with
+   the same key (certificate SHA-256 9ecbaa45cf831e456894f1c9cba9f2140726c00c3ccb7546598023d6d5caefdb).
+3. The owner checks on his phone at once: sign in, Home, a meeting's page and minutes, an approval, an activity, a money
+   entry, a class day. Then the two verifications above.
+**Undoing it.** Phones cannot go back to an older app. If 281 has a fault: maintenance mode (reads keep working) while a
+fixed 282 is published. If a rules change is at fault: the rules workflow is run at the previous main commit, which
+installs the rules as they were (271-compatible as before 279).
+
 # Where things stand, and the next production update (2026-12-21)
 
 **Found while answering the reviewer:** the new security rules are already installed (main, 2026-12-20, with the
