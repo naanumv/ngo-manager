@@ -7001,13 +7001,6 @@
     <string name="import_sample_file">%1$s, sample</string>
     <string name="reports_draft_marker">Draft, not yet approved. Sections marked not finished are still being written.</string>
     <string name="reports_section_not_finished">not finished</string>
-    <string name="meeting_private_notes">%1$s\'s own notes</string>
-    <string name="meeting_private_notes_who">Only this committee\'s people see them</string>
-    <string name="meeting_private_notes_help">Notes for %1$s alone. The other committees at this meeting never see them, and they are not part of the minutes.</string>
-    <string name="meeting_private_notes_box">Our notes</string>
-    <string name="meeting_private_notes_by">Last written by %1$s.</string>
-    <string name="meeting_private_notes_saved">Your committee\'s notes are saved.</string>
-    <string name="meeting_private_notes_unreadable">These notes could not be opened. Only the committee\'s own people can open them.</string>
     <string name="reports_amended_marker">Approved at the general meeting on %1$s, and changed on %2$s. The changes are not yet approved.</string>
     <string name="note_share_text">Share as text</string>
     <string name="note_share_word">Share as a Word file</string>
@@ -7057,4 +7050,6 @@
     <string name="group_nav_tasks">Work it gives and follows</string>
     <string name="group_nav_rules">How it works</string>
     <string name="group_nav_change">Its name, people, quorum and settings</string>
+    <string name="meeting_committee_note">Write a committee note about this meeting</string>
+    <string name="meeting_committee_note_who">In %1$s\'s notes: only its people see it</string>
 </resources>

@@ -828,31 +828,6 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         s.documents.map { readJoint(it.id, it.data.orEmpty()) }.sortedByDescending { it.date }
     }
 
-    /**
-     * A committee's own notes at a joint meeting (reviewer, 2026-12-27): kept apart from the shared record, so only
-     * [committee]'s people read them (the database refuses everyone else). [groupId] keeps the meeting.
-     */
-    private fun privateNotes(orgId: String, groupId: String, meetingId: String, committee: String) =
-        meetings(orgId, groupId).document(meetingId).collection("private").document(committee)
-
-    /** Those notes, live; empty when none are written yet. */
-    fun watchPrivateNotes(orgId: String, groupId: String, meetingId: String, committee: String): Flow<Result<PrivateNotes>> =
-        privateNotes(orgId, groupId, meetingId, committee).watch { d ->
-            PrivateNotes(d.getString("notes").orEmpty(), d.getString("byName").orEmpty())
-        }
-
-    /** Saves [committee]'s notes; empty notes take the record away. */
-    suspend fun savePrivateNotes(orgId: String, groupId: String, meetingId: String, committee: String, notes: String, byName: String,
-                                 actor: Actor): ActionResult = try {
-        val doc = privateNotes(orgId, groupId, meetingId, committee)
-        if (notes.isBlank()) doc.delete().await()
-        else doc.set(mapOf("notes" to notes.trim(), "byName" to byName.take(200), "updatedBy" to actor.uid,
-            "updatedAt" to FieldValue.serverTimestamp())).await()
-        ActionResult.Done
-    } catch (error: Exception) {
-        ActionResult.Problem(messageForDatabaseError(error))
-    }
-
     /** One meeting kept by [groupId], live: a joint meeting opened from a committee taking part. */
     fun watchOne(orgId: String, groupId: String, id: String): Flow<Result<Meeting?>> =
         meetings(orgId, groupId).document(id).watch { d -> d.takeIf { it.exists() }?.let { read(it.id, it.data.orEmpty()) } }
@@ -1116,9 +1091,6 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             d["date"] as? String ?: "", d["title"] as? String ?: "", d["held"] != false)
     }
 }
-
-/** A committee's own notes at a joint meeting, and who last wrote them. */
-data class PrivateNotes(val notes: String = "", val byName: String = "")
 
 /** A joint meeting listed in a committee taking part, opened from the committee that keeps it ([from]). */
 data class JointMeeting(val id: String, val from: String, val fromName: String, val date: String, val title: String, val held: Boolean)

@@ -72,8 +72,10 @@ class MeetingPartsTest {
             discussed = listOf(mv.mns.ngo.data.Discussed("x", "Plans")))
         compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MeetingView(m, Group("ed", "Education committee"), listOf("m:1" to "Ali"), rights,
             busy = false, notice = null, tasks = null, minutes = { emptyList() }, onApprove = {}, onCorrection = {}, onChange = {}, onStart = null,
-            onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {}, onToActivity = {}, onPrivateNotes = {}) } }
+            onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {}, onToActivity = {}, onCommitteeNote = {}) } }
         println(compose.classicRows())
         org.junit.Assert.assertTrue(compose.classicRows().toString(), "Add to Activities" in compose.classicRows().joinToString("|"))
+        // A note for the committee about it, in its own notes (no second kind of private note).
+        org.junit.Assert.assertTrue(compose.classicRows().toString(), "Write a committee note about this meeting" in compose.classicRows().joinToString("|"))
     }
 }

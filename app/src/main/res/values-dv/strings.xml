@@ -6996,13 +6996,6 @@
     <string name="reports_draft_marker">ޑްރާފްޓް، އަދި ފާހެއް ނުކުރެއެވެ. ނުނިމޭކަމަށް ފާހަގަކޮށްފައިވާ ބައިތައް އަދިވެސް ދަނީ ލިޔެވެމުންނެވެ.</string>
     <string name="reports_section_not_finished">ނުނިމޭ</string>
     <string name="reports_amended_marker">%1$s ގައި ބޭއްވި ޢާންމު ޖަލްސާއިން ފާސްކޮށް، %2$s ގައި ބަދަލުތަކެއް ވަނީ ގެނެވިފައެވެ. އެ ބަދަލުތައް އަދި ފާހެއް ނުކުރެއެވެ.</string>
-    <string name="meeting_private_notes">%1$s ގެ އަމިއްލަ ނޯޓުތައް</string>
-    <string name="meeting_private_notes_who">ފެންނާނީ ހަމައެކަނި މި ކޮމިޓީގެ މެންބަރުންނަށެވެ</string>
-    <string name="meeting_private_notes_help">ހަމައެކަނި %1$s އަށް ޚާއްޞަ ނޯޓު. މި ބައްދަލުވުމުގައި ބައިވެރިވާ އެހެން ކޮމިޓީތަކަކަށް މިއެއް ނުފެންނާނެއެވެ. އަދި މިއީ ޔައުމިއްޔާގެ ބައެއް ނޫނެވެ.</string>
-    <string name="meeting_private_notes_box">އަހަރެމެންގެ ނޯޓުތައް</string>
-    <string name="meeting_private_notes_by">އެންމެ ފަހުން ލިޔުނީ %1$s.</string>
-    <string name="meeting_private_notes_saved">ތިޔަ ކޮމިޓީގެ ނޯޓުތައް ރައްކާކުރެވިއްޖެ.</string>
-    <string name="meeting_private_notes_unreadable">މި ނޯޓުތައް ނުހުޅުވުނެވެ. މި ނޯޓުތައް ހުޅުވޭނީ ހަމައެކަނި މި ކޮމިޓީގެ މެންބަރުންނަށެވެ.</string>
     <string name="note_share_text">ލިޔުމެއްގެ ގޮތުގައި ޙިއްޞާކުރޭ</string>
     <string name="note_share_word">ވޯޑް ފައިލެއްގެ ގޮތުގައި ޙިއްޞާކުރޭ</string>
     <string name="note_share_pdf">ޕީޑީއެފް އެއްގެ ގޮތުގައި ޙިއްޞާކުރޭ</string>

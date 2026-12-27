@@ -520,8 +520,9 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
                          start: Note? = null) {
     var title by rememberSaveable { mutableStateOf(existing?.title ?: start?.title.orEmpty()) }
     var text by rememberSaveable { mutableStateOf(existing?.text ?: start?.text.orEmpty()) }
-    var meetingGroup by rememberSaveable { mutableStateOf(existing?.meetingGroup?.ifEmpty { null } ?: where) }
-    var meetingId by rememberSaveable { mutableStateOf(existing?.meetingId.orEmpty()) }
+    // A new note can start for a meeting (a joint meeting's committee note, kept by another committee).
+    var meetingGroup by rememberSaveable { mutableStateOf(existing?.meetingGroup?.ifEmpty { null } ?: start?.meetingGroup?.ifEmpty { null } ?: where) }
+    var meetingId by rememberSaveable { mutableStateOf(existing?.meetingId ?: start?.meetingId.orEmpty()) }
     // Live (LiveForm): someone else saving this note while it is being changed here reaches this page at once.
     fun onPage() = listOf(title, text, meetingGroup, meetingId)
     var startedWith by remember { mutableStateOf(onPage()) }
@@ -539,7 +540,8 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
     val problem = NoteInput.problem(title, text)
     val none = stringResource(R.string.note_meeting_none)
     // A meeting no longer listed (removed) keeps its name, so the note still says what it was for.
-    val keptName = existing?.meetingName?.takeIf { existing.meetingId == meetingId && meetingId.isNotEmpty() && meetings.none { it.id == meetingId } }
+    val from = existing ?: start
+    val keptName = from?.meetingName?.takeIf { from.meetingId == meetingId && meetingId.isNotEmpty() && meetings.none { it.id == meetingId } }
     Page(top = { NotesHeading(stringResource(if (existing == null) R.string.note_write else R.string.note_change)) }) {
         live.Shown(busy)
         Section {
@@ -569,7 +571,7 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
             checked = true
             if (problem == null) {
                 val name = if (meetingId.isEmpty()) "" else meetings.firstOrNull { it.id == meetingId }?.let { meetingName(it) } ?: keptName.orEmpty()
-                onSave((existing ?: Note(Note.newId(), "", "", groupId = where)).copy(title = title.trim(), text = text.trim(),
+                onSave((existing ?: Note(start?.id?.ifEmpty { null } ?: Note.newId(), "", "", groupId = where)).copy(title = title.trim(), text = text.trim(),
                     meetingGroup = if (meetingId.isEmpty()) "" else meetingGroup, meetingId = meetingId, meetingName = name))
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.note_save)) }

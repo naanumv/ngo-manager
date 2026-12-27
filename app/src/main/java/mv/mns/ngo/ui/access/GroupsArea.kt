@@ -92,6 +92,8 @@ fun GroupsArea(
     // [INSIDE_PEOPLE] or [INSIDE_CHANGE] (the set-up form).
     var open by rememberSaveable { mutableStateOf(start?.first ?: startPlanLink?.first) }
     var inside by rememberSaveable { mutableStateOf(if (start != null || startPlanLink != null) INSIDE_MEETINGS else null) }
+    // A note for this committee about a joint meeting, being written from the meeting.
+    var meetingNote by remember { mutableStateOf<mv.mns.ngo.data.Note?>(null) }
     var startMeeting by rememberSaveable { mutableStateOf(start?.second) }
     // Coming back, focus returns to what was used: a group on the list, or a button of the group's page.
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -197,6 +199,12 @@ fun GroupsArea(
                 canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
                 ownerImports = membership.owner,
                 inGroup = group.includes(me),
+                // A joint meeting's note for this committee: written in its notes, for that meeting (owner, 2026-12-27).
+                onCommitteeNote = if (membership.has(Feature.Notices) && membership.has(Feature.Notes) && group.includes(me)) ({ keeper, name, id ->
+                    meetingNote = mv.mns.ngo.data.Note(mv.mns.ngo.data.Note.newId(), "", "", groupId = group.id,
+                        meetingGroup = keeper, meetingId = id, meetingName = name)
+                    inside = INSIDE_NOTICES
+                }) else null,
                 myName = membership.name.orEmpty(),
                 otherGroups = all.filter { it.id != group.id && !it.closed },
                 stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }, memberForm),
@@ -226,7 +234,14 @@ fun GroupsArea(
             group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: myName ?: actor.email,
             given = mv.mns.ngo.data.NoticeRights(me, membership.can(Permission.PostNotices.id), mine = all.filter { it.includes(me) }, all = all, group = group,
                 boardKinds = mv.mns.ngo.data.NoticeKinds.onBoard(membership)),
-            quietPosts = membership.has(Feature.Notes), onBack = { inside = null; groupFocus = FOCUS_NOTICES })
+            quietPosts = membership.has(Feature.Notes), startQuiet = meetingNote,
+            onBack = {
+                // Written from a meeting: back to that meeting, where it was asked for.
+                val from = meetingNote
+                if (from != null) { startMeeting = from.meetingId.takeIf { from.meetingGroup == group.id }; inside = INSIDE_MEETINGS }
+                else { inside = null; groupFocus = FOCUS_NOTICES }
+                meetingNote = null
+            })
         return
     }
     if (group != null && inside == INSIDE_RULES && membership.has(Feature.Policies)) {

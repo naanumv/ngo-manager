@@ -190,8 +190,13 @@ fun MeetingsArea(
     canImport: Boolean = false,
     /** The organisation's owner: may bring in a group's past meetings without recording its meetings. */
     ownerImports: Boolean = false,
-    /** Whether this person is in the group (not only overseeing it): its own notes at joint meetings are theirs. */
+    /** Whether this person is in the group (not only overseeing it). */
     inGroup: Boolean = false,
+    /**
+     * Writing a note for this committee about a joint meeting: the committee keeping it, the meeting's name and id;
+     * null where this person cannot post the committee's notes.
+     */
+    onCommitteeNote: ((keeper: String, name: String, meetingId: String) -> Unit)? = null,
     myName: String = "",
     /** The organisation's other groups, whose planned meetings a new one is checked against (see [Clashes]). */
     otherGroups: List<Group> = emptyList(),
@@ -250,7 +255,6 @@ fun MeetingsArea(
     var joint by remember { mutableStateOf<List<mv.mns.ngo.data.JointMeeting>>(emptyList()) }
     LaunchedEffect(group.id) { source.watchJoint(orgId, group.id).collect { a -> a.getOrNull()?.let { joint = it } } }
     var jointOpen by rememberSaveable { mutableStateOf<String?>(null) }
-    var privateOpen by remember { mutableStateOf<PrivateAt?>(null) }
 
     LaunchedEffect(group.id, reload) {
         source.watchList(orgId, group.id).collect { answer ->
@@ -386,13 +390,6 @@ fun MeetingsArea(
         return
     }
 
-    // This committee's own notes at a joint meeting, kept apart from the shared record (reviewer, 2026-12-27).
-    privateOpen?.let { at ->
-        BackHandler { privateOpen = null }
-        PrivateNotesPage(orgId, at.keeper, at.meeting, group, myName, actor, source, onBack = { privateOpen = null })
-        return
-    }
-
     // A joint meeting another committee keeps: read here as its minutes, live (changed only where it is kept).
     joint.firstOrNull { it.id == jointOpen }?.let { j ->
         BackHandler { returnTo = "j-${j.id}"; jointOpen = null }
@@ -405,7 +402,9 @@ fun MeetingsArea(
                 m, j.fromName, ((keeper?.let(peopleOf) ?: emptyList()) + jointPeople(m.jointWith - group.id) + people).distinctBy { it.first }.toMap(),
                 Dates::full, outside = false, together = togetherWords(m)),
             if (m == null || m.approved) null else stringResource(R.string.minutes_draft_note), onBack = { returnTo = "j-${j.id}"; jointOpen = null },
-            extra = if (inGroup) listOf(privateNotesRow(group.name) { privateOpen = PrivateAt(j.from, j.id) }) else emptyList())
+            extra = listOfNotNull(onCommitteeNote?.let { write -> committeeNoteRow(group.name) {
+                write(j.from, m?.let { meetingName(it) } ?: listOf(Dates.shown(j.date), j.title).filter { it.isNotBlank() }.joinToString(", "), j.id)
+            } }))
         return
     }
 
@@ -445,7 +444,7 @@ fun MeetingsArea(
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
                 counted = countedAt(meeting), membersOf = { g -> membersAt(meeting, g) },
                 inActivities = inActivities, onToActivity = onToActivity?.let { go -> { go(meeting) } },
-                onPrivateNotes = if (inGroup && meeting.jointWith.isNotEmpty()) ({ privateOpen = PrivateAt(group.id, meeting.id) }) else null,
+                onCommitteeNote = onCommitteeNote?.takeIf { meeting.jointWith.isNotEmpty() }?.let { write -> { write(group.id, meetingName(meeting), meeting.id) } },
                 jointGroups = meeting.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }, peopleOf = peopleOf,
                 tasks = tasks,
                 minutes = { minutesOf(meeting, outside = false) },
@@ -744,8 +743,8 @@ internal fun MeetingView(
     /** Whether it is in Activities already (null until known), and adding it; null: not offered to this person. */
     inActivities: Boolean? = null,
     onToActivity: (() -> Unit)? = null,
-    /** At a joint meeting, for those in this committee: its own notes, which the other committees never see. */
-    onPrivateNotes: (() -> Unit)? = null,
+    /** At a joint meeting: a note for this committee about it, in its notes, which the other committees never see. */
+    onCommitteeNote: (() -> Unit)? = null,
     /** Who counts at it: the members on its day (all committees at a joint meeting), and one committee's. */
     counted: List<Pair<String, String>> = people,
     membersOf: (Group) -> List<Pair<String, String>> = peopleOf
@@ -835,7 +834,7 @@ internal fun MeetingView(
             // action, then the others, then what removes).
             val approving = meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals
             add(ClassicRow.Action("minutes", stringResource(R.string.meeting_read_minutes), if (approving) ClassicRow.OUTLINED else ClassicRow.FILLED) { reading = true })
-            onPrivateNotes?.let { add(privateNotesRow(group.name, it)) }
+            onCommitteeNote?.let { add(committeeNoteRow(group.name, it)) }
             // Brought in from the old records: said so, with the row as it was written, kept for audits.
             if (meeting.imported) {
                 add(ClassicRow.Line("imported", stringResource(R.string.meeting_imported_note, Dates.shown(meeting.importedOn.ifEmpty { meeting.date }))))
@@ -1938,66 +1937,11 @@ internal fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
     ClassicPage(top = { Heading(stringResource(R.string.meeting_heading, m.groupName)) }, rows = rows)
 }
 
-/** Where a committee's own notes at a joint meeting are: the committee keeping the meeting, and the meeting. */
-internal data class PrivateAt(val keeper: String, val meeting: String)
-
-/** "Education committee's own notes", said as only for that committee. */
-@Composable
-internal fun privateNotesRow(committee: String, onOpen: () -> Unit): ClassicRow = ClassicRow.Item("private-notes",
-    stringResource(R.string.meeting_private_notes, committee), stringResource(R.string.meeting_private_notes_who), stringResource(R.string.org_open),
-    icon = R.drawable.ic_tool_notes, onClick = onOpen)
-
 /**
- * [group]'s own notes at a joint meeting kept by [keeper] (reviewer, 2026-12-27: what one committee says among itself
- * stays its own). Stored apart from the shared record; the database lets only the committee's people read or write them.
- * Saved with Save, as the shared minutes are, since they are written once rather than together live.
+ * At a joint meeting, a note for this committee alone (owner, 2026-12-27: committee notes are the committee's own
+ * already; no second kind of private note): it opens the committee's note writing, for this meeting.
  */
 @Composable
-internal fun PrivateNotesPage(orgId: String, keeper: String, meetingId: String, group: Group, myName: String, actor: Actor,
-                              source: MeetingsSource, onBack: () -> Unit) {
-    var loaded by remember { mutableStateOf<mv.mns.ngo.data.PrivateNotes?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    var text by rememberSaveable { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<Notice?>(null) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(keeper, meetingId, group.id) {
-        source.watchPrivateNotes(orgId, keeper, meetingId, group.id).collect { r ->
-            r.onSuccess { n -> loaded = n; if (text == null) text = n.notes }.onFailure { failed = true }
-        }
-    }
-    Page(top = { Heading(stringResource(R.string.meeting_private_notes, group.name)) }) {
-        StatusText(stringResource(R.string.meeting_private_notes_help, group.name), isError = false, Modifier.padding(horizontal = 4.dp), live = false)
-        when {
-            failed -> StatusText(stringResource(R.string.meeting_private_notes_unreadable), isError = true, Modifier.padding(horizontal = 4.dp))
-            text == null -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
-            else -> {
-                loaded?.byName?.ifBlank { null }?.let {
-                    StatusText(stringResource(R.string.meeting_private_notes_by, it), isError = false, Modifier.padding(horizontal = 4.dp), live = false)
-                }
-                Section {
-                    Column(Modifier.padding(16.dp)) {
-                        TextInput(text.orEmpty(), { text = it; notice = null }, stringResource(R.string.meeting_private_notes_box), kind = InputKind.Lines,
-                            enabled = !busy)
-                    }
-                }
-                notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
-                Button(onClick = {
-                    busy = true
-                    scope.launch {
-                        notice = when (val r = source.savePrivateNotes(orgId, keeper, meetingId, group.id, text.orEmpty(), myName, actor)) {
-                            ActionResult.Done -> Notice(R.string.meeting_private_notes_saved, isError = false)
-                            is ActionResult.Problem -> Notice(r.message)
-                        }
-                        busy = false
-                    }
-                }, enabled = !busy && text != loaded?.notes, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.access_save_button))
-                }
-            }
-        }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.decision_back))
-        }
-    }
-}
+internal fun committeeNoteRow(committee: String, onOpen: () -> Unit): ClassicRow = ClassicRow.Item("committee-note",
+    stringResource(R.string.meeting_committee_note), stringResource(R.string.meeting_committee_note_who, committee), stringResource(R.string.org_open),
+    icon = R.drawable.ic_tool_notes, onClick = onOpen)
