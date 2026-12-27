@@ -23,6 +23,8 @@ import java.util.zip.Inflater
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class ReadablePdfTest {
+    @get:org.junit.Rule val compose = androidx.compose.ui.test.junit4.createComposeRule()
+
     @Before
     fun fonts() = DocumentFonts.init(RuntimeEnvironment.getApplication())
 
@@ -125,5 +127,24 @@ class ReadablePdfTest {
         assertTrue(mv.mns.ngo.data.Letterhead.read(head.stored(), null) == head.copy(picture = null))
         assertTrue(mv.mns.ngo.data.LookSource.idOf(look) != mv.mns.ngo.data.LookSource.idOf(look.copy(head = mv.mns.ngo.data.Letterhead())))
         assertTrue(s.isNotEmpty())
+    }
+
+    @Test
+    fun aCertificateWithLongDhivehiAndEnglishWordsKeepsEveryWord_andTheDesignsOwnParts() {
+        // Reviewer, 2026-12-27: test the documents themselves, with long Dhivehi and mixed text, not only the editor.
+        val words = List(30) { "ބްރެއިލް ވޯކްޝޮޕް Braille workshop $it" }.joinToString(" ")
+        val design = DocDesign(elements = listOf(mv.mns.ngo.data.DesignElement("w", mv.mns.ngo.data.DesignElement.TEXT, 40f, 780f, 515f, 30f,
+            text = "ސޮއި Signature")))
+        val c = mv.mns.ngo.data.Certificate("c1", "2026/7", "participation", opening = "މިއީ ސާބިތުކޮށްދޭ ލިޔުމެކެވެ",
+            personName = "ޢާއިޝަތު Aishath", title = "ބައިވެރިވި ކަމުގެ ސެޓްފިކެޓް", words = words, issuedOn = "2026-12-27", design = design)
+        var body: (mv.mns.ngo.ui.documents.DocumentPdf.Writer.() -> Unit)? = null
+        compose.setContent { body = mv.mns.ngo.ui.certificates.certificateBody(c) }
+        compose.waitForIdle()
+        val pdf = mv.mns.ngo.ui.documents.DocumentPdf.make(OrgLook(), design, "ބީވިސަމް", true, body!!)
+        java.io.File("build/test-documents").apply { mkdirs() }.resolve("certificate-long-dhivehi.pdf").writeBytes(pdf)
+        // Every glyph of the words is carried as its letter (Thaana and English), and the design's own part is drawn.
+        val letters = Regex("<[0-9A-F]{4}> <([0-9A-F]+)>").findAll(streams(pdf)).map { it.groupValues[1].chunked(4).map { h -> h.toInt(16).toChar() }
+            .joinToString("") }.toSet()
+        "ބްރެއިލްވޯކްޝޮޕްBrailewokshpSignature0123456789".forEach { assertTrue("$it", it.toString() in letters) }
     }
 }
