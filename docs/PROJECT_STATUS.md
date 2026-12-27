@@ -106,6 +106,30 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-27, evening (on redesign; round 41 with the translator before build 280)
+From the auditor's review of build 279 and the owner's list of 27 Dec. App tests 944 (only the two Dhivehi checks wait for
+round 41), rules tests 275.
+- Quran lesson: an impossible verse (surah 2 verse 1526) holds Next and Done, and the page says why; tested.
+- Notices: the title is optional, as in notes; left empty, the text's first words become it.
+- Annual report: short hint on the writing box; formatting as a toolbar with its explanation once; saved or shared at
+  any time, marked "Draft, not yet approved" with unfinished sections named (Word, PDF and the page); a report changed
+  after the meeting that approved it says the changes are not yet approved (ReportStanding).
+- Class day: "Everyone present" and "same mark for everyone" say what they did.
+- Meetings: Import past meetings only while the group's new "Import meetings" setting is on; export stays as a backup.
+  Approved minutes keep whether held, official and imported (rules and app). Joint meetings: each committee's own notes
+  in meetings/<id>/private/<committee>, read and written only by that committee's people (rules tested).
+- Activities from a meeting: added in one transaction (a colleague adding it at the same moment is told it is there),
+  and only from a meeting that exists (rules).
+- Every import page: an example row read column by column, the formats, and a sample Excel file (ImportSamples; each
+  sample tested through its own import). Finance and activities export-then-import stay tested (AuditPackTest,
+  ActivityExportTest).
+- Notes: shared as text, Word or PDF. PDFs carry a paragraph longer than a page onto the next pages (DocumentPdf.text),
+  checked with a 900-word note: every word present.
+- Clearing tests: says plainly that everything ticked goes; warns what kept records still point to (TestLinks).
+Still to do from the review: teacher workspace, report-card and certificate designers, meeting states and progress,
+known-person follow-ups, minutes-template fields, activities filters, joint per-committee approvals and quorum,
+Word report import back (assessed: possible from .docx; to agree), screen inventory, CI evidence from the release commit.
+
 ## 2026-12-27, morning (on redesign; round 39 with the translator before build 278)
 - Meetings: a held meeting's record in parts (details, who was there, discussed, decisions, notes, to follow up),
   each its own page with its own heading; back returns focus to the part; saved from any part (MeetingPartsTest).
