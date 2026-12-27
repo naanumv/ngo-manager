@@ -492,6 +492,8 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
+        // The organisation's name, for a note saved as a Word file or PDF with its letterhead.
+        androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.classes.LocalOrgName provides current.name.orEmpty()) {
         mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, myName, groupsOfMine, onBack = { sharedNote = null; sharedLoud = false; leaveTool() }, startWrite = sharedNote,
             postsIn = postsInOf(current, actor, groupsOfMine),
             groupPlace = if (current.has(mv.mns.ngo.data.Feature.Notices)) ({ g, start, back ->
@@ -502,6 +504,7 @@ fun SignedInArea(
                     quietPosts = true, onBack = back, startQuiet = start.takeIf { !sharedLoud },
                     startNotice = start?.takeIf { sharedLoud }?.let { mv.mns.ngo.data.BoardNotice("", it.title, it.text) })
             }) else null)
+        }
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {

@@ -737,7 +737,7 @@ private val TABLE = Regex("\\s\\|\\s?|\\s?\\|\\s")
  * a short line ending with ":" is a small heading ("Decisions:"); other lines are paragraphs. Written in
  * a right-to-left script (Dhivehi, Arabic), the whole file reads right to left, in a Thaana font.
  */
-internal fun reportDocument(title: String, parts: List<Pair<String, String>>, draft: String? = null): String {
+internal fun reportDocument(title: String, parts: List<Pair<String, String>>, draft: String? = null, org: String = ""): String {
     val all = title + parts.joinToString("") { it.first + it.second }
     val rtl = all.any { it in '\u0780'..'\u07BF' || it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
     val font = if (rtl) "Faruma, 'MV Boli', Arial" else "Calibri, Arial"
@@ -748,7 +748,9 @@ internal fun reportDocument(title: String, parts: List<Pair<String, String>>, dr
         "<body${if (rtl) " dir=\"rtl\"" else ""}><h1>${esc(title)}</h1>" +
         // The draft marker in red under the title, where anyone opening the file sees it first.
         (draft?.let { "<p style=\"color:#B00020;font-weight:bold;text-align:center\">${esc(it)}</p>" } ?: "") +
-        parts.joinToString("") { (heading, words) -> "<h2>${esc(heading)}</h2>" + blocks(words) } + "</body></html>"
+        // The organisation's name under the title where given (a note); a part without a heading is its words alone.
+        (if (org.isBlank()) "" else "<p style=\"text-align:center\">${esc(org)}</p>") +
+        parts.joinToString("") { (heading, words) -> (if (heading.isBlank()) "" else "<h2>${esc(heading)}</h2>") + blocks(words) } + "</body></html>"
 }
 
 private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

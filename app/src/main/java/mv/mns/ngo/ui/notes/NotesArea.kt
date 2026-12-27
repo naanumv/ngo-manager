@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
@@ -315,12 +316,14 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
     var confirming by rememberSaveable(note.id) { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     val change = stringResource(R.string.note_paragraph_change)
+    val about = aboutNote(note, note.groupId.isNotEmpty())
+    val orgName = mv.mns.ngo.ui.classes.LocalOrgName.current
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
         }
-        add(ClassicRow.Line("about", aboutNote(note, note.groupId.isNotEmpty())))
+        add(ClassicRow.Line("about", about))
         // Each paragraph on its own, opened to change it (owner, 2026-12-05: "edit the middle of the paragraph").
         paragraphs.forEachIndexed { i, line ->
             // A separator line is drawn as one (changed with the whole note), never an entry to open.
@@ -341,7 +344,20 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
                     p.name.ifBlank { p.email }, Dates.moment(p.at)) else p.name.ifBlank { p.email })) }
             }
         }
-        add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, note) })
+        // Shared as text, a Word file or a PDF (owner, 2026-12-27), the files with the organisation's letterhead.
+        add(ClassicRow.Action("share", stringResource(R.string.note_share_text)) { share(context, note) })
+        add(ClassicRow.Action("share-word", stringResource(R.string.note_share_word)) {
+            notice = mv.mns.ngo.ui.ShareFile.share(context, noteWord(note, orgName).toByteArray(Charsets.UTF_8), fileNameOf(note) + ".doc",
+                "application/msword")
+        })
+        add(ClassicRow.Action("share-pdf", stringResource(R.string.note_share_pdf)) {
+            // The organisation's look read when asked for, so the note's page itself never waits for it.
+            scope.launch {
+                val look = runCatching { mv.mns.ngo.data.LookSource().watch(orgId).first().getOrNull() }.getOrNull() ?: mv.mns.ngo.data.OrgLook()
+                notice = runCatching { notePdf(note, about, look, orgName) }.fold(
+                    { mv.mns.ngo.ui.ShareFile.share(context, it, fileNameOf(note) + ".pdf", "application/pdf") }, { Notice(R.string.export_failed) })
+            }
+        })
         if (postsIn.any { it.id != note.groupId }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { page = SHARE; notice = null })
         if (note.groupId.isNotEmpty()) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { page = HISTORY; notice = null })
         if (removes) {
@@ -464,6 +480,26 @@ internal fun ShareToGroupPage(name: String, groups: List<Group>, busy: Boolean, 
         add(ClassicRow.Action("back", stringResource(R.string.notice_cancel), onClick = onCancel))
     }
     ClassicPage(top = { NotesHeading(stringResource(R.string.note_share_group_heading, name)) }, rows = rows)
+}
+
+/** A file name from the note's name, without characters phones refuse. */
+private fun fileNameOf(n: Note): String = noteName(n).take(80).replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().ifBlank { "Note" }
+
+/** The note as a Word file: its name as the title, then its paragraphs, lists and tables as the report's are written. */
+internal fun noteWord(n: Note, orgName: String): String =
+    mv.mns.ngo.ui.reports.reportDocument(noteName(n), listOf("" to n.text), org = orgName)
+
+/**
+ * The note as a PDF with the organisation's letterhead: its name, who wrote it and when, then its words, carried on
+ * from page to page however long it is (owner, 2026-12-27).
+ */
+internal fun notePdf(n: Note, about: String, look: mv.mns.ngo.data.OrgLook, orgName: String): ByteArray {
+    val rtl = (noteName(n) + n.text).any { it in '\u0780'..'\u07BF' }
+    return mv.mns.ngo.ui.documents.DocumentPdf.make(look, mv.mns.ngo.data.DocDesign(), orgName, rtl) {
+        title(noteName(n))
+        text(about, 10f, after = 10f)
+        n.text.lines().forEach { line -> if (line.isBlank()) gap(6f) else text(line, 11.5f, after = 5f) }
+    }
 }
 
 private fun share(context: Context, n: Note) {

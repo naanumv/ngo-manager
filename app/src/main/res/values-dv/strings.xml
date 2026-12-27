@@ -3587,7 +3587,6 @@
     <string name="note_remove">ނޯޓު ފުހެލާ</string>
     <string name="note_remove_ask">މި ނޯޓު މުޅިން ފުހެލަންވީތޯ؟</string>
     <string name="note_removed">ނޯޓު ފުހެލެވިއްޖެ.</string>
-    <string name="note_share">ނޯޓު ހިއްސާކުރޭ</string>
     <string name="note_error_empty">ސުރުޚީ ނުވަތަ ނޯޓު ލިޔުއްވާ.</string>
     <string name="note_for_meeting">%1$s ބައްދަލުވުމަށް.</string>
     <string name="note_written_by">ލިޔުނީ %1$s.</string>

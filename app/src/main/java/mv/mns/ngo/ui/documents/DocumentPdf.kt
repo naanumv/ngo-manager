@@ -117,10 +117,35 @@ object DocumentPdf {
         fun text(words: String, size: Float = 11f, bold: Boolean = false, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
                  color: Int = Color.BLACK, after: Float = 4f) {
             if (words.isBlank()) { y += after; return }
-            val l = layout(words, paint(size, bold, color), inner, align)
-            room(l.height.toFloat())
-            draw(l, MARGIN)
-            y += l.height + after
+            val p = paint(size, bold, color)
+            val l = layout(words, p, inner, align)
+            val pageRoom = HEIGHT - MARGIN - FOOTER_ROOM
+            if (l.height <= pageRoom - MARGIN - 60f) {
+                // Fits on a page: kept together, on the next page if need be.
+                room(l.height.toFloat())
+                draw(l, MARGIN)
+                y += l.height + after
+                return
+            }
+            // Longer than a page (a long note, owner 2026-12-27): carried on page after page, as many whole lines on each
+            // as fit. Each piece is laid out again from its own words, so every canvas, the readable PDF's too, gets
+            // only what is on its page.
+            var line = 0
+            while (line < l.lineCount) {
+                room((l.getLineBottom(line) - l.getLineTop(line)).toFloat())
+                val avail = pageRoom - y
+                var last = line
+                while (last + 1 < l.lineCount && l.getLineBottom(last + 1) - l.getLineTop(line) <= avail) last++
+                // Cut from the laid-out words themselves (already prepared for right-to-left), with the same direction.
+                val piece = StaticLayout.Builder.obtain(l.text, l.getLineStart(line), l.getLineEnd(last), p, inner.toInt().coerceAtLeast(1))
+                    .setAlignment(align).setTextDirection(if (rtl) android.text.TextDirectionHeuristics.RTL
+                        else android.text.TextDirectionHeuristics.LTR).build()
+                draw(piece, MARGIN)
+                y += piece.height
+                line = last + 1
+                if (line < l.lineCount) startPage()
+            }
+            y += after
         }
 
         /** The document's title, in the heading colour. */
