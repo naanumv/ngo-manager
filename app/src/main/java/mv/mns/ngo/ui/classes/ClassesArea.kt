@@ -801,11 +801,6 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         add(go(PAGE_RESULTS, R.drawable.ic_tool_reports, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
         // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).
         add(go(PAGE_LESSONS, R.drawable.ic_tool_notes, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
-        // The rules its teachers follow, kept by those who look after classes (owner, 2026-12-13).
-        if (!rules.isNullOrEmpty()) add(go(PAGE_RULES, R.drawable.ic_tool_policies, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size)) {
-            page = PAGE_RULES; onNotice(null) })
-        // Read by everyone in the class; changed in the class's settings by those who manage it.
-        if (role != ClassRole.MANAGER) add(go(PAGE_PLAN, R.drawable.ic_tool_policies, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
         val stillIn = ct.currentStudents(clockDay).size
         add(ClassicRow.Heading("h-class-students", stringResource(R.string.class_section_students)))
         add(go(PAGE_STUDENTS, R.drawable.ic_tool_members, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
@@ -816,6 +811,15 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             c.joinLink?.let { stringResource(R.string.class_link_change, mv.mns.ngo.data.Minutes.serviceOf(it)) } ?: stringResource(R.string.class_link_add)) {
             page = PAGE_LINK; onNotice(null)
         })
+        // What the class follows, read when wanted, below the daily work (owner, 2026-12-27): its rules, kept in Policies by
+        // those who look after classes (owner, 2026-12-13), and how it is assessed, read here and changed in its settings.
+        val showsPlan = role != ClassRole.MANAGER
+        if (!rules.isNullOrEmpty() || showsPlan) {
+            add(ClassicRow.Heading("h-class-about", stringResource(R.string.class_section_about)))
+            if (!rules.isNullOrEmpty()) add(go(PAGE_RULES, R.drawable.ic_tool_policies, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size)) {
+                page = PAGE_RULES; onNotice(null) })
+            if (showsPlan) add(go(PAGE_PLAN, R.drawable.ic_tool_reports, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        }
         // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
         if (learnsHere && (role == ClassRole.MANAGER || role == ClassRole.TEACHER))
             add(ClassicRow.Line("learns-here", stringResource(R.string.class_you_learn_here), tone = ClassicRow.WARN))

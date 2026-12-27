@@ -7052,4 +7052,5 @@
     <string name="group_nav_change">Its name, people, quorum and settings</string>
     <string name="meeting_committee_note">Write a committee note about this meeting</string>
     <string name="meeting_committee_note_who">In %1$s\'s notes: only its people see it</string>
+    <string name="class_section_about">About this class</string>
 </resources>
