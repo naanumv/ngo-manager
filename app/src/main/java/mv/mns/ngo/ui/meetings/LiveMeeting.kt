@@ -332,7 +332,7 @@ fun LiveMeetingArea(
         if (canDecide) {
             add(ClassicRow.Heading("h-discussed", pluralStringResource(R.plurals.meeting_discussed_count, m.discussed.size, m.discussed.size)))
             m.discussed.forEachIndexed { index, n ->
-                add(ClassicRow.Item("n-${n.id}", numbered(index, n.title), n.notes.ifBlank { null }, stringResource(R.string.org_open)) { noting = n })
+                add(ClassicRow.Item("n-${n.id}", Meeting.agendaLine(index, n.title), n.notes.ifBlank { null }, stringResource(R.string.org_open)) { noting = n })
             }
             add(ClassicRow.Action("add-discussed", stringResource(R.string.discussed_add), enabled = !busy) { noting = Discussed(Discussed.newId(), "") })
         }

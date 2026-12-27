@@ -1453,7 +1453,7 @@ internal fun MeetingPage(
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             // The words' own numbering kept, not doubled; a long one in ordinary weight (reviewer, 2026-12-27).
-                            Text(numbered(index, n.title), style = if (n.title.length <= 80) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge)
+                            Text(Meeting.agendaLine(index, n.title), style = if (n.title.length <= 80) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge)
                             if (n.notes.isNotBlank()) Text(n.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }

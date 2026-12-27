@@ -497,4 +497,16 @@ class MeetingsTest {
         assertEquals(null, mv.mns.ngo.ui.meetings.partSummary(emptyList()))
         assertEquals("Book the boat; Call the council …", mv.mns.ngo.ui.meetings.partSummary(listOf("Book the boat", "Call  the council", "Pay")))
     }
+
+    @org.junit.Test
+    fun discussedItemsTakenFromTheAgendaAreNumberedOnceInTheMinutes() {
+        // Reviewer, 2026-12-27 (19:10 in the recording): "1. 1. Plans" when the title came with the agenda's number.
+        val m = mv.mns.ngo.data.Meeting("m", "2026-12-21", held = true, discussed = listOf(mv.mns.ngo.data.Discussed("a", "1. Plans for the walk"),
+            mv.mns.ngo.data.Discussed("b", "Budget")))
+        val lines = mv.mns.ngo.data.Minutes.write(template, m, "Board", emptyMap(), { it }, false)
+        org.junit.Assert.assertTrue(lines.toString(), "1. Plans for the walk" in lines && "2. Budget" in lines)
+        org.junit.Assert.assertFalse(lines.toString(), lines.any { it.startsWith("1. 1.") })
+        org.junit.Assert.assertEquals("Special meeting. Present: 2 of 5. Minutes approved.",
+            mv.mns.ngo.ui.meetings.sentences(listOf("Special meeting", "Present: 2 of 5.", "Minutes approved.")))
+    }
 }

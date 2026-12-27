@@ -137,7 +137,8 @@ object Minutes {
                 MinutesTemplate.NOTES -> if (meeting.minutes.isNotBlank() || meeting.discussed.isNotEmpty()) {
                     if (p.heading.isNotBlank()) add(p.heading)
                     meeting.discussed.forEachIndexed { index, n ->
-                        add("${index + 1}. ${n.title}")
+                        // Numbered once, even when the title came from the agenda with its own number (reviewer, 2026-12-27).
+                        add(Meeting.agendaLine(index, n.title))
                         if (n.notes.isNotBlank()) add(n.notes.trim())
                     }
                     if (meeting.minutes.isNotBlank()) add(meeting.minutes.trim())
