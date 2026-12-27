@@ -157,7 +157,7 @@ fun MinutesTemplateArea(
         val done = { backFrom = open; part = null }
         BackHandler(onBack = done)
         if (open == PART_PREVIEW) {
-            MinutesPage(stringResource(R.string.minutes_template_preview), written(t), null, onBack = done)
+            MinutesPage(stringResource(R.string.minutes_template_preview), written(t), null, onBack = done, headings = t.headings)
             return
         }
         Page(top = { Heading(stringResource(templatePartTitle(open))) }) {
@@ -369,7 +369,9 @@ private fun sampleMeeting(names: List<String>): Meeting {
 @Composable
 fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () -> Unit, first: ClassicRow? = null, backLabel: String? = null,
                 /** Rows of the page's own after [first] (publishing a finance report's totals, for example). */
-                extra: List<ClassicRow> = emptyList()) {
+                extra: List<ClassicRow> = emptyList(),
+                /** The lines that are the document's section headings (a minutes template's parts). */
+                headings: Set<String> = emptySet()) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
@@ -379,7 +381,15 @@ fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () ->
         addAll(extra)
         note?.let { add(ClassicRow.Line("note", it)) }
         if (copied) add(ClassicRow.Line("copied", stringResource(R.string.minutes_copied), live = true))
-        lines.forEachIndexed { index, line -> add(ClassicRow.Line("l$index", line)) }
+        // A structured document (reviewer, 2026-12-27): the template's part headings as real headings, so the minutes
+        // are read and moved through by section; the first line, the minutes' own title, is the page heading already.
+        lines.forEachIndexed { index, line ->
+            when {
+                line.isBlank() -> {}
+                line.trim() in headings -> add(ClassicRow.Heading("l$index", line.trim()))
+                else -> add(ClassicRow.Line("l$index", line))
+            }
+        }
         add(ClassicRow.Action("copy", stringResource(R.string.minutes_copy)) { clipboard.setText(AnnotatedString(text)); copied = true })
         add(ClassicRow.Action("share", stringResource(R.string.minutes_share)) {
             runCatching {

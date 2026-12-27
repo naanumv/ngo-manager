@@ -27,6 +27,9 @@ data class MinutesTemplate(
     /** Said as [chosen] when two or more options share the most votes. */
     val tie: String = ""
 ) {
+    /** Its parts' headings, so a reading page can show them as headings. */
+    val headings: Set<String> get() = parts.map { it.heading.trim() }.filter { it.isNotEmpty() }.toSet()
+
     /** Complete: every part ([withAllParts]) and the sentences added since it was saved, from [default]. */
     fun completed(default: MinutesTemplate): MinutesTemplate = withAllParts(default.parts)
         .copy(byChoice = byChoice.ifBlank { default.byChoice }, tie = tie.ifBlank { default.tie })

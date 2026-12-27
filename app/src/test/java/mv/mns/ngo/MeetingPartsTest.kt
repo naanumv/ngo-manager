@@ -50,4 +50,18 @@ class MeetingPartsTest {
         compose.onNodeWithText("Save").performScrollTo().performClick()
         assertEquals(listOf("Hold the camp in March"), saved?.decisions?.map { it.text })
     }
+
+    @Test
+    fun theMinutesReadAsADocumentWithItsPartsAsHeadings() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MinutesPage("Executive committee meeting", listOf("Present", "Aminath Ali", "",
+            "Decisions", "1. Hold the camp in March"), null, onBack = {}, headings = setOf("Present", "Decisions")) } }
+        val rows = compose.classicRows()
+        assertEquals(listOf("Present", "Aminath Ali", "Decisions", "1. Hold the camp in March"), rows.take(4))
+        // The part names are headings, so TalkBack moves through the minutes by part.
+        compose.runOnUiThread {
+            val list = compose.classicList()
+            val view = list.adapter.getView(0, null, list)
+            assertEquals(true, view.isAccessibilityHeading)
+        }
+    }
 }

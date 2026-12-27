@@ -404,7 +404,7 @@ fun MeetingsArea(
             }
             // Once approved, those who do not record it read it as its minutes.
             if (meeting.held && meeting.approved && !rights.canRecord) {
-                MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() })
+                MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() }, headings = template.headings)
                 return
             }
             // Whether it is in Activities already, followed live, only for those it is offered to.
@@ -700,7 +700,8 @@ private fun MeetingView(
     if (reading) {
         BackHandler { reading = false }
         MinutesPage(stringResource(R.string.meeting_heading, group.name), minutes(),
-            if (meeting.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false })
+            if (meeting.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false },
+            headings = minutesTemplateOf(group.minutesTemplate, group.offerAbstain).headings)
         return
     }
     val rows = buildList {
@@ -1098,7 +1099,8 @@ internal fun MeetingPage(
         val shown = current()
         BackHandler { reading = false }
         MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(shown),
-            if (shown.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false })
+            if (shown.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false },
+            headings = minutesTemplateOf(group.minutesTemplate, group.offerAbstain).headings)
         return
     }
     editingDiscussed?.let { n ->
