@@ -7277,4 +7277,53 @@
     <string name="history_quiz_saved">%1$s saved the quiz %2$s.</string>
     <string name="history_quiz_opened">%1$s opened the quiz %2$s.</string>
     <string name="history_quiz_closed">%1$s closed the quiz %2$s and gave its results.</string>
+    <string name="feature_messages">Messages</string>
+    <string name="feature_messages_description">Private messages between people, as the organisation and its committees allow, and a chat in each committee or team that turns it on.</string>
+    <string name="perm_area_messages">Messages</string>
+    <string name="perm_messages_send_title">Write to anyone</string>
+    <string name="perm_messages_send_description">Write privately to anyone in the organisation, whatever the committees allow. Give it to positions such as the president or the secretary.</string>
+    <string name="messages_heading">Messages</string>
+    <string name="messages_entry_detail">Private messages and committee chats</string>
+    <string name="messages_open">Open the chat</string>
+    <string name="messages_write">Write to someone</string>
+    <string name="messages_write_to">Write to them</string>
+    <string name="messages_find_person">Find a person</string>
+    <string name="messages_group_chats">Committee chats</string>
+    <string name="messages_group_chat_detail">Everyone in it reads and writes here</string>
+    <string name="messages_chats">Chats</string>
+    <string name="messages_none">No messages yet. When someone writes to you, it is here.</string>
+    <string name="messages_none_write">No messages yet. Write to someone to start.</string>
+    <string name="messages_new_from">New from %1$s</string>
+    <string name="messages_you_said">You: %1$s</string>
+    <string name="messages_you">You</string>
+    <string name="messages_chat_empty">Nothing written yet.</string>
+    <string name="messages_box">Your message</string>
+    <string name="messages_send">Send</string>
+    <string name="messages_back">Back to Messages</string>
+    <string name="messages_settings">Who may write to whom</string>
+    <string name="messages_anyone">Anyone may write to anyone</string>
+    <string name="messages_anyone_help">Everyone in the organisation may start a private chat with anyone in it.</string>
+    <string name="messages_settings_about">Otherwise people write to others as their committees allow, in each committee\'s settings, and those given "Write to anyone" write to anyone. Anyone written to may always answer.</string>
+    <string name="messages_settings_saved">Saved.</string>
+    <plurals name="messages_waiting">
+        <item quantity="one">%1$d chat with something new</item>
+        <item quantity="other">%1$d chats with something new</item>
+    </plurals>
+    <string name="messages_waiting_detail">Read them in Messages</string>
+    <string name="tests_messages">Messages</string>
+    <plurals name="tests_count_messages">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="other">%1$d chats</item>
+    </plurals>
+    <string name="group_chat_on">A chat for its people</string>
+    <string name="group_chat_on_help">Everyone in it reads and writes in its own chat, in Messages.</string>
+    <string name="group_messaging">Who in it may write to its people privately</string>
+    <string name="group_messaging_off">Only as the organisation allows</string>
+    <string name="group_messaging_everyone">Everyone in it</string>
+    <string name="group_messaging_places">Only the places chosen</string>
+    <string name="group_messagers">Places that may write to its people</string>
+    <string name="group_messaging_help">Anyone written to may always answer. Those given "Write to anyone" write to anyone whatever is chosen here.</string>
+    <string name="notify_message_from" translatable="false">%1$s</string>
+    <string name="notify_chat_in" translatable="false">%1$s</string>
+    <string name="notify_chat_text" translatable="false">%1$s: %2$s</string>
 </resources>

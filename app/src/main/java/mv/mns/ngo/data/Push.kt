@@ -61,6 +61,11 @@ object Push {
      * email. Saved by its owner, those who approve hear; approved, its owner hears.
      */
     const val SIGNATURE = "signature"
+    /**
+     * A message (owner, 2026-12-28): ids are "conversation" and its id (a private chat: the other person hears), or
+     * "chat" and a committee's id (its chat: its people hear, but the one who wrote).
+     */
+    const val MESSAGE = "message"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()

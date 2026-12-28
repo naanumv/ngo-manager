@@ -129,6 +129,14 @@ while others have it open) shows at once for everyone who may see it, without le
   closed, by those it asked; answered once while open (answers/{email}); closing saves the winners (best scores, the
   same score: who answered first) and how many answered; each sees their score and the right answers. Rules tests 279.
   Not yet: a quiz on Home's "Needs you", posting it on the notice board, positions as an audience.
+- Messages (new feature "messages", right messages.send = write to anyone): private chats of two
+  (conversations/{a__b} with messages), started by one who may write (settings/messages "anyone", the right, or
+  through a committee both are in: its "messaging" everyone / chosen places, kept flat as messagerEmails and
+  messagerPositions), answered always; committee chats (groups/{g}/chat) while the committee turns its chat on;
+  committee settings got "A chat for its people" and "Who in it may write to its people privately". New chats are
+  said first in Messages and counted in Inbox/Home; notifications through the MNS bot (event "message", kinds
+  message_private / message_chat), cleared when the chat is opened. Rules: featureOn made cheaper (expression limit).
+  Rules tests 280, bot tests 93.
 
 ## 2026-12-28 (for build 283; translator round 44, 11 texts, before building)
 - Owner's recording of 282: Add to Activities found (top of an approved meeting's minutes).

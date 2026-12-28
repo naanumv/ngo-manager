@@ -31,6 +31,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
         const val SIGNATURES = "signatures"
         /** Meetings sent from committees to be added to Activities, for those who record activities (owner, 2026-12-27). */
         const val ACTIVITIES = "activities"
+        /** Chats with something new from the other person (owner, 2026-12-28: messages arrive in Inbox). */
+        const val MESSAGES = "messages"
     }
 }
 
@@ -40,7 +42,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
  */
 class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource(),
                   private val applications: ApplicationsSource = ApplicationsSource(), private val tasks: TasksSource = TasksSource(),
-                  private val signatures: SignaturesSource = SignaturesSource(), private val activities: ActivitiesSource = ActivitiesSource()) {
+                  private val signatures: SignaturesSource = SignaturesSource(), private val activities: ActivitiesSource = ActivitiesSource(),
+                  private val messages: MessagesSource = MessagesSource()) {
 
     fun watch(membership: Membership, email: String, linked: Boolean, seen: Long, moneySeen: Long = 0): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
@@ -98,8 +101,13 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
             else activities.watchRequests(membership.orgId).map { answer ->
                 listOfNotNull(answer.getOrNull()?.size?.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.ACTIVITIES, it) })
             }
+        val newMessages: Flow<List<WaitingItem>> =
+            if (!membership.has(Feature.Messages)) flowOf(emptyList())
+            else messages.watchMine(membership.orgId, email.lowercase()).map { answer ->
+                listOfNotNull(answer.getOrNull()?.count { it.unread(email.lowercase()) }?.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.MESSAGES, it) })
+            }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks, toApprove, meetingsToAdd)) { parts -> parts.flatMap { it } }
+        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks, toApprove, meetingsToAdd, newMessages)) { parts -> parts.flatMap { it } }
     }
 }
 

@@ -160,6 +160,14 @@ data class Group(
     /** Whether Import meetings shows on its meetings (owner, 2026-12-27: as with members, finance and activities, on
      *  only while past records are being brought in, then turned off). */
     val meetingsImportOn: Boolean = false,
+    /** Its own chat for its people (owner, 2026-12-28), turned on in its settings. */
+    val chatOn: Boolean = false,
+    /**
+     * Who in it may start a private chat with its people (owner, 2026-12-28): nobody through it ([MESSAGES_OFF]: only
+     * as the organisation allows), [MESSAGES_EVERYONE] in it, or only the places in [messagers] ([MESSAGES_PLACES]).
+     */
+    val messaging: String = MESSAGES_OFF,
+    val messagers: List<String> = emptyList(),
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** Whether who approves is kept flat for the database rules (groups saved before 2026-12-18 are not, until saved once). */
@@ -348,6 +356,9 @@ data class Group(
         const val MOST_ABOVE = 4
         const val MOST = "@most"
         const val NO_APPROVAL = "@none"
+        const val MESSAGES_OFF = "off"
+        const val MESSAGES_EVERYONE = "everyone"
+        const val MESSAGES_PLACES = "places"
 
         /** The groups above the group set up by [parent], nearest first. */
         fun ancestorsOf(parent: String?, all: List<Group>): List<String> {
@@ -565,6 +576,9 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
             "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain, "meetingKinds" to g.meetingKinds, "meetingsImportOn" to g.meetingsImportOn,
+            "chatOn" to g.chatOn, "messaging" to g.messaging, "messagers" to g.messagers,
+            // Kept flat for the database rules: who may write to its people when only some places may.
+            "messagerEmails" to g.placeEmails(g.messagers), "messagerPositions" to g.positionsIn(g.messagers),
             "approval" to g.approval,
             "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy, "importsPosts" to g.importsPosts,
             "noticesChangedByAll" to g.noticesChangedByAll, "noticeKinds" to g.noticeKinds,
@@ -662,6 +676,9 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 offerAbstain = d["offerAbstain"] != false,
                 meetingKinds = strings(d["meetingKinds"]).filter { it in Meeting.KINDS },
                 meetingsImportOn = d["meetingsImportOn"] == true,
+                chatOn = d["chatOn"] == true,
+                messaging = d["messaging"] as? String ?: Group.MESSAGES_OFF,
+                messagers = strings(d["messagers"]),
                 approval = d["approval"] as? String ?: Group.MOST,
                 approversFlat = d.containsKey("approverEmails"),
                 noticePosters = (d["noticePosters"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }

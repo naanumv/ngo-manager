@@ -490,6 +490,8 @@ fun SignedInArea(
             startTask = taskStart)
     } else if (current != null && tool == TOOL_FEES && current.can(Permission.RecordFees.id)) {
         mv.mns.ngo.ui.fees.FeesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
+    } else if (current != null && tool == TOOL_MESSAGES && current.has(mv.mns.ngo.data.Feature.Messages)) {
+        mv.mns.ngo.ui.messages.MessagesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_QUIZZES && current.has(mv.mns.ngo.data.Feature.Quizzes)) {
         mv.mns.ngo.ui.quizzes.QuizzesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_INVENTORY && current.has(mv.mns.ngo.data.Feature.Inventory)) {
@@ -590,6 +592,11 @@ fun SignedInArea(
                     pluralStringResource(R.plurals.tasks_due_waiting, item.count, item.count),
                     stringResource(R.string.tasks_due_waiting_detail)) {
                     backFromTool = null; tool = TOOL_TASKS
+                }
+                WaitingItem.MESSAGES -> HomeWaiting(WAITING_MESSAGES,
+                    pluralStringResource(R.plurals.messages_waiting, item.count, item.count),
+                    stringResource(R.string.messages_waiting_detail)) {
+                    backFromTool = null; tool = TOOL_MESSAGES
                 }
                 WaitingItem.ACTIVITIES -> HomeWaiting(WAITING_ACTIVITIES,
                     pluralStringResource(R.plurals.activity_requests_waiting, item.count, item.count),
@@ -729,6 +736,7 @@ private const val TOOL_TASKS = "tasks"
 private const val TOOL_FEES = "fees"
 private const val TOOL_INVENTORY = "inventory"
 private const val TOOL_QUIZZES = "quizzes"
+private const val TOOL_MESSAGES = "messages"
 private const val TOOL_CLASSES = "classes"
 // Home says at most this many new notices; the board has them all.
 private const val MAX_NOTICES = 5
@@ -745,6 +753,7 @@ private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLIC
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
 private const val WAITING_ACTIVITIES = HomeWaiting.PREFIX + WaitingItem.ACTIVITIES
+private const val WAITING_MESSAGES = HomeWaiting.PREFIX + WaitingItem.MESSAGES
 private const val WAITING_MY_MONEY = HomeWaiting.PREFIX + WaitingItem.MY_MONEY
 
 /** "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval." Only the parts not zero, most urgent first. */
@@ -821,6 +830,7 @@ private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, ope
     if (m.has(mv.mns.ngo.data.Feature.Inventory)) add(HomeTool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail) { open(TOOL_INVENTORY) })
     // Quizzes: everyone where they are on, since a quiz may ask anyone (owner, 2026-12-28).
     if (m.has(mv.mns.ngo.data.Feature.Quizzes)) add(HomeTool(TOOL_QUIZZES, R.string.quizzes_heading, R.string.quizzes_entry_detail) { open(TOOL_QUIZZES) })
+    if (m.has(mv.mns.ngo.data.Feature.Messages)) add(HomeTool(TOOL_MESSAGES, R.string.messages_heading, R.string.messages_entry_detail) { open(TOOL_MESSAGES) })
     if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
     if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })

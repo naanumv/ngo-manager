@@ -563,6 +563,48 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a10`), activity(owner, {})));
   });
 
+  it("messages: started only by one who may write to the other; answered always; read by the two only; committee chats for its people (owner, 2026-12-28)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "meetings", "messages"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), { name: "Education committee", emails: [member.email, treasurer.email], monitors: [],
+        permissions: [], reach: [], messaging: "off", messagerEmails: [], messagerPositions: [], chatOn: false });
+    });
+    const [a, b] = [member.email, treasurer.email].sort();
+    const id = `${a}__${b}`;
+    const start = (person, via) => {
+      const db = as(person); const batch = writeBatch(db);
+      batch.set(doc(db, `organizations/${ORG}/conversations/${id}`), { people: [a, b], names: {}, via, last: "Salaam", lastAt: serverTimestamp(),
+        lastBy: person.email, reads: {}, ...stamp(person) });
+      batch.set(doc(db, `organizations/${ORG}/conversations/${id}/messages/m1`), { by: person.email, byName: "M", text: "Salaam", ...stamp(person) });
+      return batch.commit();
+    };
+    // Not allowed by anything yet, even through the committee.
+    await assertFails(start(member, ""));
+    await assertFails(start(member, "edu"));
+    // The committee lets everyone in it write: the member starts it through the committee.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { messaging: "everyone" }));
+    await assertSucceeds(start(member, "edu"));
+    // The other answers; someone else reads nothing.
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/conversations/${id}/messages/m2`), { by: treasurer.email, byName: "T", text: "Wa alaikum", ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/conversations/${id}`), { last: "Wa alaikum", lastBy: treasurer.email,
+      lastAt: serverTimestamp(), reads: { [treasurer.email]: serverTimestamp() }, ...stamp(treasurer) }, { merge: true }));
+    // Nor may one mark the other as having read it.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/conversations/${id}`), { reads: { [member.email]: serverTimestamp() }, ...stamp(treasurer) }, { merge: true }));
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/conversations/${id}`)));
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/conversations/${id}/messages/m1`)));
+    // Not in someone else's name; a message never changed.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/conversations/${id}/messages/m3`), { by: treasurer.email, byName: "T", text: "x", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/conversations/${id}/messages/m1`), { text: "changed", ...stamp(member) }));
+    // The committee's chat: only while on, only its people.
+    const chat = `organizations/${ORG}/groups/edu/chat/c1`;
+    await assertFails(setDoc(doc(as(member), chat), { by: member.email, byName: "M", text: "Hello all", ...stamp(member) }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { chatOn: true }));
+    await assertSucceeds(setDoc(doc(as(member), chat), { by: member.email, byName: "M", text: "Hello all", ...stamp(member) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), chat)));
+    await assertFails(getDoc(doc(as(owner), chat)));
+  });
+
   it("quizzes: run by those given the right; answered once while open by those asked; the right answers hidden until it closes (owner, 2026-12-28)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "quizzes"] });

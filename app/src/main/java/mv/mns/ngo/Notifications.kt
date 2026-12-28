@@ -68,6 +68,7 @@ object Notifications {
     fun applicationsTopic(org: String) = "applications|$org"
     fun noticeTopic(org: String, id: String) = "notice|$org|$id"
     fun taskTopic(org: String, id: String) = "task|$org|$id"
+    fun chatTopic(org: String, id: String) = "chat|$org|$id"
 
     /** The topic of a message from the bot, by its kind; "" for one cleared only when tapped. */
     fun topicOf(data: Map<String, String>): String {
@@ -81,6 +82,7 @@ object Notifications {
             kind == "application_waiting" -> applicationsTopic(org)
             kind == "notice_posted" -> data["id"]?.let { noticeTopic(org, it) }
             kind.startsWith("task_") -> data["id"]?.let { taskTopic(org, it) }
+            kind.startsWith("message_") -> data["id"]?.let { chatTopic(org, it) }
             else -> null
         }?.takeIf { org.isNotEmpty() }.orEmpty()
     }
@@ -140,6 +142,9 @@ object Notifications {
                 c.getString(R.string.notify_meeting_unrecorded_text, listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty())
                     .filter { it.isNotBlank() }.joinToString(", ")), data["group"].orEmpty())
             "change_waiting" -> shown(QUIET, R.string.notify_change_waiting, c.getString(R.string.notify_change_waiting_text, who))
+            // Messages (owner, 2026-12-28): who wrote, and what, as in any messaging app.
+            "message_private" -> shown(IMPORTANT, R.string.notify_message_from, data["text"].orEmpty(), who)
+            "message_chat" -> shown(IMPORTANT, R.string.notify_chat_in, c.getString(R.string.notify_chat_text, who, data["text"].orEmpty()), data["group"].orEmpty())
             "signature_waiting" -> shown(IMPORTANT, R.string.notify_signature_waiting, c.getString(R.string.notify_signature_waiting_text, who))
             "signature_approved" -> shown(IMPORTANT, R.string.notify_signature_approved, c.getString(R.string.notify_signature_approved_text))
             "application_waiting" -> shown(IMPORTANT, R.string.notify_application_waiting,

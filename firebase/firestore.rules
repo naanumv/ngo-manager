@@ -99,9 +99,10 @@ service cloud.firestore {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
       // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks', 'fees', 'inventory', 'quizzes'])
+      // The usual answer first, so the rules that ask often stay within the database's limit of work per request.
+      return (features != null && area in features)
         || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
-        || (features != null && area in features);
+        || !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks', 'fees', 'inventory', 'quizzes', 'messages']);
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;
@@ -1175,6 +1176,15 @@ service cloud.firestore {
           return !featureOn(org, 'notices.read') || (n.author == myEmail() && postsNoticesIn(group)) || chairsIn(group)
             || (groupAt(group).get('noticesChangedByAll', false) == true && groupAt(group).get('closed', false) != true);
         }
+        // A committee's own chat (owner, 2026-12-28), while it has its chat on: its people read and write.
+        match /chat/{message} {
+          allow read: if inGroup(group) && groupAt(group).get('chatOn', false) == true;
+          allow create: if inGroup(group) && groupAt(group).get('chatOn', false) == true && featureOn(org, 'messages.send') && stamped()
+            && request.resource.data.by == myEmail() && request.resource.data.keys().hasOnly(['by', 'byName', 'text', 'updatedBy', 'updatedAt'])
+            && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000;
+          allow update: if false;
+          allow delete: if clearingTests(org);
+        }
         match /notes/{note} {
           // The owner lists them only to clear test entries, before real use (owner, 2026-12-06).
           allow read: if (inGroup(group) && featureOn(org, 'notes.read')) || clearingTests(org);
@@ -1863,6 +1873,43 @@ service cloud.firestore {
         }
         allow create, update: if can(org, 'activities.edit') && validActivity() && stamped() && meetingLinkKept();
         allow delete: if can(org, 'activities.edit') || clearingTests(org);
+      }
+
+      // -- Messages (owner, 2026-12-28): private chats of two. Started by one who may write to the other: anyone with
+      //    anyone where settings/messages allows it, one given messages.send, or through a committee both are in as it
+      //    allows (everyone in it, or its chosen places); answered by the other always. Read by those two only. --
+      function mayWriteTo(to, via) {
+        let s = /databases/$(database)/documents/organizations/$(org)/settings/messages;
+        let g = via == '' ? {} : get(/databases/$(database)/documents/organizations/$(org)/groups/$(via)).data;
+        return (exists(s) && get(s).data.get('anyone', false) == true) || can(org, 'messages.send')
+          || (via != '' && myEmail() in g.get('emails', []) && to in g.get('emails', [])
+              && (g.get('messaging', 'off') == 'everyone'
+                  || (g.get('messaging', 'off') == 'places' && (myEmail() in g.get('messagerEmails', [])
+                      || get(accountPath(org)).data.get('position', '') in g.get('messagerPositions', [])))));
+      }
+      match /conversations/{conversation} {
+        function people() { return request.resource.data.people; }
+        allow read: if member(org) && myEmail() in resource.data.people;
+        allow create: if member(org) && featureOn(org, 'messages.send') && stamped()
+          && request.resource.data.keys().hasOnly(['people', 'names', 'via', 'last', 'lastAt', 'lastBy', 'reads', 'updatedBy', 'updatedAt'])
+          && people() is list && people().size() == 2 && myEmail() in people() && people()[0] < people()[1]
+          && conversation == people()[0] + '__' + people()[1]
+          && request.resource.data.via is string && request.resource.data.lastBy == myEmail()
+          && mayWriteTo(people()[0] == myEmail() ? people()[1] : people()[0], request.resource.data.via);
+        allow update: if member(org) && myEmail() in resource.data.people && stamped()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'lastAt', 'lastBy', 'names', 'reads', 'updatedBy', 'updatedAt'])
+          && request.resource.data.lastBy in [myEmail(), resource.data.lastBy]
+          && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([myEmail()]);
+        allow delete: if clearingTests(org);
+        match /messages/{message} {
+          allow read: if member(org) && myEmail() in get(/databases/$(database)/documents/organizations/$(org)/conversations/$(conversation)).data.people;
+          allow create: if member(org) && stamped() && request.resource.data.by == myEmail()
+            && myEmail() in getAfter(/databases/$(database)/documents/organizations/$(org)/conversations/$(conversation)).data.people
+            && request.resource.data.keys().hasOnly(['by', 'byName', 'text', 'updatedBy', 'updatedAt'])
+            && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000;
+          allow update: if false;
+          allow delete: if clearingTests(org);
+        }
       }
 
       // -- Quizzes (owner, 2026-12-28): made and run by those given quizzes.manage; answered once, while open, by everyone

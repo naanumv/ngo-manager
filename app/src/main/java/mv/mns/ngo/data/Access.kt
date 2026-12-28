@@ -85,6 +85,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     EditInventory("inventory.edit", PermissionArea.Inventory, R.string.perm_inventory_edit_title, R.string.perm_inventory_edit_description),
     /** Quizzes (owner, 2026-12-28): make, open and close them, and see every answer (a quiz committee, say). */
     ManageQuizzes("quizzes.manage", PermissionArea.Quizzes, R.string.perm_quizzes_manage_title, R.string.perm_quizzes_manage_description),
+    /** Messages (owner, 2026-12-28): write to anyone in the organisation, whatever the committees and the organisation allow. */
+    SendMessages("messages.send", PermissionArea.Messages, R.string.perm_messages_send_title, R.string.perm_messages_send_description),
     // Certificates by kind (owner, 2026-12-18), each given to a person, a position or a committee: those for classes to
     // the education committee, those for places won to the quiz committee... A class's keepers give its students
     // certificates of completion without any of these. Ids are "certificates." and the kind (Certificates.KINDS).
@@ -162,6 +164,7 @@ enum class PermissionArea(val title: Int) {
     Fees(R.string.perm_area_fees),
     Inventory(R.string.perm_area_inventory),
     Quizzes(R.string.perm_area_quizzes),
+    Messages(R.string.perm_area_messages),
     Certificates(R.string.perm_area_certificates),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)

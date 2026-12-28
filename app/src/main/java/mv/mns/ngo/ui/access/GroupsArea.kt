@@ -299,6 +299,7 @@ fun GroupsArea(
             register = register,
             onBase = { openedAs = it },
             tasksOn = membership.has(Feature.Tasks),
+            messagesOn = membership.has(Feature.Messages),
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
             busy = busy,
             notice = notice,

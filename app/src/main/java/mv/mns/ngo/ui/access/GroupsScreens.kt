@@ -177,7 +177,9 @@ fun GroupPage(
     /** Told the group this page now starts from, when someone else's change is taken in while it is open. */
     onBase: (Group) -> Unit = {},
     /** The organisation has Tasks (platform set-up): only then is who gives tasks offered (owner, 2026-12-21). */
-    tasksOn: Boolean = true
+    tasksOn: Boolean = true,
+    /** The organisation has Messages: then its chat and who in it writes to its people are set here (owner, 2026-12-28). */
+    messagesOn: Boolean = false
 ) {
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
     // Choosing which members a group of all members takes, by their answers, as the members list is filtered.
@@ -548,6 +550,20 @@ fun GroupPage(
                             }
                             Text(stringResource(if (draft.noticeApproval) R.string.group_notice_approval_chairs_help else R.string.group_notice_approval_no_help),
                                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        }
+                        if (messagesOn) {
+                            // Messages (owner, 2026-12-28): its own chat, and who in it may write to its people privately.
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            CheckRow(stringResource(R.string.group_chat_on), stringResource(R.string.group_chat_on_help), draft.chatOn, edit) { draft = draft.copy(chatOn = it) }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DropDownChoice(stringResource(R.string.group_messaging), listOf(
+                                Group.MESSAGES_OFF to stringResource(R.string.group_messaging_off),
+                                Group.MESSAGES_EVERYONE to stringResource(R.string.group_messaging_everyone),
+                                Group.MESSAGES_PLACES to stringResource(R.string.group_messaging_places)), draft.messaging, edit) { draft = draft.copy(messaging = it) }
+                            if (draft.messaging == Group.MESSAGES_PLACES) MultiDropDownChoice(stringResource(R.string.group_messagers), rolePlaces,
+                                draft.messagers.toSet(), enabled = edit) { picked -> draft = draft.copy(messagers = rolesOf(picked)) }
+                            Text(stringResource(R.string.group_messaging_help), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         DropDownChoice(stringResource(R.string.group_approval), listOf(Group.MOST to stringResource(R.string.group_approval_most),
