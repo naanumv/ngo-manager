@@ -156,14 +156,10 @@ fun PeopleArea(
     startPair: Pair<String, String>? = null,
     source: RolesSource = RolesSource(),
     people: PeopleSource = PeopleSource(),
-    questions: PeopleQuestionsSource = PeopleQuestionsSource(),
-    /**
-     * Those this person may start a chat with, by their record's id (member or other group), and the chat itself
-     * (owner, 2026-12-28: "Send a message" on a person's page); empty and null without Messages.
-     */
-    chatReach: mv.mns.ngo.ui.messages.ChatReach? = null,
-    chatWith: (@Composable (email: String, name: String, back: () -> Unit) -> Unit)? = null
+    questions: PeopleQuestionsSource = PeopleQuestionsSource()
 ) {
+    // Messaging someone from their page, the same wherever People is opened from ([mv.mns.ngo.ui.messages.PersonChat]).
+    val personChat = mv.mns.ngo.ui.messages.LocalPersonChat.current
     val orgId = membership.orgId
     val canSetUp = membership.can(Permission.SetUpMembers.id)
     val canListMembers = membership.can(Permission.ListPeople.id) || membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id)
@@ -708,15 +704,15 @@ fun PeopleArea(
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     // Their member record or any of their records in other groups may be the one their access is linked to.
-                    onMessage = (chatReach?.offer(ids) as? mv.mns.ngo.ui.messages.ChatReach.Offer.Write)?.takeIf { chatWith != null }
+                    onMessage = (personChat?.offer(ids) as? mv.mns.ngo.ui.messages.ChatReach.Offer.Write)
                         ?.let { w -> { go(Place.Chat(entry.id, w.email, w.name)) } },
-                    messageNote = mv.mns.ngo.ui.messages.offerNote(chatReach?.offer(ids), entry.name),
+                    messageNote = mv.mns.ngo.ui.messages.offerNote(personChat?.offer(ids), entry.name),
                     onBack = back)
             }
         }
 
         is Place.Chat -> {
-            val open = chatWith ?: return
+            val open = personChat?.open ?: return
             open(shown.email, shown.name) { go(Place.One(shown.person), focus = "message") }
         }
 

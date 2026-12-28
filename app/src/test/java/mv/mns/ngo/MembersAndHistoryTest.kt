@@ -123,6 +123,18 @@ class MembersAndHistoryTest {
         assertEquals(false, rows.contains("Edit details"))
     }
 
+    /** Owner, 2026-12-29: on someone's page, "Send a message" comes first, as on a profile in Telegram, with or without details. */
+    @Test
+    fun sendAMessageComesFirstOnAMembersPage() {
+        var sent = false
+        compose.setContent {
+            NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {}, onMessage = { sent = true }) }
+        }
+        assertEquals("Send a message", compose.classicRows().first())
+        compose.tapRow("Send a message")
+        assertEquals(true, sent)
+    }
+
     @Test
     fun detailsShowEveryFieldAndTheMembershipHistory() {
         val details = PersonDetails(mapOf("island" to "Maradhoo", "phone" to "7771234"),

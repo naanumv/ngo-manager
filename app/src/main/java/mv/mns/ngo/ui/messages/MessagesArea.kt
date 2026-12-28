@@ -342,3 +342,14 @@ fun offerNote(offer: ChatReach.Offer?, name: String): String? = when (offer) {
     ChatReach.Offer.NotAllowed -> stringResource(R.string.person_cannot_write, name)
     else -> null
 }
+
+/**
+ * Messaging someone from their page, wherever that page is shown (owner, 2026-12-29: People shows its members list
+ * inside, Access opens member pages, Members has its own: one person everywhere, so one source for all of them).
+ * Provided once where the signed-in app is laid out ([LocalPersonChat]); a page reads it, nothing is passed along.
+ */
+class PersonChat(val reach: ChatReach, val open: @Composable (email: String, name: String, back: () -> Unit) -> Unit) {
+    fun offer(ids: List<String>): ChatReach.Offer = reach.offer(ids)
+}
+
+val LocalPersonChat = androidx.compose.runtime.staticCompositionLocalOf<PersonChat?> { null }

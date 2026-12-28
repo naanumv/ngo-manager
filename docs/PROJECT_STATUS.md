@@ -3871,3 +3871,7 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Build 290: "Send a message" first on a person's page (filled, like a profile in Telegram); the names list matches
   emails whatever their capitals and also learns people's records and names from committees and classes. (Owner: no
   person page offered a message in 288, for anyone with access.)
+- Build 291: the real cause of no "Send a message" on anyone's page: People shows its members list (and member pages)
+  through its own copy of the Members area, and Access opens member pages too; the message wiring was passed by hand
+  to some of these places and not to People's own. Now one source for every person page (LocalPersonChat, provided
+  once in SignedInArea); the hand-passed parameters are removed. Test: the button is first on a member's page.
