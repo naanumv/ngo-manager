@@ -7593,4 +7593,33 @@
         <item quantity="other">%1$d ފޮޅުވަތަކާ ދިމާވާ އެއްވެސް ހަރަކާތެއް ނުފެނުނެވެ. ތާރީޚާއި ހަރަކާތުގެ ނަންތައް ޗެކްކޮށްލާ:</item>
     </plurals>
     <string name="choose_sorting_list_place">ހަމަޖައްސާ</string>
+    <!-- Round 50 -->
+    <string name="person_no_app">%1$s އެޕްލިކޭޝަން ބޭނުމެއް ނުކުރެއެވެ. އެހެންކަމުން މެސެޖެއް ނުފޮނުވޭނެއެވެ.</string>
+    <string name="person_cannot_write">ޖަމްޢިއްޔާގެ މެސެޖު ސެޓިންގްސް ހުރި ގޮތުން، %1$s އާ އެކީ ޗެޓެއް ނުފެށޭނެއެވެ.</string>
+    <plurals name="home_more_tools">
+        <item quantity="one">އިތުރު %1$d ޓޫލް ބަލާލާ</item>
+        <item quantity="other">އިތުރު %1$d ޓޫލް ބަލާލާ</item>
+    </plurals>
+    <string name="reports_save_draft_pdf">ޑްރާފްޓް ޕީޑީއެފް (PDF) ފޯމެޓުގައި ސޭވްކުރޭ</string>
+    <string name="reports_share_draft_pdf">ޑްރާފްޓް ޕީޑީއެފް (PDF) ފޯމެޓުގައި ޙިއްޞާކުރޭ</string>
+    <string name="reports_fill_sort_first">މި އަހަރު މި ބަޔާ ގުޅޭ ރެކޯޑުތައް އެބަހުއްޓެވެ. ފުރަތަމަ ހިމަނާނެ ބައިތައް ޚިޔާރުކުރާށެވެ. އޭރުން އެޕްލިކޭޝަނުން އެ ބައި ލިޔެދޭނެއެވެ.</string>
+    <string name="reports_by_paragraph">ޕެރެގްރާފުން ޕެރެގްރާފަށް ކިޔުމާއި ބަދަލުކުރުން</string>
+    <string name="reports_whole_text">އަނބުރާ މުޅި ލިޔުމަށް</string>
+    <string name="reports_paragraph_of">%2$d ގެ ތެރެއިން ޕެރެގްރާފް %1$d</string>
+    <string name="reports_paragraph_change">ބަދަލުކުރޭ</string>
+    <string name="reports_paragraph_words">މި ޕެރެގްރާފް</string>
+    <string name="reports_paragraph_save">މި ޕެރެގްރާފް ރައްކާކުރޭ</string>
+    <string name="reports_paragraph_saved">ޕެރެގްރާފް ރައްކާކުރެވިއްޖެ.</string>
+    <string name="reports_paragraph_remove">މި ޕެރެގްރާފް އުނިކުރޭ</string>
+    <string name="reports_paragraph_removed">ޕެރެގްރާފް އުނިކުރެވިއްޖެ.</string>
+    <string name="inventory_link_confirm">އޭރުން %1$s ބަލަހައްޓާނީ: %2$s.</string>
+    <plurals name="choose_sorting_list_matched">
+        <item quantity="one">%1$d ފޮޅުވަތަކާ ދިމާވާ ހަރަކާތް ފެނިއްޖެ. ސިލްސިލާ ހަރަކާތްތަކާ އެކީ މިއީ ޖުމްލަ %2$d ހަރަކާތެވެ.</item>
+        <item quantity="other">%1$d ފޮޅުވަތަކާ ދިމާވާ ހަރަކާތްތައް ފެނިއްޖެ. ސިލްސިލާ ހަރަކާތްތަކާ އެކީ މިއީ ޖުމްލަ %2$d ހަރަކާތެވެ.</item>
+    </plurals>
+    <string name="choose_sorting_list_twice">%1$s އޮތީ އެއް ގްރޫޕަށްވުރެ ގިނަ ގްރޫޕުގައެވެ. ސިލްސިލާ ހަރަކާތެއް ހިމެނޭނީ ހަމައެކަނި އެއް ގްރޫޕުގައެވެ. އެހެންކަމުން މިއީ އެންމެ ފަހުން ލިޔެފައިވާ ގްރޫޕު ކަމަށްވާ %2$s ގެ ދަށުގައި ހިމެނޭނެ ހަރަކާތެކެވެ.</string>
+    <string name="inventory_fig_kinds">މުދަލުގެ ބާވަތްތައް</string>
+    <string name="inventory_fig_units">ޖުމްލަ ޢަދަދު</string>
+    <string name="inventory_fig_people">ބަލަހައްޓާ މީހުން</string>
+    <string name="inventory_fig_places">ތަންތަނާއި ޓީމުތައް</string>
 </resources>
