@@ -13,6 +13,7 @@ import mv.mns.ngo.NotifyChoices
 import mv.mns.ngo.R
 import mv.mns.ngo.data.NotifyRules
 import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.ClassicRow
 
 private const val AT_START = "start"
@@ -127,22 +128,28 @@ internal fun NotificationChoicesPage(roles: NotifyRules.Roles?, onBack: () -> Un
  * the tool moved, so it can be moved again at once.
  */
 @Composable
-internal fun HomeArrangePage(tools: List<HomeTool>, onBack: () -> Unit) {
+internal fun HomeArrangePage(tools: List<HomeTool>, onBack: () -> Unit, org: mv.mns.ngo.data.OrgHome = mv.mns.ngo.data.OrgHome()) {
     val context = LocalContext.current
     var focus by remember { mutableStateOf<String?>(null) }
     var turn by remember { mutableIntStateOf(0) }
     BackHandler(onBack = onBack)
     val byId = tools.associateBy { it.id }
-    val ids = HomeLayout.arranged(tools.map { it.id })
+    // Until this person arranges Home, it is the organisation's: shown as Home shows it now, and kept as theirs at the first change.
+    val arranged = HomeLayout.arrangedByPerson
+    val ids = if (arranged) HomeLayout.arranged(tools.map { it.id }) else HomeLayout.defaultOrder(tools.map { it.id }, org)
+    val onHome = { id: String -> if (arranged) id !in HomeLayout.hidden else HomeLayout.view(tools, org).shown.any { it.id == id } }
+    val start = { HomeLayout.startArranging(context, tools, org) }
     val rows = buildList {
         add(ClassicRow.Line("about", stringResource(R.string.home_arrange_about)))
         ids.forEachIndexed { i, id ->
             val name = stringResource(byId.getValue(id).title)
             add(ClassicRow.Heading("h-$id", name))
-            add(ClassicRow.Toggle("show-$id", stringResource(R.string.home_arrange_show, name), null, id !in HomeLayout.hidden) {
+            add(ClassicRow.Toggle("show-$id", stringResource(R.string.home_arrange_show, name), null, onHome(id)) {
+                start()
                 HomeLayout.setShown(context, id, it)
             })
             if (i > 0) add(ClassicRow.Action("up-$id", stringResource(R.string.home_arrange_up, name)) {
+                start()
                 HomeLayout.setOrder(context, HomeLayout.movedUp(ids, id))
                 // At the top it has no "Move up": the focus stays on it by its switch.
                 focus = if (i - 1 > 0) "up-$id" else "show-$id"
@@ -152,4 +159,39 @@ internal fun HomeArrangePage(tools: List<HomeTool>, onBack: () -> Unit) {
         add(ClassicRow.Action("back", stringResource(R.string.settings_back), onClick = onBack))
     }
     ClassicPage(top = { PageHeading(stringResource(R.string.home_arrange)) }, rows = rows, focusId = focus, focusTurn = turn)
+}
+
+/**
+ * Organisation settings, Home for everyone (owner, 2026-12-28): every tool the organisation has on, in the order Home
+ * shows them, and how many it shows. Each person sees only the tools they may use, in this order; anyone can still
+ * arrange their own. Each change is saved at once, as Arrange Home; moving keeps the focus on the tool moved.
+ */
+@Composable
+internal fun OrgHomePage(tools: List<HomeTool>, home: mv.mns.ngo.data.OrgHome, onSave: (mv.mns.ngo.data.OrgHome) -> Unit,
+                         notice: mv.mns.ngo.ui.Notice?, onBack: () -> Unit) {
+    var focus by remember { mutableStateOf<String?>(null) }
+    var turn by remember { mutableIntStateOf(0) }
+    val byId = tools.associateBy { it.id }
+    val ids = HomeLayout.defaultOrder(tools.map { it.id }, home)
+    val all = stringResource(R.string.org_home_all)
+    val rows = buildList {
+        add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.settings_back), onClick = onBack))
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
+        add(ClassicRow.Line("about", stringResource(R.string.org_home_about)))
+        add(ClassicRow.Choice("shown", stringResource(R.string.org_home_shown),
+            mv.mns.ngo.data.OrgHome.CHOICES.map { it.toString() to it.toString() } + (mv.mns.ngo.data.OrgHome.ALL.toString() to all),
+            home.shown.toString()) { onSave(home.copy(order = ids, shown = it.toInt())) })
+        add(ClassicRow.Heading("h-order", stringResource(R.string.org_home_order)))
+        ids.forEachIndexed { i, id ->
+            val name = stringResource(byId.getValue(id).title)
+            add(ClassicRow.Item("tool-$id", stringResource(R.string.org_home_place, i + 1, name), stringResource(byId.getValue(id).detail), null, toolIcon(id), toolAccent(id)))
+            if (i > 0) add(ClassicRow.Action("up-$id", stringResource(R.string.home_arrange_up, name)) {
+                onSave(home.copy(order = HomeLayout.movedUp(ids, id)))
+                focus = if (i - 1 > 0) "up-$id" else "tool-$id"
+                turn++
+            })
+        }
+        add(ClassicRow.Action("back-end", stringResource(R.string.settings_back), ClassicRow.QUIET, onClick = onBack))
+    }
+    ClassicPage(top = { PageHeading(stringResource(R.string.org_home_heading)) }, rows = rows, focusId = focus, focusTurn = turn)
 }

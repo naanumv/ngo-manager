@@ -7,6 +7,7 @@ import mv.mns.ngo.data.NotifyRules.Choices
 import mv.mns.ngo.data.NotifyRules.How
 import mv.mns.ngo.data.NotifyRules.Part
 import mv.mns.ngo.ui.home.HomeArrangePage
+import mv.mns.ngo.data.OrgHome
 import mv.mns.ngo.ui.home.HomeLayout
 import mv.mns.ngo.ui.home.HomeTool
 import mv.mns.ngo.ui.home.NotificationChoicesPage
@@ -84,11 +85,34 @@ class NotifyAndHomeTest {
         compose.setContent { NgoTheme { HomeArrangePage(tools, onBack = {}) } }
         compose.tapRow("Move Committees and teams up")
         compose.tapRow("Move Committees and teams up")
-        assertEquals(listOf("groups", "members", "finance"), HomeLayout.apply(tools).map { it.id })
+        assertEquals(listOf("groups", "members", "finance"), HomeLayout.view(tools, OrgHome()).shown.map { it.id })
         compose.tapRow("Show Finance on Home")
-        assertEquals(listOf("groups", "members"), HomeLayout.apply(tools).map { it.id })
+        assertEquals(listOf("groups", "members"), HomeLayout.view(tools, OrgHome()).shown.map { it.id })
         // At the top, a tool has no "Move up".
         assertFalse(compose.classicRows().contains("Move Committees and teams up"))
+    }
+
+    /** Owner, 2026-12-28: until a person arranges Home, it is the organisation's order, the first few of their tools. */
+    @Test
+    fun homeFollowsTheOrganisationsOrder_onlyTheToolsOneMayUse_theFirstFew() {
+        val org = OrgHome(order = listOf("finance", "people", "groups"), shown = 2)
+        val v = HomeLayout.view(tools, org, order = emptyList(), hidden = emptySet(), seen = emptySet())
+        // "people" is not one of this person's tools: left out, not a gap.
+        assertEquals(listOf("finance", "groups"), v.shown.map { it.id })
+        assertEquals(1, v.more)
+        assertEquals(listOf("finance", "groups", "members"), HomeLayout.view(tools, org.copy(shown = OrgHome.ALL), emptyList(), emptySet(), emptySet()).shown.map { it.id })
+    }
+
+    /** Owner, 2026-12-28: a tool given after arranging Home is offered, not put there. */
+    @Test
+    fun aNewToolIsOfferedNotPushedOntoAnArrangedHome() {
+        val v = HomeLayout.view(tools, OrgHome(), order = listOf("groups", "members"), hidden = emptySet(), seen = setOf("groups", "members"))
+        assertEquals(listOf("groups", "members"), v.shown.map { it.id })
+        assertEquals(listOf("finance"), v.fresh.map { it.id })
+        // An arrangement from before anything was noted as seen: every tool there is counts as known.
+        assertEquals(emptyList<String>(), HomeLayout.view(tools, OrgHome(), order = listOf("groups"), hidden = emptySet(), seen = emptySet()).fresh.map { it.id })
+        // Left off Home: no longer offered.
+        assertEquals(emptyList<String>(), HomeLayout.view(tools, OrgHome(), listOf("groups", "members"), setOf("finance"), setOf("groups", "members", "finance")).fresh)
     }
 
     @Test

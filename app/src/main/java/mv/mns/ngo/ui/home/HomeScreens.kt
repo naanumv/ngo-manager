@@ -177,6 +177,13 @@ fun OrganisationHomeScreen(
     person: SignedInPerson,
     membership: Membership,
     tools: List<HomeTool> = emptyList(),
+    /** Tools this person got since arranging Home: offered, with Add to Home and Not now (owner, 2026-12-28). */
+    freshTools: List<HomeTool> = emptyList(),
+    onAddFresh: (String) -> Unit = {},
+    onDismissFresh: (String) -> Unit = {},
+    /** How many of their tools are not on Home; [onAllTools] opens Tools, where every one is. */
+    moreTools: Int = 0,
+    onAllTools: (() -> Unit)? = null,
     focusTool: String? = null,
     /** What needs this person now; null while it is being worked out. */
     waiting: List<HomeWaiting>? = emptyList(),
@@ -239,6 +246,13 @@ fun OrganisationHomeScreen(
             if (newNotices > 0 && onInbox != null) add(ClassicRow.Item("home-notices", pluralStringResource(R.plurals.today_notices, newNotices, newNotices),
                 stringResource(R.string.home_notices_in_inbox), open, R.drawable.ic_tool_notices, onClick = onInbox))
         }
+        // A tool given since this person arranged Home: offered once, never pushed onto Home.
+        freshTools.forEach { t ->
+            val name = stringResource(t.title)
+            add(ClassicRow.Item("fresh-${t.id}", stringResource(R.string.home_new_for_you, name), stringResource(t.detail), null, toolIcon(t.id), toolAccent(t.id)))
+            add(ClassicRow.Action("fresh-add-${t.id}", stringResource(R.string.home_add_to_home, name), ClassicRow.FILLED) { onAddFresh(t.id) })
+            add(ClassicRow.Action("fresh-not-${t.id}", stringResource(R.string.home_not_now, name), ClassicRow.QUIET) { onDismissFresh(t.id) })
+        }
         if (tools.isNotEmpty()) {
             add(ClassicRow.Heading("h-tools", stringResource(R.string.home_your_tools)))
             // Columns by the width Home has (less the side rail on wide screens) and the text size in use.
@@ -248,6 +262,8 @@ fun OrganisationHomeScreen(
                 ClassicRow.Tile(t.id, stringResource(t.title), toolIcon(t.id), toolAccent(t.id), stringResource(t.detail).takeIf { mv.mns.ngo.ui.Display.toolDetails }, t.onOpen) },
                 mv.mns.ngo.ui.tileColumns(width, Display.textScale * screen.fontScale)))
         }
+        if (moreTools > 0 && onAllTools != null)
+            add(ClassicRow.Action(ALL_TOOLS, pluralStringResource(R.plurals.home_all_tools, tools.size + moreTools, tools.size + moreTools), ClassicRow.OUTLINED, onClick = onAllTools))
     }
     // The organisation's own logo beside its name (review, 2026-12-20), a picture only: the name says who it is.
     val logo by androidx.compose.runtime.produceState(logoGiven, membership.orgId) {
@@ -463,7 +479,7 @@ internal fun PageHeading(text: String) {
  * may write to them, their password) and App updates. Each change applies at once.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
+fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null, orgHome: mv.mns.ngo.data.OrgHome = mv.mns.ngo.data.OrgHome(),
                    /** What may reach this person, for the notification choices; null with no organisation open. */
                    notifyRoles: mv.mns.ngo.data.NotifyRules.Roles? = null,
                    /** One part only (a SETTINGS_* name), opened on its own; null: the page of sections. */
@@ -484,7 +500,7 @@ fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
     when (inside) {
         SETTINGS_NOTIFICATIONS -> { NotificationChoicesPage(notifyRoles, onBack = leave); return }
         SETTINGS_UPDATES -> { AppUpdatesPage(onBack = leave); return }
-        SETTINGS_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = leave); return }
+        SETTINGS_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = leave, org = orgHome); return }
         SETTINGS_PRIVACY -> { PrivacyPage(person, onPasswordLink, messagesIn, onBack = leave); return }
         null -> { SettingsSectionsPage(homeTools != null, person != null, returnTo, onOpen = { inside = it }, onBack = onBack); return }
     }
@@ -677,3 +693,6 @@ internal const val SETTINGS_UPDATES = "updates"
 internal const val SETTINGS_PRIVACY = "privacy"
 /** The parts that are pages of their own. */
 private val PAGES = setOf(SETTINGS_APPEARANCE, SETTINGS_ACCESSIBILITY, SETTINGS_LANGUAGE, SETTINGS_NOTIFICATIONS, SETTINGS_HOME, SETTINGS_UPDATES, SETTINGS_PRIVACY)
+
+/** Home's row that opens Tools, where every tool one may use is. */
+const val ALL_TOOLS = "all-tools"

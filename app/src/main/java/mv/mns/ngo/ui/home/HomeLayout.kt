@@ -1,6 +1,7 @@
 package mv.mns.ngo.ui.home
 
 import android.content.Context
+import mv.mns.ngo.data.OrgHome
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,8 +10,9 @@ import androidx.compose.runtime.setValue
  * How this person arranges Home's tools on this phone (Settings, Arrange Home; owner, 2026-11-11): their order, and
  * which are hidden. Kept for each person in each organisation, with the person's own account, so it follows them to every
  * phone at once and another account on the same phone has its own (owner, 2026-12-22: "as muting a group in Telegram
- * applies on every device"). A copy on the phone shows it at once and when offline. A tool not arranged yet (new, or newly allowed) keeps its place in the app's own order, after the
- * arranged ones. Hiding only takes it off Home: what the person may do is unchanged.
+ * applies on every device"). A copy on the phone shows it at once and when offline. Until they arrange it, Home follows
+ * the organisation's Home for everyone ([OrgHome]); once they have, a tool they get later is offered as new rather than
+ * put on Home (owner, 2026-12-28). Hiding only takes it off Home: what the person may do is unchanged.
  */
 object HomeLayout {
     private const val PREFS = "home_layout"
@@ -18,6 +20,12 @@ object HomeLayout {
     var order by mutableStateOf<List<String>>(emptyList())
         private set
     var hidden by mutableStateOf<Set<String>>(emptySet())
+        private set
+    /**
+     * The tools this person has already been shown or decided about (owner, 2026-12-28): a tool they get later is
+     * offered on Home ("New for you") instead of being put there, once they arranged Home themselves.
+     */
+    var seen by mutableStateOf<Set<String>>(emptySet())
         private set
 
     /** Whose arrangement in which organisation is in use: "uid|orgId" ("" before one is open). */
@@ -56,6 +64,7 @@ object HomeLayout {
                 }
                 order = movedIntoPeople((saved["order"] as? List<*>).orEmpty().filterIsInstance<String>())
                 hidden = movedIntoPeople((saved["hidden"] as? List<*>).orEmpty().filterIsInstance<String>()).toSet()
+                seen = movedIntoPeople((saved["seen"] as? List<*>).orEmpty().filterIsInstance<String>()).toSet()
                 writeLocal(app)
             }
         }.getOrNull()
@@ -66,14 +75,14 @@ object HomeLayout {
         if (uid.isEmpty() || orgId.isEmpty()) return
         runCatching {
             com.google.firebase.firestore.FirebaseFirestore.getInstance().document("users/$uid")
-                .set(mapOf("home" to mapOf(orgId to mapOf("order" to order, "hidden" to hidden.toList()))),
+                .set(mapOf("home" to mapOf(orgId to mapOf("order" to order, "hidden" to hidden.toList(), "seen" to seen.toList()))),
                     com.google.firebase.firestore.SetOptions.merge())
         }
     }
 
     private fun writeLocal(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(key("order"), order.joinToString(",")).putStringSet(key("hidden"), hidden).apply()
+            .putString(key("order"), order.joinToString(",")).putStringSet(key("hidden"), hidden).putStringSet(key("seen"), seen).apply()
     }
 
     private fun read(context: Context) {
@@ -82,6 +91,7 @@ object HomeLayout {
         val hiddenKey = key("hidden").takeIf { p.contains(it) } ?: "hidden"
         order = movedIntoPeople(p.getString(orderKey, "").orEmpty().split(",").filter { it.isNotBlank() })
         hidden = movedIntoPeople(p.getStringSet(hiddenKey, emptySet()).orEmpty().toList()).toSet()
+        seen = movedIntoPeople(p.getStringSet(key("seen"), emptySet()).orEmpty().toList()).toSet()
     }
 
     private fun key(name: String) = if (scope.isEmpty()) name else "$name:$scope"
@@ -97,10 +107,66 @@ object HomeLayout {
     fun arranged(ids: List<String>, order: List<String> = this.order): List<String> =
         order.filter { it in ids } + ids.filter { it !in order }
 
-    /** [tools] as Home shows them: in this person's order, without the hidden ones. */
-    fun apply(tools: List<HomeTool>): List<HomeTool> {
+    /** Whether this person arranged Home themselves; otherwise the organisation's Home for everyone is theirs. */
+    val arrangedByPerson: Boolean get() = order.isNotEmpty() || hidden.isNotEmpty()
+
+    /** What Home shows: [shown] tools, tools [fresh] to this person (offered, not put there), and [more] in Tools. */
+    data class View(val shown: List<HomeTool>, val fresh: List<HomeTool>, val more: Int)
+
+    /**
+     * Home for [tools] (those this person may use): their own arrangement when they made one, a tool they never saw
+     * offered as new; otherwise the organisation's [org] order (the app's order after it), the first [OrgHome.shown].
+     */
+    fun view(tools: List<HomeTool>, org: OrgHome, order: List<String> = this.order, hidden: Set<String> = this.hidden,
+             seen: Set<String> = this.seen): View {
         val byId = tools.associateBy { it.id }
-        return arranged(tools.map { it.id }).filter { it !in hidden }.mapNotNull { byId[it] }
+        val ids = tools.map { it.id }
+        if (order.isNotEmpty() || hidden.isNotEmpty()) {
+            // Before anything was noted as seen (an arrangement from an earlier version), every tool there is counts.
+            val known = seen.ifEmpty { ids.toSet() }
+            val shown = arranged(ids, order).filter { it !in hidden && it in known }.mapNotNull { byId[it] }
+            return View(shown, tools.filter { it.id !in known && it.id !in hidden }, ids.size - shown.size)
+        }
+        val base = defaultOrder(ids, org)
+        val shown = (if (org.shown == OrgHome.ALL) base else base.take(org.shown)).mapNotNull { byId[it] }
+        return View(shown, emptyList(), ids.size - shown.size)
+    }
+
+    /** [ids] in the organisation's order, the ones it did not place after them as the app lists them. */
+    fun defaultOrder(ids: List<String>, org: OrgHome): List<String> = org.order.filter { it in ids } + ids.filter { it !in org.order }
+
+    /** Notes [ids] as seen: everyone's tools as Home shows them now, so only a tool given later is new. */
+    fun noteSeen(context: Context, ids: List<String>) {
+        if (ids.all { it in seen }) return
+        seen = seen + ids
+        writeLocal(context); keep()
+    }
+
+    /** A new tool put on Home, at the end. */
+    fun addFresh(context: Context, id: String) {
+        seen = seen + id
+        if (order.isNotEmpty() && id !in order) order = order + id
+        writeLocal(context); keep()
+    }
+
+    /** A new tool left off Home: it stays in Tools, and can be shown from Arrange Home. */
+    fun dismissFresh(context: Context, id: String) {
+        seen = seen + id
+        hidden = hidden + id
+        writeLocal(context); keep()
+    }
+
+    /**
+     * Arranging Home for the first time starts from what Home shows now (the organisation's order, those after its
+     * number hidden), so nothing jumps when the first change is made.
+     */
+    fun startArranging(context: Context, tools: List<HomeTool>, org: OrgHome) {
+        if (arrangedByPerson) return
+        val base = defaultOrder(tools.map { it.id }, org)
+        order = base
+        hidden = if (org.shown == OrgHome.ALL) emptySet() else base.drop(org.shown).toSet()
+        seen = seen + base
+        writeLocal(context); keep()
     }
 
     /** [ids] with [id] moved one place up (toward the top of Home). */

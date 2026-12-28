@@ -7457,4 +7457,20 @@
     <string name="inventory_import_member">%1$s, a member</string>
     <string name="inventory_import_place">%1$s, a place or someone else</string>
     <string name="inventory_import_in_all">%1$s in all</string>
+    <string name="home_new_for_you">New for you: %1$s</string>
+    <string name="home_add_to_home">Add %1$s to Home</string>
+    <string name="home_not_now">Leave %1$s off Home</string>
+    <plurals name="home_all_tools">
+        <item quantity="one">See your %1$d tool</item>
+        <item quantity="other">See all %1$d of your tools</item>
+    </plurals>
+    <string name="org_home_heading">Home for everyone</string>
+    <string name="org_home_detail">Which tools Home shows first, for everyone</string>
+    <string name="org_home_about">Put the organisation\'s tools in order, the most important first. Each person sees only the tools they may use, in this order, and Home shows the first of them. Anyone can still arrange their own Home in Settings.</string>
+    <string name="org_home_shown">How many tools Home shows</string>
+    <string name="org_home_all">All of them</string>
+    <string name="org_home_order">Order</string>
+    <string name="org_home_place">%1$d. %2$s</string>
+    <string name="org_home_saved">Saved. Everyone\'s Home follows it at once.</string>
+    <string name="history_home_default">%1$s changed Home for everyone.</string>
 </resources>

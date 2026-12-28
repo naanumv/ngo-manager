@@ -308,6 +308,8 @@ class OrgSettingsActions(
     val onProfile: (() -> Unit)? = null,
     val onFeatures: (() -> Unit)? = null,
     val onLook: (() -> Unit)? = null,
+    /** Home for everyone: the order of the organisation's tools and how many Home shows (owner, 2026-12-28). */
+    val onHome: (() -> Unit)? = null,
     val onAccess: (() -> Unit)? = null,
     val onSignatures: (() -> Unit)? = null,
     val onHistory: (() -> Unit)? = null,
@@ -315,7 +317,7 @@ class OrgSettingsActions(
     val onDeleteRecords: (() -> Unit)? = null
 ) {
     /** Whether there is anything for this person here; without it, Me does not offer the page. */
-    val any get() = listOf(onProfile, onFeatures, onLook, onAccess, onSignatures, onHistory, onClearTests, onDeleteRecords).any { it != null }
+    val any get() = listOf(onProfile, onFeatures, onLook, onHome, onAccess, onSignatures, onHistory, onClearTests, onDeleteRecords).any { it != null }
 }
 
 /** Row ids of [OrgSettingsPage], so focus returns to the row a page was opened from. */
@@ -323,6 +325,7 @@ object OrgSettingsRow {
     const val PROFILE = "org-profile"
     const val FEATURES = "os-features"
     const val LOOK = "os-look"
+    const val HOME = "os-home"
     const val ACCESS = "access"
     const val SIGNATURES = "os-signatures"
     const val HISTORY = "history"
@@ -341,10 +344,11 @@ fun OrgSettingsPage(orgName: String, actions: OrgSettingsActions, onBack: () -> 
     fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
     val rows = buildList {
         add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.back_to_me), onClick = onBack))
-        if (actions.onProfile != null || actions.onFeatures != null || actions.onLook != null) {
+        if (actions.onProfile != null || actions.onFeatures != null || actions.onLook != null || actions.onHome != null) {
             add(ClassicRow.Heading("h-os-org", stringResource(R.string.org_settings_organisation)))
             actions.onProfile?.let { add(item(OrgSettingsRow.PROFILE, stringResource(R.string.org_profile_row, orgName), stringResource(R.string.org_profile_detail), R.drawable.ic_set_organisation, SettingColour.ORGANISATION, it)) }
             actions.onFeatures?.let { add(item(OrgSettingsRow.FEATURES, stringResource(R.string.features_heading), stringResource(R.string.org_settings_features_detail), R.drawable.ic_nav_tools, SettingColour.HOME, it)) }
+            actions.onHome?.let { add(item(OrgSettingsRow.HOME, stringResource(R.string.org_home_heading), stringResource(R.string.org_home_detail), R.drawable.ic_nav_home, SettingColour.HOME, it)) }
             actions.onLook?.let { add(item(OrgSettingsRow.LOOK, stringResource(R.string.design_look_heading), stringResource(R.string.org_settings_look_detail), R.drawable.ic_set_appearance, SettingColour.APPEARANCE, it)) }
         }
         if (actions.onAccess != null || actions.onSignatures != null) {

@@ -116,6 +116,10 @@ fun SignedInArea(
     var signaturesPage by rememberSaveable { mutableStateOf(false) }
     // The organisation's settings, opened from Me (redesign stage 2); its pages come back to it.
     var orgSettings by rememberSaveable { mutableStateOf(false) }
+    // Organisation settings, Home for everyone (owner, 2026-12-28), and the organisation's default as everyone's Home follows it.
+    var orgHomePage by rememberSaveable { mutableStateOf(false) }
+    var orgHomeNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
+    var orgHome by remember { mutableStateOf(mv.mns.ngo.data.OrgHome()) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var featureBusy by remember { mutableStateOf(false) }
     var askedNow by remember { mutableStateOf(emptyList<String>()) }
@@ -266,6 +270,10 @@ fun SignedInArea(
     }
     // Whether real use has started (then test entries can no longer be cleared); read for the owner only.
     var liveSince by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(current?.orgId) {
+        orgHome = mv.mns.ngo.data.OrgHome()
+        current?.orgId?.let { id -> mv.mns.ngo.data.OrgHomeSource().watch(id).collect { r -> r.getOrNull()?.let { orgHome = it } } }
+    }
     var clearingTests by remember { mutableStateOf(false) }
     var deletingRecords by remember { mutableStateOf(false) }
     var testsBusy by remember { mutableStateOf(false) }
@@ -353,7 +361,7 @@ fun SignedInArea(
     } else if (settings) {
         BackHandler { settings = false; settingsPart = null; backFromTool = ME_SETTINGS }
         SettingsScreen(onBack = { settings = false; settingsPart = null; backFromTool = ME_SETTINGS },
-            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, part = settingsPart,
+            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, orgHome = orgHome, part = settingsPart,
             notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) },
             person = person, onPasswordLink = onPasswordLink,
             messagesIn = current?.takeIf { it.has(mv.mns.ngo.data.Feature.Messages) }?.let { it.orgId to actor })
@@ -522,6 +530,16 @@ fun SignedInArea(
             returnTo = PLATFORM
             attempt++ // a newly registered organisation may include this person
         })
+    } else if (orgSettings && orgHomePage && current != null) {
+        BackHandler { orgHomePage = false }
+        OrgHomePage(toolCatalogue(current, peopleRoles) {}.map { it.first }, orgHome, onSave = { home ->
+            featureScope.launch {
+                orgHomeNotice = when (val r = mv.mns.ngo.data.OrgHomeSource().save(current.orgId, home, actor)) {
+                    mv.mns.ngo.data.ActionResult.Done -> mv.mns.ngo.ui.Notice(R.string.org_home_saved, isError = false)
+                    is mv.mns.ngo.data.ActionResult.Problem -> mv.mns.ngo.ui.Notice(r.message)
+                }
+            }
+        }, notice = orgHomeNotice, onBack = { orgHomePage = false; orgHomeNotice = null })
     } else if (orgSettings && current != null) {
         BackHandler { orgSettings = false; backFromTool = ME_ORG_SETTINGS }
         // Each page opened here comes back here, to the row it was opened from.
@@ -531,6 +549,7 @@ fun SignedInArea(
             onProfile = allowed.onProfile?.let { from(OrgSettingsRow.PROFILE) { orgProfilePage = true } },
             onFeatures = allowed.onFeatures?.let { from(OrgSettingsRow.FEATURES) { featureNotice = null; features = true } },
             onLook = allowed.onLook?.let { from(OrgSettingsRow.LOOK) { lookPage = true } },
+            onHome = allowed.onHome?.let { from(OrgSettingsRow.HOME) { orgHomePage = true } },
             onAccess = allowed.onAccess?.let { from(OrgSettingsRow.ACCESS) { tool = TOOL_ACCESS } },
             onSignatures = allowed.onSignatures?.let { from(OrgSettingsRow.SIGNATURES) { signaturesPage = true } },
             onHistory = allowed.onHistory?.let { from(OrgSettingsRow.HISTORY) { tool = TOOL_HISTORY } },
@@ -618,6 +637,13 @@ fun SignedInArea(
             }
         }
         val allTools = toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }
+        val layoutContext = androidx.compose.ui.platform.LocalContext.current
+        val homeView = HomeLayout.view(allTools, orgHome)
+        // What Home shows now is seen; a tool given later is then new to this person (only once they arranged Home).
+        LaunchedEffect(allTools.map { it.id }, HomeLayout.arrangedByPerson) {
+            val ids = allTools.map { it.id }
+            if (!HomeLayout.arrangedByPerson || HomeLayout.seen.isEmpty()) HomeLayout.noteSeen(layoutContext, ids)
+        }
         // Back from Tools, Inbox or Me goes to Home first, as in most apps; from Home, to the list of organisations.
         BackHandler(enabled = section != MainSection.HOME) { section = MainSection.HOME }
         MainFrame(section, onSection = { backFromTool = null; section = it }, inboxCount = (waitingNow?.size ?: 0) + newNotices.size) {
@@ -640,8 +666,13 @@ fun SignedInArea(
                                     onOpen = { id -> classFromHome = id; tool = TOOL_CLASSES })
                         } else emptyList()
                     },
-                    // In this person's order, without the ones they hid (Me, Home and navigation).
-                    tools = HomeLayout.apply(allTools),
+                    // Their own arrangement, or the organisation's Home for everyone (owner, 2026-12-28).
+                    tools = homeView.shown,
+                    freshTools = homeView.fresh,
+                    onAddFresh = { id -> HomeLayout.addFresh(layoutContext, id); backFromTool = id },
+                    onDismissFresh = { id -> HomeLayout.dismissFresh(layoutContext, id); backFromTool = "h-tools" },
+                    moreTools = homeView.more,
+                    onAllTools = { backFromTool = null; section = MainSection.TOOLS },
                     liveNow = live,
                     meetsToday = mv.mns.ngo.data.HomeMeetings.laterToday(coming, today),
                     newNotices = newNotices.size,
@@ -790,6 +821,7 @@ private fun orgSettingsFor(m: Membership, liveSince: Any?): OrgSettingsActions {
         onProfile = yes.takeIf { runs },
         onFeatures = yes.takeIf { runs },
         onLook = yes.takeIf { runs },
+        onHome = yes.takeIf { runs },
         onAccess = yes.takeIf { canSeeAccess(m) },
         onSignatures = yes.takeIf { m.can(Permission.ManageAccess.id) || runs },
         onHistory = yes.takeIf { m.can(Permission.ViewHistory.id) },
@@ -814,28 +846,36 @@ private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>)
  * then the committees and teams people go to most, activities, People, classes, finance, the annual report, policies,
  * and the administration last. Someone who arranged Home keeps their own order (Settings, Arrange Home).
  */
-private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> = buildList {
-    if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
-    if (m.has(mv.mns.ngo.data.Feature.Notes)) add(HomeTool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail) { open(TOOL_NOTES) })
-    if (m.has(mv.mns.ngo.data.Feature.Tasks)) add(HomeTool(TOOL_TASKS, R.string.tasks_heading, R.string.tasks_entry_detail) { open(TOOL_TASKS) })
+private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> =
+    toolCatalogue(m, roles, open).filter { it.second }.map { it.first }
+
+/**
+ * Every tool the organisation has on, each with whether this person may use it (owner, 2026-12-28: Home for everyone is
+ * arranged from all of them, and each person sees only theirs). With no [roles], People counts as anyone's who sees members.
+ */
+private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole> = emptyList(), open: (String) -> Unit): List<Pair<HomeTool, Boolean>> = buildList {
+    // A tool one may use is always listed, so who sees what stays exactly as each tool decides.
+    fun tool(id: String, title: Int, detail: Int, on: Boolean, mayUse: Boolean) { if (on || mayUse) add(HomeTool(id, title, detail) { open(id) } to mayUse) }
+    tool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail, m.has(mv.mns.ngo.data.Feature.Notices), m.has(mv.mns.ngo.data.Feature.Notices))
+    tool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail, m.has(mv.mns.ngo.data.Feature.Notes), m.has(mv.mns.ngo.data.Feature.Notes))
+    tool(TOOL_TASKS, R.string.tasks_heading, R.string.tasks_entry_detail, m.has(mv.mns.ngo.data.Feature.Tasks), m.has(mv.mns.ngo.data.Feature.Tasks))
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
-    add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
-    if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
-    if (canSeePeople(m, roles)) add(HomeTool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail) { open(TOOL_PEOPLE) })
+    tool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail, true, true)
+    tool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail, m.has(mv.mns.ngo.data.Feature.Activities), canSeeActivities(m))
+    tool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail, m.has(mv.mns.ngo.data.Feature.Members), canSeePeople(m, roles))
     // Classes: everyone, since anyone may teach or learn in one (owner, 2026-11-17).
-    if (m.has(mv.mns.ngo.data.Feature.Classes)) add(HomeTool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail) { open(TOOL_CLASSES) })
-    if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
+    tool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail, m.has(mv.mns.ngo.data.Feature.Classes), m.has(mv.mns.ngo.data.Feature.Classes))
+    tool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail, m.has(mv.mns.ngo.data.Feature.Finance), canSeeFinance(m))
     // Fees: those who record payments (each member sees their own fee card in My details).
-    if (m.can(Permission.RecordFees.id)) add(HomeTool(TOOL_FEES, R.string.fees_heading, R.string.fees_entry_detail) { open(TOOL_FEES) })
-    // Inventory: everyone where it is on, since any member may hold some of the organisation's things (owner, 2026-12-28).
-    if (m.has(mv.mns.ngo.data.Feature.Inventory)) add(HomeTool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail) { open(TOOL_INVENTORY) })
-    // Quizzes: everyone where they are on, since a quiz may ask anyone (owner, 2026-12-28).
-    if (m.has(mv.mns.ngo.data.Feature.Quizzes)) add(HomeTool(TOOL_QUIZZES, R.string.quizzes_heading, R.string.quizzes_entry_detail) { open(TOOL_QUIZZES) })
-    if (m.has(mv.mns.ngo.data.Feature.Messages)) add(HomeTool(TOOL_MESSAGES, R.string.messages_heading, R.string.messages_entry_detail) { open(TOOL_MESSAGES) })
-    if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
-    if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
-    if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
-    if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
+    tool(TOOL_FEES, R.string.fees_heading, R.string.fees_entry_detail, m.has(mv.mns.ngo.data.Feature.Fees), m.can(Permission.RecordFees.id))
+    // Inventory, Quizzes and Messages: everyone where they are on, since anyone may hold things, be asked or write (owner, 2026-12-28).
+    tool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail, m.has(mv.mns.ngo.data.Feature.Inventory), m.has(mv.mns.ngo.data.Feature.Inventory))
+    tool(TOOL_QUIZZES, R.string.quizzes_heading, R.string.quizzes_entry_detail, m.has(mv.mns.ngo.data.Feature.Quizzes), m.has(mv.mns.ngo.data.Feature.Quizzes))
+    tool(TOOL_MESSAGES, R.string.messages_heading, R.string.messages_entry_detail, m.has(mv.mns.ngo.data.Feature.Messages), m.has(mv.mns.ngo.data.Feature.Messages))
+    tool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail, m.has(mv.mns.ngo.data.Feature.Reports), m.can(Permission.ViewReports.id))
+    tool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail, m.has(mv.mns.ngo.data.Feature.Policies), m.has(mv.mns.ngo.data.Feature.Policies))
+    tool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail, true, canSeeAccess(m))
+    tool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail, true, m.can(Permission.ViewHistory.id))
 }
 
 /** Home opens [orgId] next time it starts (a tapped notification about that organisation). */
