@@ -44,10 +44,14 @@ jobs:
           cache: npm
           cache-dependency-path: firebase/tests/package-lock.json
 
+      # The tests run on the shortened copy that is installed (firebase/tools/minify_rules.py), so what passes here
+      # is exactly what reaches the real database.
       - name: Run the rules tests
         working-directory: firebase/tests
         run: |
           npm ci --no-audit --no-fund
+          python3 ../tools/minify_rules.py ../firestore.rules > ../firestore.min.rules
+          mv ../firestore.min.rules ../firestore.rules
           npm test
 
       # The backup tool (firebase/tools/backup.py) saves everything and restores it exactly, in the emulator.
@@ -116,6 +120,9 @@ jobs:
             mv ../firestore.rules.new ../firestore.rules
             echo "::notice title=Maintenance::Maintenance rules installed: nobody can change anything until RULES_MODE is changed back and this runs again."
           fi
+          # Google refuses rules over 256,000 bytes once compiled; the shortened copy is the one the tests above passed.
+          python3 ../tools/minify_rules.py ../firestore.rules > ../firestore.min.rules
+          mv ../firestore.min.rules ../firestore.rules
           # --debug shows Google's full answer when an install fails; lines about sign-in are left out so no key is printed.
           set -o pipefail
           npx firebase deploy --config ../../firebase.json --project ngo-manager-9af98 \

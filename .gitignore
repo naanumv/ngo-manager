@@ -13,3 +13,4 @@ firebase/tests/*-debug.log
 signing/
 *.jks
 *.keystore
+__pycache__/
