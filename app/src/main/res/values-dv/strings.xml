@@ -6638,7 +6638,6 @@
     <string name="settings_notifications_detail">އަންނާނެ އެއްޗެހި އަދި އުނދަގޫ ނުކުރާނެ ވަގުތުތައް</string>
     <string name="settings_home_navigation">ފުރަތަމަ ސްކްރީން އަދި ދަތުރުކުރުން</string>
     <string name="settings_home_navigation_detail">ފުރަތަމަ ސްކްރީނުގެ ޓޫލްތައް ޚިޔާރުކޮށް ތަރުތީބުކުރޭ</string>
-    <string name="me_account">އެކައުންޓް އަދި ސެކިއުރިޓީ</string>
     <string name="me_org_settings">ޖަމްޢިއްޔާގެ ސެޓިންގްސް</string>
     <string name="me_danger">ނުރައްކާތެރި ސަރަޙައްދު</string>
     <string name="me_danger_about">މީގެ ސަބަބުން ރެކޯޑުތައް ދާއިމަށް ފުހެވޭނެ. އެއިން ކޮންމެ ކަމެއް ކުރުމުގެ ކުރިން އަލުން ތިބާގެ ކައިރީގައި އަހާނެ.</string>
@@ -7338,8 +7337,6 @@
     <string name="quiz_details_asked">ހޯދަން ބޭނުންވާ މަޢުލޫމާތު</string>
     <string name="quiz_details_first">ފުރަތަމަ މަތީގައިވާ ތިބާގެ މަޢުލޫމާތު ފުރާލާ.</string>
     <string name="quiz_details_help">ފުރާފައިވަނީ ކޮންމެ މީހެއްގެވެސް މެންބަރު ރެކޯޑުންނެވެ. ފުރަތަމަ ޖަވާބު ފޮނުވުމުގެ ކުރިން، މި މަޢުލޫމާތު ރަނގަޅުކުރެވިދާނެއެވެ.</string>
-    <string name="quiz_ends_day">ޖަވާބު ބަލައިގަތުން ބަންދުވާނީ</string>
-    <string name="quiz_ends_time">ގަޑި:</string>
     <string name="quiz_fig_to_check">ޗެކްކުރަން ހުރި ބައި</string>
     <string name="quiz_fig_your_place">ތިބާގެ ވަނަ</string>
     <string name="quiz_first_day">ފުރަތަމަ ދުވަސް</string>
@@ -7369,7 +7366,6 @@
     <string name="quiz_results_at">ނަތީޖާ އިޢުލާންކުރާނީ %1$s ގައި</string>
     <string name="quiz_results_at_choice">އަހަރެން ކަނޑައަޅާ ދުވަހެއްގައި އަދި ގަޑިއެއްގައި</string>
     <string name="quiz_results_day">ނަތީޖާ އިޢުލާންކުރާނީ</string>
-    <string name="quiz_results_time">ގަޑި:</string>
     <string name="quiz_results_when_closed">ބަންދުވުމުން ނަތީޖާ ދައްކާ ގޮތަށް</string>
     <string name="quiz_results_when_closed_choice">އަހަރެން ކުއިޒު ބަންދުކުރުމުން</string>
     <string name="quiz_reveal_each">ދުވަސް ނިމުމުން އެ ދުވަހެއްގެ ރަނގަޅު ޖަވާބު ދައްކާ ގޮތަށް</string>

@@ -71,8 +71,15 @@ class QuizzesTest {
     fun oneADayOpensEachQuestionOnItsOwnDay() {
         val daily = quiz.copy(schedule = Quiz.DAILY, firstDay = "2026-12-28")
         val w = QuizMath.dailyWindows(daily)
-        assertEquals(24 * hour, w.getValue("a").to.time - w.getValue("a").from.time)
-        assertEquals(w.getValue("a").to, w.getValue("b").from)
+        // The whole day by default, 00:00 to 23:59; the next question on the next day.
+        assertEquals(24 * hour - 60_000L, w.getValue("a").to.time - w.getValue("a").from.time)
+        assertEquals(24 * hour, w.getValue("b").from.time - w.getValue("a").from.time)
+        // Chosen times (owner, 2026-12-28: "every morning 6 o'clock"): 06:00 to 20:00; closing past midnight goes to the next day.
+        val morning = QuizMath.dailyWindows(daily.copy(dayOpens = "06:00", dayCloses = "20:00")).getValue("a")
+        assertEquals(6 * hour, morning.from.time - w.getValue("a").from.time)
+        assertEquals(14 * hour, morning.to.time - morning.from.time)
+        val late = QuizMath.dailyWindows(daily.copy(dayOpens = "20:00", dayCloses = "02:00")).getValue("a")
+        assertEquals(6 * hour, late.to.time - late.from.time)
         assertNull(QuizMath.problem(daily, keys))
         assertEquals(R.string.quiz_first_day_needed, QuizMath.problem(daily.copy(firstDay = ""), keys))
         assertEquals(R.string.quiz_answer_needed, QuizMath.problem(quiz, keys - "c"))

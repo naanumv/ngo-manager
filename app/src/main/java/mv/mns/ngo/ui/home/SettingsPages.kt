@@ -184,7 +184,10 @@ internal fun OrgHomePage(tools: List<HomeTool>, home: mv.mns.ngo.data.OrgHome, o
         add(ClassicRow.Heading("h-order", stringResource(R.string.org_home_order)))
         ids.forEachIndexed { i, id ->
             val name = stringResource(byId.getValue(id).title)
-            add(ClassicRow.Item("tool-$id", stringResource(R.string.org_home_place, i + 1, name), stringResource(byId.getValue(id).detail), null, toolIcon(id), toolAccent(id)))
+            // Where Home stops: those it shows say so first.
+            val onHome = home.shown == mv.mns.ngo.data.OrgHome.ALL || i < home.shown
+            val detail = stringResource(byId.getValue(id).detail).let { if (onHome) stringResource(R.string.org_home_on, it) else it }
+            add(ClassicRow.Item("tool-$id", stringResource(R.string.org_home_place, i + 1, name), detail, null, toolIcon(id), toolAccent(id)))
             if (i > 0) add(ClassicRow.Action("up-$id", stringResource(R.string.home_arrange_up, name)) {
                 onSave(home.copy(order = HomeLayout.movedUp(ids, id)))
                 focus = if (i - 1 > 0) "up-$id" else "tool-$id"

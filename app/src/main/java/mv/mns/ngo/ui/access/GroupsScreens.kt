@@ -977,6 +977,8 @@ internal fun GroupView(
     onRules: (() -> Unit)? = null,
     /** Its tasks (owner, 2026-12-18), for its people and chairs, where the organisation has Tasks. */
     onTasks: (() -> Unit)? = null,
+    /** Its chat, where its settings turned it on (owner, 2026-12-28: inside the committee too, not only in Messages). */
+    onChat: (() -> Unit)? = null,
     onChange: (() -> Unit)?,
     onBack: () -> Unit,
     /** Its meetings, for a dashboard at the top (those who see its work); null: not shown. */
@@ -1027,6 +1029,8 @@ internal fun GroupView(
                 openWord, R.drawable.ic_tool_notices, mv.mns.ngo.ui.home.toolAccent("notices"), onClick = it)) }
             onTasks?.let { add(ClassicRow.Item(FOCUS_TASKS, stringResource(R.string.tasks_heading), stringResource(R.string.group_nav_tasks),
                 openWord, R.drawable.ic_tool_tasks, mv.mns.ngo.ui.home.toolAccent("tasks"), onClick = it)) }
+            onChat?.let { add(ClassicRow.Item(FOCUS_CHAT, stringResource(R.string.group_chat), stringResource(R.string.group_nav_chat),
+                openWord, R.drawable.ic_tool_messages, mv.mns.ngo.ui.home.toolAccent("messages"), onClick = it)) }
             onRules?.let { add(ClassicRow.Item(FOCUS_RULES, stringResource(R.string.group_rules), stringResource(R.string.group_nav_rules),
                 openWord, R.drawable.ic_tool_policies, mv.mns.ngo.ui.home.toolAccent("policies"), onClick = it)) }
             // A group of all members lists nobody: everyone is in it.
@@ -1065,6 +1069,7 @@ internal const val FOCUS_PEOPLE = "g-people"
 internal const val FOCUS_NOTICES = "g-notices"
 internal const val FOCUS_RULES = "g-rules"
 internal const val FOCUS_TASKS = "g-tasks"
+internal const val FOCUS_CHAT = "g-chat"
 internal const val FOCUS_CHANGE = "g-change"
 
 /** "Quorum: half of the members (50%)" or "Quorum: 7 people"; null when none is set. */

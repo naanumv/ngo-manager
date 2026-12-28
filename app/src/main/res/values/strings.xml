@@ -6650,7 +6650,6 @@
     <string name="settings_notifications_detail">What comes, and quiet hours</string>
     <string name="settings_home_navigation">Home and navigation</string>
     <string name="settings_home_navigation_detail">Choose and arrange Home\'s tools</string>
-    <string name="me_account">Account and security</string>
     <string name="me_org_settings">Organisation settings</string>
     <string name="me_danger">Danger zone</string>
     <string name="me_danger_about">These remove records for good. Each asks you again before it does anything.</string>
@@ -7345,8 +7344,6 @@
     <string name="quiz_details_asked">Details asked</string>
     <string name="quiz_details_first">Fill in your details above first.</string>
     <string name="quiz_details_help">Filled in from each person\'s member record. They can correct them before sending their first answer.</string>
-    <string name="quiz_ends_day">Answers close on</string>
-    <string name="quiz_ends_time">At</string>
     <string name="quiz_fig_to_check">To check</string>
     <string name="quiz_fig_your_place">Your place</string>
     <string name="quiz_first_day">The first day</string>
@@ -7376,7 +7373,6 @@
     <string name="quiz_results_at">Results on %1$s</string>
     <string name="quiz_results_at_choice">On a day and time I choose</string>
     <string name="quiz_results_day">Results on</string>
-    <string name="quiz_results_time">At</string>
     <string name="quiz_results_when_closed">Results when it is closed</string>
     <string name="quiz_results_when_closed_choice">When I close the quiz</string>
     <string name="quiz_reveal_each">Show each day\'s right answer when the day ends</string>
@@ -7474,4 +7470,19 @@
     <string name="orgs_you">You</string>
     <string name="account_heading">Your account</string>
     <string name="account_detail">How you sign in, your password, and signing out</string>
+    <string name="orgs_section">Organisations</string>
+    <string name="org_home_on">On Home. %1$s</string>
+    <string name="me_certificates_detail">Yours, and checking one by its number</string>
+    <string name="me_settings_and_account">Settings and account</string>
+    <string name="quiz_day_opens">Each question opens at</string>
+    <string name="quiz_day_closes">Each question closes at</string>
+    <string name="quiz_daily_said">The first question opens on %1$s and closes on %2$s. The last of the %3$d questions closes on %4$s.</string>
+    <string name="quiz_closes_how">When answers close</string>
+    <string name="quiz_last_day">Last day to answer</string>
+    <string name="quiz_last_time">Last time to answer</string>
+    <string name="quiz_closes_said">Answers close on %1$s.</string>
+    <string name="quiz_results_time_full">Time the results come out</string>
+    <string name="messages_said">%1$s: %2$s. %3$s</string>
+    <string name="group_chat">Chat</string>
+    <string name="group_nav_chat">Talk together with everyone in it</string>
 </resources>

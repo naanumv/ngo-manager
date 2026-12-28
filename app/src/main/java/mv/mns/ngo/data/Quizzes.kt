@@ -36,6 +36,12 @@ data class Quiz(
     val schedule: String = ALL_AT_ONCE,
     /** One a day: the first day (yyyy-MM-dd); question n opens n days later, from the start of the day to its end. */
     val firstDay: String = "",
+    /**
+     * One a day: the time each question opens and closes on its day (owner, 2026-12-28: "every morning 6 o'clock"),
+     * as HH:mm; a closing time not after the opening one closes it the next day.
+     */
+    val dayOpens: String = "00:00",
+    val dayCloses: String = "23:59",
     /** All at once: answers close by themselves at this time (null: when it is closed). */
     val endsAt: Date? = null,
     /** Results come out by themselves at this time (null: when it is closed). */
@@ -178,12 +184,19 @@ object QuizMath {
     /** One a day: question n from the start of [firstDay] + n days to its end, on this phone's clock. */
     fun dailyWindows(quiz: Quiz): Map<String, QuizWindow> {
         val start = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(quiz.firstDay) }.getOrNull() ?: return emptyMap()
+        val (oh, om) = clock(quiz.dayOpens) ?: (0 to 0)
+        val (ch, cm) = clock(quiz.dayCloses) ?: (23 to 59)
         return quiz.questions.mapIndexed { i, q ->
-            val from = Calendar.getInstance().apply { time = start; add(Calendar.DAY_OF_YEAR, i) }
-            val to = (from.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+            val from = Calendar.getInstance().apply { time = start; add(Calendar.DAY_OF_YEAR, i); set(Calendar.HOUR_OF_DAY, oh); set(Calendar.MINUTE, om) }
+            val to = Calendar.getInstance().apply { time = start; add(Calendar.DAY_OF_YEAR, i); set(Calendar.HOUR_OF_DAY, ch); set(Calendar.MINUTE, cm) }
+            if (!to.after(from)) to.add(Calendar.DAY_OF_YEAR, 1)
             q.id to QuizWindow(from.time, to.time)
         }.toMap()
     }
+
+    /** "06:30" as (6, 30); null when it is not a time of day. */
+    fun clock(text: String): Pair<Int, Int>? = Regex("^(\\d{1,2}):(\\d{2})$").find(text.trim())?.destructured
+        ?.let { (h, m) -> (h.toInt() to m.toInt()).takeIf { it.first in 0..23 && it.second in 0..59 } }
 
     /** The reason it cannot be opened yet (a text resource), or null. */
     fun problem(quiz: Quiz, keys: Map<String, QuizKey>): Int? = when {
@@ -288,6 +301,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         "questions" to q.questions.map { mapOf("id" to it.id, "text" to it.text.trim(), "kind" to it.kind,
             "options" to it.options.map(String::trim).filter(String::isNotEmpty), "points" to it.points) },
         "qids" to q.questions.map { it.id }, "schedule" to q.schedule, "firstDay" to q.firstDay,
+        "dayOpens" to q.dayOpens, "dayCloses" to q.dayCloses,
         "endsAt" to q.endsAt?.let { Timestamp(it) }, "resultsAt" to q.resultsAt?.let { Timestamp(it) }, "revealEach" to q.revealEach,
         "winnersBy" to q.winnersBy, "winners" to q.winners, "weekly" to q.weekly, "ask" to q.ask,
         "windows" to q.windows.mapValues { (_, w) -> mapOf("from" to Timestamp(w.from), "to" to Timestamp(w.to)) },
@@ -301,6 +315,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
             QuizQuestion(m["id"] as? String ?: "q$i", m["text"] as? String ?: "", m["kind"] as? String ?: QuizQuestion.ONE, strings(m["options"]),
                 (m["points"] as? Number)?.toInt() ?: 1) } },
         schedule = d["schedule"] as? String ?: Quiz.ALL_AT_ONCE, firstDay = d["firstDay"] as? String ?: "",
+        dayOpens = d["dayOpens"] as? String ?: "00:00", dayCloses = d["dayCloses"] as? String ?: "23:59",
         endsAt = (d["endsAt"] as? Timestamp)?.toDate(), resultsAt = (d["resultsAt"] as? Timestamp)?.toDate(), revealEach = d["revealEach"] == true,
         winnersBy = d["winnersBy"] as? String ?: Quiz.BY_POINTS, winners = (d["winners"] as? Number)?.toInt() ?: 3, weekly = d["weekly"] == true,
         ask = strings(d["ask"]),

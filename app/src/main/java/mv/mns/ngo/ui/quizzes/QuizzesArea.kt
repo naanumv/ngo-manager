@@ -272,11 +272,24 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
             add(ClassicRow.Heading("h-all", stringResource(R.string.quiz_all_heading)))
             if (all.isEmpty()) add(ClassicRow.Line("none-all", stringResource(R.string.quiz_none_made), tone = ClassicRow.EMPTY))
             all.sortedWith(compareBy<Quiz> { listOf(Quiz.OPEN, Quiz.DRAFT, Quiz.CLOSED).indexOf(it.status) }.thenBy { it.title.lowercase() }).forEach { q ->
-                add(ClassicRow.Item(q.id, q.title, quizSaid(q, now), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
+                add(ClassicRow.Item(q.id, q.title, runSaid(q, now), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
             }
         }
-        add(ClassicRow.Action("back", stringResource(R.string.menu_close), ClassicRow.QUIET, onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), ClassicRow.QUIET, onClick = onBack))
     }, focusId = returnTo)
+}
+
+/**
+ * How a quiz is going, for those who run it (self-review, 2026-12-28: "Every quiz" repeated the answerer's words above
+ * it): being made, open with how many questions and until when, closed, or its results out.
+ */
+@Composable
+private fun runSaid(q: Quiz, now: Date): String = when {
+    q.status == Quiz.DRAFT -> stringResource(R.string.quiz_status_draft)
+    q.resultsOut(now) -> stringResource(R.string.quiz_status_results)
+    !q.takesAnswers(now) -> stringResource(R.string.quiz_status_ended)
+    else -> listOfNotNull(stringResource(R.string.quiz_status_open), pluralStringResource(R.plurals.quiz_questions_count, q.questions.size, q.questions.size),
+        q.endsAt?.let { stringResource(R.string.quiz_until, timeShown(it)) }).joinToString(". ")
 }
 
 /** An answer given, in words: the options picked, or what was written. */
@@ -535,6 +548,9 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     var firstDay by rememberSaveable { mutableStateOf(before?.firstDay.orEmpty()) }
     var endsDay by rememberSaveable { mutableStateOf(before?.endsAt?.let { dayFmt.format(it) }.orEmpty()) }
     var endsTime by rememberSaveable { mutableStateOf(before?.endsAt?.let { timeFmt.format(it) } ?: "23:59") }
+    var endsWhen by rememberSaveable { mutableStateOf(if (before?.endsAt != null) AT_TIME else WHEN_CLOSED) }
+    var dayOpens by rememberSaveable { mutableStateOf(before?.dayOpens ?: "00:00") }
+    var dayCloses by rememberSaveable { mutableStateOf(before?.dayCloses ?: "23:59") }
     var resultsWhen by rememberSaveable { mutableStateOf(if (before?.resultsAt != null) AT_TIME else WHEN_CLOSED) }
     var resultsDay by rememberSaveable { mutableStateOf(before?.resultsAt?.let { dayFmt.format(it) }.orEmpty()) }
     var resultsTime by rememberSaveable { mutableStateOf(before?.resultsAt?.let { timeFmt.format(it) } ?: "20:00") }
@@ -555,8 +571,8 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     val fixed = before?.takeIf { it.status != Quiz.DRAFT }?.questions?.map { it.id }?.toSet().orEmpty()
     fun at(day: String, time: String): Date? = runCatching { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).parse("$day ${time.ifBlank { "00:00" }}") }.getOrNull()
     fun quiz() = (before ?: Quiz("", "")).copy(title = title.trim(), about = about.trim(), everyone = everyone, groups = if (everyone) emptyList() else chosen.toList(),
-        schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "",
-        endsAt = if (schedule == Quiz.ALL_AT_ONCE && endsDay.isNotBlank()) at(endsDay, endsTime) else null,
+        schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "", dayOpens = dayOpens, dayCloses = dayCloses,
+        endsAt = if (schedule == Quiz.ALL_AT_ONCE && endsWhen == AT_TIME && endsDay.isNotBlank()) at(endsDay, endsTime) else null,
         resultsAt = if (resultsWhen == AT_TIME && resultsDay.isNotBlank()) at(resultsDay, resultsTime) else null,
         revealEach = schedule == Quiz.DAILY && revealEach, winnersBy = winnersBy, winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
         weekly = schedule == Quiz.DAILY && weekly, ask = ask.toList(),
@@ -578,17 +594,33 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
         TextInput(title, { title = it.take(200) }, stringResource(R.string.quiz_title))
         TextInput(about, { about = it.take(4000) }, stringResource(R.string.quiz_about), help = stringResource(R.string.quiz_about_help), kind = InputKind.Lines)
         SectionTitle(stringResource(R.string.quiz_who))
-        RadioChoices(stringResource(R.string.quiz_who), listOf(EVERYONE to stringResource(R.string.quiz_for_everyone), SOME to stringResource(R.string.quiz_for_chosen)),
+        // The section's title names the choice: said once, not again as its label (owner, 2026-12-28).
+        RadioChoices(null, listOf(EVERYONE to stringResource(R.string.quiz_for_everyone), SOME to stringResource(R.string.quiz_for_chosen)),
             if (everyone) EVERYONE else SOME) { everyone = it == EVERYONE }
         if (!everyone) MultiDropDownChoice(stringResource(R.string.quiz_which_groups), groups.map { it.id to it.name }, chosen) { chosen = it }
         SectionTitle(stringResource(R.string.quiz_step_how))
-        RadioChoices(stringResource(R.string.quiz_step_how), listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_daily)), schedule) { schedule = it }
+        RadioChoices(null, listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_daily)), schedule) { schedule = it }
+        // Every time it needs, in one place, then one sentence saying exactly what will happen (owner, 2026-12-28:
+        // "avoid confusion is a very big must").
         if (schedule == Quiz.DAILY) {
             DateChoice(stringResource(R.string.quiz_first_day), firstDay.ifBlank { null }) { firstDay = it.orEmpty() }
-            Text(stringResource(R.string.quiz_daily_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            TimeChoice(stringResource(R.string.quiz_day_opens), dayOpens) { dayOpens = it ?: "00:00" }
+            TimeChoice(stringResource(R.string.quiz_day_closes), dayCloses) { dayCloses = it ?: "23:59" }
+            val windows = QuizMath.dailyWindows(quiz())
+            val first = ids.firstOrNull()?.let { windows[it] }
+            val last = ids.lastOrNull()?.let { windows[it] }
+            Text(if (first == null || last == null) stringResource(R.string.quiz_daily_help)
+                else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)),
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         } else {
-            DateChoice(stringResource(R.string.quiz_ends_day), endsDay.ifBlank { null }) { endsDay = it.orEmpty() }
-            if (endsDay.isNotBlank()) TimeChoice(stringResource(R.string.quiz_ends_time), endsTime) { endsTime = it ?: "23:59" }
+            RadioChoices(stringResource(R.string.quiz_closes_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
+                AT_TIME to stringResource(R.string.quiz_results_at_choice)), endsWhen) { endsWhen = it }
+            if (endsWhen == AT_TIME) {
+                DateChoice(stringResource(R.string.quiz_last_day), endsDay.ifBlank { null }) { endsDay = it.orEmpty() }
+                TimeChoice(stringResource(R.string.quiz_last_time), endsTime) { endsTime = it ?: "23:59" }
+                at(endsDay, endsTime)?.let { Text(stringResource(R.string.quiz_closes_said, timeShown(it)), style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 4.dp)) }
+            }
         }
         ids.toList().forEachIndexed { i, id ->
             val kind = kinds[id] ?: QuizQuestion.ONE
@@ -619,11 +651,11 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
             Text(stringResource(R.string.quiz_add_question))
         }
         SectionTitle(stringResource(R.string.quiz_step_results))
-        RadioChoices(stringResource(R.string.quiz_step_results), listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
+        RadioChoices(null, listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
             AT_TIME to stringResource(R.string.quiz_results_at_choice)), resultsWhen) { resultsWhen = it }
         if (resultsWhen == AT_TIME) {
             DateChoice(stringResource(R.string.quiz_results_day), resultsDay.ifBlank { null }) { resultsDay = it.orEmpty() }
-            TimeChoice(stringResource(R.string.quiz_results_time), resultsTime) { resultsTime = it ?: "20:00" }
+            TimeChoice(stringResource(R.string.quiz_results_time_full), resultsTime) { resultsTime = it ?: "20:00" }
         }
         if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_reveal_each), stringResource(R.string.quiz_reveal_each_help), revealEach) { revealEach = it }
         SectionTitle(stringResource(R.string.quiz_step_winners))

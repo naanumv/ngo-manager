@@ -131,6 +131,10 @@ class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     fun watchChat(orgId: String, group: String): Flow<Result<List<ChatMessage>>> =
         chat(orgId, group).orderBy("updatedAt", Query.Direction.ASCENDING).limitToLast(300).watch { s -> s.documents.map { messageOf(it.id, it.data.orEmpty()) } }
 
+    /** A committee chat's newest message, for the list of chats (null while it has none). */
+    fun watchChatLast(orgId: String, group: String): Flow<Result<ChatMessage?>> =
+        chat(orgId, group).orderBy("updatedAt", Query.Direction.DESCENDING).limit(1).watch { s -> s.documents.firstOrNull()?.let { messageOf(it.id, it.data.orEmpty()) } }
+
     /**
      * Sends [text] from [me] to [to]: the chat is started if it is new ([via]: the committee that allows it), its last
      * message kept on it for the list, and the message itself, together. The notification goes through the helper.

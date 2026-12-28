@@ -255,7 +255,7 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
         add(ClassicRow.Heading("h-mine", stringResource(R.string.me_yours)))
         actions.onMyDetails?.let { add(item("me-details", stringResource(R.string.my_details_heading), stringResource(R.string.me_details_detail), R.drawable.ic_nav_me, SettingColour.PERSON, it)) }
         actions.onMyAttendance?.let { add(item("me-attendance", stringResource(R.string.attendance_mine_heading), null, R.drawable.ic_tool_activities, toolAccent("activities"), it)) }
-        actions.onCertificates?.let { add(item("me-certificates", stringResource(R.string.certificates_heading), null, R.drawable.ic_set_certificate, SettingColour.CERTIFICATES, it)) }
+        actions.onCertificates?.let { add(item("me-certificates", stringResource(R.string.certificates_heading), stringResource(R.string.me_certificates_detail), R.drawable.ic_set_certificate, SettingColour.CERTIFICATES, it)) }
         actions.onSkills?.let { add(item("me-skills", stringResource(R.string.skills_find), null, R.drawable.ic_tool_people, toolAccent("people"), it)) }
         // What this person may do here, so nobody has to ask: short (how many), and every permission on asking
         // (reviewer, 2026-12-21: "a compact summary of effective permissions in Me as well").
@@ -276,11 +276,10 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
             }
         }
 
-        // Settings, one row (owner, 2026-12-28: Me had grown too long): its sections open from there.
-        add(ClassicRow.Heading("h-settings", stringResource(R.string.settings_heading)))
+        // Settings, one row (owner, 2026-12-28: Me had grown too long), with signing out: a heading of its own only
+        // repeated the row's name (self-review, 2026-12-28).
+        add(ClassicRow.Heading("h-account", stringResource(R.string.me_settings_and_account)))
         add(item(ME_SETTINGS, stringResource(R.string.settings_heading), stringResource(R.string.me_settings_detail), R.drawable.ic_set_settings, SettingColour.SETTINGS) { actions.onSettings(null) })
-
-        add(ClassicRow.Heading("h-account", stringResource(R.string.me_account)))
         add(ClassicRow.Action("me-sign-out", stringResource(R.string.sign_out), onClick = actions.onSignOut))
 
         // The organisation's settings and switching organisation together (approved design 14).

@@ -97,7 +97,7 @@ fun MyOrganisationsScreen(
             }
             // An empty list is only seen by a platform admin: others are signed out (MyOrganisations.notRegistered).
             is MyOrganisations.Found -> if (state.list.isNotEmpty()) {
-                add(ClassicRow.Heading("h-orgs", stringResource(R.string.orgs_heading)))
+                add(ClassicRow.Heading("h-orgs", stringResource(R.string.orgs_section)))
                 state.list.forEach { m ->
                     val name = m.name ?: stringResource(R.string.org_unnamed)
                     when (m.status) {

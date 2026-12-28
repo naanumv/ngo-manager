@@ -164,6 +164,13 @@ fun GroupsArea(
             startTask = meetingTask, forGroup = group, startDraft = meetingDraft)
         return
     }
+    // Its chat, for its people and chairs, where Messages is on and the committee turned its chat on (owner, 2026-12-28).
+    val chatHere = membership.has(Feature.Messages) && group != null && group.chatOn && (group.includes(me) || group.holds(group.chairs, me))
+    if (group != null && inside == INSIDE_CHAT && chatHere) {
+        mv.mns.ngo.ui.messages.MessagesArea(membership, actor, myName ?: actor.email, listOf(group),
+            onBack = { inside = null; groupFocus = FOCUS_CHAT }, startWith = group.id)
+        return
+    }
     if (group != null && inside == INSIDE_TASKS) {
         mv.mns.ngo.ui.tasks.TasksArea(membership, actor, myName ?: actor.email, onBack = { inside = null; groupFocus = FOCUS_TASKS }, forGroup = group)
         return
@@ -358,6 +365,7 @@ fun GroupsArea(
             onNotices = if (membership.has(Feature.Notices) && group.seesWork(me, all)) ({ notice = null; inside = INSIDE_NOTICES }) else null,
             onRules = if (membership.has(Feature.Policies) && group.seesWork(me, all)) ({ notice = null; inside = INSIDE_RULES }) else null,
             onTasks = if (membership.has(Feature.Tasks) && (group.includes(me) || group.holds(group.chairs, me))) ({ notice = null; inside = INSIDE_TASKS }) else null,
+            onChat = if (chatHere) ({ notice = null; inside = INSIDE_CHAT }) else null,
             onPeople = { notice = null; inside = INSIDE_PEOPLE },
             onChange = if (canChange) ({ notice = null; inside = INSIDE_CHANGE }) else null,
             onBack = back
@@ -431,4 +439,5 @@ private const val INSIDE_PEOPLE = "people"
 private const val INSIDE_NOTICES = "notices"
 private const val INSIDE_RULES = "rules"
 private const val INSIDE_TASKS = "tasks"
+private const val INSIDE_CHAT = "chat"
 private const val INSIDE_CHANGE = "change"

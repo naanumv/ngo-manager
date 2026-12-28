@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,13 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
     LaunchedEffect(orgId) { source.watchPrivacy(orgId).collect { r -> r.getOrNull()?.let { privacy = it } } }
     val canSend = membership.can(Permission.SendMessages.id)
     val writable = remember(myGroups, settings, canSend, privacy) { MessageRules.writableTo(me, settings, canSend, myGroups, membership.position, privacy) }
+    // Each committee chat's newest message, live, for the list.
+    val chatGroups = myGroups.filter { it.chatOn }
+    var groupLast by remember { mutableStateOf<Map<String, ChatMessage>>(emptyMap()) }
+    LaunchedEffect(orgId, chatGroups.map { it.id }) {
+        groupLast = emptyMap()
+        chatGroups.forEach { g -> launch { source.watchChatLast(orgId, g.id).collect { r -> r.getOrNull()?.let { m -> groupLast = groupLast + (g.id to m) } } } }
+    }
     var place by remember { mutableStateOf<Place>(startWith?.let { id -> Place.GroupChat(id) } ?: Place.List) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -94,12 +103,12 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
     when (val shown = place) {
         Place.List -> {
             BackHandler(onBack = onBack)
-            MessagesListPage(chats, myGroups.filter { it.chatOn }, me, writable.isNotEmpty(), membership.can(Permission.ManageOrganisation.id), notice, returnTo,
+            MessagesListPage(chats, chatGroups, me, writable.isNotEmpty(), membership.can(Permission.ManageOrganisation.id), notice, returnTo,
                 onChat = { c -> returnTo = c.id; go(Place.Chat(c.other(me), c.nameOf(c.other(me)), c.via)) },
                 onGroup = { g -> returnTo = "g-${g.id}"; go(Place.GroupChat(g.id)) },
                 onWrite = { returnTo = WRITE; go(Place.Write) },
                 onSettings = { returnTo = SETTINGS; go(Place.Settings) },
-                onBack = onBack)
+                onBack = onBack, groupLast = groupLast)
         }
         Place.Write -> {
             BackHandler { go(Place.List) }
@@ -130,16 +139,18 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
                 onBack = { go(Place.List) })
         }
         is Place.GroupChat -> {
-            BackHandler { go(Place.List) }
+            // Opened from its committee: Back returns there, not to the list of chats.
+            val back = { if (startWith == shown.id) onBack() else go(Place.List) }
+            BackHandler { back() }
             val group = myGroups.firstOrNull { it.id == shown.id && it.chatOn }
-            if (group == null) { LaunchedEffect(Unit) { go(Place.List) }; return }
+            if (group == null) { LaunchedEffect(Unit) { back() }; return }
             var messages by remember(group.id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
             LaunchedEffect(group.id) { source.watchChat(orgId, group.id).collect { r -> r.getOrNull()?.let { messages = it } } }
             val context = androidx.compose.ui.platform.LocalContext.current
             LaunchedEffect(group.id, messages.size) { mv.mns.ngo.Notifications.seen(context, mv.mns.ngo.Notifications.chatTopic(orgId, group.id)) }
             ChatPage(group.name, messages, me, busy, notice,
                 onSend = { text, done -> run({ source.sendChat(orgId, group.id, me, myName, text, actor) }) { done() } },
-                onBack = { go(Place.List) })
+                onBack = back)
         }
     }
 }
@@ -176,14 +187,20 @@ internal fun whenSaid(at: Date?, now: Date = Date()): String {
 @Composable
 internal fun MessagesListPage(chats: List<Conversation>?, groupChats: List<Group>, me: String, canWrite: Boolean, managesOrg: Boolean, notice: Notice?,
                               returnTo: String?, onChat: (Conversation) -> Unit, onGroup: (Group) -> Unit, onWrite: () -> Unit,
-                              onSettings: () -> Unit, onBack: () -> Unit) {
+                              onSettings: () -> Unit, onBack: () -> Unit, groupLast: Map<String, ChatMessage> = emptyMap()) {
     val open = stringResource(R.string.messages_open)
     ClassicPage(top = { MessagesHeading(stringResource(R.string.messages_heading)) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
         if (canWrite) add(ClassicRow.Action(WRITE, stringResource(R.string.messages_write), ClassicRow.FILLED, onClick = onWrite))
         if (groupChats.isNotEmpty()) {
             add(ClassicRow.Heading("h-groups", stringResource(R.string.messages_group_chats)))
-            groupChats.forEach { g -> add(ClassicRow.Item("g-${g.id}", g.name, stringResource(R.string.messages_group_chat_detail), open, R.drawable.ic_tool_groups, MESSAGES_COLOUR) { onGroup(g) }) }
+            // As a chat: who said the last thing, what, and when (owner, 2026-12-28); before anything is said, what it is.
+            groupChats.forEach { g ->
+                val last = groupLast[g.id]
+                val detail = last?.let { m -> stringResource(R.string.messages_said, if (m.by == me) stringResource(R.string.messages_you) else m.byName.ifBlank { m.by },
+                    m.text, whenSaid(m.at)) } ?: stringResource(R.string.messages_group_chat_detail)
+                add(ClassicRow.Item("g-${g.id}", g.name, detail, open, R.drawable.ic_tool_groups, MESSAGES_COLOUR) { onGroup(g) })
+            }
         }
         add(ClassicRow.Heading("h-chats", stringResource(R.string.messages_chats)))
         when {
@@ -198,7 +215,7 @@ internal fun MessagesListPage(chats: List<Conversation>?, groupChats: List<Group
             }
         }
         if (managesOrg) add(ClassicRow.Action(SETTINGS, stringResource(R.string.messages_settings), ClassicRow.QUIET, onClick = onSettings))
-        add(ClassicRow.Action("back", stringResource(R.string.menu_close), ClassicRow.QUIET, onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), ClassicRow.QUIET, onClick = onBack))
     }, focusId = returnTo)
 }
 
@@ -254,8 +271,10 @@ internal fun ChatPage(title: String, messages: List<ChatMessage>, me: String, bu
             val mine = m.by == me
             val who = if (mine) youWord else m.byName.ifBlank { m.by }
             // Each message one stop for a screen reader: who, what, when; one's own set apart by colour and side.
+            // Said as one sentence, so it is one swipe (owner, 2026-12-28: "You", the message and the time were three).
+            val said = stringResource(R.string.messages_said, who, m.text, whenSaid(m.at))
             mv.mns.ngo.ui.Section(Modifier.fillMaxWidth().padding(start = if (mine) 48.dp else 0.dp, end = if (mine) 0.dp else 48.dp)
-                .semantics(mergeDescendants = true) {}) {
+                .clearAndSetSemantics { contentDescription = said }) {
                 Text(who, style = MaterialTheme.typography.labelLarge, color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp))
                 Text(m.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))

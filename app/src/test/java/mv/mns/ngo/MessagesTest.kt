@@ -65,12 +65,31 @@ class MessagesTest {
         assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("New from Aminath. Meeting at 8?") })
     }
 
+    /** Owner, 2026-12-28: a committee chat says its last message, who and when, as any chat does. */
+    @Test
+    fun aCommitteeChatSaysItsLastMessage() {
+        val g = mv.mns.ngo.data.Group("edu", "Education committee", chatOn = true)
+        compose.setContent { NgoTheme { MessagesListPage(emptyList(), listOf(g), "b@x.mv", canWrite = false, managesOrg = false, notice = null, returnTo = null,
+            onChat = {}, onGroup = {}, onWrite = {}, onSettings = {}, onBack = {},
+            groupLast = mapOf("edu" to ChatMessage("m1", "a@x.mv", "Aminath", "Camp on Friday", Date()))) } }
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("Education committee. Aminath: Camp on Friday.") })
+    }
+
+    /** Owner, 2026-12-28: each message is one stop for a screen reader, not who, what and when one by one. */
+    @Test
+    fun eachMessageIsOneItem() {
+        compose.setContent { NgoTheme { ChatPage("Aminath", listOf(ChatMessage("m1", "b@x.mv", "Ali", "Salaam", Date())), "b@x.mv", busy = false, notice = null,
+            onSend = { _, _ -> }, onBack = {}) } }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("You: Salaam.", substring = true)).assertExists()
+        compose.onNodeWithText("Salaam").assertDoesNotExist()
+    }
+
     @Test
     fun afterSendingTheBoxEmptiesToWriteOn() {
         var sent = ""
         compose.setContent { NgoTheme { ChatPage("Aminath", listOf(ChatMessage("m1", "a@x.mv", "Aminath", "Salaam", Date())), "b@x.mv", busy = false, notice = null,
             onSend = { text, done -> sent = text; done() }, onBack = {}) } }
-        compose.onNodeWithText("Salaam").assertExists()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Aminath: Salaam.", substring = true)).assertExists()
         compose.type("Your message", "Wa alaikum salaam")
         compose.onNodeWithText("Send").performScrollTo().performClick()
         assertEquals("Wa alaikum salaam", sent)

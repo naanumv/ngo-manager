@@ -266,7 +266,7 @@ internal fun FeesListPage(
             }
         }
         if (setsUp) add(ClassicRow.Action(SETUP, stringResource(R.string.fees_setup), ClassicRow.FILLED) { onSetup() })
-        add(ClassicRow.Action("back", stringResource(R.string.menu_close)) { onBack() })
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home)) { onBack() })
     }, focusId = returnTo)
 }
 

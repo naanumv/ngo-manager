@@ -1932,13 +1932,15 @@ service cloud.firestore {
         function validQuiz() {
           let d = request.resource.data;
           return d.keys().hasOnly(['title', 'about', 'status', 'everyone', 'groups', 'emails', 'questions', 'qids', 'schedule', 'firstDay',
-                                   'endsAt', 'resultsAt', 'revealEach', 'winnersBy', 'winners', 'weekly', 'ask', 'windows', 'updatedBy', 'updatedAt'])
+                                   'dayOpens', 'dayCloses', 'endsAt', 'resultsAt', 'revealEach', 'winnersBy', 'winners', 'weekly', 'ask', 'windows', 'updatedBy', 'updatedAt'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 200 && d.about is string && d.about.size() <= 4000
             && d.status in ['draft', 'open', 'closed'] && d.everyone is bool && d.groups is list && d.groups.size() <= 50
             && d.emails is list && d.emails.size() <= 2000 && d.questions is list && d.questions.size() <= 100
             && d.qids is list && d.qids.size() == d.questions.size() && d.schedule in ['once', 'daily'] && d.windows is map
             && d.winnersBy in ['points', 'answers', 'streak'] && d.winners is int && d.winners >= 0 && d.winners <= 20
-            && d.ask is list && d.ask.size() <= 20;
+            && d.ask is list && d.ask.size() <= 20
+            && d.get('dayOpens', '00:00') is string && d.get('dayOpens', '00:00').size() <= 5
+            && d.get('dayCloses', '23:59') is string && d.get('dayCloses', '23:59').size() <= 5;
         }
         function quizAt() { return get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data; }
         function asksMe(q) {

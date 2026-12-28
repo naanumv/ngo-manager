@@ -307,4 +307,65 @@ class ScreenshotsTest {
         stored = exec.copy(name = "Executive board")
         shot("43 A committee changed by someone else while open: said at once")
     }
+
+    // Build 285 (owner, 2026-12-28): Your organisations, Home for everyone, and Inventory's sizes, form and import.
+    private val shirts = mv.mns.ngo.data.Thing("s1", "T-shirts 2025", unit = "pieces", sizes = listOf("Small", "Medium", "Large", "Extra Large"),
+        counts = mapOf("p1" to 62, "x:office-store" to 27), names = mapOf("p1" to "Saddam Hussain", "x:office-store" to "Office store"),
+        bySize = mapOf("p1" to mapOf("Small" to 14, "Medium" to 24, "Large" to 24), "x:office-store" to mapOf("Extra Large" to 27)),
+        note = "Bought for fundraising")
+    @Test fun n01_yourOrganisations() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.MyOrganisationsScreen(person, mv.mns.ngo.data.MyOrganisations.Found(listOf(bvism,
+            bvism.copy(orgId = "club", name = "Para Sport Club", owner = false), bvism.copy(orgId = "old", name = "Old Group", status = Membership.Status.Paused)),
+            platformAdmin = true), null, {}, {}, {}, {}, onSettings = {}, platformWaiting = 1) } }
+        shot("60 Your organisations, a platform admin")
+    }
+    @Test fun n02_homeNewForYou() {
+        compose.setContent { NgoTheme { MainFrame(MainSection.HOME, {}, inboxCount = 0) {
+            mv.mns.ngo.ui.home.OrganisationHomeScreen(person, bvism, tools = tools.take(4), freshTools = listOf(HomeTool("inventory", R.string.inventory_heading, R.string.inventory_entry_detail) {}),
+                moreTools = 6, onAllTools = {}, onProfile = {}, logoGiven = logo)
+        } } }
+        shot("61 Home, a new tool offered, and all tools")
+    }
+    @Test fun n03_homeForEveryone() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.home.OrgHomePage(tools, mv.mns.ngo.data.OrgHome(order = listOf("notices", "groups", "activities"), shown = 6), {}, null, {}) } }
+        shot("62 Organisation settings, Home for everyone")
+    }
+    @Test fun n04_inventoryThingSizes() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.inventory.ThingPage(shirts, emptyList(), myKey = "p1", records = true, nameOf = { shirts.names[it] ?: it },
+            busy = false, notice = null, returnTo = null, onMove = {}, onChange = {}, onBack = {}) } }
+        shot("63 Inventory, a thing with sizes")
+    }
+    @Test @org.robolectric.annotation.Config(qualifiers = "w411dp-h2000dp") fun n05_inventoryAdd() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.inventory.ThingFormPage(null, "p1", "Saddam Hussain", listOf(mv.mns.ngo.data.Person("p1", "Saddam Hussain")),
+            "2026-12-28", false, null, { _, _ -> }, {}) } }
+        compose.type("What it is", "Caps")
+        compose.type("Sizes or kinds", "Red\nBlue")
+        compose.type("How many Red", "10")
+        shot("64 Inventory, adding a thing with sizes")
+    }
+    @Test @org.robolectric.annotation.Config(qualifiers = "w411dp-h2400dp") fun n06_inventoryImport() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.inventory.InventoryImportPage(emptyList(), listOf(mv.mns.ngo.data.Person("p1", "Saddam Hussain")), "p1",
+            "Saddam Hussain", "2026-12-28", false, null, null, {}, {}) } }
+        shot("65 Inventory, bringing in earlier records")
+    }
+
+    @Test fun n07_quizzes() {
+        val now = java.util.Date()
+        val daily = mv.mns.ngo.data.Quiz("q1", "Ramadan daily quiz", status = mv.mns.ngo.data.Quiz.OPEN, schedule = mv.mns.ngo.data.Quiz.DAILY,
+            questions = List(30) { mv.mns.ngo.data.QuizQuestion("k$it", "Question ${it + 1}", options = listOf("A", "B")) })
+        val done = mv.mns.ngo.data.Quiz("q2", "White cane day quiz", status = mv.mns.ngo.data.Quiz.CLOSED)
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.quizzes.QuizListPage(listOf(daily, done), listOf(daily, done), runs = true, now = now, notice = null,
+            returnTo = null, onOpen = {}, onAnswer = {}, onMake = {}, onBack = {}) } }
+        shot("66 Quizzes")
+    }
+    @Test fun n08_messages() {
+        val now = java.util.Date()
+        val chats = listOf(mv.mns.ngo.data.Conversation("a__b", listOf("me@x.mv", "saddam@x.mv"), mapOf("me@x.mv" to "Aminath Ali", "saddam@x.mv" to "Saddam Hussain"),
+            last = "The camp starts at 9", lastAt = now, lastBy = "saddam@x.mv"),
+            mv.mns.ngo.data.Conversation("a__c", listOf("me@x.mv", "ali@x.mv"), mapOf("me@x.mv" to "Aminath Ali", "ali@x.mv" to "Ali Amjad"),
+            last = "Thank you", lastAt = java.util.Date(now.time - 86_400_000L), lastBy = "me@x.mv", reads = mapOf("me@x.mv" to now)))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.messages.MessagesListPage(chats, emptyList(), "me@x.mv", canWrite = true, managesOrg = true, notice = null,
+            returnTo = null, onChat = {}, onGroup = {}, onWrite = {}, onSettings = {}, onBack = {}) } }
+        shot("67 Messages")
+    }
 }
