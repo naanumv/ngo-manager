@@ -82,13 +82,14 @@ fun PeopleReachedKeeper(membership: Membership, actor: Actor) {
         // Members' names too (owner, 2026-12-28: members showed by their email), and the names classes keep by email.
         var memberNames by remember(orgId) { mutableStateOf<Map<String, String>?>(null) }
         LaunchedEffect(orgId) { people.watchList(orgId).collect { a -> a.getOrNull()?.let { list -> memberNames = list.associate { it.id to it.name } } } }
-        LaunchedEffect(everyone, links, names, memberNames, personLinks, chatNames, classes) {
+        LaunchedEffect(everyone, links, names, memberNames, personLinks, chatNames, classes, groups) {
             val e = everyone; val l = links; val n = names; val m = memberNames; val p = personLinks; val now = chatNames
             if (e == null || l == null || n == null || m == null || p == null || now == null || e.isEmpty()) return@LaunchedEffect
-            val classNames = classes.orEmpty().flatMap { it.teachers + it.students }
-                .mapNotNull { c -> c.email?.lowercase()?.let { it to c.name } }.toMap()
+            // As committees and classes know people by email: their records and names, where the links do not say.
+            val known = groups.orEmpty().flatMap { g -> g.people.mapNotNull { gp -> gp.email?.let { mv.mns.ngo.data.ChatNames.Known(it, gp.name, gp.memberId, gp.personId) } } } +
+                classes.orEmpty().flatMap { it.teachers + it.students }.mapNotNull { c -> c.email?.let { mv.mns.ngo.data.ChatNames.Known(it, c.name, c.memberId, c.personId) } }
             kotlinx.coroutines.delay(SETTLE_MS)
-            chatNamesSource.keep(orgId, mv.mns.ngo.data.ChatNames.wanted(e, p, l, m + n, classNames), now, actor)
+            chatNamesSource.keep(orgId, mv.mns.ngo.data.ChatNames.wanted(e, p, l, m + n, known), now, actor)
         }
         LaunchedEffect(links, answers, form, names, personLinks) {
             val l = links; val a = answers; val f = form; val n = names; val now = personLinks

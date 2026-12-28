@@ -276,6 +276,9 @@ fun MemberDetailsScreen(
     var attendanceYear by rememberSaveable { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
+        // At the top of their page, as on a profile in Telegram (owner, 2026-12-28: "put somewhere inside", not seen).
+        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.FILLED, onClick = it)) }
+        messageNote?.let { add(ClassicRow.Line("message-note", it)) }
         add(ClassicRow.Line("status",
             if (person.current) stringResource(R.string.member_status_current)
             else person.leftReason?.let { stringResource(R.string.member_status_former_reason, reasonName(it)) }
@@ -288,8 +291,6 @@ fun MemberDetailsScreen(
         if (appAccess != null) addAll(appAccessRows(appAccess, busy))
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
-        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), if (canEdit) ClassicRow.OUTLINED else ClassicRow.FILLED, onClick = it)) }
-        messageNote?.let { add(ClassicRow.Line("message-note", it)) }
         if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
         add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {

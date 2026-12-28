@@ -152,22 +152,33 @@ object MessageRules {
  * everyone's permissions. Kept by the owner's app from the access list and People's names; nothing else is in it.
  */
 object ChatNames {
+    /** Someone a committee or a class knows by email: their name there, and their records in People when it says. */
+    data class Known(val email: String, val name: String, val member: String? = null, val person: String? = null)
+
     /**
      * Each active account's email with its name in People and its records there (owner, 2026-12-28: members, teachers
-     * and students showed by their email): the name of their member record, else of their record in another group of
-     * People, else as a class keeps it ([classNames], by email). One found by no name is left out: a sign-in address is
-     * not shown to everyone in its place (reviewer, 2026-12-28); the owner sees them in People with access.
+     * and students showed by their email, and no page offered a message). Emails are matched whatever their capitals or
+     * spaces (a record's email is kept as it was typed). Records: the member record linked to the email, else as a
+     * committee or class knows them ([known]); their record in another group the same way. Name: the member record's,
+     * else the other record's, else as a committee or class has it. One found by no name is left out: a sign-in address
+     * is not shown to everyone in its place (reviewer, 2026-12-28); the owner sees them in People with access.
      */
     fun wanted(accounts: List<AccessEntry>, personLinks: Map<String, Pair<String, String>>, selfLinks: Map<String, String>,
-               names: Map<String, String>, classNames: Map<String, String> = emptyMap()): Map<String, ChatName> =
-        accounts.filter { it.active }.mapNotNull { a ->
-            val email = a.email.lowercase()
-            val member = selfLinks[email].orEmpty()
-            val person = personLinks[email]?.first.orEmpty()
-            val name = (member.takeIf { it.isNotEmpty() }?.let { names[it] } ?: personLinks[email]?.second ?: names[person]
-                ?: classNames[email])?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+               names: Map<String, String>, known: List<Known> = emptyList()): Map<String, ChatName> {
+        fun key(e: String) = e.trim().lowercase()
+        val self = selfLinks.mapKeys { key(it.key) }
+        val links = personLinks.mapKeys { key(it.key) }
+        val byEmail = known.groupBy { key(it.email) }
+        return accounts.filter { it.active }.mapNotNull { a ->
+            val email = key(a.email)
+            val seen = byEmail[email].orEmpty()
+            val member = self[email] ?: seen.firstNotNullOfOrNull { it.member?.takeIf { m -> m.isNotBlank() } }.orEmpty()
+            val person = links[email]?.first ?: seen.firstNotNullOfOrNull { it.person?.takeIf { p -> p.isNotBlank() } }.orEmpty()
+            val name = listOfNotNull(names[member].takeIf { member.isNotEmpty() }, links[email]?.second, names[person].takeIf { person.isNotEmpty() })
+                .plus(seen.map { it.name }).map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return@mapNotNull null
             email to ChatName(name, person, member)
         }.toMap()
+    }
 
     /**
      * Those [me] may start a chat with, by each of their records in People (id to email and name), for "Send a message"

@@ -1358,9 +1358,10 @@ internal fun PersonScreen(
     var showMoney by rememberSaveable(entry.id) { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
-        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.OUTLINED, onClick = it)) }
+        // First on their page, as on a profile in Telegram (owner, 2026-12-28).
+        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.FILLED, onClick = it)) }
         messageNote?.let { add(ClassicRow.Line("message-note", it)) }
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         // Another record that may be them: said first, to check (join, or say they are different people).
         likelySame.forEach { (id, described) -> add(ClassicRow.Action("same-$id", stringResource(R.string.people_maybe_same, described)) { onLikely(id) }) }
         // Their details first: the answers asked of their groups, what is still missing, and filling them in.

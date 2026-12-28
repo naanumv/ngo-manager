@@ -3868,3 +3868,6 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Owner's Read and save: found by the owner after all (not a fault).
   Reviewer's report of 288: quiz workspace, option editor, keyboard, participant view,
   message polish, inventory types and history, long forms: planned in batches after this build.
+- Build 290: "Send a message" first on a person's page (filled, like a profile in Telegram); the names list matches
+  emails whatever their capitals and also learns people's records and names from committees and classes. (Owner: no
+  person page offered a message in 288, for anyone with access.)

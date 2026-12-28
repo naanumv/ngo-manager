@@ -162,11 +162,12 @@ class MessagesTest {
             mv.mns.ngo.data.AccessEntry("member@x.mv", active = true, owner = false, permissions = emptyList()),
             mv.mns.ngo.data.AccessEntry("nobody@x.mv", active = true, owner = false, permissions = emptyList()),
             mv.mns.ngo.data.AccessEntry("gone@x.mv", active = false, owner = false, permissions = emptyList()))
-        // Members are named from their member record (owner, 2026-12-28: they showed by their email), others from their
-        // group's record or a class; one known by no name is left out, never shown by their sign-in address.
+        // Members are named from their member record (owner, 2026-12-28: they showed by their email), whatever the capitals
+        // their record's email was typed with; others from their group's record or a class; one known by no name is left
+        // out, never shown by their sign-in address.
         val directory = mv.mns.ngo.data.ChatNames.wanted(accounts, personLinks = mapOf("teacher@x.mv" to ("t1" to "Aminath Teacher")),
-            selfLinks = mapOf("member@x.mv" to "m9", "teacher@x.mv" to "m4"), names = mapOf("m9" to "Ali Member", "m4" to "Aminath Ali"),
-            classNames = mapOf("student@x.mv" to "Hawwa Student"))
+            selfLinks = mapOf(" Member@X.mv" to "m9", "teacher@x.mv" to "m4"), names = mapOf("m9" to "Ali Member", "m4" to "Aminath Ali"),
+            known = listOf(mv.mns.ngo.data.ChatNames.Known("Student@x.mv", "Hawwa Student")))
         assertEquals(mapOf("teacher@x.mv" to mv.mns.ngo.data.ChatName("Aminath Ali", "t1", "m4"),
             "member@x.mv" to mv.mns.ngo.data.ChatName("Ali Member", "", "m9"),
             "student@x.mv" to mv.mns.ngo.data.ChatName("Hawwa Student")), directory)
@@ -186,4 +187,12 @@ class MessagesTest {
         assertEquals(mv.mns.ngo.ui.messages.ChatReach.Offer.NoApp, reach.offer(listOf("m77")))
     }
 
+
+    /** Owner, 2026-12-28: someone a committee knows by email is found, with their member record, when no link says. */
+    @Test
+    fun aCommitteeSaysWhoAnEmailIs() {
+        val d = mv.mns.ngo.data.ChatNames.wanted(listOf(mv.mns.ngo.data.AccessEntry("ali@x.mv", active = true, owner = false, permissions = emptyList())),
+            emptyMap(), emptyMap(), emptyMap(), listOf(mv.mns.ngo.data.ChatNames.Known("ALI@x.mv", "Ali Sameem", member = "m1")))
+        assertEquals(mapOf("ali@x.mv" to mv.mns.ngo.data.ChatName("Ali Sameem", "", "m1")), d)
+    }
 }
