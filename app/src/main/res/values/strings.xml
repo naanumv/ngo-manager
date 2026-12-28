@@ -2666,15 +2666,6 @@
     <string name="reports_kind_finance">Finance of the year</string>
     <string name="reports_kind_plans">Next year\'s plans and budgets</string>
     <string name="reports_kind_approval">Approval and signatures</string>
-    <string name="reports_starter_organisation">About the organisation</string>
-    <string name="reports_starter_message">A message from the president</string>
-    <string name="reports_starter_activities">Our work this year</string>
-    <string name="reports_starter_meetings">Meetings</string>
-    <string name="reports_starter_members">Members</string>
-    <string name="reports_starter_committee">The committee</string>
-    <string name="reports_starter_finance">Finance</string>
-    <string name="reports_starter_plans">Plans for next year</string>
-    <string name="reports_starter_approval">Approval</string>
     <string name="history_report_started">%1$s started the annual report for %2$s.</string>
     <string name="history_report_format">%1$s changed the annual report\'s format.</string>
     <string name="history_report_section">%1$s wrote %2$s in the annual report for %3$s.</string>
@@ -7583,4 +7574,18 @@
     <string name="inventory_split_field">%1$s, kept by %2$s</string>
     <string name="inventory_kept_locked">More than one is already counted, so they stay counted together. To give each one its own number, add each as its own thing.</string>
     <string name="person_send_message">Send a message</string>
+    <string name="reports_language">Language of the report</string>
+    <string name="reports_language_not_chosen">Not chosen yet: the report is written in the language the app is in for whoever fills it. Choose one, so the whole report is in the same language.</string>
+    <string name="reports_ministry_1">About the association</string>
+    <string name="reports_ministry_2">Changes to the association\'s name or office</string>
+    <string name="reports_ministry_3">Statement by a leader of the association</string>
+    <string name="reports_ministry_4">Executive committee meetings held, and the important matters decided at them</string>
+    <string name="reports_ministry_5">Changes to the association\'s constitution</string>
+    <string name="reports_ministry_6">Changes to the executive committee</string>
+    <string name="reports_ministry_7">What was done to achieve the association\'s purpose</string>
+    <string name="reports_ministry_8">General meetings held, and the important matters decided at them</string>
+    <string name="reports_ministry_9">Members who joined the association and members who left</string>
+    <string name="reports_ministry_10">Finance details</string>
+    <string name="reports_ministry_11">Plans for next year, with their budgets</string>
+    <string name="reports_ministry_12">Approval of the report, and signatures</string>
 </resources>

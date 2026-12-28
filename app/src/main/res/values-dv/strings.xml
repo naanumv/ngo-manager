@@ -2445,15 +2445,6 @@
     <string name="reports_kind_finance">އަހަރުގެ މާލިއްޔަތު</string>
     <string name="reports_kind_plans">އަންނަ އަހަރުގެ ރޭވުންތަކާއި ބަޖެޓުތައް</string>
     <string name="reports_kind_approval">ފާސްކުރުމާއި ސޮއިތައް</string>
-    <string name="reports_starter_organisation">ޖަމްޢިއްޔާގެ ތަޢާރުފު</string>
-    <string name="reports_starter_message">ރައީސްގެ ބަޔާން</string>
-    <string name="reports_starter_activities">މި އަހަރުގެ މަސައްކަތް</string>
-    <string name="reports_starter_meetings">ބައްދަލުވުންތައް</string>
-    <string name="reports_starter_members">މެންބަރުން</string>
-    <string name="reports_starter_committee">ކޮމިޓީ</string>
-    <string name="reports_starter_finance">މާލިއްޔަތު</string>
-    <string name="reports_starter_plans">އަންނަ އަހަރުގެ ރޭވުން</string>
-    <string name="reports_starter_approval">ފާސްކުރުން</string>
     <string name="history_report_started">%1$s، %2$s ގެ އަހަރީ ރިޕޯޓް ފަށައިފި.</string>
     <string name="history_report_format">%1$s، އަހަރީ ރިޕޯޓްގެ ފޯމެޓް ބަދަލުކޮށްފި.</string>
     <string name="history_report_section">%1$s، %3$s ގެ އަހަރީ ރިޕޯޓްގައި %2$s ލިޔެފި.</string>
@@ -7550,4 +7541,16 @@
     <string name="notify_quiz_closed_text">%1$s: ޖަވާބު ބަލައިގަތުން ބަންދުވެއްޖެ.</string>
     <string name="notify_quiz_results">ކުއިޒުގެ ނަތީޖާ އިޢުލާންކޮށްފި</string>
     <string name="notify_quiz_results_text">%1$s: ނަތީޖާއާއި ވަނަ ލިބުނު މީހުން ބަލާލާ.</string>
+    <string name="reports_ministry_1">ޖަމްޢިއްޔާއާއި ބެހޭ މައުލޫމާތު</string>
+    <string name="reports_ministry_2">ޖަމްޢިއްޔާގެ ނަމަށް، އިދާރާއަށް ގެނެވިފައިވާ ބަދަލު</string>
+    <string name="reports_ministry_3">ޖަމްޢިއްޔާ ހިންގާ އިސްވެރިއެއްގެ ބަޔާން</string>
+    <string name="reports_ministry_4">ހިންގާ ކޮމިޓީގެ ޖަލްސާ ބޭއްވުނު ޢަދަދާއި، ޖަލްސާތަކުގައި ފާސްކުރެވުނު މުހިންމު ކަންތައްތައް</string>
+    <string name="reports_ministry_5">ހިންގާ ގަވާއިދަށް ގެނެވިފައިވާ ބަދަލުތައް</string>
+    <string name="reports_ministry_6">ހިންގާ ކޮމިޓީއަށް ގެނެވުނު ބަދަލު</string>
+    <string name="reports_ministry_7">ޖަމްޢިއްޔާގެ މަޤްސަދު ޙާޞިލް ކުރުމުގެ ގޮތުން ކުރެވުނު ކަންތައްތައް</string>
+    <string name="reports_ministry_8">ޢާންމު ޖަލްސާ ބޭއްވުނު ޢަދަދާއި ފާސްކުރެވުނު މުހިންމު ކަންތައްތައް</string>
+    <string name="reports_ministry_9">ޖަމްޢިއްޔާއަށް އަލަށް ވަން މެންބަރުންގެ މަޢުލޫމާތާއި، ޖަމްޢިއްޔާއިން ވަކިވި މެންބަރުންގެ މަޢުލޫމާތު</string>
+    <string name="reports_ministry_10">ފައިސާ ގެ ތަފްސީލް</string>
+    <string name="reports_ministry_11">އަންނަ އަހަރު ކުރުމަށް ރާވާފައިވާ ކަންތައްތައް ފައިސާގެ ތަފްސީލާއި އެކު</string>
+    <string name="reports_ministry_12">ރިޕޯޓް ފާސްކުރެވުނު ގޮތާއި ސޮއި</string>
 </resources>

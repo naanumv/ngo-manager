@@ -192,14 +192,27 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack)))
         return
     }
-    // The organisation's format, or the starting one until it saves its own.
-    val orgFormat = format ?: starterFormat()
+    // The organisation's format, or the starting one until it saves its own: the ministry's headings, in the language
+    // chosen for it (Dhivehi until another is chosen).
+    var starterLanguage by rememberSaveable { mutableStateOf(REPORT_LANGUAGE_FIRST) }
+    val orgFormat = format ?: starterFormat(starterLanguage)
     // A report's own sections are changed there; the organisation's format otherwise.
     fun sectionsFor(year: String?) = if (year == null) orgFormat.sections else list.firstOrNull { it.year == year }?.sections.orEmpty()
+    fun languageFor(year: String?) = if (year == null) orgFormat.language else list.firstOrNull { it.year == year }?.language.orEmpty()
     fun saveSections(year: String?, sections: List<ReportSection>, then: () -> Unit) = if (year == null)
-        run(R.string.access_saved, { source.saveFormat(orgId, ReportFormat(sections), actor) }, then)
+        run(R.string.access_saved, { source.saveFormat(orgId, orgFormat.copy(sections = sections), actor) }, then)
     else run(R.string.access_saved, { source.saveSections(orgId, year, sections, actor) }, then)
+    // The report's words are written in its language ([inReportLanguage]); everything around them in the app's.
+    val reportLanguage = when (val p = place) {
+        is Place.Report -> languageFor(p.year)
+        is Place.Section -> languageFor(p.year)
+        is Place.Choose -> languageFor(p.year)
+        is Place.Read -> languageFor(p.year)
+        is Place.Format -> languageFor(p.year)
+        else -> orgFormat.language
+    }
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalReportLanguage provides reportLanguage) {
     when (val shown = place) {
         Place.Years -> {
             BackHandler(onBack = onBack)
@@ -211,7 +224,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         }
         is Place.Report -> {
             val r = list.firstOrNull { it.year == shown.year }
-            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             BackHandler { go(Place.Years) }
             ReportPage(r, canEdit, notice, returnTo,
                 busyWith = { id -> othersOn(id) },
@@ -223,7 +236,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         is Place.Section -> {
             val r = list.firstOrNull { it.year == shown.year }
             val s = r?.sections?.firstOrNull { it.id == shown.id }
-            if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             val draftKey = "${r.year}/${s.id}"
             if (draftKey !in bases) bases = bases + (draftKey to r.text(s.id))
             val base = bases[draftKey] ?: r.text(s.id)
@@ -260,7 +273,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
             val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)
             val reportContext = LocalContext.current
-            SectionPage(r, s, canEdit, busy, saveProblem ?: notice, fillFor(s, r.year, r.choices(s.id), membership, fill, read),
+            SectionPage(r, s, canEdit, busy, saveProblem ?: notice, inReportLanguage { fillFor(s, r.year, r.choices(s.id), membership, fill, read) },
                 draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
                 warning = (read as? SectionRead.Committee)?.let { committeeWarning(reportContext, it.year) }
                     ?: plansWarning(reportContext, s, r.year, fill, membership),
@@ -283,7 +296,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         is Place.Choose -> {
             val r = list.firstOrNull { it.year == shown.year }
             val s = r?.sections?.firstOrNull { it.id == shown.id }
-            if (r == null || s == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            if (r == null || s == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             val back = { backFromChoose = true; go(Place.Section(r.year, s.id)) }
             val save: ChoiceSave = { base, c -> source.saveChoices(orgId, r.year, s.id, base, c, actor) }
             // Who else is working on this section, said at the top of its sorting pages.
@@ -301,7 +314,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                         }
                     }
                     ReportKind.MEETINGS, ReportKind.MEMBERS -> {
-                        val context = LocalContext.current
+                        val context = LocalContext.current.inLanguage(LocalReportLanguage.current)
                         when (val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)) {
                             is SectionRead.Meetings -> ChooseMeetings(r.choices(s.id), reportMeetings(context, read.years), save, onBack = back)
                             is SectionRead.Members -> ChooseMembers(r.year, r.choices(s.id), read.changes, save, onBack = back)
@@ -326,7 +339,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         }
         is Place.Read -> {
             val r = list.firstOrNull { it.year == shown.year }
-            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             BackHandler { go(Place.Report(r.year)) }
             // Approved only once the meeting after the year passed it (reviewer, 2026-12-27); until then every copy says draft.
             val approvedOn by androidx.compose.runtime.produceState("", r.year) {
@@ -343,6 +356,14 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val back = { if (shown.year != null) go(Place.Report(shown.year)) else go(Place.Years) }
             BackHandler(enabled = !busy, onBack = back)
             FormatPage(shown.year, sectionsFor(shown.year), saved = shown.year != null || format != null, busy, notice, returnTo,
+                language = languageFor(shown.year),
+                onLanguage = { lang ->
+                    when {
+                        shown.year != null -> run(R.string.access_saved, { source.saveLanguage(orgId, shown.year, lang, actor) }) {}
+                        format == null -> starterLanguage = lang
+                        else -> run(R.string.access_saved, { source.saveFormat(orgId, orgFormat.copy(language = lang), actor) }) {}
+                    }
+                },
                 onSection = { id -> returnTo = id ?: "add"; go(Place.FormatSection(shown.year, id)) },
                 onMove = { id, by -> returnTo = id; saveSections(shown.year, ReportFormat(sectionsFor(shown.year)).move(id, by).sections) {} },
                 onPaste = { go(Place.Paste(shown.year)) },
@@ -383,6 +404,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 onCancel = { go(Place.Format(shown.year)) })
         }
     }
+    }
 }
 
 /** "Choose what goes in" while its records are being read (or could not be). */
@@ -399,19 +421,31 @@ private fun ReportHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
-/** A starting format in the app's language, for an organisation that has not set its own: changed or replaced at any time. */
+/**
+ * The starting format, for an organisation that has not set its own (owner, 2026-12-28): the twelve parts of the annual
+ * report the ministry accepted from BVISM for 2025, with their headings as written there, in [language]. Changed or
+ * replaced at any time, as the ministry's form changes. The executive committee's meetings are the main committees'; the
+ * general meetings are left for the organisation to point at its general meeting group.
+ */
 @Composable
-private fun starterFormat(): ReportFormat = ReportFormat(listOf(
-    ReportKind.ORGANISATION to R.string.reports_starter_organisation,
-    ReportKind.WRITTEN to R.string.reports_starter_message,
-    ReportKind.ACTIVITIES to R.string.reports_starter_activities,
-    ReportKind.MEETINGS to R.string.reports_starter_meetings,
-    ReportKind.MEMBERS to R.string.reports_starter_members,
-    ReportKind.COMMITTEE to R.string.reports_starter_committee,
-    ReportKind.FINANCE to R.string.reports_starter_finance,
-    ReportKind.PLANS to R.string.reports_starter_plans,
-    ReportKind.APPROVAL to R.string.reports_starter_approval
-).mapIndexed { i, (kind, title) -> ReportSection("starter$i", stringResource(title), kind) })
+private fun starterFormat(language: String): ReportFormat = inReportLanguage(language) {
+    ReportFormat(listOf(
+        ReportKind.ORGANISATION to R.string.reports_ministry_1,
+        ReportKind.WRITTEN to R.string.reports_ministry_2,
+        ReportKind.WRITTEN to R.string.reports_ministry_3,
+        ReportKind.MEETINGS to R.string.reports_ministry_4,
+        ReportKind.WRITTEN to R.string.reports_ministry_5,
+        ReportKind.COMMITTEE to R.string.reports_ministry_6,
+        ReportKind.ACTIVITIES to R.string.reports_ministry_7,
+        ReportKind.MEETINGS to R.string.reports_ministry_8,
+        ReportKind.MEMBERS to R.string.reports_ministry_9,
+        ReportKind.FINANCE to R.string.reports_ministry_10,
+        ReportKind.PLANS to R.string.reports_ministry_11,
+        ReportKind.APPROVAL to R.string.reports_ministry_12
+    ).mapIndexed { i, (kind, title) ->
+        ReportSection("starter$i", stringResource(title), kind, scope = if (i == 3) ReportSection.MAIN else "")
+    }, language)
+}
 
 @Composable
 internal fun reportKindName(kind: String): String = stringResource(when (kind) {
@@ -674,26 +708,44 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
     }
 }
 
+/** The words an annual report's document is made with, in the report's language. */
+private class DocWords(val title: String, val marker: String?, val notFinished: String, val notWritten: String, val coverTitle: String,
+                       val registration: String?, val pdf: AnnualReportPdf.Words, val rtl: Boolean)
+
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
 private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign,
                      standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit) {
     val draft = standing is mv.mns.ngo.data.ReportStanding.Draft
     val context = LocalContext.current
-    val title = stringResource(R.string.reports_file_title, orgName, r.year).trim()
-    // A draft can be saved and shared at any time (owner, 2026-12-27), as drafts are passed round for comments: it says
-    // so at the top, and each section not yet marked done says it is not finished.
-    // Changed after it was approved: the changes are an amendment the next general meeting approves (reviewer, 2026-12-27).
-    val marker = when (standing) {
-        mv.mns.ngo.data.ReportStanding.Draft -> stringResource(R.string.reports_draft_marker)
-        is mv.mns.ngo.data.ReportStanding.Amended -> stringResource(R.string.reports_amended_marker, Dates.shown(standing.approvedOn),
-            Dates.shown(standing.changedOn))
-        is mv.mns.ngo.data.ReportStanding.Approved -> null
+    // The document's own words are in the report's language, and it reads right to left when that is Dhivehi
+    // (owner, 2026-12-28), whatever language the app is in.
+    val words = inReportLanguage(r.language) {
+        // A draft can be saved and shared at any time (owner, 2026-12-27), as drafts are passed round for comments: it says
+        // so at the top, and each section not yet marked done says it is not finished.
+        // Changed after it was approved: the changes are an amendment the next general meeting approves (reviewer, 2026-12-27).
+        val registration = r.sections.firstOrNull { it.kind == mv.mns.ngo.data.ReportKind.ORGANISATION }?.registration.orEmpty()
+        DocWords(
+            title = stringResource(R.string.reports_file_title, orgName, r.year).trim(),
+            marker = when (standing) {
+                mv.mns.ngo.data.ReportStanding.Draft -> stringResource(R.string.reports_draft_marker)
+                is mv.mns.ngo.data.ReportStanding.Amended -> stringResource(R.string.reports_amended_marker, reportDate(standing.approvedOn),
+                    reportDate(standing.changedOn))
+                is mv.mns.ngo.data.ReportStanding.Approved -> null
+            },
+            notFinished = stringResource(R.string.reports_section_not_finished),
+            notWritten = stringResource(R.string.reports_not_written),
+            coverTitle = stringResource(R.string.reports_pdf_title, r.year),
+            registration = registration.ifBlank { null }?.let { stringResource(R.string.reports_pdf_registration, it) },
+            pdf = AnnualReportPdf.Words(stringResource(R.string.reports_pdf_contents), stringResource(R.string.reports_pdf_section),
+                stringResource(R.string.reports_pdf_page)),
+            rtl = androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
     }
-    val notFinished = stringResource(R.string.reports_section_not_finished)
+    val title = words.title
+    val marker = words.marker
     val parts = r.sections.mapIndexed { i, s ->
         val heading = "${i + 1}. ${s.title}"
-        (if (draft && s.id !in r.done) "$heading ($notFinished)" else heading) to r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) }
+        (if (draft && s.id !in r.done) "$heading (${words.notFinished})" else heading) to r.text(s.id).ifBlank { words.notWritten }
     }
     var status by remember { mutableStateOf<Int?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
@@ -703,13 +755,8 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
         }.fold({ R.string.reports_saved }, { R.string.export_failed })
     }
     // The official document (owner, 2026-12-20): cover, contents with pages, each section on its own pages, numbered.
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val coverTitle = stringResource(R.string.reports_pdf_title, r.year)
-    val registration = r.sections.firstOrNull { it.kind == mv.mns.ngo.data.ReportKind.ORGANISATION }?.registration.orEmpty()
-    val cover = listOfNotNull(registration.ifBlank { null }?.let { stringResource(R.string.reports_pdf_registration, it) }, marker)
-    val pdfWords = AnnualReportPdf.Words(stringResource(R.string.reports_pdf_contents), stringResource(R.string.reports_pdf_section),
-        stringResource(R.string.reports_pdf_page))
-    fun pdf(): ByteArray? = runCatching { AnnualReportPdf.make(look, design, orgName, coverTitle, cover, parts, pdfWords, rtl) }.getOrNull()
+    val cover = listOfNotNull(words.registration, marker)
+    fun pdf(): ByteArray? = runCatching { AnnualReportPdf.make(look, design, orgName, words.coverTitle, cover, parts, words.pdf, words.rtl) }.getOrNull()
     var pdfBytes by remember { mutableStateOf<ByteArray?>(null) }
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val bytes = pdfBytes
@@ -806,7 +853,7 @@ private fun blocks(words: String): String {
 @Composable
 private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Boolean, busy: Boolean, notice: Notice?, returnTo: String?,
                        onSection: (String?) -> Unit, onMove: (String, Int) -> Unit, onPaste: () -> Unit, onSaveStarter: () -> Unit,
-                       onDesign: (() -> Unit)? = null, onBack: () -> Unit) {
+                       onDesign: (() -> Unit)? = null, onBack: () -> Unit, language: String = "", onLanguage: (String) -> Unit = {}) {
     val change = stringResource(R.string.access_change)
     val rows = buildList {
         when {
@@ -814,6 +861,9 @@ private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Bool
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(if (year == null) R.string.reports_format_intro else R.string.reports_this_format_intro)))
+        // The report's own language (owner, 2026-12-28); a format saved before it was asked: the app's language, said so.
+        add(ClassicRow.Choice("language", stringResource(R.string.reports_language), REPORT_LANGUAGES, language.ifBlank { null }) { if (!busy) onLanguage(it) })
+        if (language.isBlank()) add(ClassicRow.Line("language-help", stringResource(R.string.reports_language_not_chosen)))
         if (!saved) {
             add(ClassicRow.Line("starter", stringResource(R.string.reports_format_starter)))
             add(ClassicRow.Action("use-starter", stringResource(R.string.reports_format_use_starter), ClassicRow.FILLED, enabled = !busy, onClick = onSaveStarter))
@@ -1009,7 +1059,7 @@ private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.Sec
         Filled.Ready(listOfNotNull(
             s.registeredOn.takeIf { it.isNotBlank() }?.let { stringResource(R.string.reports_fill_registered_on, name, it) },
             s.registration.takeIf { it.isNotBlank() }?.let { stringResource(R.string.reports_fill_registration_number, it) },
-            stringResource(R.string.reports_fill_period, name, Dates.shown("$year-01-01"), Dates.shown("$year-12-31"))))
+            stringResource(R.string.reports_fill_period, name, reportDate("$year-01-01"), reportDate("$year-12-31"))))
     }
     ReportKind.ACTIVITIES -> when {
         !membership.can(Permission.ViewActivities.id) -> Filled.NotAllowed(R.string.perm_activities_view_title)
@@ -1083,7 +1133,8 @@ internal sealed interface SectionRead {
 @Composable
 private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople: Boolean,
                         cache: androidx.compose.runtime.snapshots.SnapshotStateMap<String, SectionRead>): SectionRead {
-    val context = LocalContext.current
+    // What is read is turned into the report's words: in its own language.
+    val context = LocalContext.current.inLanguage(LocalReportLanguage.current)
     val key = "$year/${s.id}/${s.kind}/${s.group}/${s.scope}/${s.groups}"
     val reads = s.kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL, ReportKind.CLASSES) || (s.kind == ReportKind.MEMBERS && canPeople)
     LaunchedEffect(key, reads) {
@@ -1154,7 +1205,7 @@ internal fun meetingLines(context: android.content.Context, years: List<mv.mns.n
                 val decisions = m.decisions.filter { it.first !in c.leftOut }.map { it.second }
                 add("")
                 add(context.getString(if (m.kind == mv.mns.ngo.data.Meeting.ANNUAL) R.string.reports_fill_meeting_agm else R.string.reports_fill_meeting_n, i + 1))
-                add(context.getString(R.string.reports_fill_date, Dates.shown(m.date)))
+                add(context.getString(R.string.reports_fill_date, reportDate(context, m.date)))
                 add(if (m.total > 0) context.getString(R.string.reports_fill_attended_of, m.present, m.total) else context.getString(R.string.reports_fill_attended, m.present))
                 if (decisions.isEmpty()) add(context.getString(R.string.reports_fill_no_decisions))
                 else { add(context.getString(R.string.reports_fill_decisions_heading)); decisions.forEach { add("• $it") } }
@@ -1197,8 +1248,8 @@ internal fun committeeWords(context: android.content.Context, cy: mv.mns.ngo.dat
         else {
             add(context.getString(R.string.reports_fill_changes_heading))
             b.changes.forEach { c ->
-                add("• " + context.getString(R.string.reports_fill_served_as_until, c.name, c.position, Dates.shown(c.until)) +
-                    if (c.by.isNotBlank()) " " + context.getString(R.string.reports_fill_took_over, c.by, Dates.shown(c.from.ifBlank { c.until })) else "")
+                add("• " + context.getString(R.string.reports_fill_served_as_until, c.name, c.position, reportDate(context, c.until)) +
+                    if (c.by.isNotBlank()) " " + context.getString(R.string.reports_fill_took_over, c.by, reportDate(context, c.from.ifBlank { c.until })) else "")
             }
         }
         add("")
@@ -1303,9 +1354,9 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
         val approval = reportApproval(meetings, year)
         add(when {
             agm == null || approval == null -> s(R.string.reports_fill_approval_pending)
-            approval.how == mv.mns.ngo.data.Decision.BY_VOTE -> context.getString(R.string.reports_fill_approved_votes, Dates.shown(agm.date),
+            approval.how == mv.mns.ngo.data.Decision.BY_VOTE -> context.getString(R.string.reports_fill_approved_votes, reportDate(context, agm.date),
                 approval.inFavour + approval.against + approval.abstained, approval.inFavour, approval.against, approval.abstained)
-            else -> context.getString(R.string.reports_fill_approved_at, Dates.shown(agm.date), agm.present.size)
+            else -> context.getString(R.string.reports_fill_approved_at, reportDate(context, agm.date), agm.present.size)
         })
         if (!h?.now.isNullOrEmpty()) {
             add("")

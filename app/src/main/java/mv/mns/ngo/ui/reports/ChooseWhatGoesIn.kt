@@ -268,7 +268,12 @@ internal data class Sentence(val key: String, val draft: String, val words: Stri
  * choice), each with the committee's own words when edited. The same for the preview and for filling the section.
  */
 @Composable
-internal fun categorySentences(items: List<SortItem>, c: SectionChoices, cat: ReportCategory): List<Sentence> {
+internal fun categorySentences(items: List<SortItem>, c: SectionChoices, cat: ReportCategory): List<Sentence> =
+    // The report's sentences: in its own language (owner, 2026-12-28), in the preview here as in the section.
+    inReportLanguage { categorySentencesHere(items, c, cat) }
+
+@Composable
+private fun categorySentencesHere(items: List<SortItem>, c: SectionChoices, cat: ReportCategory): List<Sentence> {
     val underItems = items.filter { c.categoryOf(it.key)?.id == cat.id }
     if (underItems.isEmpty()) return emptyList()
     // Points the committee joined are one sentence each, whatever their kinds; the rest as the category says.

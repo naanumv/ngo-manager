@@ -91,7 +91,7 @@ fun draftFor(group: ReportGroup): String = when {
  */
 @Composable
 private fun pointDraft(group: ReportGroup): String {
-    val items = group.activities.sortedBy { it.date }.map { a -> stringResource(R.string.report_named_item, a.title.ifBlank { kindName(a.kind) }, Dates.shown(a.date)) }
+    val items = group.activities.sortedBy { it.date }.map { a -> stringResource(R.string.report_named_item, a.title.ifBlank { kindName(a.kind) }, mv.mns.ngo.ui.reports.reportDate(a.date)) }
     val head = if (group.partners.isEmpty()) group.point else group.point + ", " + stringResource(R.string.activity_with, joinNames(group.partners))
     return stringResource(R.string.report_point_sentence, head, joinNames(items))
 }
@@ -128,7 +128,7 @@ fun listLine(a: mv.mns.ngo.data.Activity): String {
         Activity.ATTENDED -> R.string.report_list_attended
         else -> R.string.report_list_took_part
     })
-    return stringResource(R.string.report_list_line, Dates.shown(a.date), what, how)
+    return stringResource(R.string.report_list_line, mv.mns.ngo.ui.reports.reportDate(a.date), what, how)
 }
 
 @Composable
@@ -153,10 +153,11 @@ private fun sameKindDraft(group: ReportGroup): String {
         if (group.places.isNotEmpty() && group.places.size <= 3 && !named) add(stringResource(R.string.report_in, joinNames(group.places)))
     }
     if (named) {
-        val items = group.activities.map { a -> stringResource(R.string.report_named_item, a.title.ifBlank { kindName(a.kind) }, Dates.shown(a.date)) }
+        val items = group.activities.map { a -> stringResource(R.string.report_named_item, a.title.ifBlank { kindName(a.kind) }, mv.mns.ngo.ui.reports.reportDate(a.date)) }
         return stringResource(R.string.report_sentence_items, parts.joinToString(" "), joinNames(items))
     }
-    val dates = group.dates.joinToString(", ") { Dates.shown(it) }
+    val inDhivehi = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language == "dv"
+    val dates = group.dates.joinToString(", ") { Dates.shown(it, inDhivehi) }
     return stringResource(R.string.report_sentence, parts.joinToString(" "), dates)
 }
 
@@ -198,7 +199,7 @@ private fun partHeading(group: ReportGroup): String {
 
 /** "Voting rights, 10 Mar 2026": an activity by its title (or kind) and date. */
 @Composable
-private fun activityName(a: Activity): String = a.title.ifBlank { kindName(a.kind) } + ", " + Dates.shown(a.date)
+private fun activityName(a: Activity): String = a.title.ifBlank { kindName(a.kind) } + ", " + mv.mns.ngo.ui.reports.reportDate(a.date)
 
 @Composable
 private fun groupByName(by: GroupBy): String = stringResource(

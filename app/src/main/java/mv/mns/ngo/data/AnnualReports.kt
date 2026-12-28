@@ -79,22 +79,26 @@ object ReportKind {
     val FILLS = setOf(ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, CLASSES, FINANCE, PLANS, APPROVAL)
 }
 
-/** The organisation's report format: its sections, in order. */
-data class ReportFormat(val sections: List<ReportSection>) {
+/**
+ * The organisation's report format: its sections, in order, and the report's own language ([language]: "dv", "en"; ""
+ * for a format saved before it was asked, written in the app's language as then). Owner, 2026-12-28: an organisation
+ * writes its report in its own language whatever language the app is in for the one writing it.
+ */
+data class ReportFormat(val sections: List<ReportSection>, val language: String = "") {
     fun move(id: String, by: Int): ReportFormat {
         val i = sections.indexOfFirst { it.id == id }
         val j = i + by
         if (i < 0 || j !in sections.indices) return this
         val list = sections.toMutableList()
         list[i] = sections[j].also { list[j] = sections[i] }
-        return ReportFormat(list)
+        return copy(sections = list)
     }
 
     fun with(section: ReportSection): ReportFormat =
-        if (sections.any { it.id == section.id }) ReportFormat(sections.map { if (it.id == section.id) section else it })
-        else ReportFormat(sections + section)
+        if (sections.any { it.id == section.id }) copy(sections = sections.map { if (it.id == section.id) section else it })
+        else copy(sections = sections + section)
 
-    fun without(id: String): ReportFormat = ReportFormat(sections.filter { it.id != id })
+    fun without(id: String): ReportFormat = copy(sections = sections.filter { it.id != id })
 
     companion object {
         /**
@@ -122,7 +126,9 @@ data class AnnualReport(
     val choices: Map<String, SectionChoices> = emptyMap(),
     /** The day it was last changed ("2026-02-11"), "" when not known: a change after the meeting that approved it is an
      *  amendment not yet approved (reviewer, 2026-12-27: the approval belongs to the version approved). */
-    val changedOn: String = ""
+    val changedOn: String = "",
+    /** Its own language, kept from the format it started with ([ReportFormat.language]); "" for the app's language. */
+    val language: String = ""
 ) {
     fun text(id: String): String = texts[id].orEmpty()
     fun choices(id: String): SectionChoices = choices[id] ?: SectionChoices()
@@ -412,7 +418,7 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
 
     /** The format, live; null when the organisation has not set one (the screen offers a starting one). */
     fun watchFormat(orgId: String): Flow<Result<ReportFormat?>> = formatDoc(orgId).watch { d ->
-        if (!d.exists()) null else ReportFormat(sectionsOf(d.get("sections")))
+        if (!d.exists()) null else ReportFormat(sectionsOf(d.get("sections")), d.getString("language").orEmpty())
     }
 
     fun watchReports(orgId: String): Flow<Result<List<AnnualReport>>> = reports(orgId).watch { s ->
@@ -433,15 +439,22 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
 
     suspend fun saveFormat(orgId: String, format: ReportFormat, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
-            .set(formatDoc(orgId), mapOf("sections" to format.sections.map(::writeSection), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            .set(formatDoc(orgId), mapOf("sections" to format.sections.map(::writeSection), "language" to format.language,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(history(orgId), historyEntry(actor, "member", "report.format", format.sections.size.toString()))
             .commit().await()
+    }
+
+    /** Changes the language one year's report is written in (its words already written stay as they are). */
+    suspend fun saveLanguage(orgId: String, year: String, language: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        reports(orgId).document(year).update(mapOf("language" to language, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
     }
 
     /** Starts [year]'s report with [format] as it is now (later changes to the format do not change it). */
     suspend fun start(orgId: String, year: String, format: ReportFormat, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
-            .set(reports(orgId).document(year), mapOf("year" to year, "sections" to format.sections.map(::writeSection),
+            .set(reports(orgId).document(year), mapOf("year" to year, "sections" to format.sections.map(::writeSection), "language" to format.language,
                 "texts" to emptyMap<String, String>(), "done" to emptyList<String>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(history(orgId), historyEntry(actor, "member", "report.started", year))
             .commit().await()
@@ -554,7 +567,8 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             done = (d["done"] as? List<*>).orEmpty().filterIsInstance<String>(),
             choices = (d["choices"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String) k to SectionChoices.read(v) else null }.toMap(),
             changedOn = (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate()
-                ?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(it) }.orEmpty()
+                ?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(it) }.orEmpty(),
+            language = d["language"] as? String ?: ""
         )
     }
 }
