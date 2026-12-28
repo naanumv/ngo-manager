@@ -7112,7 +7112,7 @@
         <item quantity="one">%1$s, kept by %2$d</item>
         <item quantity="other">%1$s, kept by %2$d</item>
     </plurals>
-    <string name="inventory_count_unit">%1$d %2$s</string>
+    <string name="inventory_count_unit" translatable="false">%1$d %2$s</string>
     <string name="inventory_serial_said">Number: %1$s</string>
     <string name="inventory_receive">Record what was received</string>
     <string name="inventory_give">Give out</string>
@@ -7120,7 +7120,7 @@
     <string name="inventory_lose">Lost, damaged or used up</string>
     <string name="inventory_count_right">Put a count right</string>
     <string name="inventory_holders">Who keeps them</string>
-    <string name="inventory_holder_line">%1$s: %2$s</string>
+    <string name="inventory_holder_line" translatable="false">%1$s: %2$s</string>
     <string name="inventory_moves">Every movement</string>
     <string name="inventory_moves_yours">Your movements</string>
     <string name="inventory_no_moves">Nothing recorded yet.</string>
@@ -7232,7 +7232,7 @@
     <string name="quiz_fig_best">Best score</string>
     <string name="quiz_score_of">%1$d of %2$d</string>
     <string name="quiz_winners">Winners</string>
-    <string name="quiz_place_line">%1$d. %2$s: %3$d</string>
+    <string name="quiz_place_line" translatable="false">%1$d. %2$s: %3$d</string>
     <string name="quiz_right_answers">The right answers</string>
     <string name="quiz_right_is">The right answer: %1$s.</string>
     <string name="quiz_you_got_it">You chose it.</string>
