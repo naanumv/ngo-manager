@@ -106,6 +106,23 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-28, morning (for build 284)
+- Home: one "On now" part right after one's name: live meetings (opening the live page, "Join on Google Meet" etc. when
+  online) and one's classes on now (opening the class), "On now: N at the same time" when several; classes' excuses
+  and terms to start moved under "Needs you today" (their own headings removed).
+- Live meeting page: at-a-glance cards (Present x of y, Discussed, Decisions), the state line toned and live, Join as
+  the main button, Leave quiet.
+- Account read again each time the app opens (Auth.refreshQuietly): a password added from the emailed link shows
+  "Change your password" at once. Google and password are one Firebase account per email.
+- Inventory (new feature "inventory", owner's design, choice A): things (counted, or kept one by one with a number),
+  holders (member record ids via selfLinks, or a place/someone outside "x:..."), movements in inventoryMoves (received
+  from a source, given out to a member/person/at an activity, passed on, lost/damaged/used up, count put right), saved
+  in one transaction with the counts. Rights inventory.view / inventory.edit (view includes people.list); a holder
+  without them sees what they keep and records giving out, passing on or losing only from their own (rules check the
+  counts against the movement). The tool is on Home for everyone where the feature is on. An activity's page lists
+  what Inventory recorded at it. Clear test entries clears it. Rules tests 278.
+  Not yet: choosing the Finance entry a thing was bought with (the field is kept), donors' page.
+
 ## 2026-12-28 (for build 283; translator round 44, 11 texts, before building)
 - Owner's recording of 282: Add to Activities found (top of an approved meeting's minutes).
 - Joint meeting rows in a committee's list read as its own meetings: name first, then date, then "Kept by" (jointRow).

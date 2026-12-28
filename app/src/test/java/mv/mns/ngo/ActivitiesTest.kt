@@ -428,4 +428,14 @@ class ActivitiesTest {
         compose.onNodeWithText("Don't add it").performScrollTo().performClick()
         org.junit.Assert.assertTrue(dropped)
     }
+
+    @Test
+    fun anActivityShowsWhatInventoryRecordedAtIt() {
+        // Owner, 2026-12-28: one central record, read here rather than copied.
+        val activity = Activity("a1", "2026-12-21", "@meeting", Activity.HELD, title = "Awareness day")
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.activities.ActivityDetailsScreen(activity, false, false, null, {}, {}, {}, {},
+            things = listOf("T-shirts: 5 given out")) } }
+        compose.onNodeWithText("Things from the inventory", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("T-shirts: 5 given out", useUnmergedTree = true).assertExists()
+    }
 }

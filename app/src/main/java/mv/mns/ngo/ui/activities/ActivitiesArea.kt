@@ -162,7 +162,14 @@ fun ActivitiesArea(
                 if (mv.mns.ngo.data.Certificates.TOOK_PART in certificateKinds) certificatesSource.watchFrom(orgId, mv.mns.ngo.data.Certificates.FROM_ACTIVITY, shown.activity.id,
                     mv.mns.ngo.data.Certificates.TOOK_PART).collect { a -> a.getOrNull()?.let { certificatesGiven = it } }
             }
+            // What Inventory recorded at this activity: the same movements, read here, not copied (owner, 2026-12-28).
+            var things by remember(shown.activity.id) { mutableStateOf<List<mv.mns.ngo.data.ThingMove>>(emptyList()) }
+            if (membership.has(mv.mns.ngo.data.Feature.Inventory) && membership.can(Permission.ViewInventory.id)) LaunchedEffect(shown.activity.id) {
+                mv.mns.ngo.data.InventorySource().watchAtActivity(orgId, shown.activity.id).collect { r -> r.getOrNull()?.let { things = it } }
+            }
             ActivityDetailsScreen(
+                things = things.map { m -> androidx.compose.ui.res.stringResource(if (m.kind == mv.mns.ngo.data.ThingMove.RECEIVED) R.string.activity_thing_received else R.string.activity_thing_given,
+                    m.itemName, m.count) },
                 certificates = if (certificateKinds.isNotEmpty() && without.isNotEmpty())
                     androidx.compose.ui.res.pluralStringResource(R.plurals.activity_certificates_give, without.size, without.size) else null,
                 onCertificates = { go(Place.Certificates(shown.activity)) },

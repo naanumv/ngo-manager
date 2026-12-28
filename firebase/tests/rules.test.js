@@ -563,6 +563,54 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a10`), activity(owner, {})));
   });
 
+  it("inventory: keepers record everything; a member holding some gives out, passes on or loses only what they hold (owner, 2026-12-28)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "activities", "inventory"] });
+      await setDoc(doc(db, `organizations/${ORG}/selfLinks/${member.email}`), { member: "p1", updatedBy: "seed", updatedAt: new Date() });
+    });
+    const thing = `organizations/${ORG}/inventory/t1`;
+    const base = { name: "T-shirts", single: false, unit: "pieces", serial: "", note: "" };
+    // Not added by someone without the right; added by a keeper, with no counts.
+    await assertFails(setDoc(doc(as(member), thing), { ...base, counts: {}, names: {}, holderKeys: [], total: 0, lastMove: "", ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(owner), thing), { ...base, counts: {}, names: {}, holderKeys: [], total: 0, lastMove: "", ...stamp(owner) }));
+    // move: the thing and its movement together, as the app saves them.
+    const move = async (person, id, m, after) => {
+      const db = as(person); const b = writeBatch(db);
+      b.update(doc(db, thing), { ...after, lastMove: id, ...stamp(person) });
+      b.set(doc(db, `organizations/${ORG}/inventoryMoves/${id}`), { item: "t1", itemName: "T-shirts", date: "2026-12-28", from: "", fromName: "",
+        to: "", toName: "", recipient: "", recipientName: "", source: "", entry: "", activity: "", activityName: "", note: "", byName: "x", ...m, ...stamp(person) });
+      return b.commit();
+    };
+    // A keeper receives 50, 20 kept by the member (p1) and 30 by the store.
+    await assertSucceeds(move(owner, "m1", { kind: "received", count: 50, to: "p1", toName: "Ali" },
+      { counts: { p1: 20, "x:store": 30 }, names: { p1: "Ali", "x:store": "Store" }, holderKeys: ["p1", "x:store"], total: 50 }));
+    // The member reads what they hold; someone holding none does not.
+    await assertSucceeds(getDoc(doc(as(member), thing)));
+    await assertFails(getDoc(doc(as(treasurer), thing)));
+    // The member gives out 5 of their own.
+    await assertSucceeds(move(member, "m2", { kind: "given", count: 5, from: "p1", recipientName: "New member" },
+      { counts: { p1: 15, "x:store": 30 }, names: { p1: "Ali", "x:store": "Store" }, holderKeys: ["p1", "x:store"], total: 45 }));
+    // Not more than said, not out of the store's, not the total kept the same when giving out, not as a keeper's "received".
+    await assertFails(move(member, "m3", { kind: "given", count: 2, from: "p1" },
+      { counts: { p1: 10, "x:store": 30 }, names: { p1: "Ali", "x:store": "Store" }, holderKeys: ["p1", "x:store"], total: 40 }));
+    await assertFails(move(member, "m4", { kind: "given", count: 5, from: "x:store" },
+      { counts: { p1: 15, "x:store": 25 }, names: { p1: "Ali", "x:store": "Store" }, holderKeys: ["p1", "x:store"], total: 40 }));
+    await assertFails(move(member, "m5", { kind: "given", count: 5, from: "p1" },
+      { counts: { p1: 10, "x:store": 30 }, names: { p1: "Ali", "x:store": "Store" }, holderKeys: ["p1", "x:store"], total: 45 }));
+    await assertFails(move(member, "m6", { kind: "received", count: 5, to: "p1" },
+      { counts: { p1: 20, "x:store": 30 }, names: { p1: "Ali", "x:store": "Store" }, holderKeys: ["p1", "x:store"], total: 50 }));
+    // Passing 3 on to another member: theirs goes up by as many, the total stays.
+    await assertSucceeds(move(member, "m7", { kind: "passed", count: 3, from: "p1", to: "p2", toName: "Aisha" },
+      { counts: { p1: 12, p2: 3, "x:store": 30 }, names: { p1: "Ali", p2: "Aisha", "x:store": "Store" }, holderKeys: ["p1", "p2", "x:store"], total: 45 }));
+    // The member reads their own movements, not the others'; a movement is never changed.
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/inventoryMoves/m2`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/inventoryMoves/m1`)));
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/inventoryMoves/m1`), { count: 60, ...stamp(owner) }));
+    // A thing kept one by one is never more than one.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/inventory/t2`), { ...base, name: "Laptop", single: true, counts: {}, names: {}, holderKeys: [], total: 2, lastMove: "", ...stamp(owner) }));
+  });
+
   it("a committee's person who cannot record activities sends a held meeting to Activities, once; those who record them add it or let it go (owner, 2026-12-27)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

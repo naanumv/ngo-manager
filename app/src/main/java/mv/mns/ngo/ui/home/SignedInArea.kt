@@ -490,6 +490,8 @@ fun SignedInArea(
             startTask = taskStart)
     } else if (current != null && tool == TOOL_FEES && current.can(Permission.RecordFees.id)) {
         mv.mns.ngo.ui.fees.FeesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
+    } else if (current != null && tool == TOOL_INVENTORY && current.has(mv.mns.ngo.data.Feature.Inventory)) {
+        mv.mns.ngo.ui.inventory.InventoryArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
@@ -723,6 +725,7 @@ private fun postsInOf(m: Membership, actor: Actor, mine: List<mv.mns.ngo.data.Gr
 private const val TOOL_NOTES = "notes"
 private const val TOOL_TASKS = "tasks"
 private const val TOOL_FEES = "fees"
+private const val TOOL_INVENTORY = "inventory"
 private const val TOOL_CLASSES = "classes"
 // Home says at most this many new notices; the board has them all.
 private const val MAX_NOTICES = 5
@@ -811,6 +814,8 @@ private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, ope
     if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
     // Fees: those who record payments (each member sees their own fee card in My details).
     if (m.can(Permission.RecordFees.id)) add(HomeTool(TOOL_FEES, R.string.fees_heading, R.string.fees_entry_detail) { open(TOOL_FEES) })
+    // Inventory: everyone where it is on, since any member may hold some of the organisation's things (owner, 2026-12-28).
+    if (m.has(mv.mns.ngo.data.Feature.Inventory)) add(HomeTool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail) { open(TOOL_INVENTORY) })
     if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
     if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })

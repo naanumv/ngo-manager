@@ -304,7 +304,9 @@ fun ActivityDetailsScreen(
     form: MemberForm = MemberForm(emptyList()),
     /** Certificates for those who took part (owner, 2026-12-18), for one who may give them; null otherwise. */
     certificates: String? = null,
-    onCertificates: () -> Unit = {}
+    onCertificates: () -> Unit = {},
+    /** What was given out or received at it, from Inventory (owner, 2026-12-28), for one who may see Inventory. */
+    things: List<String> = emptyList()
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Page(top = { Heading(activity.title.ifBlank { kindName(activity.kind) }) }) {
@@ -322,6 +324,7 @@ fun ActivityDetailsScreen(
             if (activity.guestNames.isNotEmpty()) add(stringResource(R.string.activity_guests) to activity.guestNames.joinToString(", "))
             activity.reached?.let { add(stringResource(R.string.activity_reach_heading) to reachedWords(it)) }
             if (activity.notes.isNotBlank()) add(stringResource(R.string.activity_notes) to activity.notes)
+            if (things.isNotEmpty()) add(stringResource(R.string.activity_things) to things.joinToString(". "))
         }
         Section {
             rows.forEachIndexed { index, (label, value) ->

@@ -225,7 +225,14 @@ fun LiveMeetingArea(
             add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
             return@buildList
         }
-        add(ClassicRow.Line("state", liveState(m)))
+        add(ClassicRow.Line("state", liveState(m), tone = ClassicRow.WAIT, live = true))
+        // The meeting at a glance, as on a held meeting's page (owner, 2026-12-28: the live page lacked it): updated as
+        // people are marked and things are discussed and decided.
+        val presentNow = people.count { m.markOf(it.first) == Meeting.PRESENT || m.markOf(it.first) == Meeting.LATE }
+        add(ClassicRow.Figures("figures", listOf(
+            ClassicRow.Figure(stringResource(R.string.meeting_fig_present), stringResource(R.string.meeting_fig_of, presentNow, people.size)),
+            ClassicRow.Figure(stringResource(R.string.meeting_fig_discussed), m.discussed.size.toString()),
+            ClassicRow.Figure(stringResource(R.string.meeting_fig_decisions), m.decisions.size.toString()))))
         // Still open from an earlier day, its chair away (owner, 2026-10-31: the chair was handed
         // to someone who then fell ill): another chair takes it, to end it.
         if (!runs && rights.canStart && m.date < Conditions.today() && m.chairOfferTo.isEmpty()) {
@@ -237,7 +244,8 @@ fun LiveMeetingArea(
         }
         if (myKey != null) add(ClassicRow.Line("me", stringResource(R.string.live_you_are, markWords(m.markOf(myKey)))))
         m.joinLink?.takeIf { m.whereKind != Meeting.IN_PERSON }?.let { url ->
-            add(ClassicRow.Action("join", stringResource(R.string.meeting_join_on, Minutes.serviceOf(url))) { runCatching { uriHandler.openUri(url) } })
+            // The first thing one does at an online meeting: the main button.
+            add(ClassicRow.Action("join", stringResource(R.string.meeting_join_on, Minutes.serviceOf(url)), ClassicRow.FILLED) { runCatching { uriHandler.openUri(url) } })
         }
 
         // The vote open now: what it is about, how many have voted, and the buttons to vote.
@@ -427,7 +435,7 @@ fun LiveMeetingArea(
                 add(ClassicRow.Action("end-no", stringResource(R.string.live_end_not_yet)) { ending = false })
             }
         }
-        add(ClassicRow.Action("back", stringResource(R.string.live_leave), onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(R.string.live_leave), ClassicRow.QUIET, onClick = onBack))
     }
     ClassicPage(top = { Heading(stringResource(R.string.live_heading, group.name)) }, rows = rows)
 }

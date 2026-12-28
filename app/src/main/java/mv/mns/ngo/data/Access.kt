@@ -80,6 +80,9 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     /** Fees (owner, 2026-12-19): record payments and see everyone's fee cards; set the fees (which includes recording). */
     RecordFees("fees.record", PermissionArea.Fees, R.string.perm_fees_record_title, R.string.perm_fees_record_description),
     SetUpFees("fees.setup", PermissionArea.Fees, R.string.perm_fees_setup_title, R.string.perm_fees_setup_description),
+    /** Inventory (owner, 2026-12-28): see all of it; record everything. Holders see and record their own without these. */
+    ViewInventory("inventory.view", PermissionArea.Inventory, R.string.perm_inventory_view_title, R.string.perm_inventory_view_description),
+    EditInventory("inventory.edit", PermissionArea.Inventory, R.string.perm_inventory_edit_title, R.string.perm_inventory_edit_description),
     // Certificates by kind (owner, 2026-12-18), each given to a person, a position or a committee: those for classes to
     // the education committee, those for places won to the quiz committee... A class's keepers give its students
     // certificates of completion without any of these. Ids are "certificates." and the kind (Certificates.KINDS).
@@ -121,6 +124,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         ManageTasks -> listOf(GiveTasks)
         SetUpFees -> listOf(RecordFees)
         RecordFees -> listOf(ListPeople)
+        EditInventory -> listOf(ViewInventory)
+        ViewInventory -> listOf(ListPeople)
         else -> emptyList()
     }
 
@@ -153,6 +158,7 @@ enum class PermissionArea(val title: Int) {
     Classes(R.string.perm_area_classes),
     Tasks(R.string.perm_area_tasks),
     Fees(R.string.perm_area_fees),
+    Inventory(R.string.perm_area_inventory),
     Certificates(R.string.perm_area_certificates),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
