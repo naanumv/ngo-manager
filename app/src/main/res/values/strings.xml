@@ -7588,4 +7588,22 @@
     <string name="reports_ministry_10">Finance details</string>
     <string name="reports_ministry_11">Plans for next year, with their budgets</string>
     <string name="reports_ministry_12">Approval of the report, and signatures</string>
+    <string name="choose_sorting_list">Bring in a sorting list</string>
+    <string name="choose_sorting_list_how">Write each group\'s name on a line of its own, then its activities under it, one on each line, starting with the date. The app finds each activity of %1$s by its date and title. Put activities that should not be in the report under a group named Leave out. Nothing changes until you press Place them.</string>
+    <string name="choose_sorting_list_example">Education\n%1$s-03-05, Arabic class\n\nAwareness\n%1$s-07-31, Awareness camp 1\n%1$s-10-10, Awareness camp 2\n\nLeave out\n%1$s-01-04, Test entry</string>
+    <string name="choose_sorting_list_paste">Or paste the list here</string>
+    <plurals name="choose_sorting_list_placed">
+        <item quantity="one">%1$d activity found.</item>
+        <item quantity="other">%1$d activities found.</item>
+    </plurals>
+    <string name="choose_sorting_list_group">%1$s: %2$s</string>
+    <plurals name="choose_sorting_list_left_out">
+        <item quantity="one">Left out of the report: %1$d activity</item>
+        <item quantity="other">Left out of the report: %1$d activities</item>
+    </plurals>
+    <plurals name="choose_sorting_list_not_found">
+        <item quantity="one">No activity was found for %1$d line. Check its date and title:</item>
+        <item quantity="other">No activity was found for %1$d lines. Check their dates and titles:</item>
+    </plurals>
+    <string name="choose_sorting_list_place">Place them</string>
 </resources>

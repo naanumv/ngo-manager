@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import mv.mns.ngo.data.ReportBuilder
 import mv.mns.ngo.data.ReportCategory
 import mv.mns.ngo.data.ReportGroup
 import mv.mns.ngo.data.SectionChoices
+import mv.mns.ngo.data.SortingList
 import mv.mns.ngo.data.SortItem
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -110,6 +112,8 @@ private sealed interface Step {
     data object Categories : Step
     /** Ticking several items, then putting them under one category in one step. */
     data object Tick : Step
+    /** A sorting list written as a document, brought in and placed in one step ([SortingList]). */
+    data object FromList : Step
     /** Editing one sentence of the report ([key]: its category and group). */
     data class Words(val key: String, val categoryId: String) : Step
     /**
@@ -160,6 +164,7 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
                 onTogether = { saver.write(c.copy(together = it)) },
                 onCategoryTogether = { id, on -> returnTo = "t-$id"; saver.write(c.copy(categoryTogether = c.categoryTogether + (id to on))) },
                 onTick = { returnTo = "tick"; tickedMoved = null; step = Step.Tick },
+                onList = { returnTo = "list"; step = Step.FromList },
                 onAreas = { returnTo = "areas"; saver.write(ActivitySort.placedByArea(items, c)) },
                 onWords = { key, catId -> returnTo = key; step = Step.Words(key, catId) },
                 onItem = { key -> returnTo = key; step = Step.Sort(key, single = true) },
@@ -223,6 +228,11 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
                     step = shown.back
                 }
             }, onCancel = { step = shown.back })
+        }
+        Step.FromList -> {
+            val back = { step = Step.Overview }
+            BackHandler(onBack = back)
+            SortingListPage(year, activities, saver.problem, onPlace = { read -> saver.write(SortingList.applied(read, c)); back() }, onBack = back)
         }
         Step.Categories -> {
             BackHandler { step = Step.Overview }
@@ -311,7 +321,7 @@ private fun itemDraft(item: SortItem): String = mv.mns.ngo.ui.activities.draftFo
 @Composable
 private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, problem: Int?, lastYear: List<String>, returnTo: String?,
                      onSort: () -> Unit, onLastYear: () -> Unit, onNew: () -> Unit, onCategories: () -> Unit, onTogether: (Boolean) -> Unit,
-                     onCategoryTogether: (String, Boolean) -> Unit, onTick: () -> Unit, onAreas: () -> Unit, onWords: (String, String) -> Unit,
+                     onCategoryTogether: (String, Boolean) -> Unit, onTick: () -> Unit, onList: () -> Unit, onAreas: () -> Unit, onWords: (String, String) -> Unit,
                      onItem: (String) -> Unit, onJoin: (String, String?, Pair<String, List<String>>?) -> Unit,
                      onFullList: (String) -> Unit, onCounts: (Boolean) -> Unit, onBack: () -> Unit) {
     val editWords = stringResource(R.string.choose_edit_words)
@@ -336,6 +346,8 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
         if (withArea.isNotEmpty()) add(ClassicRow.Action("areas", pluralStringResource(R.plurals.choose_by_area, withArea.size, withArea.size),
             ClassicRow.FILLED, onClick = onAreas))
         if (items.isNotEmpty()) add(ClassicRow.Action("tick", stringResource(R.string.choose_tick_several), onClick = onTick))
+        // A whole year sorted at once from a list written as a document (owner, 2026-12-28).
+        if (items.isNotEmpty()) add(ClassicRow.Action("list", stringResource(R.string.choose_sorting_list), onClick = onList))
         // Joining is said where it is decided, not only in a checkbox's help (owner's test of 124).
         add(ClassicRow.Line("joining", stringResource(R.string.choose_joining_explained)))
         if (c.categories.isEmpty() && lastYear.isNotEmpty())
@@ -740,4 +752,62 @@ private fun JoinPage(categoryName: String, under: List<SortItem>, c: SectionChoi
         ChoiceHeading(stringResource(if (point == null) R.string.choose_join_heading else R.string.choose_join_change_heading))
         TextInput(name, { name = it }, stringResource(R.string.choose_join_name), help = stringResource(R.string.choose_join_name_help))
     }, rows = rows, focusId = if (problem != null) "problem" else null, findable = false)
+}
+
+/**
+ * Bringing in a sorting list (owner, 2026-12-28): how to write it, with an example; a Word or text file, or the list
+ * pasted; Check says how many activities each group gets and every line no activity was found for; nothing changes
+ * until "Place them" is pressed.
+ */
+@Composable
+private fun SortingListPage(year: String, activities: List<Activity>, problem: Int?, onPlace: (SortingList.Read) -> Unit, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+    var fileName by rememberSaveable { mutableStateOf<String?>(null) }
+    var unreadable by remember { mutableStateOf(false) }
+    var read by remember { mutableStateOf<SortingList.Read?>(null) }
+    val chooseFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            text = if (bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte())
+                mv.mns.ngo.ui.home.SharedContent.docxText(bytes).orEmpty() else bytes.toString(Charsets.UTF_8)
+            fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
+            read = SortingList.read(text, activities)
+            unreadable = false
+        }.onFailure { unreadable = true }
+    }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    mv.mns.ngo.ui.Page(top = { ChoiceHeading(stringResource(R.string.choose_sorting_list)) }) {
+        problem?.let { mv.mns.ngo.ui.StatusText(stringResource(it), isError = true, paragraph) }
+        Text(stringResource(R.string.choose_sorting_list_how, year), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        mv.mns.ngo.ui.SectionTitle(stringResource(R.string.quiz_import_example_title))
+        Text(stringResource(R.string.choose_sorting_list_example, year), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        mv.mns.ngo.ui.SectionTitle(stringResource(R.string.import_add_heading))
+        fileName?.let { Text(stringResource(R.string.import_file_name, it), style = MaterialTheme.typography.bodyLarge, modifier = paragraph) }
+        Button(onClick = { chooseFile.launch(arrayOf("text/plain", mv.mns.ngo.ui.home.SharedContent.DOCX, "application/octet-stream")) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_file)) }
+        mv.mns.ngo.ui.TextInput(text, { text = it; read = null }, stringResource(R.string.choose_sorting_list_paste), kind = mv.mns.ngo.ui.InputKind.Lines)
+        if (unreadable) mv.mns.ngo.ui.StatusText(stringResource(R.string.import_file_unreadable), isError = true, paragraph)
+        OutlinedButton(onClick = { read = SortingList.read(text, activities) }, enabled = text.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_check)) }
+        read?.let { r ->
+            mv.mns.ngo.ui.SectionTitle(stringResource(R.string.import_check_heading))
+            mv.mns.ngo.ui.StatusText(pluralStringResource(R.plurals.choose_sorting_list_placed, r.placed, r.placed),
+                isError = r.placed == 0, paragraph)
+            r.groups.forEach { g ->
+                Text(if (g.leaveOut) pluralStringResource(R.plurals.choose_sorting_list_left_out, g.items.size, g.items.size)
+                    else stringResource(R.string.choose_sorting_list_group, g.name, pluralStringResource(R.plurals.choose_activities_count, g.items.size, g.items.size)),
+                    style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+            }
+            if (r.notFound.isNotEmpty()) {
+                mv.mns.ngo.ui.StatusText(pluralStringResource(R.plurals.choose_sorting_list_not_found, r.notFound.size, r.notFound.size), isError = true, paragraph)
+                r.notFound.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = paragraph) }
+            }
+            if (r.placed > 0) Button(onClick = { onPlace(r) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.choose_sorting_list_place))
+            }
+        }
+        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+    }
 }
