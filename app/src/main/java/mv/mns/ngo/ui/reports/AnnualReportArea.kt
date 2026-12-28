@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -577,6 +578,14 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
     LaunchedEffect(focusChoose) { if (focusChoose && choose != null) runCatching { chooseFocus.requestFocus() } }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     fun change(new: String) { text = new; onDraft(new) }
+    // Read, and changed, one paragraph at a time (owner, 2026-12-28): like the notice board, instead of moving through
+    // one long box.
+    var byParagraph by rememberSaveable(s.id) { mutableStateOf(false) }
+    if (byParagraph) {
+        BackHandler { byParagraph = false }
+        ParagraphsPage(s.title, text, canEdit && theirs == null, busy, onChange = { change(it) }, onClose = { byParagraph = false })
+        return
+    }
     // Saved a moment after typing stops (owner, 2026-12-18: live), unless someone else's words wait to be put together.
     LaunchedEffect(text, theirs, saved) {
         if (!canEdit || theirs != null || text.trim() == saved) return@LaunchedEffect
@@ -609,6 +618,9 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
             OutlinedButton(onClick = onJoined, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.report_joined_words))
             }
+        }
+        if (text.isNotBlank()) Button(onClick = { byParagraph = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.reports_by_paragraph))
         }
         Text(stringResource(R.string.reports_kind_is, reportKindName(s.kind)), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         if (s.help.isNotBlank()) Text(stringResource(R.string.reports_help_is, s.help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
@@ -657,7 +669,9 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
                             }
                         }
                     }
-                    if (filled.lines.isEmpty()) StatusText(stringResource(R.string.reports_fill_nothing), isError = false, paragraph)
+                    // Records waiting to be sorted are not "nothing" (reviewer, 2026-12-28: it said both at once).
+                    if (filled.lines.isEmpty()) StatusText(stringResource(if (choose != null) R.string.reports_fill_sort_first else R.string.reports_fill_nothing),
+                        isError = false, paragraph)
                     if (filledNow) StatusText(stringResource(R.string.reports_filled), isError = false, paragraph)
                 }
                 filled is Filled.NotAllowed -> StatusText(stringResource(R.string.reports_fill_not_allowed, stringResource(filled.who)), isError = false, paragraph)
@@ -766,11 +780,12 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
     }
     val lines = parts.flatMap { (heading, words) -> listOf(heading) + words.lines().map { spokenLine(it) } }
     mv.mns.ngo.ui.meetings.MinutesPage(title, lines, marker, onBack = onBack,
-        first = ClassicRow.Action("save-pdf", stringResource(R.string.reports_save_pdf), ClassicRow.FILLED) {
+        // A draft is saved and shared as a draft (reviewer, 2026-12-28: it said "official" before approval).
+        first = ClassicRow.Action("save-pdf", stringResource(if (draft) R.string.reports_save_draft_pdf else R.string.reports_save_pdf), ClassicRow.FILLED) {
             pdf()?.let { pdfBytes = it; savePdf.launch("$title.pdf") } ?: run { status = R.string.export_failed }
         },
         extra = listOf(
-            ClassicRow.Action("share-pdf", stringResource(R.string.reports_share_pdf)) {
+            ClassicRow.Action("share-pdf", stringResource(if (draft) R.string.reports_share_draft_pdf else R.string.reports_share_pdf)) {
                 pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
             },
             ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.doc") }),
@@ -1500,4 +1515,61 @@ private fun ReportDesignPage(design: mv.mns.ngo.data.DocDesign, look: mv.mns.ngo
             Text(stringResource(R.string.reports_back))
         }
     }
+}
+
+/** A section's words in paragraphs: blank lines part them; words with none are parted by their lines. */
+internal object Paragraphs {
+    private val BLANK = Regex("\\n\\s*\\n")
+
+    fun of(text: String): Pair<List<String>, String> {
+        val blocks = text.trim().split(BLANK).map { it.trim() }.filter { it.isNotEmpty() }
+        return if (blocks.size == 1 && blocks[0].contains('\n')) blocks[0].lines().map { it.trim() }.filter { it.isNotEmpty() } to "\n"
+        else blocks to "\n\n"
+    }
+
+    /** [text] with paragraph [index] made [new] (removed when blank), the rest exactly as they were. */
+    fun changed(text: String, index: Int, new: String): String {
+        val (parts, joint) = of(text)
+        return parts.toMutableList().apply { if (new.isBlank()) removeAt(index) else set(index, new.trim()) }.joinToString(joint)
+    }
+}
+
+/**
+ * The section read paragraph by paragraph (owner, 2026-12-28): each one item, said with its place ("Paragraph 2 of 7"),
+ * swiped through one at a time; tapping one opens just it to change, or remove. Saved as the whole words are.
+ */
+@Composable
+private fun ParagraphsPage(title: String, text: String, canEdit: Boolean, busy: Boolean, onChange: (String) -> Unit, onClose: () -> Unit) {
+    val (parts, _) = Paragraphs.of(text)
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var lastEdited by rememberSaveable { mutableStateOf<Int?>(null) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+    val open = editing
+    if (open != null && open < parts.size) {
+        var words by rememberSaveable(open) { mutableStateOf(parts[open]) }
+        BackHandler { editing = null }
+        Page(top = { ReportHeading(stringResource(R.string.reports_paragraph_of, open + 1, parts.size)) }) {
+            TextInput(words, { words = it }, stringResource(R.string.reports_paragraph_words), kind = InputKind.Lines, enabled = !busy)
+            Button(onClick = { onChange(Paragraphs.changed(text, open, words)); lastEdited = open; notice = R.string.reports_paragraph_saved; editing = null },
+                enabled = !busy && words.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_paragraph_save)) }
+            OutlinedButton(onClick = { editing = null }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+            TextButton(onClick = { onChange(Paragraphs.changed(text, open, "")); lastEdited = null; notice = R.string.reports_paragraph_removed; editing = null },
+                enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.reports_paragraph_remove), color = MaterialTheme.colorScheme.error)
+            }
+        }
+        return
+    }
+    val rows = buildList {
+        add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.reports_whole_text), onClick = onClose))
+        notice?.let { add(ClassicRow.Line("notice", stringResource(it), live = true)) }
+        parts.forEachIndexed { i, p ->
+            val said = stringResource(R.string.reports_paragraph_of, i + 1, parts.size)
+            if (canEdit) add(ClassicRow.Item("p$i", p, said, stringResource(R.string.reports_paragraph_change), onClick = { editing = i }))
+            else add(ClassicRow.Line("p$i", "$said. $p"))
+        }
+    }
+    ClassicPage(top = { ReportHeading(title) }, rows = rows, focusId = lastEdited?.let { "p$it" })
 }

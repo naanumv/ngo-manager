@@ -568,7 +568,7 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(member), path), { name: "Treasurer", ...stamp(member) }));
     await assertFails(setDoc(doc(as(owner), path), { name: "Treasurer", permissions: ["x"], ...stamp(owner) }));
     await assertFails(setDoc(doc(as(owner), path), { name: "", ...stamp(owner) }));
-    await assertSucceeds(setDoc(doc(as(owner), path), { name: "Treasurer", person: "p7", ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), path), { name: "Treasurer", person: "p7", member: "m3", ...stamp(owner) }));
     await assertSucceeds(getDoc(doc(as(member), path)));
     await assertFails(getDoc(doc(as(stranger), path)));
     await assertFails(deleteDoc(doc(as(member), path)));

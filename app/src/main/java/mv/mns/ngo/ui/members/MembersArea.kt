@@ -112,10 +112,10 @@ fun MembersArea(
     /** Opened in People with Members shown: People's choice of group, on the list (see [MembersListScreen]). */
     groupChoice: mv.mns.ngo.ui.ClassicRow.Choice? = null,
     /**
-     * Those this person may start a chat with, by member id (owner, 2026-12-28: "Send a message" on a member's page), and
-     * the chat itself ([chatWith]: their email, name, and Back); empty and null without Messages.
+     * Whether this person may start a chat with whom (owner, 2026-12-28: "Send a message" on a member's page), and the
+     * chat itself ([chatWith]: their email, name, and Back); null without Messages.
      */
-    reachable: Map<String, Pair<String, String>> = emptyMap(),
+    chatReach: mv.mns.ngo.ui.messages.ChatReach? = null,
     chatWith: (@Composable (email: String, name: String, back: () -> Unit) -> Unit)? = null
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
@@ -521,7 +521,9 @@ fun MembersArea(
                 peopleAnswers = if (canSeeDetails && sharedAsked.isNotEmpty()) Triple(peopleForm, sharedAsked, shared + sharedSensitive) else null,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 photo = memberPhoto,
-                onMessage = if (chatWith == null) null else reachable[shown.person.id]?.let { (email, name) -> { go(Place.Chat(shown.person, email, name)) } },
+                onMessage = (chatReach?.offer(listOf(shown.person.id)) as? mv.mns.ngo.ui.messages.ChatReach.Offer.Write)
+                    ?.takeIf { chatWith != null }?.let { w -> { go(Place.Chat(shown.person, w.email, w.name)) } },
+                messageNote = mv.mns.ngo.ui.messages.offerNote(chatReach?.offer(listOf(shown.person.id)), shown.person.name),
                 onService = if (canSeeDetails) ({
                     // When they joined: the built-in date, else when the register first had them (the first "joined",
                     // "imported" or "entered" in their membership history).

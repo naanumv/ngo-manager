@@ -301,19 +301,44 @@ private fun rememberDirectory(orgId: String, widely: Boolean): Map<String, mv.mn
 }
 
 /**
- * Who has "Send a message" on their page in People (person id to email and name, [mv.mns.ngo.data.ChatNames.reachable]):
- * empty without Messages. Read only by the places that show those pages.
+ * What a person's page says about writing to them (owner, 2026-12-28): "Send a message" when this person may start a
+ * chat with them, or why not: they do not use the app, or the organisation's settings do not let this person write to
+ * them. Read only where those pages are shown, and only when the organisation lets this person write beyond their
+ * committees (null otherwise: the page then says nothing about messages).
  */
+class ChatReach(private val reachable: Map<String, Pair<String, String>>, private val withAccess: Set<String>) {
+    sealed interface Offer {
+        data class Write(val email: String, val name: String) : Offer
+        data object NoApp : Offer
+        data object NotAllowed : Offer
+    }
+
+    /** For someone whose records in People are [ids] (a member record, a record in another group). */
+    fun offer(ids: List<String>): Offer = ids.firstNotNullOfOrNull { reachable[it] }?.let { (e, n) -> Offer.Write(e, n) }
+        ?: if (ids.any { it in withAccess }) Offer.NotAllowed else Offer.NoApp
+}
+
 @Composable
-fun rememberReachable(membership: Membership, me: String, myGroups: List<Group>): Map<String, Pair<String, String>> {
-    if (!membership.has(mv.mns.ngo.data.Feature.Messages)) return emptyMap()
+fun rememberChatReach(membership: Membership, me: String, myGroups: List<Group>): ChatReach? {
+    if (!membership.has(mv.mns.ngo.data.Feature.Messages)) return null
     val orgId = membership.orgId
     val source = remember { MessagesSource() }
-    var settings by remember { mutableStateOf(MessageSettings()) }
+    var settings by remember { mutableStateOf<MessageSettings?>(null) }
     var privacy by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { r -> r.getOrNull()?.let { settings = it } } }
     LaunchedEffect(orgId) { source.watchPrivacy(orgId).collect { r -> r.getOrNull()?.let { privacy = it } } }
-    val writable = rememberWritable(membership, me.lowercase(), myGroups, settings, privacy)
-    val directory = rememberDirectory(orgId, settings.anyone || membership.can(Permission.SendMessages.id))
-    return remember(directory, writable) { mv.mns.ngo.data.ChatNames.reachable(directory, writable) }
+    val known = settings ?: return null
+    val widely = known.anyone || membership.can(Permission.SendMessages.id)
+    val writable = rememberWritable(membership, me.lowercase(), myGroups, known, privacy)
+    val directory = rememberDirectory(orgId, widely)
+    if (!widely || directory.isEmpty()) return null
+    return remember(directory, writable) { ChatReach(mv.mns.ngo.data.ChatNames.reachable(directory, writable), mv.mns.ngo.data.ChatNames.withAccess(directory)) }
+}
+
+/** The line a person's page shows when they cannot be written to from it; null when they can, or nothing is known. */
+@Composable
+fun offerNote(offer: ChatReach.Offer?, name: String): String? = when (offer) {
+    ChatReach.Offer.NoApp -> stringResource(R.string.person_no_app, name)
+    ChatReach.Offer.NotAllowed -> stringResource(R.string.person_cannot_write, name)
+    else -> null
 }

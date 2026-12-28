@@ -221,7 +221,8 @@ fun OrganisationHomeScreen(
                 mv.mns.ngo.ui.tileColumns(width, Display.textScale * screen.fontScale)))
         }
         if (moreTools > 0 && onAllTools != null)
-            add(ClassicRow.Action(ALL_TOOLS, pluralStringResource(R.plurals.home_all_tools, tools.size + moreTools, tools.size + moreTools), ClassicRow.OUTLINED, onClick = onAllTools))
+            // How many are not on Home (owner, 2026-12-28: "view 9 more tools"), not the total.
+            add(ClassicRow.Action(ALL_TOOLS, pluralStringResource(R.plurals.home_more_tools, moreTools, moreTools), ClassicRow.OUTLINED, onClick = onAllTools))
     }
     // The organisation's own logo beside its name (review, 2026-12-20), a picture only: the name says who it is.
     val logo by androidx.compose.runtime.produceState(logoGiven, membership.orgId) {

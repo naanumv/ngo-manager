@@ -157,19 +157,33 @@ class MessagesTest {
      */
     @Test
     fun everyoneWithAccessCanBeFound_whenTheOrganisationAllows() {
-        val accounts = listOf(mv.mns.ngo.data.AccessEntry("teacher@x.mv", active = true, owner = false, permissions = emptyList()), mv.mns.ngo.data.AccessEntry("student@x.mv", active = true, owner = false, permissions = emptyList()),
+        val accounts = listOf(mv.mns.ngo.data.AccessEntry("teacher@x.mv", active = true, owner = false, permissions = emptyList()),
+            mv.mns.ngo.data.AccessEntry("student@x.mv", active = true, owner = false, permissions = emptyList()),
+            mv.mns.ngo.data.AccessEntry("member@x.mv", active = true, owner = false, permissions = emptyList()),
+            mv.mns.ngo.data.AccessEntry("nobody@x.mv", active = true, owner = false, permissions = emptyList()),
             mv.mns.ngo.data.AccessEntry("gone@x.mv", active = false, owner = false, permissions = emptyList()))
+        // Members are named from their member record (owner, 2026-12-28: they showed by their email), others from their
+        // group's record or a class; one known by no name is left out, never shown by their sign-in address.
         val directory = mv.mns.ngo.data.ChatNames.wanted(accounts, personLinks = mapOf("teacher@x.mv" to ("t1" to "Aminath Teacher")),
-            selfLinks = mapOf("student@x.mv" to "m9"), names = mapOf("m9" to "Ali Student"))
-        assertEquals(mapOf("teacher@x.mv" to mv.mns.ngo.data.ChatName("Aminath Teacher", "t1"), "student@x.mv" to mv.mns.ngo.data.ChatName("Ali Student", "m9")), directory)
+            selfLinks = mapOf("member@x.mv" to "m9", "teacher@x.mv" to "m4"), names = mapOf("m9" to "Ali Member", "m4" to "Aminath Ali"),
+            classNames = mapOf("student@x.mv" to "Hawwa Student"))
+        assertEquals(mapOf("teacher@x.mv" to mv.mns.ngo.data.ChatName("Aminath Ali", "t1", "m4"),
+            "member@x.mv" to mv.mns.ngo.data.ChatName("Ali Member", "", "m9"),
+            "student@x.mv" to mv.mns.ngo.data.ChatName("Hawwa Student")), directory)
         val names = directory.mapValues { it.value.name }
         // Not allowed beyond committees: nobody from the list.
         assertEquals(emptyList<Pair<String, String>>(), MessageRules.writableTo("me@x.mv", MessageSettings(anyone = false), false, emptyList(), null, emptyMap(), names))
         val open = MessageRules.writableTo("me@x.mv", MessageSettings(anyone = true), false, emptyList(), null, emptyMap(), names)
-        assertEquals(listOf("Aminath Teacher", "Ali Student").sorted(), open.map { it.second }.sorted())
+        assertEquals(listOf("Aminath Ali", "Ali Member", "Hawwa Student").sorted(), open.map { it.second }.sorted())
         // Their own choice still counts: the teacher takes only position holders.
-        assertEquals(listOf("Ali Student"), MessageRules.writableTo("me@x.mv", MessageSettings(anyone = true), false, emptyList(), null,
-            mapOf("teacher@x.mv" to MessagePrivacy.POSITIONS), names).map { it.second })
-        assertEquals(mapOf("t1" to ("teacher@x.mv" to "Aminath Teacher"), "m9" to ("student@x.mv" to "Ali Student")), mv.mns.ngo.data.ChatNames.reachable(directory, open))
+        val limited = MessageRules.writableTo("me@x.mv", MessageSettings(anyone = true), false, emptyList(), null,
+            mapOf("teacher@x.mv" to MessagePrivacy.POSITIONS), names)
+        // Their page offers a chat by any of their records, or says why not.
+        val reach = mv.mns.ngo.ui.messages.ChatReach(mv.mns.ngo.data.ChatNames.reachable(directory, limited), mv.mns.ngo.data.ChatNames.withAccess(directory))
+        assertEquals(mv.mns.ngo.ui.messages.ChatReach.Offer.Write("member@x.mv", "Ali Member"), reach.offer(listOf("m9")))
+        assertEquals(mv.mns.ngo.ui.messages.ChatReach.Offer.NotAllowed, reach.offer(listOf("t1")))
+        assertEquals(mv.mns.ngo.ui.messages.ChatReach.Offer.NotAllowed, reach.offer(listOf("x", "m4")))
+        assertEquals(mv.mns.ngo.ui.messages.ChatReach.Offer.NoApp, reach.offer(listOf("m77")))
     }
+
 }

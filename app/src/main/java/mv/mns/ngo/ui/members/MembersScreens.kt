@@ -263,7 +263,9 @@ fun MemberDetailsScreen(
     /** Their photo (owner, 2026-12-18), shown under their name; null: none. */
     photo: ByteArray? = null,
     /** Opens a private chat with them, when this person may start one (owner, 2026-12-28); null: not offered. */
-    onMessage: (() -> Unit)? = null
+    onMessage: (() -> Unit)? = null,
+    /** Why they cannot be written to from here, when that is so (they do not use the app...); null: nothing to say. */
+    messageNote: String? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary"),
@@ -287,6 +289,7 @@ fun MemberDetailsScreen(
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
         onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), if (canEdit) ClassicRow.OUTLINED else ClassicRow.FILLED, onClick = it)) }
+        messageNote?.let { add(ClassicRow.Line("message-note", it)) }
         if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
         add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {

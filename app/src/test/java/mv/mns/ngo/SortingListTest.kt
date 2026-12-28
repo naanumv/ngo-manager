@@ -38,11 +38,24 @@ class SortingListTest {
         assertEquals(listOf("s:awareness camps 2026", "a:a5"), r.groups[1].items)
         assertEquals(listOf("a:a4"), r.groups[2].items)
         assertEquals(listOf("2026-05-05, Nothing that day"), r.notFound)
+        // Five lines matched; with the whole series they are six activities; nothing is in two groups.
+        assertEquals(5, r.lines)
+        assertEquals(6, r.activities)
+        assertEquals(emptyMap<String, String>(), r.twice)
         val c = SortingList.applied(r, SectionChoices())
         assertEquals(listOf("Education", "Awareness", "Advocacy"), c.categories.map { it.name })
         assertTrue(c.isLeftOut("a:a6"))
         assertEquals("Awareness", c.categoryOf("s:awareness camps 2026")?.name)
         // A group already there is that category, not a second one.
         assertEquals(3, SortingList.applied(r, c).categories.size)
+    }
+
+    /** A series written under two groups goes under the last, and the check says so (reviewer, 2026-12-28: 48 and 47). */
+    @Test
+    fun aSeriesUnderTwoGroupsIsSaid() {
+        val r = SortingList.read("Rights\n2026-07-31, Awareness Camp 1\nAwareness\n2026-10-10, Awareness Camp 2", year)
+        assertEquals(2, r.lines)
+        assertEquals(mapOf("s:awareness camps 2026" to "Awareness"), r.twice)
+        assertEquals("Awareness camps 2026", SortingList.nameOf("s:awareness camps 2026", year))
     }
 }

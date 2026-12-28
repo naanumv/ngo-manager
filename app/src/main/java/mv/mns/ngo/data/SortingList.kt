@@ -15,8 +15,14 @@ object SortingList {
     /** A group of the list: its name and the activities found for it ([items]: sort keys); [leaveOut] for "Leave out". */
     data class Group(val name: String, val items: List<String>, val leaveOut: Boolean)
 
-    /** What a list says: its groups, and the lines that matched no activity (as written). */
-    data class Read(val groups: List<Group>, val notFound: List<String>) {
+    /**
+     * What a list says: its groups, the lines that matched no activity (as written), how many lines matched and how many
+     * activities they cover ([activities]: a series counts each of its activities), and the items put in more than one
+     * group ([twice]: item to the group it ends in, the last), so the counts are understood (reviewer, 2026-12-28: "48
+     * found" and later "47 of 47 sorted").
+     */
+    data class Read(val groups: List<Group>, val notFound: List<String>, val lines: Int = 0, val activities: Int = 0,
+                    val twice: Map<String, String> = emptyMap()) {
         val placed: Int get() = groups.sumOf { it.items.size }
     }
 
@@ -46,6 +52,7 @@ object SortingList {
     fun read(text: String, activities: List<Activity>): Read {
         val groups = mutableListOf<Pair<String, MutableList<String>>>()
         val notFound = mutableListOf<String>()
+        var lines = 0
         for (raw in text.lines()) {
             val line = raw.trim()
             if (line.isEmpty()) continue
@@ -56,12 +63,18 @@ object SortingList {
             val onDay = activities.filter { it.date == date }
             val match = onDay.singleOrNull() ?: onDay.maxByOrNull { a -> (words(a.title + " " + a.series + " " + a.notes) intersect words(title)).size }
                 ?.takeIf { a -> (words(a.title + " " + a.series + " " + a.notes) intersect words(title)).isNotEmpty() }
-            if (match == null) notFound += line else group.second += ActivitySort.keyOf(match)
+            if (match == null) notFound += line else { group.second += ActivitySort.keyOf(match); lines++ }
         }
-        return Read(groups.filter { it.second.isNotEmpty() }.map { (name, items) ->
-            Group(name, items.distinct(), name.lowercase(Locale.ROOT) in LEAVE_OUT)
-        }, notFound)
+        val kept = groups.filter { it.second.isNotEmpty() }.map { (name, items) -> Group(name, items.distinct(), name.lowercase(Locale.ROOT) in LEAVE_OUT) }
+        val groupsOf = kept.flatMap { g -> g.items.map { it to g.name } }.groupBy({ it.first }, { it.second })
+        val twice = groupsOf.filterValues { it.distinct().size > 1 }.mapValues { it.value.last() }
+        val unique = groupsOf.keys
+        return Read(kept, notFound, lines, activities.count { ActivitySort.keyOf(it) in unique }, twice)
     }
+
+    /** The name an item is said by: its series, else its activity's title. */
+    fun nameOf(key: String, activities: List<Activity>): String =
+        activities.firstOrNull { ActivitySort.keyOf(it) == key }?.let { a -> a.series.ifBlank { a.title } } ?: key
 
     /** [c] with the list's groups made categories (a name already used is that category) and its activities under them. */
     fun applied(read: Read, c: SectionChoices): SectionChoices = read.groups.fold(c) { acc, g ->

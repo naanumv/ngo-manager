@@ -159,6 +159,20 @@ object InventoryRules {
             split.keys.all { it in changed.sizes } && split.values.all { it >= 0 } && split.values.sum() == n
         }
 
+    /**
+     * People to choose from, by name; two with the same name told apart (reviewer, 2026-12-28: an asset could go to the
+     * wrong one) by what the organisation shows in its members list (a member number...), else when they joined.
+     */
+    fun personChoices(persons: List<Person>): List<Pair<String, String>> {
+        val twice = persons.groupBy { it.name.trim().lowercase() }.filterValues { it.size > 1 }.keys
+        return persons.sortedBy { it.name.lowercase() }.map { p ->
+            val label = if (p.name.trim().lowercase() !in twice) p.name
+            else (p.listValues.values.firstOrNull { it.toString().isNotBlank() }?.toString() ?: p.joinedOn.ifBlank { null })
+                ?.let { "${p.name} ($it)" } ?: p.name
+            p.id to label
+        }
+    }
+
     /** The names written for keepers (places, teams, or people not yet found in People), key to name, by name. */
     fun unlinked(things: List<Thing>): List<Pair<String, String>> =
         things.flatMap { t -> t.counts.keys.filter { it.startsWith(Thing.OTHER) }.map { it to (t.names[it] ?: it.removePrefix(Thing.OTHER)) } }

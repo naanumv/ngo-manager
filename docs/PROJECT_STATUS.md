@@ -3853,3 +3853,18 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Activities: old system 74 vs app 70; the 4 missing given to the owner as a file to bring in.
 - Asked the translator: "Delivered" (ރައްދުވެއްޖެ), History "turned on" import, report headings 11 and 12.
 - Next build: Home button "See N more tools" (tools not on Home); groups for the activities to agree (proposed six, or BVISM's constitution objectives).
+
+## 28 Dec 2026, night (on redesign, for build 289, waiting for Dhivehi round 50)
+- Messages: New chat named members, teachers and students by email. Cause: the names list (chatNames) took names from
+  People's groups but not from members' own records. Now: member record, else a group's record, else a class; nobody
+  listed by a sign-in address (reviewer: privacy). Each entry keeps both records (member, person: rule allows 'member').
+- A person's page in People or Members: "Send a message" when allowed, else says why (does not use the app; settings).
+- Home: last button "See N more tools" (those not on Home).
+- Annual report: read and change a section paragraph by paragraph; a draft is saved and shared "as a draft"; a section
+  with records not yet sorted says so (not "nothing"); sorting list check says lines matched, activities covered, and a
+  series written under two groups (why 48 lines became 47 items: CSPN's two activities are one series).
+- Inventory: same-named people told apart when linking; linking says what the person will then keep; figures say what
+  they count (kinds, pieces, people, places and teams).
+- Open: owner's account sees no Read and save in the annual report (asked for a screenshot; code shows it for everyone
+  who opens a year's report). Reviewer's report of 288: quiz workspace, option editor, keyboard, participant view,
+  message polish, inventory types and history, long forms: planned in batches after this build.

@@ -1906,9 +1906,10 @@ service cloud.firestore {
       match /chatNames/{email} {
         allow read: if member(org);
         allow create, update: if isOwner(org) && stamped() && email == email.lower()
-          && request.resource.data.keys().hasOnly(['name', 'person', 'updatedBy', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['name', 'person', 'member', 'updatedBy', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200
-          && request.resource.data.get('person', '') is string && request.resource.data.get('person', '').size() <= 100;
+          && request.resource.data.get('person', '') is string && request.resource.data.get('person', '').size() <= 100
+          && request.resource.data.get('member', '') is string && request.resource.data.get('member', '').size() <= 100;
         allow delete: if isOwner(org) || clearingTests(org);
       }
       match /privacy/{email} {

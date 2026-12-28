@@ -7082,7 +7082,6 @@
     <string name="inventory_add">Add a thing</string>
     <string name="inventory_change">Change this thing</string>
     <string name="inventory_back">Back to Inventory</string>
-    <string name="inventory_fig_things">Things</string>
     <string name="inventory_fig_holders">Kept by</string>
     <string name="inventory_fig_in_all">In all</string>
     <string name="inventory_fig_yours">You keep</string>
@@ -7433,10 +7432,6 @@
     <string name="home_new_for_you">New for you: %1$s</string>
     <string name="home_add_to_home">Add %1$s to Home</string>
     <string name="home_not_now">Leave %1$s off Home</string>
-    <plurals name="home_all_tools">
-        <item quantity="one">See your %1$d tool</item>
-        <item quantity="other">See all %1$d of your tools</item>
-    </plurals>
     <string name="org_home_heading">Home for everyone</string>
     <string name="org_home_detail">Which tools Home shows first, for everyone</string>
     <string name="org_home_about">Put the organisation\'s tools in order, the most important first. Each person sees only the tools they may use, in this order, and Home shows the first of them. Anyone can still arrange their own Home in Settings.</string>
@@ -7592,10 +7587,6 @@
     <string name="choose_sorting_list_how">Write each group\'s name on a line of its own, then its activities under it, one on each line, starting with the date. The app finds each activity of %1$s by its date and title. Put activities that should not be in the report under a group named Leave out. Nothing changes until you press Place them.</string>
     <string name="choose_sorting_list_example">Education\n%1$s-03-05, Arabic class\n\nAwareness\n%1$s-07-31, Awareness camp 1\n%1$s-10-10, Awareness camp 2\n\nLeave out\n%1$s-01-04, Test entry</string>
     <string name="choose_sorting_list_paste">Or paste the list here</string>
-    <plurals name="choose_sorting_list_placed">
-        <item quantity="one">%1$d activity found.</item>
-        <item quantity="other">%1$d activities found.</item>
-    </plurals>
     <string name="choose_sorting_list_group">%1$s: %2$s</string>
     <plurals name="choose_sorting_list_left_out">
         <item quantity="one">Left out of the report: %1$d activity</item>
@@ -7606,4 +7597,32 @@
         <item quantity="other">No activity was found for %1$d lines. Check their dates and titles:</item>
     </plurals>
     <string name="choose_sorting_list_place">Place them</string>
+    <string name="person_no_app">%1$s doesn\'t use the app, so they can\'t get messages.</string>
+    <string name="person_cannot_write">The organisation\'s message settings don\'t let you start a chat with %1$s.</string>
+    <plurals name="home_more_tools">
+        <item quantity="one">See %1$d more tool</item>
+        <item quantity="other">See %1$d more tools</item>
+    </plurals>
+    <string name="reports_save_draft_pdf">Save the draft as a PDF</string>
+    <string name="reports_share_draft_pdf">Share the draft as a PDF</string>
+    <string name="reports_fill_sort_first">There are records for this section this year. Choose what goes in first, and the app then writes it.</string>
+    <string name="reports_by_paragraph">Read and change by paragraph</string>
+    <string name="reports_whole_text">Back to the whole text</string>
+    <string name="reports_paragraph_of">Paragraph %1$d of %2$d</string>
+    <string name="reports_paragraph_change">Change it</string>
+    <string name="reports_paragraph_words">This paragraph</string>
+    <string name="reports_paragraph_save">Save this paragraph</string>
+    <string name="reports_paragraph_saved">Paragraph saved.</string>
+    <string name="reports_paragraph_remove">Remove this paragraph</string>
+    <string name="reports_paragraph_removed">Paragraph removed.</string>
+    <string name="inventory_link_confirm">%1$s will then keep: %2$s.</string>
+    <plurals name="choose_sorting_list_matched">
+        <item quantity="one">%1$d line found its activity. Together they are %2$d activities, counting every activity of a series.</item>
+        <item quantity="other">%1$d lines found their activities. Together they are %2$d activities, counting every activity of a series.</item>
+    </plurals>
+    <string name="choose_sorting_list_twice">%1$s is under more than one group. A series goes under one group only, so it will be under %2$s, the last one.</string>
+    <string name="inventory_fig_kinds">Kinds of things</string>
+    <string name="inventory_fig_units">Pieces in all</string>
+    <string name="inventory_fig_people">People keeping them</string>
+    <string name="inventory_fig_places">Places and teams</string>
 </resources>

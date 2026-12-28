@@ -153,35 +153,49 @@ object MessageRules {
  */
 object ChatNames {
     /**
-     * Each active account's email with its name in People and that person's id (its own link, else a member's record),
-     * or the email itself and no person when it is linked to nobody yet.
+     * Each active account's email with its name in People and its records there (owner, 2026-12-28: members, teachers
+     * and students showed by their email): the name of their member record, else of their record in another group of
+     * People, else as a class keeps it ([classNames], by email). One found by no name is left out: a sign-in address is
+     * not shown to everyone in its place (reviewer, 2026-12-28); the owner sees them in People with access.
      */
     fun wanted(accounts: List<AccessEntry>, personLinks: Map<String, Pair<String, String>>, selfLinks: Map<String, String>,
-               names: Map<String, String>): Map<String, ChatName> = accounts.filter { it.active }.associate { a ->
-        val email = a.email.lowercase()
-        val person = personLinks[email]?.first ?: selfLinks[email].orEmpty()
-        email to ChatName(personLinks[email]?.second?.takeIf { it.isNotBlank() } ?: names[person] ?: email, person)
-    }
+               names: Map<String, String>, classNames: Map<String, String> = emptyMap()): Map<String, ChatName> =
+        accounts.filter { it.active }.mapNotNull { a ->
+            val email = a.email.lowercase()
+            val member = selfLinks[email].orEmpty()
+            val person = personLinks[email]?.first.orEmpty()
+            val name = (member.takeIf { it.isNotEmpty() }?.let { names[it] } ?: personLinks[email]?.second ?: names[person]
+                ?: classNames[email])?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            email to ChatName(name, person, member)
+        }.toMap()
 
     /**
-     * Those [me] may start a chat with, by their person in People (id to email and name), for "Send a message" on their
-     * page (owner, 2026-12-28): the same decision as New chat, never someone the rules would refuse.
+     * Those [me] may start a chat with, by each of their records in People (id to email and name), for "Send a message"
+     * on their page, whether it is opened as a member or in another group: the same decision as New chat.
      */
     fun reachable(directory: Map<String, ChatName>, writable: List<Pair<String, String>>): Map<String, Pair<String, String>> {
         val allowed = writable.toMap()
-        return directory.filter { (email, n) -> n.person.isNotEmpty() && email in allowed }.entries
-            .associate { (email, n) -> n.person to (email to allowed.getValue(email)) }
+        return directory.filter { (email, _) -> email in allowed }.entries
+            .flatMap { (email, n) -> n.ids.map { it to (email to allowed.getValue(email)) } }.toMap()
     }
+
+    /** Every record in People of someone with access, whether or not this person may write to them. */
+    fun withAccess(directory: Map<String, ChatName>): Set<String> = directory.values.flatMap { it.ids }.toSet()
 }
 
-/** One person with access, as New chat lists them: their name, and their person in People ("" when not linked). */
-data class ChatName(val name: String, val person: String = "")
+/**
+ * One person with access, as New chat lists them: their name, and their records in People: [person] in a group of People
+ * (teachers, guests...), [member] their member record ("" for none).
+ */
+data class ChatName(val name: String, val person: String = "", val member: String = "") {
+    val ids: List<String> get() = listOf(person, member).filter { it.isNotEmpty() }
+}
 
 class ChatNamesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun names(orgId: String) = db.collection("organizations/$orgId/chatNames")
 
     fun watch(orgId: String): Flow<Result<Map<String, ChatName>>> = names(orgId).watch { s ->
-        s.documents.mapNotNull { d -> d.getString("name")?.let { d.id to ChatName(it, d.getString("person").orEmpty()) } }.toMap()
+        s.documents.mapNotNull { d -> d.getString("name")?.let { d.id to ChatName(it, d.getString("person").orEmpty(), d.getString("member").orEmpty()) } }.toMap()
     }
 
     /** Makes the list [wanted], from [now]: new or changed names written, those with no access any more taken away. */
@@ -194,7 +208,7 @@ class ChatNamesSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
                 val batch = db.batch()
                 chunk.forEach { (email, name) ->
                     if (name == null) batch.delete(names(orgId).document(email))
-                    else batch.set(names(orgId).document(email), mapOf("name" to name.name.take(200), "person" to name.person.take(100), "updatedBy" to actor.uid,
+                    else batch.set(names(orgId).document(email), mapOf("name" to name.name.take(200), "person" to name.person.take(100), "member" to name.member.take(100), "updatedBy" to actor.uid,
                         "updatedAt" to FieldValue.serverTimestamp()))
                 }
                 batch.commit().await()

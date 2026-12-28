@@ -793,8 +793,11 @@ private fun SortingListPage(year: String, activities: List<Activity>, problem: I
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_check)) }
         read?.let { r ->
             mv.mns.ngo.ui.SectionTitle(stringResource(R.string.import_check_heading))
-            mv.mns.ngo.ui.StatusText(pluralStringResource(R.plurals.choose_sorting_list_placed, r.placed, r.placed),
+            mv.mns.ngo.ui.StatusText(pluralStringResource(R.plurals.choose_sorting_list_matched, r.lines, r.lines, r.activities),
                 isError = r.placed == 0, paragraph)
+            r.twice.forEach { (key, group) ->
+                mv.mns.ngo.ui.StatusText(stringResource(R.string.choose_sorting_list_twice, SortingList.nameOf(key, activities), group), isError = true, paragraph)
+            }
             r.groups.forEach { g ->
                 Text(if (g.leaveOut) pluralStringResource(R.plurals.choose_sorting_list_left_out, g.items.size, g.items.size)
                     else stringResource(R.string.choose_sorting_list_group, g.name, pluralStringResource(R.plurals.choose_activities_count, g.items.size, g.items.size)),

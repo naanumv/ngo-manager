@@ -180,7 +180,7 @@ fun InventoryArea(
             } else {
                 val back = { returnTo = chosen.first; go(Place.Link()) }
                 BackHandler(enabled = !busy) { back() }
-                LinkOnePage(chosen.second, persons.orEmpty(), busy, notice,
+                LinkOnePage(chosen.second, things.orEmpty().filter { chosen.first in it.counts }.map { it.name }, persons.orEmpty(), busy, notice,
                     onLink = { person ->
                         busy = true; notice = null
                         scope.launch {
@@ -273,8 +273,11 @@ internal fun InventoryListPage(
             things == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             else -> {
                 if (seesAll && things.isNotEmpty()) add(ClassicRow.Figures("figures", listOf(
-                    ClassicRow.Figure(stringResource(R.string.inventory_fig_things), things.size.toString()),
-                    ClassicRow.Figure(stringResource(R.string.inventory_fig_holders), things.flatMap { it.counts.keys }.distinct().size.toString()))))
+                    // Each figure says what it counts (reviewer, 2026-12-28: "11 things" and "Kept by 8" were unclear).
+                    ClassicRow.Figure(stringResource(R.string.inventory_fig_kinds), things.size.toString()),
+                    ClassicRow.Figure(stringResource(R.string.inventory_fig_units), things.sumOf { it.total }.toString()),
+                    ClassicRow.Figure(stringResource(R.string.inventory_fig_people), things.flatMap { it.counts.keys }.distinct().count { !it.startsWith(Thing.OTHER) }.toString()),
+                    ClassicRow.Figure(stringResource(R.string.inventory_fig_places), things.flatMap { it.counts.keys }.distinct().count { it.startsWith(Thing.OTHER) }.toString()))))
                 // What one holds oneself, first: what one may give out.
                 if (mine.isNotEmpty()) {
                     add(ClassicRow.Heading("h-mine", stringResource(R.string.inventory_you_hold)))
@@ -333,14 +336,18 @@ internal fun LinkNamesPage(unlinked: List<Pair<String, String>>, things: List<Th
 
 /** Who a written keeper is: one person in People, chosen from everyone there (members, guests, students...). */
 @Composable
-internal fun LinkOnePage(name: String, persons: List<Person>, busy: Boolean, notice: Notice?, onLink: (Person) -> Unit, onBack: () -> Unit) {
+internal fun LinkOnePage(name: String, keeps: List<String>, persons: List<Person>, busy: Boolean, notice: Notice?, onLink: (Person) -> Unit, onBack: () -> Unit) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var tried by remember { mutableStateOf(false) }
     Page(top = { InventoryHeading(stringResource(R.string.inventory_link_who, name)) }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
         Text(stringResource(R.string.inventory_link_one_help, name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        DropDownChoice(stringResource(R.string.inventory_link_person), persons.sortedBy { it.name.lowercase() }.map { it.id to it.name }, chosen,
+        DropDownChoice(stringResource(R.string.inventory_link_person), InventoryRules.personChoices(persons), chosen,
             error = if (tried && chosen == null) stringResource(R.string.inventory_link_person_needed) else null) { chosen = it }
+        // What linking does, said before it is done (reviewer, 2026-12-28), with the person chosen.
+        persons.firstOrNull { it.id == chosen }?.let { p ->
+            StatusText(stringResource(R.string.inventory_link_confirm, p.name, keeps.joinToString(", ")), isError = false, Modifier.padding(horizontal = 4.dp))
+        }
         Button(onClick = { tried = true; persons.firstOrNull { it.id == chosen }?.let(onLink) }, enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.inventory_link_button)) }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

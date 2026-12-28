@@ -79,11 +79,16 @@ fun PeopleReachedKeeper(membership: Membership, actor: Actor) {
         var chatNames by remember(orgId) { mutableStateOf<Map<String, mv.mns.ngo.data.ChatName>?>(null) }
         val chatNamesSource = remember { mv.mns.ngo.data.ChatNamesSource() }
         LaunchedEffect(orgId) { chatNamesSource.watch(orgId).collect { a -> a.getOrNull()?.let { chatNames = it } } }
-        LaunchedEffect(everyone, links, names, personLinks, chatNames) {
-            val e = everyone; val l = links; val n = names; val p = personLinks; val now = chatNames
-            if (e == null || l == null || n == null || p == null || now == null || e.isEmpty()) return@LaunchedEffect
+        // Members' names too (owner, 2026-12-28: members showed by their email), and the names classes keep by email.
+        var memberNames by remember(orgId) { mutableStateOf<Map<String, String>?>(null) }
+        LaunchedEffect(orgId) { people.watchList(orgId).collect { a -> a.getOrNull()?.let { list -> memberNames = list.associate { it.id to it.name } } } }
+        LaunchedEffect(everyone, links, names, memberNames, personLinks, chatNames, classes) {
+            val e = everyone; val l = links; val n = names; val m = memberNames; val p = personLinks; val now = chatNames
+            if (e == null || l == null || n == null || m == null || p == null || now == null || e.isEmpty()) return@LaunchedEffect
+            val classNames = classes.orEmpty().flatMap { it.teachers + it.students }
+                .mapNotNull { c -> c.email?.lowercase()?.let { it to c.name } }.toMap()
             kotlinx.coroutines.delay(SETTLE_MS)
-            chatNamesSource.keep(orgId, mv.mns.ngo.data.ChatNames.wanted(e, p, l, n), now, actor)
+            chatNamesSource.keep(orgId, mv.mns.ngo.data.ChatNames.wanted(e, p, l, m + n, classNames), now, actor)
         }
         LaunchedEffect(links, answers, form, names, personLinks) {
             val l = links; val a = answers; val f = form; val n = names; val now = personLinks

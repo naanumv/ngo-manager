@@ -213,4 +213,12 @@ class InventoryTest {
         compose.setContent { NgoTheme { mv.mns.ngo.ui.inventory.LinkNamesPage(listOf("x:saddam" to "Saddam"), listOf(laptops), null, null, {}, {}) } }
         assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("Saddam. Keeps: Laptops") })
     }
+
+    /** Reviewer, 2026-12-28: two people with the same name are told apart when choosing who a keeper is. */
+    @Test
+    fun samenamedPeopleAreToldApart() {
+        val people = listOf(mv.mns.ngo.data.Person("a", "Ali Ahmed", listValues = mapOf("no" to "12")),
+            mv.mns.ngo.data.Person("b", "Ali Ahmed", joinedOn = "2020-01-05"), mv.mns.ngo.data.Person("c", "Saddam"))
+        assertEquals(listOf("a" to "Ali Ahmed (12)", "b" to "Ali Ahmed (2020-01-05)", "c" to "Saddam"), InventoryRules.personChoices(people))
+    }
 }

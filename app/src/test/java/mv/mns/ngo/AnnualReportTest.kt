@@ -323,4 +323,15 @@ class AnnualReportTest {
         org.junit.Assert.assertEquals(listOf("e1"), f.apply(listOf(e1, e2), "2026-12-27").map { it.id })
         org.junit.Assert.assertEquals(listOf("T-shirt fundraising"), f.labelsOf(listOf(e1, e2)))
     }
+
+    /** Owner, 2026-12-28: a section read and changed one paragraph at a time; the others stay exactly as they were. */
+    @Test
+    fun aParagraphIsChangedAlone() {
+        val text = "First part.\n\nSecond part,\nwith two lines.\n\nThird part."
+        assertEquals(listOf("First part.", "Second part,\nwith two lines.", "Third part."), mv.mns.ngo.ui.reports.Paragraphs.of(text).first)
+        assertEquals("First part.\n\nNew second.\n\nThird part.", mv.mns.ngo.ui.reports.Paragraphs.changed(text, 1, "New second."))
+        assertEquals("First part.\n\nThird part.", mv.mns.ngo.ui.reports.Paragraphs.changed(text, 1, " "))
+        // Words with no blank lines: each line is one.
+        assertEquals("• One\n• Two changed", mv.mns.ngo.ui.reports.Paragraphs.changed("• One\n• Two", 1, "• Two changed"))
+    }
 }

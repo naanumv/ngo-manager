@@ -161,7 +161,7 @@ fun PeopleArea(
      * Those this person may start a chat with, by their record's id (member or other group), and the chat itself
      * (owner, 2026-12-28: "Send a message" on a person's page); empty and null without Messages.
      */
-    reachable: Map<String, Pair<String, String>> = emptyMap(),
+    chatReach: mv.mns.ngo.ui.messages.ChatReach? = null,
     chatWith: (@Composable (email: String, name: String, back: () -> Unit) -> Unit)? = null
 ) {
     val orgId = membership.orgId
@@ -680,6 +680,8 @@ fun PeopleArea(
             } else {
                 val groups = groupsOf(entry)
                 val legacy = entry.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
+                // Every record of theirs, any of which their access may be linked to.
+                val ids = (entry.ids + listOfNotNull(entry.member?.id) + entry.roles.map { it.second.id }).distinct()
                 PersonScreen(entry, notice, returnTo,
                     money = personMoney(orgId, entry, canSeeFinance),
                     classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
@@ -706,8 +708,9 @@ fun PeopleArea(
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     // Their member record or any of their records in other groups may be the one their access is linked to.
-                    onMessage = if (chatWith == null) null else (listOfNotNull(entry.member?.id) + entry.roles.map { it.second.id })
-                        .firstNotNullOfOrNull { reachable[it] }?.let { (email, name) -> { go(Place.Chat(entry.id, email, name)) } },
+                    onMessage = (chatReach?.offer(ids) as? mv.mns.ngo.ui.messages.ChatReach.Offer.Write)?.takeIf { chatWith != null }
+                        ?.let { w -> { go(Place.Chat(entry.id, w.email, w.name)) } },
+                    messageNote = mv.mns.ngo.ui.messages.offerNote(chatReach?.offer(ids), entry.name),
                     onBack = back)
             }
         }
@@ -1347,7 +1350,9 @@ internal fun PersonScreen(
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit,
     /** Opens a private chat with them, when this person may start one; null: not offered. */
-    onMessage: (() -> Unit)? = null
+    onMessage: (() -> Unit)? = null,
+    /** Why they cannot be written to from here, when that is so; null: nothing to say. */
+    messageNote: String? = null
 ) {
     var showActivities by rememberSaveable(entry.id) { mutableStateOf(false) }
     var showMoney by rememberSaveable(entry.id) { mutableStateOf(false) }
@@ -1355,6 +1360,7 @@ internal fun PersonScreen(
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.OUTLINED, onClick = it)) }
+        messageNote?.let { add(ClassicRow.Line("message-note", it)) }
         // Another record that may be them: said first, to check (join, or say they are different people).
         likelySame.forEach { (id, described) -> add(ClassicRow.Action("same-$id", stringResource(R.string.people_maybe_same, described)) { onLikely(id) }) }
         // Their details first: the answers asked of their groups, what is still missing, and filling them in.
