@@ -3838,7 +3838,8 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
   into main: build 250 (signed from the secret, certificate 9ecbaa45...efdb) and the database rules installed. Waiting
   for the owner's test before publishing.
 
-## 28 Dec 2026, afternoon (on redesign, for build 287, waiting for Dhivehi round 48)
+## 28 Dec 2026, afternoon: test build 287 published (Dhivehi round 48 applied, 1015 app tests pass)
 - Messages like Telegram: one list of all chats sorted by the last message, new counts, last seen, replies, Sent/Delivered/Seen, "Seen by" in committees, call or open what a message holds.
 - Quizzes: several questions a day; questions' words stay hidden until their time (database rule); a chosen opening time for all-at-once quizzes; questions brought in from a document (file, share, open with, paste; English or Dhivehi) and moved up and down; notifications when questions open, when time is up and when results are out (the bot checks every 30 minutes).
 - Inventory: settings page with the switch for bringing in earlier records (organisers), and a choice of who keeps rows that say nobody.
+- Asked the translator about "Delivered" (ރައްދުވެއްޖެ) and the History line for turning the import on; any change goes in the next build.
