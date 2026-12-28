@@ -168,6 +168,21 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
 
     private fun things(orgId: String) = db.collection("organizations/$orgId/inventory")
     private fun moves(orgId: String) = db.collection("organizations/$orgId/inventoryMoves")
+    private fun settingsDoc(orgId: String) = db.document("organizations/$orgId/settings/inventory")
+
+    /**
+     * Whether "Bring in earlier records" is offered (owner, 2026-12-28: turned on and off by those who run the
+     * organisation, off by default, as the other tools' imports).
+     */
+    fun watchImportOn(orgId: String): Flow<Result<Boolean>> = settingsDoc(orgId).watch { it.getBoolean("importOn") == true }
+
+    suspend fun saveImportOn(orgId: String, on: Boolean, actor: Actor): ActionResult = try {
+        db.batch().apply {
+            set(settingsDoc(orgId), mapOf("importOn" to on, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "settings", if (on) "inventory.import.on" else "inventory.import.off", ""))
+        }.commit().await()
+        ActionResult.Done
+    } catch (e: Exception) { ActionResult.Problem(messageForDatabaseError(e)) }
 
     /** Every thing (those who may see Inventory). */
     fun watchAll(orgId: String): Flow<Result<List<Thing>>> = things(orgId).watch { s -> s.documents.map { thingOf(it.id, it.data.orEmpty()) }.sortedBy { it.name.lowercase() } }

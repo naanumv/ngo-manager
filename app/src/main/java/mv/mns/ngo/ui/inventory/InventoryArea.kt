@@ -63,6 +63,8 @@ private sealed interface Place {
     data class Move(val id: String, val kind: String) : Place
     /** Bringing in earlier records from a spreadsheet. */
     data object Import : Place
+    /** Inventory settings: whether bringing in earlier records is offered. */
+    data object Settings : Place
 }
 
 /**
@@ -82,6 +84,10 @@ fun InventoryArea(
     val orgId = membership.orgId
     val seesAll = membership.can(Permission.ViewInventory.id)
     val records = membership.can(Permission.EditInventory.id)
+    // Bringing in earlier records: for those who record, where those who run the organisation turned it on.
+    val runsOrg = membership.can(Permission.ManageOrganisation.id)
+    var importOn by remember { mutableStateOf(false) }
+    LaunchedEffect(orgId) { source.watchImportOn(orgId).collect { r -> r.getOrNull()?.let { importOn = it } } }
     val withActivities = membership.has(Feature.Activities) && membership.can(Permission.ViewActivities.id)
     var myKey by remember { mutableStateOf<String?>(null) }
     var things by remember { mutableStateOf<List<Thing>?>(null) }
@@ -122,8 +128,9 @@ fun InventoryArea(
             InventoryListPage(things, myKey, seesAll, records, problem, notice, returnTo,
                 onOpen = { id -> returnTo = id; go(Place.Thing(id)) },
                 onAdd = { returnTo = ADD; go(Place.Edit("")) },
-                onImport = { returnTo = IMPORT; go(Place.Import) },
-                onBack = onBack)
+                onImport = if (importOn) ({ returnTo = IMPORT; go(Place.Import) }) else null,
+                onBack = onBack,
+                onSettings = if (runsOrg) ({ returnTo = SETTINGS; go(Place.Settings) }) else null)
         }
         is Place.Thing -> {
             BackHandler { returnTo = shown.id; go(Place.List) }
@@ -148,6 +155,12 @@ fun InventoryArea(
                     run(R.string.inventory_saved, { if (before == null) source.add(orgId, t, start, actor) else source.save(orgId, t, actor) },
                         then = { if (before == null) { returnTo = ADD; place = Place.List } else place = Place.Thing(before.id) })
                 },
+                onBack = back)
+        }
+        Place.Settings -> {
+            val back = { returnTo = SETTINGS; go(Place.List) }
+            BackHandler(enabled = !busy) { back() }
+            InventorySettingsPage(importOn, busy, notice, onImportOn = { on -> run(R.string.inventory_settings_saved, { source.saveImportOn(orgId, on, actor) }) {} },
                 onBack = back)
         }
         Place.Import -> {
@@ -189,6 +202,7 @@ fun InventoryArea(
 
 private const val ADD = "add"
 private const val IMPORT = "import"
+private const val SETTINGS = "settings"
 private const val CHANGE = "change"
 private const val SOMEONE_ELSE = "@else"
 private const val TOGETHER = "together"
@@ -208,7 +222,7 @@ internal fun InventoryHeading(text: String) {
 @Composable
 internal fun InventoryListPage(
     things: List<Thing>?, myKey: String?, seesAll: Boolean, records: Boolean, problem: Int?, notice: Notice?, returnTo: String?,
-    onOpen: (String) -> Unit, onAdd: () -> Unit, onImport: () -> Unit, onBack: () -> Unit
+    onOpen: (String) -> Unit, onAdd: () -> Unit, onImport: (() -> Unit)?, onBack: () -> Unit, onSettings: (() -> Unit)? = null
 ) {
     val open = stringResource(R.string.org_open)
     val mine = myKey?.let { InventoryRules.heldBy(things.orEmpty(), it) }.orEmpty()
@@ -217,7 +231,7 @@ internal fun InventoryListPage(
         problem?.let { add(ClassicRow.Line("problem", stringResource(it), error = true, live = true)) }
         if (records) {
             add(ClassicRow.Action(ADD, stringResource(R.string.inventory_add), ClassicRow.FILLED, onClick = onAdd))
-            add(ClassicRow.Action(IMPORT, stringResource(R.string.inventory_import), ClassicRow.OUTLINED, onClick = onImport))
+            onImport?.let { add(ClassicRow.Action(IMPORT, stringResource(R.string.inventory_import), ClassicRow.OUTLINED, onClick = it)) }
         }
         when {
             things == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
@@ -239,6 +253,7 @@ internal fun InventoryListPage(
                 } else if (mine.isEmpty()) add(ClassicRow.Line("none-held", stringResource(R.string.inventory_you_hold_none), tone = ClassicRow.EMPTY))
             }
         }
+        onSettings?.let { add(ClassicRow.Action(SETTINGS, stringResource(R.string.inventory_settings), ClassicRow.QUIET, onClick = it)) }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), ClassicRow.QUIET, onClick = onBack))
     }, focusId = returnTo)
 }
@@ -310,6 +325,16 @@ internal fun moveSaid(thing: Thing, m: ThingMove): String {
         ThingMove.LOST -> stringResource(R.string.inventory_move_lost, m.fromName, n)
         else -> stringResource(R.string.inventory_move_counted, m.fromName, n)
     }
+}
+
+/** Inventory settings (those who run the organisation): whether "Bring in earlier records" is offered. */
+@Composable
+internal fun InventorySettingsPage(importOn: Boolean, busy: Boolean, notice: Notice?, onImportOn: (Boolean) -> Unit, onBack: () -> Unit) {
+    ClassicPage(top = { InventoryHeading(stringResource(R.string.inventory_settings)) }, rows = buildList {
+        add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.inventory_back), onClick = onBack))
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
+        add(ClassicRow.Toggle("import", stringResource(R.string.inventory_import), stringResource(R.string.inventory_import_on_help), importOn, enabled = !busy) { onImportOn(it) })
+    })
 }
 
 /** "Small: 14, Medium: 24", sizes with none left out. */

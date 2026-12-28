@@ -7487,4 +7487,11 @@
     <string name="quiz_per_day_help">The questions open in their order: this many on the first day, the next ones the day after, and so on.</string>
     <string name="quiz_by_day_help">Choose the first day. Each day\'s questions can be answered only on their day, between its opening and closing times.</string>
     <string name="quiz_weekly_days_help">Every 7 days make a week, with winners of their own.</string>
+    <string name="inventory_settings">Inventory settings</string>
+    <string name="inventory_import_on_help">Lets those who keep Inventory records bring in a spreadsheet of what was recorded before.</string>
+    <string name="inventory_settings_saved">Saved.</string>
+    <string name="history_inventory_import_on">%1$s turned on bringing in earlier Inventory records.</string>
+    <string name="history_inventory_import_off">%1$s turned off bringing in earlier Inventory records.</string>
+    <string name="inventory_import_keeper_needed">Some rows do not say who keeps them: choose who does.</string>
+    <string name="inventory_import_keeper_help">Who keeps the things on rows with an empty Kept by: a member, or a place such as the office store.</string>
 </resources>

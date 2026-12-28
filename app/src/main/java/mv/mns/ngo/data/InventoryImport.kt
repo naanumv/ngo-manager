@@ -47,7 +47,9 @@ object InventoryImport {
         /** Columns it needs and did not find (only Thing is needed). */
         val missing: List<String>,
         /** Things already in Inventory, by name: left as they are. */
-        val already: List<String>
+        val already: List<String>,
+        /** Rows that do not say who keeps them: they need the page's choice, [check]'s keeper. */
+        val unsaid: Int = 0
     )
 
     /**
@@ -74,6 +76,7 @@ object InventoryImport {
             groups.getOrPut(name.lowercase(Locale.ROOT)) { mutableListOf() } += line to COLUMN_NAMES.map { cell(it) }
         }
         val already = mutableListOf<String>()
+        var unsaid = 0
         val ready = mutableListOf<Ready>()
         groups.values.forEach { rows ->
             val firstName = rows.first().second[0]
@@ -92,7 +95,7 @@ object InventoryImport {
                     problems += ImportProblem(line, R.string.inventory_import_problem_count, listOf(value(row, COUNT))); bad = true; return@forEach
                 }
                 if (count == 0) return@forEach
-                val (to, toName) = holder(value(row, KEPT_BY), members) ?: (keeper to keeperName)
+                val (to, toName) = holder(value(row, KEPT_BY), members) ?: run { unsaid++; keeper to keeperName }
                 moves += ThingMove(id = "", item = "", itemName = firstName, kind = ThingMove.RECEIVED, count = count, date = today,
                     to = to, toName = toName, source = value(row, FROM).take(200), note = note, byName = byName, size = size)
             }
@@ -104,7 +107,7 @@ object InventoryImport {
             ready += Ready(Thing(id = "", name = firstName.take(120), single = single, unit = rows.map { value(it.second, UNIT) }.firstOrNull { it.isNotEmpty() }.orEmpty().take(40),
                 serial = if (single) serial.take(80) else "", note = notes, sizes = sizes), moves)
         }
-        return Check(ready, problems, emptyList(), already)
+        return Check(ready, problems, emptyList(), already, unsaid)
     }
 
     /** Which column is which in a header [row]: the exact names first, then the other names, each column used once. */
