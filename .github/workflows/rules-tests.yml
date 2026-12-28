@@ -122,5 +122,4 @@ jobs:
       # When an install fails, Firebase's own log holds Google's full answer; the short error above can hide the cause.
       - name: Show Firebase's log after a failed install
         if: failure()
-        working-directory: firebase/tests
-        run: grep -v -i "authorization\|token" firebase-debug.log | tail -80 || true
+        run: find . -name firebase-debug.log -exec grep -v -i "authorization\|token" {} + | tail -80 || true
