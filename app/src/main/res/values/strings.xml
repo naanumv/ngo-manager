@@ -747,8 +747,6 @@
     <string name="history_detail_added">added the field %1$s</string>
     <string name="history_detail_retired">retired the field %1$s</string>
     <string name="history_detail_changed">changed the field %1$s</string>
-    <string name="menu_button">Menu</string>
-    <string name="menu_heading">Menu</string>
     <string name="menu_account_heading">Account</string>
     <string name="menu_close">Close the menu</string>
     <string name="perm_people_delete_title">Delete member records added by mistake</string>
@@ -7473,4 +7471,7 @@
     <string name="org_home_place">%1$d. %2$s</string>
     <string name="org_home_saved">Saved. Everyone\'s Home follows it at once.</string>
     <string name="history_home_default">%1$s changed Home for everyone.</string>
+    <string name="orgs_you">You</string>
+    <string name="account_heading">Your account</string>
+    <string name="account_detail">How you sign in, your password, and signing out</string>
 </resources>

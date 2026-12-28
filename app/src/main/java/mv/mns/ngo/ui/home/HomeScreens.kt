@@ -55,9 +55,10 @@ import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.readAsOne
 
 /**
- * The organisations that have registered this person's email. Openable ones are buttons; the
- * others explain in one sentence why they cannot be opened. [returnTo] is the organisation the
- * person just came back from, so focus goes back to it rather than to the top.
+ * "Your organisations" (redesign, owner 2026-12-28: the platform admin's first screen was still the old one, with a
+ * Menu button): one list in sections, as the organisation's Home. The Platform first for platform admins, saying what
+ * waits; the organisations, each saying whether it opens and why not; then You, with Settings and the account (what the
+ * Menu held). [returnTo]: the organisation, the Platform ([PLATFORM]) or [ACCOUNT] just come back from, for focus.
  */
 @Composable
 fun MyOrganisationsScreen(
@@ -68,105 +69,62 @@ fun MyOrganisationsScreen(
     onPlatform: () -> Unit,
     onCheckAgain: () -> Unit,
     onMenu: () -> Unit,
-    focusMenu: Boolean = false
+    focusMenu: Boolean = false,
+    onSettings: (() -> Unit)? = null,
+    /** Requests to register an organisation waiting for an answer, said on the Platform's row (platform admins). */
+    platformWaiting: Int = 0
 ) {
-    // While the organisations are being looked up (right after signing in), only that is said: no heading and Menu
-    // that the organisation's Home replaces a moment later (owner, 2026-12-20: "Menu" flashed while the app opened).
+    // While the organisations are being looked up (right after signing in), only that is said: nothing that the
+    // organisation's Home replaces a moment later (owner, 2026-12-20).
     if (state is MyOrganisations.Loading) {
         Page { StatusText(stringResource(R.string.orgs_looking), isError = false) }
         return
     }
-    // The heading and the menu stay at the top while the page scrolls, like the menu in Gmail or Telegram
-    // (owner, 2026-11-12: "the menu button to be visible on the top ... not in the scrollable part").
-    Page(top = {
-        PageHeading(stringResource(R.string.orgs_heading))
-        MenuButton(onMenu, focusMenu)
-    }) {
-        SignedInAs(person)
+    val open = stringResource(R.string.org_open)
+    val rows = buildList {
+        add(ClassicRow.Line("signed-in", stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)))
         if (state is MyOrganisations.Found && state.platformAdmin) {
-            PlatformEntry(focusHere = returnTo == PLATFORM, onPlatform)
+            // The Platform first, on its own: its row is its own heading's words, so they are not said twice.
+            add(ClassicRow.Item(PLATFORM, stringResource(R.string.platform_heading),
+                if (platformWaiting > 0) pluralStringResource(R.plurals.platform_requests_waiting, platformWaiting, platformWaiting)
+                else stringResource(R.string.platform_entry_detail), open, R.drawable.ic_set_organisation, SettingColour.ORGANISATION, onPlatform))
         }
         when (state) {
             MyOrganisations.Loading -> Unit
-            is MyOrganisations.Problem -> Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatusText(stringResource(state.message), isError = true)
-                    CheckAgain(onCheckAgain)
-                }
+            is MyOrganisations.Problem -> {
+                add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
+                add(ClassicRow.Action("again", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onCheckAgain))
             }
             // An empty list is only seen by a platform admin: others are signed out (MyOrganisations.notRegistered).
-            is MyOrganisations.Found -> if (state.list.isNotEmpty()) OrganisationList(state.list, returnTo, onOpen)
+            is MyOrganisations.Found -> if (state.list.isNotEmpty()) {
+                add(ClassicRow.Heading("h-orgs", stringResource(R.string.orgs_heading)))
+                state.list.forEach { m ->
+                    val name = m.name ?: stringResource(R.string.org_unnamed)
+                    when (m.status) {
+                        Membership.Status.Open -> add(ClassicRow.Item(m.orgId, name, stringResource(R.string.org_role, roleText(m.owner)), open,
+                            R.drawable.ic_nav_home, SettingColour.HOME) { onOpen(m.orgId) })
+                        // Not openable: said why, nothing to tap.
+                        Membership.Status.AccessOff -> add(ClassicRow.Item(m.orgId, name, stringResource(R.string.org_access_off)))
+                        Membership.Status.Paused -> add(ClassicRow.Item(m.orgId, name, stringResource(R.string.org_paused)))
+                    }
+                }
+            }
         }
+        add(ClassicRow.Heading("h-you", stringResource(R.string.orgs_you)))
+        onSettings?.let { add(ClassicRow.Item(SETTINGS_ROW, stringResource(R.string.settings_heading), stringResource(R.string.me_settings_detail), open,
+            R.drawable.ic_set_settings, SettingColour.SETTINGS, it)) }
+        add(ClassicRow.Item(ACCOUNT, stringResource(R.string.account_heading), stringResource(R.string.account_detail), open,
+            R.drawable.ic_nav_me, SettingColour.PERSON, onMenu))
     }
+    ClassicPage(top = { PageHeading(stringResource(R.string.orgs_heading)) }, rows = rows,
+        focusId = if (focusMenu) ACCOUNT else returnTo)
 }
 
 /** Used as [MyOrganisationsScreen]'s returnTo after leaving the Platform area. */
 const val PLATFORM = "platform"
-
-/** Only for platform admins: the way into the Platform area, above their own organisations. */
-@Composable
-private fun PlatformEntry(focusHere: Boolean, onClick: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    Section {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .focusRequester(focus)
-                .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Text(stringResource(R.string.platform_heading), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.platform_entry_detail),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-    LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
-}
-
-@Composable
-private fun OrganisationList(list: List<Membership>, returnTo: String?, onOpen: (String) -> Unit) {
-    val returnFocus = remember { FocusRequester() }
-    Section {
-        list.forEachIndexed { index, membership -> key(membership.orgId) {
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val name = membership.name ?: stringResource(R.string.org_unnamed)
-            val detail = when (membership.status) {
-                Membership.Status.Open -> stringResource(R.string.org_role, roleText(membership.owner))
-                Membership.Status.AccessOff -> stringResource(R.string.org_access_off)
-                Membership.Status.Paused -> stringResource(R.string.org_paused)
-            }
-            val openLabel = stringResource(R.string.org_open)
-            // One item for TalkBack: "BVISM, Your role: Owner, double tap to open".
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .then(if (membership.orgId == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
-                    .then(
-                        if (membership.status == Membership.Status.Open) {
-                            Modifier.clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(membership.orgId) }
-                        } else {
-                            Modifier.readAsOne(name, detail)
-                        }
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            }
-        }
-    }
-    LaunchedEffect(returnTo) {
-        if (returnTo != null && list.any { it.orgId == returnTo }) runCatching { returnFocus.requestFocus() }
-    }
-}
+/** "Your organisations" rows for the account (what the Menu held) and Settings. */
+const val ACCOUNT = "account"
+private const val SETTINGS_ROW = "settings"
 
 /**
  * Inside one organisation. Members, meetings, finance and the rest are added here step by step.
@@ -373,30 +331,9 @@ private fun SignedInAs(person: SignedInPerson) {
     )
 }
 
-@Composable
-private fun CheckAgain(onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(stringResource(R.string.check_again))
-    }
-}
-
-@Composable
-private fun MenuButton(onClick: () -> Unit, focusHere: Boolean) {
-    val focus = remember { FocusRequester() }
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(focus)) {
-        Text(stringResource(R.string.menu_button))
-    }
-    // Back from the menu: focus returns to this button, not the top of the page.
-    LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
-}
-
 /**
- * The menu: the person's own settings (language) and signing out, in one place instead of at the
- * bottom of every screen. Later settings go here too.
- */
-/**
- * The Menu of the organisations list (before an organisation is open): settings, the account and signing out. Once an
- * organisation is open, Me holds all of this and the person's own things (redesign, 2026-12-20).
+ * Your account, from "Your organisations" (before an organisation is open; it was the Menu): how this account signs in,
+ * the password, and signing out. Once an organisation is open, Me holds all of this (redesign, 2026-12-20).
  */
 @Composable
 fun MenuScreen(
@@ -411,7 +348,7 @@ fun MenuScreen(
     var sending by remember { mutableStateOf(false) }
     var passwordNotice by remember { mutableStateOf<Notice?>(null) }
     Page {
-        PageHeading(stringResource(R.string.menu_heading))
+        PageHeading(stringResource(R.string.account_heading))
         SignedInAs(person)
         if (onSettings != null) {
             OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

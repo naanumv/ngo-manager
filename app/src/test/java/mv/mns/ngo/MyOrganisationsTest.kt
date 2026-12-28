@@ -45,12 +45,12 @@ class MyOrganisationsTest {
     private val paused = Membership("org_paused", "Old Group", owner = false, status = Paused)
     private val off = Membership("org_off", "Sports Team", owner = false, status = AccessOff)
 
-    private fun showList(state: MyOrganisations) {
+    private fun showList(state: MyOrganisations, waiting: Int = 0) {
         compose.setContent {
             NgoTheme {
                 MyOrganisationsScreen(person, state, returnTo = null,
                     onOpen = { calls += "open:$it" }, onPlatform = { calls += "platform" },
-                    onCheckAgain = { calls += "again" }, onMenu = { calls += "menu" })
+                    onCheckAgain = { calls += "again" }, onMenu = { calls += "menu" }, onSettings = { calls += "settings" }, platformWaiting = waiting)
             }
         }
     }
@@ -94,30 +94,40 @@ class MyOrganisationsTest {
     @Test
     fun openableOrganisationsAreButtons_othersExplainWhy() {
         showList(MyOrganisations.Found(listOf(bvism, off, paused)))
-        compose.onNode(hasText("BVISM") and hasClickAction()).performScrollTo().performClick()
+        compose.tapRow("BVISM")
         assertEquals(listOf("open:org_bvism"), calls)
-        compose.onNode(hasText("Your access is turned off", substring = true) and hasClickAction()).assertDoesNotExist()
-        compose.onNode(hasContentDescription("Old Group. This organisation is paused for now.")).assertExists()
+        // Not openable: said why, and tapping does nothing.
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.startsWith("Old Group. This organisation is paused for now.") })
+        compose.tapRow("Old Group")
+        assertEquals(listOf("open:org_bvism"), calls)
+        // What the Menu held: Settings and the account, under You.
+        assertTrue(rows.toString(), rows.indexOf("You") < rows.indexOfFirst { it.startsWith("Your account") })
+        compose.tapRow("Your account")
+        compose.tapRow("Settings")
+        assertEquals(listOf("open:org_bvism", "menu", "settings"), calls)
     }
 
     @Test
     fun onlyPlatformAdminsSeeThePlatform() {
-        showList(MyOrganisations.Found(listOf(bvism), platformAdmin = true))
-        compose.onNode(hasText("Platform") and hasClickAction()).performScrollTo().performClick()
+        showList(MyOrganisations.Found(listOf(bvism), platformAdmin = true), waiting = 2)
+        // First, saying what waits there.
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("Platform. 2 requests") })
+        compose.tapRow("Platform")
         assertEquals(listOf("platform"), calls)
     }
 
     @Test
     fun membersDoNotSeeThePlatform() {
         showList(MyOrganisations.Found(listOf(bvism)))
-        compose.onNodeWithText("Platform").assertDoesNotExist()
+        assertFalse(compose.classicRows().any { it.startsWith("Platform") })
     }
 
     @Test
     fun problemsAreExplainedWithAWayToRetry() {
         showList(MyOrganisations.Problem(R.string.error_no_internet))
-        compose.onNodeWithText("No internet connection. Please try again when you are online.").assertExists()
-        compose.onNodeWithText("Check again").performScrollTo().performClick()
+        assertTrue(compose.classicRows().contains("No internet connection. Please try again when you are online."))
+        compose.tapRow("Check again")
         assertEquals(listOf("again"), calls)
     }
 

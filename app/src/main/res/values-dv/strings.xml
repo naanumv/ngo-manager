@@ -541,8 +541,6 @@
     <string name="history_detail_added">%1$s ސުވާލު އިތުރު ކުރެއްވި</string>
     <string name="history_detail_retired">%1$s ސުވާލު ރިޓަޔަރ ކުރެއްވި</string>
     <string name="history_detail_changed">%1$s ސުވާލު ބަދަލު ކުރެއްވި</string>
-    <string name="menu_button">މެނޫ</string>
-    <string name="menu_heading">މެނޫ</string>
     <string name="menu_account_heading">އެކައުންޓް</string>
     <string name="menu_close">މެނޫ ބަންދު ކުރޭ</string>
     <string name="perm_people_delete_title">ގޯހުން އިތުރުކުރެވުނު މެންބަރުންގެ ރެކޯޑު ފުހެލުން</string>

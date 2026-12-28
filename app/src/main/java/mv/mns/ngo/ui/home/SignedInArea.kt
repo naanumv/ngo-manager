@@ -171,6 +171,11 @@ fun SignedInArea(
     }
 
     val found = state as? MyOrganisations.Found
+    // Requests to register an organisation, said on "Your organisations" for platform admins (owner, 2026-12-28).
+    var platformWaiting by remember { mutableIntStateOf(0) }
+    LaunchedEffect(found?.platformAdmin) {
+        if (found?.platformAdmin == true) mv.mns.ngo.data.OrgRequestsSource().watchWaiting().collect { r -> r.getOrNull()?.let { platformWaiting = it.size } }
+    }
     val list = found?.list.orEmpty()
     LaunchedEffect(found) {
         if (!platformOpened && found?.platformAdmin == true && list.none { it.status == Membership.Status.Open }) {
@@ -737,7 +742,9 @@ fun SignedInArea(
             onPlatform = { inPlatform = true },
             onCheckAgain = { attempt++ },
             onMenu = { backFromMenu = false; menu = true },
-            focusMenu = backFromMenu
+            focusMenu = backFromMenu,
+            onSettings = { settings = true },
+            platformWaiting = platformWaiting
         )
     }
     }
