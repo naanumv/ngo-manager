@@ -608,6 +608,25 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(member), chat), { by: member.email, byName: "M", text: "Hello all", ...stamp(member) }));
     await assertSucceeds(getDoc(doc(as(treasurer), chat)));
     await assertFails(getDoc(doc(as(owner), chat)));
+    // Replies keep who and what they answer (owner, 2026-12-28); nothing else rides along.
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/chat/c2`), { by: treasurer.email, byName: "T", text: "Yes",
+      replyTo: "c1", replyName: "M", replyText: "Hello all", ...stamp(treasurer) }));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/chat/c3`), { by: treasurer.email, byName: "T", text: "Yes", seen: 9, ...stamp(treasurer) }));
+    // Each one's own read time of the committee chat, read by its people.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/chatReads/${member.email}`), { name: "M", at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/chatReads/${treasurer.email}`), { name: "T", at: serverTimestamp() }));
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/edu/chatReads`)));
+    await assertFails(getDocs(collection(as(owner), `organizations/${ORG}/groups/edu/chatReads`)));
+    // Delivered to one's own phone, said by oneself only.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/conversations/${id}`), { delivered: { [member.email]: serverTimestamp() }, ...stamp(member) }, { merge: true }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/conversations/${id}`), { delivered: { [treasurer.email]: serverTimestamp() }, ...stamp(member) }, { merge: true }));
+    // Last seen of someone one has a chat with; not of anyone else.
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/presence/${treasurer.email}`), { online: false, at: new Date() });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/presence/${owner.email}`), { online: false, at: new Date() });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/presence/${treasurer.email}`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/presence/${owner.email}`)));
   });
 
   it("quizzes: run by those given the right; each question answered once while open; right answers hidden until out (owner, 2026-12-28)", async () => {

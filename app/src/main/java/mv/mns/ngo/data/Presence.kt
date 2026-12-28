@@ -51,6 +51,11 @@ class PresenceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
     }
 
+    /** One person's, live (a chat's other person, owner 2026-12-28); null when not known or not shown to this person. */
+    fun watchOne(orgId: String, email: String): Flow<Result<Presence?>> = all(orgId).document(email).watch { d ->
+        if (d.exists()) Presence(d.getBoolean("online") == true, d.getTimestamp("at")?.toDate()?.time ?: 0L) else null
+    }
+
     /** Everyone's, by email, live. */
     fun watchAll(orgId: String): Flow<Result<Map<String, Presence>>> = all(orgId).watch { s ->
         s.documents.associate { d -> d.id to Presence(d.getBoolean("online") == true, d.getTimestamp("at")?.toDate()?.time ?: 0L) }

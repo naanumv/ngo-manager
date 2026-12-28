@@ -360,12 +360,23 @@ class ScreenshotsTest {
     }
     @Test fun n08_messages() {
         val now = java.util.Date()
-        val chats = listOf(mv.mns.ngo.data.Conversation("a__b", listOf("me@x.mv", "saddam@x.mv"), mapOf("me@x.mv" to "Aminath Ali", "saddam@x.mv" to "Saddam Hussain"),
-            last = "The camp starts at 9", lastAt = now, lastBy = "saddam@x.mv"),
-            mv.mns.ngo.data.Conversation("a__c", listOf("me@x.mv", "ali@x.mv"), mapOf("me@x.mv" to "Aminath Ali", "ali@x.mv" to "Ali Amjad"),
-            last = "Thank you", lastAt = java.util.Date(now.time - 86_400_000L), lastBy = "me@x.mv", reads = mapOf("me@x.mv" to now)))
-        compose.setContent { NgoTheme { mv.mns.ngo.ui.messages.MessagesListPage(chats, emptyList(), "me@x.mv", canWrite = true, managesOrg = true, notice = null,
-            returnTo = null, onChat = {}, onGroup = {}, onWrite = {}, onSettings = {}, onBack = {}) } }
+        val e = listOf(
+            mv.mns.ngo.ui.messages.ChatEntry("g-edu", "Education committee", true, now, "a@x.mv", "Aminath", "Where are you all?", 2),
+            mv.mns.ngo.ui.messages.ChatEntry("a__b", "Saddam Hussain", false, now, "saddam@x.mv", "Saddam", "The camp starts at 9", 1, lastSeen = now),
+            mv.mns.ngo.ui.messages.ChatEntry("a__c", "Ali Amjad", false, java.util.Date(now.time - 86_400_000L), "me@x.mv", "Aminath", "Thank you", 0,
+                online = true, state = mv.mns.ngo.data.MessageState.SEEN))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.messages.MessagesListPage(e, "me@x.mv", canStart = true, managesOrg = true, notice = null,
+            returnTo = null, onOpen = {}, onNew = {}, onSettings = {}, onBack = {}) } }
         shot("67 Messages")
+    }
+    @Test fun n09_chat() {
+        val now = java.util.Date()
+        val msgs = listOf(mv.mns.ngo.data.ChatMessage("1", "a@x.mv", "Aminath", "Salaam everyone. The camp is on Friday, call 7654321 for transport.", now),
+            mv.mns.ngo.data.ChatMessage("2", "me@x.mv", "Me", "Thank you, I will come.", now, replyTo = "1", replyName = "Aminath", replyText = "Salaam everyone. The camp is on Friday"),
+            mv.mns.ngo.data.ChatMessage("3", "s@x.mv", "Saddam", "Me too", now))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.messages.ChatPage("Education committee", "8 people", msgs, "me@x.mv", group = true, busy = false, notice = null,
+            stateOf = { null }, seenBy = { m -> if (m.id == "2") listOf(mv.mns.ngo.data.ChatRead("a@x.mv", "Aminath", now)) else emptyList() },
+            onSend = { _, _, _ -> }, onBack = {}) } }
+        shot("68 A committee chat")
     }
 }

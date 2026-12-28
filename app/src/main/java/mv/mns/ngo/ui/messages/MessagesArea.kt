@@ -11,12 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +34,7 @@ import mv.mns.ngo.data.Conversation
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.MessageRules
 import mv.mns.ngo.data.MessageSettings
+import mv.mns.ngo.data.MessageStatus
 import mv.mns.ngo.data.MessagesSource
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Permission
@@ -58,8 +61,9 @@ private sealed interface Place {
 }
 
 /**
- * Messages (owner, 2026-12-28): one's private chats, newest first, the new ones said so; one's committees' chats where
- * they are on; and writing to anyone one may. Those who manage the organisation choose whether anyone may write to
+ * Messages (owner, 2026-12-28, "like Telegram"): one list of one's private chats and committee chats, newest first,
+ * each with online or last seen, how many new and the last message; a new chat with a person or a committee; replies,
+ * and sent, delivered and seen. Those who manage the organisation choose whether anyone may write to
  * anyone. Notifications come through the helper as for everything else.
  */
 @Composable
@@ -99,23 +103,73 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             busy = false
         }
     }
+    // This phone has the chats' messages: each other person sees them delivered (owner, 2026-12-28).
+    LaunchedEffect(chats) {
+        chats.orEmpty().filter { c -> c.lastBy != me && c.lastAt != null && c.delivered[me]?.before(c.lastAt) != false }
+            .forEach { c -> source.markDelivered(orgId, c.id, me, actor) }
+    }
+    // Online or last seen of the people one chats with (the newest chats), and how many new in each chat.
+    val presence = remember { mutableStateMapOf<String, mv.mns.ngo.data.Presence>() }
+    val others = chats.orEmpty().take(40).map { it.other(me) }
+    LaunchedEffect(orgId, others) {
+        others.forEach { email -> launch { mv.mns.ngo.data.PresenceSource().watchOne(orgId, email).collect { r -> r.getOrNull()?.let { presence[email] = it } } } }
+    }
+    val newCounts = remember { mutableStateMapOf<String, Int>() }
+    chats.orEmpty().forEach { c ->
+        androidx.compose.runtime.key(c.id) {
+            LaunchedEffect(c.id, c.lastAt, c.reads[me]) {
+                newCounts[c.id] = if (c.unread(me)) source.countNew(orgId, c.id, null, c.reads[me]).coerceAtLeast(1) else 0
+            }
+        }
+    }
+    val myReads = remember { mutableStateMapOf<String, Date>() }
+    LaunchedEffect(orgId, chatGroups.map { it.id }) {
+        chatGroups.forEach { g -> launch { source.watchMyChatRead(orgId, g.id, me).collect { r -> r.getOrNull()?.let { myReads[g.id] = it } } } }
+    }
+    chatGroups.forEach { g ->
+        val last = groupLast[g.id]
+        androidx.compose.runtime.key(g.id) {
+            LaunchedEffect(g.id, last?.id, myReads[g.id]) {
+                newCounts["g-${g.id}"] = if (last == null || last.by == me) 0 else source.countNew(orgId, null, g.id, myReads[g.id])
+            }
+        }
+    }
+    val now = Date()
+    val entries: List<ChatEntry>? = chats?.let { list ->
+        (list.map { c ->
+            val other = c.other(me)
+            val p = presence[other]
+            ChatEntry(c.id, c.nameOf(other), group = false, c.lastAt, c.lastBy, c.nameOf(c.lastBy), c.last, newCounts[c.id] ?: if (c.unread(me)) 1 else 0,
+                online = p?.onlineAt(now.time) == true, lastSeen = p?.takeIf { it.at > 0 }?.let { Date(it.at) },
+                state = if (c.lastBy == me) MessageStatus.of(ChatMessage("", me, "", c.last, c.lastAt), c, other) else null)
+        } + chatGroups.map { g ->
+            val last = groupLast[g.id]
+            ChatEntry("g-${g.id}", g.name, group = true, last?.at, last?.by.orEmpty(), last?.byName.orEmpty(), last?.text.orEmpty(), newCounts["g-${g.id}"] ?: 0)
+        }).sortedByDescending { it.lastAt?.time ?: 0L }
+    }
 
     when (val shown = place) {
         Place.List -> {
             BackHandler(onBack = onBack)
-            MessagesListPage(chats, chatGroups, me, writable.isNotEmpty(), membership.can(Permission.ManageOrganisation.id), notice, returnTo,
-                onChat = { c -> returnTo = c.id; go(Place.Chat(c.other(me), c.nameOf(c.other(me)), c.via)) },
-                onGroup = { g -> returnTo = "g-${g.id}"; go(Place.GroupChat(g.id)) },
-                onWrite = { returnTo = WRITE; go(Place.Write) },
+            MessagesListPage(entries, me, writable.isNotEmpty() || chatGroups.isNotEmpty(), membership.can(Permission.ManageOrganisation.id), notice, returnTo,
+                onOpen = { e ->
+                    returnTo = e.id
+                    if (e.group) go(Place.GroupChat(e.id.removePrefix("g-")))
+                    else chats?.firstOrNull { it.id == e.id }?.let { c -> go(Place.Chat(c.other(me), c.nameOf(c.other(me)), c.via)) }
+                },
+                onNew = { returnTo = WRITE; go(Place.Write) },
                 onSettings = { returnTo = SETTINGS; go(Place.Settings) },
-                onBack = onBack, groupLast = groupLast)
+                onBack = onBack)
         }
         Place.Write -> {
             BackHandler { go(Place.List) }
-            WriteToPage(writable, onPick = { (email, name) ->
-                val via = MessageRules.mayWrite(me, email, settings, canSend, myGroups, membership.position, privacy) ?: ""
-                go(Place.Chat(email, name, via))
-            }, onBack = { go(Place.List) })
+            NewChatPage(chatGroups.map { it.id to it.name }, writable,
+                onGroup = { id -> returnTo = "g-$id"; go(Place.GroupChat(id)) },
+                onPerson = { (email, name) ->
+                    val via = MessageRules.mayWrite(me, email, settings, canSend, myGroups, membership.position, privacy) ?: ""
+                    returnTo = MessageRules.conversationId(me, email)
+                    go(Place.Chat(email, name, via))
+                }, onBack = { go(Place.List) })
         }
         Place.Settings -> {
             BackHandler { go(Place.List) }
@@ -134,8 +188,16 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
                 mv.mns.ngo.Notifications.seen(context, mv.mns.ngo.Notifications.chatTopic(orgId, id))
                 if (messages.isNotEmpty()) source.markRead(orgId, id, me, actor)
             }
-            ChatPage(shown.name, messages, me, busy, notice,
-                onSend = { text, done -> run({ source.send(orgId, me, myName, shown.email, shown.name, shown.via, text, actor) }) { done() } },
+            val c = chats?.firstOrNull { it.id == id }
+            val p = presence[shown.email]
+            val subtitle = when {
+                p?.onlineAt(now.time) == true -> stringResource(R.string.access_online)
+                p != null && p.at > 0 -> stringResource(R.string.access_last_seen, whenSaid(Date(p.at)))
+                else -> null
+            }
+            ChatPage(shown.name, subtitle, messages, me, group = false, busy, notice,
+                stateOf = { m -> MessageStatus.of(m, c, shown.email) }, seenBy = { null },
+                onSend = { text, reply, done -> run({ source.send(orgId, me, myName, shown.email, shown.name, shown.via, text, actor, reply) }) { done() } },
                 onBack = { go(Place.List) })
         }
         is Place.GroupChat -> {
@@ -146,10 +208,16 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             if (group == null) { LaunchedEffect(Unit) { back() }; return }
             var messages by remember(group.id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
             LaunchedEffect(group.id) { source.watchChat(orgId, group.id).collect { r -> r.getOrNull()?.let { messages = it } } }
+            var reads by remember(group.id) { mutableStateOf<Map<String, mv.mns.ngo.data.ChatRead>>(emptyMap()) }
+            LaunchedEffect(group.id) { source.watchChatReads(orgId, group.id).collect { r -> r.getOrNull()?.let { reads = it } } }
             val context = androidx.compose.ui.platform.LocalContext.current
-            LaunchedEffect(group.id, messages.size) { mv.mns.ngo.Notifications.seen(context, mv.mns.ngo.Notifications.chatTopic(orgId, group.id)) }
-            ChatPage(group.name, messages, me, busy, notice,
-                onSend = { text, done -> run({ source.sendChat(orgId, group.id, me, myName, text, actor) }) { done() } },
+            LaunchedEffect(group.id, messages.size) {
+                mv.mns.ngo.Notifications.seen(context, mv.mns.ngo.Notifications.chatTopic(orgId, group.id))
+                if (messages.isNotEmpty()) source.markChatRead(orgId, group.id, me, myName)
+            }
+            ChatPage(group.name, pluralStringResource(R.plurals.messages_people, group.emails.size, group.emails.size), messages, me, group = true, busy, notice,
+                stateOf = { null }, seenBy = { m -> MessageStatus.seenBy(m, reads) },
+                onSend = { text, reply, done -> run({ source.sendChat(orgId, group.id, me, myName, text, actor, reply) }) { done() } },
                 onBack = back)
         }
     }
@@ -159,11 +227,11 @@ private const val WRITE = "write"
 private const val SETTINGS = "settings"
 
 @Composable
-private fun MessagesHeading(text: String) {
+internal fun MessagesHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
-private fun dayOf(at: Date?): String = at?.let { SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(it) }.orEmpty()
+internal fun dayOf(at: Date?): String = at?.let { SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(it) }.orEmpty()
 
 /** "Today", "Yesterday" or the date. */
 internal fun daySaid(at: Date?, today: String, yesterday: String, now: Date = Date()): String {
@@ -185,111 +253,6 @@ internal fun whenSaid(at: Date?, now: Date = Date()): String {
 }
 
 @Composable
-internal fun MessagesListPage(chats: List<Conversation>?, groupChats: List<Group>, me: String, canWrite: Boolean, managesOrg: Boolean, notice: Notice?,
-                              returnTo: String?, onChat: (Conversation) -> Unit, onGroup: (Group) -> Unit, onWrite: () -> Unit,
-                              onSettings: () -> Unit, onBack: () -> Unit, groupLast: Map<String, ChatMessage> = emptyMap()) {
-    val open = stringResource(R.string.messages_open)
-    ClassicPage(top = { MessagesHeading(stringResource(R.string.messages_heading)) }, rows = buildList {
-        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
-        if (canWrite) add(ClassicRow.Action(WRITE, stringResource(R.string.messages_write), ClassicRow.FILLED, onClick = onWrite))
-        if (groupChats.isNotEmpty()) {
-            add(ClassicRow.Heading("h-groups", stringResource(R.string.messages_group_chats)))
-            // As a chat: who said the last thing, what, and when (owner, 2026-12-28); before anything is said, what it is.
-            groupChats.forEach { g ->
-                val last = groupLast[g.id]
-                val detail = last?.let { m -> stringResource(R.string.messages_said, if (m.by == me) stringResource(R.string.messages_you) else m.byName.ifBlank { m.by },
-                    m.text, whenSaid(m.at)) } ?: stringResource(R.string.messages_group_chat_detail)
-                add(ClassicRow.Item("g-${g.id}", g.name, detail, open, R.drawable.ic_tool_groups, MESSAGES_COLOUR) { onGroup(g) })
-            }
-        }
-        add(ClassicRow.Heading("h-chats", stringResource(R.string.messages_chats)))
-        when {
-            chats == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
-            chats.isEmpty() -> add(ClassicRow.Line("none", stringResource(if (canWrite) R.string.messages_none_write else R.string.messages_none), tone = ClassicRow.EMPTY))
-            else -> chats.forEach { c ->
-                val name = c.nameOf(c.other(me))
-                // New ones said first, so a screen reader hears it before the rest.
-                val line = if (c.unread(me)) stringResource(R.string.messages_new_from, name) else name
-                val last = (if (c.lastBy == me) stringResource(R.string.messages_you_said, c.last) else c.last) + ". " + whenSaid(c.lastAt)
-                add(ClassicRow.Item(c.id, line, last, open, R.drawable.ic_tool_messages, if (c.unread(me)) MESSAGES_COLOUR else 0) { onChat(c) })
-            }
-        }
-        if (managesOrg) add(ClassicRow.Action(SETTINGS, stringResource(R.string.messages_settings), ClassicRow.QUIET, onClick = onSettings))
-        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), ClassicRow.QUIET, onClick = onBack))
-    }, focusId = returnTo)
-}
-
-/** Everyone one may write to, by name. */
-@Composable
-internal fun WriteToPage(people: List<Pair<String, String>>, onPick: (Pair<String, String>) -> Unit, onBack: () -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val shown = people.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
-    ClassicPage(top = {
-        MessagesHeading(stringResource(R.string.messages_write))
-        TextInput(query, { query = it }, stringResource(R.string.messages_find_person))
-    }, rows = buildList {
-        if (shown.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.members_no_match), tone = ClassicRow.EMPTY, live = true))
-        shown.forEach { p -> add(ClassicRow.Item("p-${p.first}", p.second, null, stringResource(R.string.messages_write_to), R.drawable.ic_nav_me) { onPick(p) }) }
-        add(ClassicRow.Action("back", stringResource(R.string.cancel), ClassicRow.QUIET, onClick = onBack))
-    })
-}
-
-/**
- * A chat: its messages oldest first, each said with who wrote it and when, then the box to write and Send. After
- * sending, the box empties and stays where it is, so one writes on.
- */
-@Composable
-internal fun ChatPage(title: String, messages: List<ChatMessage>, me: String, busy: Boolean, notice: Notice?,
-                      onSend: (String, () -> Unit) -> Unit, onBack: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val youWord = stringResource(R.string.messages_you)
-    // A message arriving while the chat is open is said at once, as in any messaging app; one's own is not.
-    val view = androidx.compose.ui.platform.LocalView.current
-    var seen by remember { mutableStateOf<Int?>(null) }
-    val arrived = stringResource(R.string.messages_arrived)
-    LaunchedEffect(messages.size) {
-        val before = seen
-        if (before != null && messages.size > before) messages.drop(before).filter { it.by != me }.forEach { m ->
-            view.announceForAccessibility(arrived.format(m.byName.ifBlank { m.by }, m.text))
-        }
-        seen = messages.size
-    }
-    val today = stringResource(R.string.messages_today)
-    val yesterday = stringResource(R.string.messages_yesterday)
-    Page(top = { MessagesHeading(title) }) {
-        notice?.let { StatusText(it.spoken(), it.isError) }
-        if (messages.isEmpty()) Text(stringResource(R.string.messages_chat_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        var lastDay = ""
-        messages.forEach { m ->
-            // Each day marked once, as chats do: Today, Yesterday, or its date.
-            val day = dayOf(m.at)
-            if (day.isNotEmpty() && day != lastDay) {
-                lastDay = day
-                Text(daySaid(m.at, today, yesterday), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-            val mine = m.by == me
-            val who = if (mine) youWord else m.byName.ifBlank { m.by }
-            // Each message one stop for a screen reader: who, what, when; one's own set apart by colour and side.
-            // Said as one sentence, so it is one swipe (owner, 2026-12-28: "You", the message and the time were three).
-            val said = stringResource(R.string.messages_said, who, m.text, whenSaid(m.at))
-            mv.mns.ngo.ui.Section(Modifier.fillMaxWidth().padding(start = if (mine) 48.dp else 0.dp, end = if (mine) 0.dp else 48.dp)
-                .clearAndSetSemantics { contentDescription = said }) {
-                Text(who, style = MaterialTheme.typography.labelLarge, color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp))
-                Text(m.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
-                Text(whenSaid(m.at), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
-            }
-        }
-        TextInput(text, { text = it.take(MessageRules.MOST_TEXT) }, stringResource(R.string.messages_box), kind = InputKind.Lines)
-        Button(onClick = { val t = text.trim(); if (t.isNotEmpty()) onSend(t) { text = "" } }, enabled = !busy && text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.messages_send)) }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.messages_back)) }
-    }
-}
-
-@Composable
 internal fun MessageSettingsPage(settings: MessageSettings, busy: Boolean, notice: Notice?, onSave: (MessageSettings) -> Unit, onBack: () -> Unit) {
     var anyone by rememberSaveable { mutableStateOf(settings.anyone) }
     Page(top = { MessagesHeading(stringResource(R.string.messages_settings)) }) {
@@ -303,4 +266,4 @@ internal fun MessageSettingsPage(settings: MessageSettings, busy: Boolean, notic
     }
 }
 
-private const val MESSAGES_COLOUR = 0xFF0B61A4.toInt()
+internal const val MESSAGES_COLOUR = 0xFF0B61A4.toInt()

@@ -7265,15 +7265,11 @@
     <string name="messages_heading">Messages</string>
     <string name="messages_entry_detail">Private messages and committee chats</string>
     <string name="messages_open">Open the chat</string>
-    <string name="messages_write">Write to someone</string>
     <string name="messages_write_to">Write to them</string>
     <string name="messages_find_person">Find a person</string>
-    <string name="messages_group_chats">Committee chats</string>
     <string name="messages_group_chat_detail">Everyone in it reads and writes here</string>
-    <string name="messages_chats">Chats</string>
     <string name="messages_none">No messages yet. When someone writes to you, it is here.</string>
     <string name="messages_none_write">No messages yet. Write to someone to start.</string>
-    <string name="messages_new_from">New from %1$s</string>
     <string name="messages_you_said">You: %1$s</string>
     <string name="messages_you">You</string>
     <string name="messages_chat_empty">Nothing written yet.</string>
@@ -7479,7 +7475,6 @@
     <string name="quiz_last_time">Last time to answer</string>
     <string name="quiz_closes_said">Answers close on %1$s.</string>
     <string name="quiz_results_time_full">Time the results come out</string>
-    <string name="messages_said">%1$s: %2$s. %3$s</string>
     <string name="group_chat">Chat</string>
     <string name="group_nav_chat">Talk together with everyone in it</string>
     <string name="quiz_runs_by_day">Each day, its own questions</string>
@@ -7494,4 +7489,38 @@
     <string name="history_inventory_import_off">%1$s turned off bringing in earlier Inventory records.</string>
     <string name="inventory_import_keeper_needed">Some rows do not say who keeps them: choose who does.</string>
     <string name="inventory_import_keeper_help">Who keeps the things on rows with an empty Kept by: a member, or a place such as the office store.</string>
+    <plurals name="messages_new_count">
+        <item quantity="one">%1$d new message</item>
+        <item quantity="other">%1$d new messages</item>
+    </plurals>
+    <string name="messages_sent_at">Sent %1$s</string>
+    <string name="messages_received_at">Received %1$s</string>
+    <string name="messages_state_sending">Sending</string>
+    <string name="messages_state_sent">Sent</string>
+    <string name="messages_state_delivered">Delivered</string>
+    <string name="messages_state_seen">Seen</string>
+    <string name="messages_new_chat">New chat</string>
+    <string name="messages_new_chat_groups">Your committees and teams</string>
+    <string name="messages_new_chat_people">People</string>
+    <string name="messages_replying">Replying to %1$s: %2$s</string>
+    <string name="messages_cancel_reply">Cancel the reply</string>
+    <string name="messages_reply_said">In reply to %1$s: %2$s</string>
+    <string name="messages_options">Message options</string>
+    <string name="messages_back_to_chat">Back to the chat</string>
+    <string name="messages_reply">Reply</string>
+    <string name="messages_copy">Copy the message</string>
+    <string name="messages_copied">Copied.</string>
+    <string name="messages_call">Call %1$s</string>
+    <string name="messages_copy_number">Copy the number %1$s</string>
+    <string name="messages_open_link">Open %1$s</string>
+    <string name="messages_copy_link">Copy the link %1$s</string>
+    <plurals name="messages_seen_by">
+        <item quantity="one">Seen by %1$d</item>
+        <item quantity="other">Seen by %1$d</item>
+    </plurals>
+    <string name="messages_seen_by_none">Not seen by anyone yet</string>
+    <plurals name="messages_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
 </resources>

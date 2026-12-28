@@ -221,7 +221,10 @@ service cloud.firestore {
       // -- Whether someone has the app open now, and when they last had (owner, 2026-12-06): each writes only their own,
       //    as the server's time; those who see People with access read everyone's. --
       match /presence/{email} {
-        allow read: if can(org, 'access.manage') || can(org, 'access.view') || (confirmed() && email == myEmail());
+        // Also by someone already in a chat with them (owner, 2026-12-28: "last seen 9:25", as in Telegram).
+        allow read: if can(org, 'access.manage') || can(org, 'access.view') || (confirmed() && email == myEmail())
+          || (member(org) && featureOn(org, 'messages.send')
+              && exists(/databases/$(database)/documents/organizations/$(org)/conversations/$(myEmail() < email ? myEmail() + '__' + email : email + '__' + myEmail())));
         allow create, update: if member(org) && email == myEmail()
           && request.resource.data.keys().hasOnly(['online', 'at'])
           && request.resource.data.online is bool && request.resource.data.at == request.time;
@@ -1180,9 +1183,16 @@ service cloud.firestore {
         match /chat/{message} {
           allow read: if inGroup(group) && groupAt(group).get('chatOn', false) == true;
           allow create: if inGroup(group) && groupAt(group).get('chatOn', false) == true && featureOn(org, 'messages.send') && stamped()
-            && request.resource.data.by == myEmail() && request.resource.data.keys().hasOnly(['by', 'byName', 'text', 'updatedBy', 'updatedAt'])
-            && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000;
+            && request.resource.data.by == myEmail() && validMessage();
           allow update: if false;
+          allow delete: if clearingTests(org);
+        }
+        // When each one last read the chat (owner, 2026-12-28: "seen by 5", new messages counted): each their own.
+        match /chatReads/{reader} {
+          allow read: if inGroup(group) && groupAt(group).get('chatOn', false) == true;
+          allow create, update: if reader == myEmail() && inGroup(group) && groupAt(group).get('chatOn', false) == true
+            && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.name is string
+            && request.resource.data.name.size() <= 200 && request.resource.data.at == request.time;
           allow delete: if clearingTests(org);
         }
         match /notes/{note} {
@@ -1897,6 +1907,14 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['from', 'updatedBy', 'updatedAt']) && request.resource.data.from in ['any', 'positions', 'committees', 'both'];
         allow delete: if email == myEmail() || clearingTests(org);
       }
+      // A message of a private or committee chat: its words, and the message it answers (owner, 2026-12-28).
+      function validMessage() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['by', 'byName', 'text', 'replyTo', 'replyName', 'replyText', 'updatedBy', 'updatedAt'])
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 4000
+          && d.get('replyTo', '') is string && d.get('replyName', '') is string && d.get('replyName', '').size() <= 200
+          && d.get('replyText', '') is string && d.get('replyText', '').size() <= 200;
+      }
       match /conversations/{conversation} {
         function people() { return request.resource.data.people; }
         allow read: if member(org) && myEmail() in resource.data.people;
@@ -1907,16 +1925,16 @@ service cloud.firestore {
           && request.resource.data.via is string && request.resource.data.lastBy == myEmail()
           && mayWriteTo(people()[0] == myEmail() ? people()[1] : people()[0], request.resource.data.via);
         allow update: if member(org) && myEmail() in resource.data.people && stamped()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'lastAt', 'lastBy', 'names', 'reads', 'updatedBy', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'lastAt', 'lastBy', 'names', 'reads', 'delivered', 'updatedBy', 'updatedAt'])
           && request.resource.data.lastBy in [myEmail(), resource.data.lastBy]
-          && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([myEmail()]);
+          && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([myEmail()])
+          && request.resource.data.get('delivered', {}).diff(resource.data.get('delivered', {})).affectedKeys().hasOnly([myEmail()]);
         allow delete: if clearingTests(org);
         match /messages/{message} {
           allow read: if member(org) && myEmail() in get(/databases/$(database)/documents/organizations/$(org)/conversations/$(conversation)).data.people;
           allow create: if member(org) && stamped() && request.resource.data.by == myEmail()
             && myEmail() in getAfter(/databases/$(database)/documents/organizations/$(org)/conversations/$(conversation)).data.people
-            && request.resource.data.keys().hasOnly(['by', 'byName', 'text', 'updatedBy', 'updatedAt'])
-            && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000;
+            && validMessage();
           allow update: if false;
           allow delete: if clearingTests(org);
         }

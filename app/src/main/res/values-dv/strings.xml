@@ -7245,15 +7245,11 @@
     <string name="messages_heading">މެސެޖު</string>
     <string name="messages_entry_detail">އަމިއްލަ މެސެޖުތަކާއި ކޮމިޓީ ޗެޓްތައް</string>
     <string name="messages_open">ޗެޓް ހުޅުވާ</string>
-    <string name="messages_write">މީހަކަށް މެސެޖު ފޮނުވާ</string>
     <string name="messages_write_to">އެމީހަކަށް ލިޔުއްވާ</string>
     <string name="messages_find_person">މީހަކު ހޯދާ</string>
-    <string name="messages_group_chats">ކޮމިޓީ ޗެޓްތައް</string>
     <string name="messages_group_chat_detail">މީގައި ހިމެނޭ އެންމެންނަށް މިތަނުން ކިޔައި ލިޔެވޭނެއެވެ</string>
-    <string name="messages_chats">ޗެޓްތައް</string>
     <string name="messages_none">އަދި އެއްވެސް މެސެޖެއް ނެތެވެ. މީހަކު ތިބާއަށް މެސެޖެއް ފޮނުވުމުން ފެންނާނީ މިތަނުންނެވެ.</string>
     <string name="messages_none_write">އަދި އެއްވެސް މެސެޖެއް ނެތެވެ. ފެށުމަށްޓަކައި މީހަކަށް މެސެޖެއް ފޮނުއްވާ.</string>
-    <string name="messages_new_from">%1$s ގެ އައު މެސެޖެއް</string>
     <string name="messages_you_said">ތިބާ: %1$s</string>
     <string name="messages_you">ތިބާ</string>
     <string name="messages_chat_empty">އަދި އެއްވެސް އެއްޗެއް ލިޔެފައެއް ނެތެވެ.</string>
@@ -7405,7 +7401,6 @@
     <string name="group_messagers_who">ކޮމިޓީގެ މީހުންނަށް ލިޔެވޭނެ މެންބަރުން</string>
     <string name="inventory_count_of_size">%1$s، %2$s</string>
     <string name="org_home_place">%1$d. %2$s</string>
-    <string name="messages_said">%1$s: %2$s. %3$s</string>
     <string name="inventory_size_needed">ސައިޒު ޚިޔާރުކުރޭ.</string>
     <string name="inventory_sizes_too_many">ގިނަވެގެން 50 ސައިޒު، ކޮންމެ ސައިޒެއްގައި ގިނަވެގެން 40 އަކުރު.</string>
     <string name="inventory_sizes_twice">ކޮންމެ ސައިޒެއް ލިޔާނީ އެއްފަހަރު.</string>

@@ -6,6 +6,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.data.ChatMessage
+import mv.mns.ngo.data.ChatRead
+import mv.mns.ngo.data.MessageParts
+import mv.mns.ngo.data.MessageState
+import mv.mns.ngo.data.MessageStatus
+import mv.mns.ngo.ui.messages.ChatEntry
 import mv.mns.ngo.data.Conversation
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
@@ -54,41 +59,81 @@ class MessagesTest {
         assertEquals(MessageRules.conversationId("b@x.mv", "A@x.mv"), MessageRules.conversationId("a@x.mv", "b@x.mv"))
     }
 
+    private fun showList(entries: List<ChatEntry>) = compose.setContent { NgoTheme {
+        MessagesListPage(entries, "b@x.mv", canStart = true, managesOrg = false, notice = null, returnTo = null, onOpen = {}, onNew = {}, onSettings = {}, onBack = {})
+    } }
+
+    /** Owner, 2026-12-28 ("like Telegram"): one list, newest first, each with last seen, how many new and the last message. */
     @Test
-    fun aChatWithSomethingNewIsSaidFirst() {
-        val old = Date(1_000); val newer = Date(5_000)
-        val c = Conversation("a__b", listOf("a@x.mv", "b@x.mv"), mapOf("a@x.mv" to "Aminath", "b@x.mv" to "Ali"), last = "Meeting at 8?",
-            lastAt = newer, lastBy = "a@x.mv", reads = mapOf("b@x.mv" to old))
-        assertTrue(c.unread("b@x.mv"))
-        compose.setContent { NgoTheme { MessagesListPage(listOf(c), emptyList(), "b@x.mv", canWrite = true, managesOrg = false, notice = null, returnTo = null,
-            onChat = {}, onGroup = {}, onWrite = {}, onSettings = {}, onBack = {}) } }
-        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("New from Aminath. Meeting at 8?") })
+    fun theListSaysEachChatAsTelegramDoes() {
+        val t = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 9); set(java.util.Calendar.MINUTE, 25) }.time
+        showList(listOf(
+            ChatEntry("g-edu", "Education committee", group = true, lastAt = t, lastBy = "a@x.mv", lastByName = "Aminath", last = "Where are you?", newCount = 2),
+            ChatEntry("a__b", "Muhammad", group = false, lastAt = t, lastBy = "a@x.mv", lastByName = "Muhammad", last = "Hello, how are you?", newCount = 1, lastSeen = t),
+            ChatEntry("b__c", "Ali", group = false, lastAt = t, lastBy = "b@x.mv", lastByName = "", last = "Thanks", newCount = 0, online = true, state = MessageState.SEEN)))
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.contains("Education committee. 2 new messages. Aminath: Where are you? Received 09:25"))
+        assertTrue(rows.toString(), rows.contains("Muhammad. Last seen 09:25. 1 new message. Hello, how are you? Received 09:25"))
+        assertTrue(rows.toString(), rows.contains("Ali. Online now. You: Thanks. Sent 09:25, Seen"))
+        assertEquals("New chat", rows[0])
     }
 
-    /** Owner, 2026-12-28: a committee chat says its last message, who and when, as any chat does. */
+    /** Sent, delivered, seen in a private chat; who has seen a message in a committee chat (not its writer). */
     @Test
-    fun aCommitteeChatSaysItsLastMessage() {
-        val g = mv.mns.ngo.data.Group("edu", "Education committee", chatOn = true)
-        compose.setContent { NgoTheme { MessagesListPage(emptyList(), listOf(g), "b@x.mv", canWrite = false, managesOrg = false, notice = null, returnTo = null,
-            onChat = {}, onGroup = {}, onWrite = {}, onSettings = {}, onBack = {},
-            groupLast = mapOf("edu" to ChatMessage("m1", "a@x.mv", "Aminath", "Camp on Friday", Date()))) } }
-        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("Education committee. Aminath: Camp on Friday.") })
+    fun howAMessageStands() {
+        val m = ChatMessage("m1", "b@x.mv", "Ali", "Hi", Date(5_000))
+        val c = Conversation("a__b", listOf("a@x.mv", "b@x.mv"))
+        assertEquals(MessageState.SENDING, MessageStatus.of(m.copy(at = null), c, "a@x.mv"))
+        assertEquals(MessageState.SENT, MessageStatus.of(m, c, "a@x.mv"))
+        assertEquals(MessageState.DELIVERED, MessageStatus.of(m, c.copy(delivered = mapOf("a@x.mv" to Date(6_000))), "a@x.mv"))
+        assertEquals(MessageState.SEEN, MessageStatus.of(m, c.copy(reads = mapOf("a@x.mv" to Date(5_000))), "a@x.mv"))
+        val reads = mapOf("a@x.mv" to ChatRead("a@x.mv", "Aminath", Date(6_000)), "b@x.mv" to ChatRead("b@x.mv", "Ali", Date(9_000)),
+            "c@x.mv" to ChatRead("c@x.mv", "Hawwa", Date(1_000)))
+        assertEquals(listOf("Aminath"), MessageStatus.seenBy(m, reads).map { it.name })
     }
 
-    /** Owner, 2026-12-28: each message is one stop for a screen reader, not who, what and when one by one. */
+    /** Owner, 2026-12-28: a number can be called or copied, a link opened or copied. */
     @Test
-    fun eachMessageIsOneItem() {
-        compose.setContent { NgoTheme { ChatPage("Aminath", listOf(ChatMessage("m1", "b@x.mv", "Ali", "Salaam", Date())), "b@x.mv", busy = false, notice = null,
-            onSend = { _, _ -> }, onBack = {}) } }
-        compose.onNode(androidx.compose.ui.test.hasContentDescription("You: Salaam.", substring = true)).assertExists()
+    fun numbersAndLinksAreFound() {
+        val text = "Call 7654321 or +960 765 4321, see https://bvism.org/camp. Year 2026."
+        assertEquals(listOf("7654321", "+960 765 4321"), MessageParts.phones(text))
+        assertEquals(listOf("https://bvism.org/camp"), MessageParts.links(text))
+        assertEquals(emptyList<String>(), MessageParts.phones("Room 12, 2026"))
+    }
+
+    /** Owner, 2026-12-28: each message is one stop for a screen reader, with what it answers and how it stands. */
+    @Test
+    fun eachMessageIsOneItemWithItsReplyAndState() {
+        val m = ChatMessage("m2", "b@x.mv", "Ali", "Salaam", Date(), replyTo = "m1", replyName = "Aminath", replyText = "Hello")
+        compose.setContent { NgoTheme { ChatPage("Aminath", null, listOf(m), "b@x.mv", group = false, busy = false, notice = null,
+            stateOf = { MessageState.DELIVERED }, seenBy = { null }, onSend = { _, _, _ -> }, onBack = {}) } }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("In reply to Aminath: Hello. You: Salaam.", substring = true)).assertExists()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Delivered", substring = true)).assertExists()
         compose.onNodeWithText("Salaam").assertDoesNotExist()
+    }
+
+    /** Tapping a message opens its options; Reply comes back to the box with what it answers said. */
+    @Test
+    fun replyingToAMessage() {
+        var sent: Pair<String, ChatMessage?>? = null
+        val m = ChatMessage("m1", "a@x.mv", "Aminath", "Meet at 7654321", Date())
+        compose.setContent { NgoTheme { ChatPage("Education committee", "5 people", listOf(m), "b@x.mv", group = true, busy = false, notice = null,
+            stateOf = { null }, seenBy = { emptyList() }, onSend = { t, r, done -> sent = t to r; done() }, onBack = {}) } }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Aminath: Meet at 7654321.", substring = true)).performClick()
+        val options = compose.classicRows()
+        assertTrue(options.toString(), options.containsAll(listOf("Reply", "Copy the message", "Call 7654321", "Copy the number 7654321")))
+        compose.tapRow("Reply")
+        compose.onNodeWithText("Replying to Aminath: Meet at 7654321").assertExists()
+        compose.type("Your message", "Coming")
+        compose.onNodeWithText("Send").performScrollTo().performClick()
+        assertEquals("Coming" to m, sent)
     }
 
     @Test
     fun afterSendingTheBoxEmptiesToWriteOn() {
         var sent = ""
-        compose.setContent { NgoTheme { ChatPage("Aminath", listOf(ChatMessage("m1", "a@x.mv", "Aminath", "Salaam", Date())), "b@x.mv", busy = false, notice = null,
-            onSend = { text, done -> sent = text; done() }, onBack = {}) } }
+        compose.setContent { NgoTheme { ChatPage("Aminath", null, listOf(ChatMessage("m1", "a@x.mv", "Aminath", "Salaam", Date())), "b@x.mv", group = false,
+            busy = false, notice = null, stateOf = { null }, seenBy = { null }, onSend = { text, _, done -> sent = text; done() }, onBack = {}) } }
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Aminath: Salaam.", substring = true)).assertExists()
         compose.type("Your message", "Wa alaikum salaam")
         compose.onNodeWithText("Send").performScrollTo().performClick()

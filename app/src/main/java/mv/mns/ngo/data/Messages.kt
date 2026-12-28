@@ -23,7 +23,9 @@ data class Conversation(
     val lastBy: String = "",
     val reads: Map<String, Date> = emptyMap(),
     /** The committee that allowed it to start, if it was through one. */
-    val via: String = ""
+    val via: String = "",
+    /** When each one's phone last received its messages (owner, 2026-12-28: sent, delivered, seen). */
+    val delivered: Map<String, Date> = emptyMap()
 ) {
     fun other(me: String): String = people.firstOrNull { it != me } ?: me
     fun nameOf(email: String): String = names[email]?.ifBlank { null } ?: email
@@ -32,7 +34,52 @@ data class Conversation(
     fun unread(me: String): Boolean = lastBy.isNotEmpty() && lastBy != me && lastAt != null && reads[me]?.let { it.before(lastAt) } != false
 }
 
-data class ChatMessage(val id: String, val by: String, val byName: String, val text: String, val at: Date?)
+/**
+ * One message. [at] is null while it is still on its way (not yet saved). A reply keeps who and what it answers
+ * ([replyName], [replyText], from message [replyTo]), so it reads even after that one scrolls away.
+ */
+data class ChatMessage(val id: String, val by: String, val byName: String, val text: String, val at: Date?,
+                       val replyTo: String = "", val replyName: String = "", val replyText: String = "")
+
+/**
+ * How one's own message in a private chat stands (owner, 2026-12-28): on its way, sent, delivered to the other's
+ * phone, or seen by them.
+ */
+enum class MessageState { SENDING, SENT, DELIVERED, SEEN }
+
+object MessageStatus {
+    fun of(m: ChatMessage, c: Conversation?, other: String): MessageState {
+        val at = m.at ?: return MessageState.SENDING
+        return when {
+            c?.reads?.get(other)?.let { !it.before(at) } == true -> MessageState.SEEN
+            c?.delivered?.get(other)?.let { !it.before(at) } == true -> MessageState.DELIVERED
+            else -> MessageState.SENT
+        }
+    }
+
+    /** In a committee chat: who has seen [m] (read the chat since), not counting who wrote it. */
+    fun seenBy(m: ChatMessage, reads: Map<String, ChatRead>): List<ChatRead> {
+        val at = m.at ?: return emptyList()
+        return reads.filter { (email, r) -> email != m.by && !r.at.before(at) }.values.sortedBy { it.name.lowercase() }
+    }
+}
+
+/** When [name] last read a committee chat. */
+data class ChatRead(val email: String, val name: String, val at: Date)
+
+/** Phone numbers and links in a message (owner, 2026-12-28: tap to call or open, or copy). */
+object MessageParts {
+    private val PHONE = Regex("(?<![\\w])\\+?\\d[\\d -]{5,14}\\d(?![\\w])")
+    private val LINK = Regex("(https?://|www\\.)[^\\s]+", RegexOption.IGNORE_CASE)
+
+    fun links(text: String): List<String> = LINK.findAll(text).map { it.value.trimEnd('.', ',', ')', '!', '?') }.distinct().toList()
+
+    /** Numbers of 7 digits or more (a Maldives number has 7), not those inside a link. */
+    fun phones(text: String): List<String> {
+        val inLinks = links(text).joinToString(" ")
+        return PHONE.findAll(text).map { it.value.trim() }.filter { p -> p.count(Char::isDigit) >= 7 && p !in inLinks }.distinct().toList()
+    }
+}
 
 /** The organisation's own setting (settings/messages): whether anyone may write to anyone. */
 data class MessageSettings(val anyone: Boolean = false)
@@ -139,7 +186,8 @@ class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
      * Sends [text] from [me] to [to]: the chat is started if it is new ([via]: the committee that allows it), its last
      * message kept on it for the list, and the message itself, together. The notification goes through the helper.
      */
-    suspend fun send(orgId: String, me: String, myName: String, to: String, toName: String, via: String, text: String, actor: Actor): ActionResult = attempt {
+    suspend fun send(orgId: String, me: String, myName: String, to: String, toName: String, via: String, text: String, actor: Actor,
+                     reply: ChatMessage? = null): ActionResult = attempt {
         val id = MessageRules.conversationId(me, to)
         val ref = conversations(orgId).document(id)
         val exists = runCatching { ref.get().await().exists() }.getOrDefault(false)
@@ -149,16 +197,55 @@ class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         if (!exists) summary += mapOf("people" to listOf(me, to).sorted(), "via" to via)
         db.batch().apply {
             set(ref, summary, SetOptions.merge())
-            set(ref.collection("messages").document(), mapOf("by" to me, "byName" to myName.trim(), "text" to text.trim().take(MessageRules.MOST_TEXT),
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            set(ref.collection("messages").document(), messageFields(me, myName, text, reply, actor))
         }.commit().await()
         Push.tell(orgId, Push.MESSAGE, "conversation", id)
     }
 
-    suspend fun sendChat(orgId: String, group: String, me: String, myName: String, text: String, actor: Actor): ActionResult = attempt {
-        chat(orgId, group).add(mapOf("by" to me, "byName" to myName.trim(), "text" to text.trim().take(MessageRules.MOST_TEXT),
-            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+    suspend fun sendChat(orgId: String, group: String, me: String, myName: String, text: String, actor: Actor, reply: ChatMessage? = null): ActionResult = attempt {
+        db.batch().apply {
+            set(chat(orgId, group).document(), messageFields(me, myName, text, reply, actor))
+            // One's own message is read by oneself: it never counts as new to its writer.
+            set(chatReads(orgId, group).document(me), mapOf("name" to myName.trim().take(200), "at" to FieldValue.serverTimestamp()))
+        }.commit().await()
         Push.tell(orgId, Push.MESSAGE, "chat", group)
+    }
+
+    private fun messageFields(me: String, myName: String, text: String, reply: ChatMessage?, actor: Actor) = hashMapOf<String, Any>(
+        "by" to me, "byName" to myName.trim(), "text" to text.trim().take(MessageRules.MOST_TEXT),
+        "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+    ).apply {
+        reply?.let { put("replyTo", it.id); put("replyName", it.byName.take(200)); put("replyText", it.text.take(200)) }
+    }
+
+    private fun chatReads(orgId: String, group: String) = db.collection("organizations/$orgId/groups/$group/chatReads")
+
+    /** Who has read a committee chat, and up to when, live. */
+    fun watchChatReads(orgId: String, group: String): Flow<Result<Map<String, ChatRead>>> = chatReads(orgId, group).watch { s ->
+        s.documents.mapNotNull { d -> d.getTimestamp("at")?.toDate()?.let { d.id to ChatRead(d.id, d.getString("name").orEmpty(), it) } }.toMap()
+    }
+
+    /** [me] has read the committee chat up to now. */
+    suspend fun markChatRead(orgId: String, group: String, me: String, myName: String) {
+        runCatching { chatReads(orgId, group).document(me).set(mapOf("name" to myName.trim().take(200), "at" to FieldValue.serverTimestamp())).await() }
+    }
+
+    /** One's own read time of a committee chat, live (for its count of new messages). */
+    fun watchMyChatRead(orgId: String, group: String, me: String): Flow<Result<Date?>> = chatReads(orgId, group).document(me).watch { it.getTimestamp("at")?.toDate() }
+
+    /** How many messages came after [since] (all of them when never read), counted by the database, not downloaded. */
+    suspend fun countNew(orgId: String, conversation: String?, group: String?, since: Date?): Int = runCatching {
+        val base = if (group != null) chat(orgId, group) else conversations(orgId).document(conversation!!).collection("messages")
+        val q = since?.let { base.whereGreaterThan("updatedAt", com.google.firebase.Timestamp(it)) } ?: base
+        q.count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count.toInt()
+    }.getOrDefault(0)
+
+    /** [me]'s phone has the chat's messages up to now: the other sees "delivered". */
+    suspend fun markDelivered(orgId: String, conversation: String, me: String, actor: Actor) {
+        runCatching {
+            conversations(orgId).document(conversation).set(mapOf("delivered" to mapOf(me to FieldValue.serverTimestamp()),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge()).await()
+        }
     }
 
     /** [me] has read the chat up to now. */
@@ -174,10 +261,12 @@ class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         names = (d["names"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }.toMap(),
         last = d["last"] as? String ?: "", lastAt = (d["lastAt"] as? com.google.firebase.Timestamp)?.toDate(), lastBy = d["lastBy"] as? String ?: "",
         reads = (d["reads"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? com.google.firebase.Timestamp)?.toDate()?.let { key to it } } }.toMap(),
-        via = d["via"] as? String ?: "")
+        via = d["via"] as? String ?: "",
+        delivered = (d["delivered"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? com.google.firebase.Timestamp)?.toDate()?.let { key to it } } }.toMap())
 
     private fun messageOf(id: String, d: Map<String, Any?>) = ChatMessage(id, d["by"] as? String ?: "", d["byName"] as? String ?: "",
-        d["text"] as? String ?: "", (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate())
+        d["text"] as? String ?: "", (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate(),
+        d["replyTo"] as? String ?: "", d["replyName"] as? String ?: "", d["replyText"] as? String ?: "")
 
     private suspend fun attempt(block: suspend () -> Unit): ActionResult = try { block(); ActionResult.Done } catch (e: Exception) { ActionResult.Problem(messageForDatabaseError(e)) }
 }
