@@ -7184,9 +7184,9 @@
     <string name="fees_receipt_number">Receipt number: %1$s</string>
     <string name="fees_receipt_from">Received from: %1$s</string>
     <string name="fees_receipt_amount">Amount: %1$s</string>
-    <string name="fees_receipt_for">For: %1$s, %2$s from %3$s</string>
+    <string name="fees_receipt_covers">For: %1$s, %2$s starting %3$s</string>
     <string name="fees_receipt_paid_on">Paid on: %1$s</string>
-    <string name="fees_receipt_share">Receipt for the payment of %1$s, as a PDF</string>
+    <string name="fees_receipt_pdf">Receipt for the payment made on %1$s, as a PDF</string>
     <string name="feature_quizzes">Quizzes</string>
     <string name="feature_quizzes_description">Quizzes of the organisation\'s own, for everyone or chosen committees and teams, with scores, statistics and winners.</string>
     <string name="perm_area_quizzes">Quizzes</string>
@@ -7320,10 +7320,22 @@
     <string name="group_messaging">Who in it may write to its people privately</string>
     <string name="group_messaging_off">Only as the organisation allows</string>
     <string name="group_messaging_everyone">Everyone in it</string>
-    <string name="group_messaging_places">Only the places chosen</string>
-    <string name="group_messagers">Places that may write to its people</string>
+    <string name="group_messaging_chosen">Only those chosen in it</string>
+    <string name="group_messagers_who">Those in it who may write to its people</string>
     <string name="group_messaging_help">Anyone written to may always answer. Those given "Write to anyone" write to anyone whatever is chosen here.</string>
     <string name="notify_message_from" translatable="false">%1$s</string>
     <string name="notify_chat_in" translatable="false">%1$s</string>
     <string name="notify_chat_text" translatable="false">%1$s: %2$s</string>
+    <string name="me_settings_detail">Language, appearance, accessibility, notifications, privacy and more</string>
+    <string name="settings_privacy">Privacy and security</string>
+    <string name="settings_privacy_detail">Who may write to you, your password and how you sign in</string>
+    <string name="privacy_messages">Messages</string>
+    <string name="privacy_who_writes">Who may start a chat with you</string>
+    <string name="privacy_writes_anyone">Anyone the organisation allows</string>
+    <string name="privacy_writes_positions">Only those holding a position</string>
+    <string name="privacy_writes_committees">Only people in my committees and teams</string>
+    <string name="privacy_writes_both">Those holding a position, and people in my committees and teams</string>
+    <string name="privacy_who_writes_help">Anyone you already have a chat with can still answer you.</string>
+    <string name="privacy_saved">Saved. It applies at once.</string>
+    <string name="privacy_signing_in">Signing in</string>
 </resources>

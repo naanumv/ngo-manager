@@ -489,7 +489,7 @@ fun MyFeesSection(orgId: String, personId: String, kind: String, joinedOn: Strin
             stringResource(R.string.fees_receipt_number, p.id.takeLast(8).uppercase()),
             stringResource(R.string.fees_receipt_from, p.personName.ifBlank { myName }),
             stringResource(R.string.fees_receipt_amount, money(p.amount, s.currency)),
-            stringResource(R.string.fees_receipt_for, fee.name, periodsSaid(fee, p.periods), Dates.shown(p.from)),
+            stringResource(R.string.fees_receipt_covers, fee.name, periodsSaid(fee, p.periods), Dates.shown(p.from)),
             stringResource(R.string.fees_receipt_paid_on, Dates.shown(p.date)),
             stringResource(R.string.fees_recorded_by, p.recordedByName.ifEmpty { p.recordedBy }))
         Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp))
@@ -499,7 +499,7 @@ fun MyFeesSection(orgId: String, personId: String, kind: String, joinedOn: Strin
                 notice = runCatching { feeReceiptPdf(receiptTitle, lines, look, orgName) }.fold(
                     { mv.mns.ngo.ui.ShareFile.share(context, it, "receipt-${p.date}-${p.id.takeLast(6)}.pdf", "application/pdf") }, { Notice(R.string.export_failed) })
             }
-        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.fees_receipt_share, Dates.shown(p.date))) }
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.fees_receipt_pdf, Dates.shown(p.date))) }
     }
 }
 

@@ -584,6 +584,11 @@ describe("members and permissions", () => {
     await assertFails(start(member, "edu"));
     // The committee lets everyone in it write: the member starts it through the committee.
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { messaging: "everyone" }));
+    // The one written to chose only position holders: the member holds none. Then people in their committees: allowed.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/privacy/${treasurer.email}`), { from: "any", ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/privacy/${treasurer.email}`), { from: "positions", ...stamp(treasurer) }));
+    await assertFails(start(member, "edu"));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/privacy/${treasurer.email}`), { from: "committees", ...stamp(treasurer) }));
     await assertSucceeds(start(member, "edu"));
     // The other answers; someone else reads nothing.
     await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/conversations/${id}/messages/m2`), { by: treasurer.email, byName: "T", text: "Wa alaikum", ...stamp(treasurer) }));

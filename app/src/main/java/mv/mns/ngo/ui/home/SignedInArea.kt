@@ -351,10 +351,12 @@ fun SignedInArea(
     } else if (deletingRecords && current != null && current.owner && liveSince != null) {
         DeleteRecordsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { deletingRecords = false })
     } else if (settings) {
-        BackHandler { settings = false; settingsPart = null }
-        SettingsScreen(onBack = { settings = false; settingsPart = null },
+        BackHandler { settings = false; settingsPart = null; backFromTool = ME_SETTINGS }
+        SettingsScreen(onBack = { settings = false; settingsPart = null; backFromTool = ME_SETTINGS },
             homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, part = settingsPart,
-            notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) })
+            notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) },
+            person = person, onPasswordLink = onPasswordLink,
+            messagesIn = current?.takeIf { it.has(mv.mns.ngo.data.Feature.Messages) }?.let { it.orgId to actor })
     } else if (myDetails && current != null && mine != null) {
         // Signatures are for those who sign documents (owner, 2026-12-27): position holders (letters) and those who
         // run or teach classes (report cards).
@@ -692,7 +694,6 @@ fun SignedInArea(
                     onSettings = { part -> settingsPart = part; settings = true },
                     onOrgSettings = if (orgSettingsFor(current, liveSince).any) ({ orgSettings = true }) else null,
                     onSwitch = if (canSwitch) backToList else null,
-                    onPasswordLink = onPasswordLink,
                     onSignOut = onSignOut), focusId = backFromTool)
             }
         }

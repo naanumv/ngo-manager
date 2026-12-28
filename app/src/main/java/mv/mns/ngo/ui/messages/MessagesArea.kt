@@ -69,8 +69,11 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
     var settings by remember { mutableStateOf(MessageSettings()) }
     LaunchedEffect(orgId) { source.watchMine(orgId, me).collect { r -> chats = r.getOrNull() ?: chats.orEmpty() } }
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { r -> r.getOrNull()?.let { settings = it } } }
+    // Each person's own choice of who may write to them, live.
+    var privacy by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(orgId) { source.watchPrivacy(orgId).collect { r -> r.getOrNull()?.let { privacy = it } } }
     val canSend = membership.can(Permission.SendMessages.id)
-    val writable = remember(myGroups, settings, canSend) { MessageRules.writableTo(me, settings, canSend, myGroups, membership.position) }
+    val writable = remember(myGroups, settings, canSend, privacy) { MessageRules.writableTo(me, settings, canSend, myGroups, membership.position, privacy) }
     var place by remember { mutableStateOf<Place>(startWith?.let { id -> Place.GroupChat(id) } ?: Place.List) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -101,7 +104,7 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
         Place.Write -> {
             BackHandler { go(Place.List) }
             WriteToPage(writable, onPick = { (email, name) ->
-                val via = MessageRules.mayWrite(me, email, settings, canSend, myGroups, membership.position) ?: ""
+                val via = MessageRules.mayWrite(me, email, settings, canSend, myGroups, membership.position, privacy) ?: ""
                 go(Place.Chat(email, name, via))
             }, onBack = { go(Place.List) })
         }

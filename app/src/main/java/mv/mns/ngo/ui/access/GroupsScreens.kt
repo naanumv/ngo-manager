@@ -559,8 +559,8 @@ fun GroupPage(
                             DropDownChoice(stringResource(R.string.group_messaging), listOf(
                                 Group.MESSAGES_OFF to stringResource(R.string.group_messaging_off),
                                 Group.MESSAGES_EVERYONE to stringResource(R.string.group_messaging_everyone),
-                                Group.MESSAGES_PLACES to stringResource(R.string.group_messaging_places)), draft.messaging, edit) { draft = draft.copy(messaging = it) }
-                            if (draft.messaging == Group.MESSAGES_PLACES) MultiDropDownChoice(stringResource(R.string.group_messagers), rolePlaces,
+                                Group.MESSAGES_PLACES to stringResource(R.string.group_messaging_chosen)), draft.messaging, edit) { draft = draft.copy(messaging = it) }
+                            if (draft.messaging == Group.MESSAGES_PLACES) MultiDropDownChoice(stringResource(R.string.group_messagers_who), rolePlaces,
                                 draft.messagers.toSet(), enabled = edit) { picked -> draft = draft.copy(messagers = rolesOf(picked)) }
                             Text(stringResource(R.string.group_messaging_help), style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))

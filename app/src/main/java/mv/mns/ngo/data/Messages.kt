@@ -37,6 +37,27 @@ data class ChatMessage(val id: String, val by: String, val byName: String, val t
 /** The organisation's own setting (settings/messages): whether anyone may write to anyone. */
 data class MessageSettings(val anyone: Boolean = false)
 
+/**
+ * Each person's own choice of who may start a chat with them (owner, 2026-12-28), within what the organisation
+ * allows: anyone allowed ([ANYONE]), only those holding a position ([POSITIONS]), only people in their committees
+ * ([COMMITTEES]), or either ([BOTH]). Kept in privacy/{email}; anyone already in a chat with them may still answer.
+ */
+object MessagePrivacy {
+    const val ANYONE = "any"
+    const val POSITIONS = "positions"
+    const val COMMITTEES = "committees"
+    const val BOTH = "both"
+    val ALL = listOf(ANYONE, POSITIONS, COMMITTEES, BOTH)
+
+    /** Whether the one writing ([writerPosition]: their organisation position, "" for none) passes [to]'s choice. */
+    fun accepts(choice: String?, writerPosition: String?, sharesCommittee: Boolean): Boolean = when (choice) {
+        POSITIONS -> !writerPosition.isNullOrBlank()
+        COMMITTEES -> sharesCommittee
+        BOTH -> !writerPosition.isNullOrBlank() || sharesCommittee
+        else -> true
+    }
+}
+
 object MessageRules {
     /** One conversation's id for two people, the same whoever starts it. */
     fun conversationId(a: String, b: String): String = listOf(a.lowercase(), b.lowercase()).sorted().joinToString("__")
@@ -46,22 +67,28 @@ object MessageRules {
      * organisation's setting or the right to send messages), a group's id when only through it, null when not at all.
      * Mirrors the database rules, which decide.
      */
-    fun mayWrite(me: String, to: String, settings: MessageSettings, canSend: Boolean, groups: List<Group>, myPosition: String?): String? {
+    fun mayWrite(me: String, to: String, settings: MessageSettings, canSend: Boolean, groups: List<Group>, myPosition: String?,
+                 privacy: Map<String, String> = emptyMap()): String? {
         if (to.isBlank() || to == me) return null
-        if (settings.anyone || canSend) return ""
-        return groups.firstOrNull { g ->
-            to in g.emails && me in g.emails && when (g.messaging) {
+        val shared = groups.filter { g -> to in g.emails && me in g.emails }
+        val allowing = shared.firstOrNull { g ->
+            when (g.messaging) {
                 Group.MESSAGES_EVERYONE -> true
                 Group.MESSAGES_PLACES -> me in g.placeEmails(g.messagers) || (myPosition != null && myPosition in g.positionsIn(g.messagers))
                 else -> false
             }
-        }?.id
+        }
+        // Through a committee both are in, when there is one: it is also what their own choice may ask for.
+        val via = (allowing ?: shared.firstOrNull())?.id ?: ""
+        val allowed = settings.anyone || canSend || allowing != null
+        return via.takeIf { allowed && MessagePrivacy.accepts(privacy[to], myPosition, shared.isNotEmpty()) }
     }
 
     /** Everyone [me] may write to, by email with their name (from the committees' people), each once, by name. */
-    fun writableTo(me: String, settings: MessageSettings, canSend: Boolean, groups: List<Group>, myPosition: String?): List<Pair<String, String>> =
+    fun writableTo(me: String, settings: MessageSettings, canSend: Boolean, groups: List<Group>, myPosition: String?,
+                   privacy: Map<String, String> = emptyMap()): List<Pair<String, String>> =
         groups.flatMap { g -> g.people.mapNotNull { p -> p.email?.lowercase()?.let { it to p.name } } }.distinctBy { it.first }
-            .filter { (email, _) -> mayWrite(me, email, settings, canSend, groups, myPosition) != null }
+            .filter { (email, _) -> mayWrite(me, email, settings, canSend, groups, myPosition, privacy) != null }
             .sortedBy { it.second.lowercase() }
 
     const val MOST_TEXT = 4000
@@ -69,6 +96,16 @@ object MessageRules {
 
 class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun conversations(orgId: String) = db.collection("organizations/$orgId/conversations")
+    private fun privacy(orgId: String) = db.collection("organizations/$orgId/privacy")
+
+    /** Everyone's choice of who may write to them (only choices other than the usual are kept). */
+    fun watchPrivacy(orgId: String): Flow<Result<Map<String, String>>> = privacy(orgId).watch { s ->
+        s.documents.mapNotNull { d -> d.getString("from")?.let { d.id to it } }.toMap()
+    }
+
+    suspend fun savePrivacy(orgId: String, choice: String, actor: Actor): ActionResult = attempt {
+        privacy(orgId).document(actor.email.lowercase()).set(mapOf("from" to choice, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
     private fun chat(orgId: String, group: String) = db.collection("organizations/$orgId/groups/$group/chat")
     private fun settingsDoc(orgId: String) = db.document("organizations/$orgId/settings/messages")
 

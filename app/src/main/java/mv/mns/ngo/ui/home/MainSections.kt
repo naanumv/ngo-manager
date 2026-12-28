@@ -165,6 +165,8 @@ internal object SettingColour {
     const val ORGANISATION = 0xFF9A4A00.toInt()
     const val UPDATES = 0xFF2C5378.toInt()
     const val SIGNATURES = 0xFF5B3B9A.toInt()
+    const val PRIVACY = 0xFF37474F.toInt()
+    const val SETTINGS = 0xFF455A64.toInt()
 }
 
 /** Tools, grouped by what they are for (redesign, 2026-12-20): people, work, information, and running the organisation. */
@@ -229,13 +231,11 @@ class MeActions(
     val onMyAttendance: (() -> Unit)? = null,
     val onCertificates: (() -> Unit)? = null,
     val onSkills: (() -> Unit)? = null,
-    /** A part of Settings (SETTINGS_*). */
-    val onSettings: (String) -> Unit = {},
-    val arrangeHome: Boolean = true,
+    /** Settings: its page of sections (null), or one part (SETTINGS_*). */
+    val onSettings: (String?) -> Unit = {},
     /** The organisation's settings, for those who may change any of them ([OrgSettingsPage]). */
     val onOrgSettings: (() -> Unit)? = null,
     val onSwitch: (() -> Unit)? = null,
-    val onPasswordLink: (suspend () -> mv.mns.ngo.auth.AuthResult)? = null,
     val onSignOut: () -> Unit = {}
 )
 
@@ -247,9 +247,6 @@ class MeActions(
 @Composable
 fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, focusId: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
-    var sending by remember { mutableStateOf(false) }
-    var passwordNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var accessShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val open = stringResource(R.string.org_open)
     fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
@@ -279,34 +276,11 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
             }
         }
 
+        // Settings, one row (owner, 2026-12-28: Me had grown too long): its sections open from there.
         add(ClassicRow.Heading("h-settings", stringResource(R.string.settings_heading)))
-        add(item("me-appearance", stringResource(R.string.settings_appearance), stringResource(R.string.settings_appearance_detail), R.drawable.ic_set_appearance, SettingColour.APPEARANCE) { actions.onSettings(SETTINGS_APPEARANCE) })
-        add(item("me-accessibility", stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_detail), R.drawable.ic_set_accessibility, SettingColour.ACCESSIBILITY) { actions.onSettings(SETTINGS_ACCESSIBILITY) })
-        add(item("me-notifications", stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_detail), R.drawable.ic_tool_notices, SettingColour.NOTIFICATIONS) { actions.onSettings(SETTINGS_NOTIFICATIONS) })
-        if (actions.arrangeHome) add(item("me-home", stringResource(R.string.settings_home_navigation), stringResource(R.string.settings_home_navigation_detail), R.drawable.ic_nav_home, SettingColour.HOME) { actions.onSettings(SETTINGS_HOME) })
-        add(item("me-language", stringResource(R.string.language_heading), mv.mns.ngo.Languages.supported.firstOrNull { it.tag == mv.mns.ngo.Languages.current() }?.nativeName, R.drawable.ic_set_language, SettingColour.LANGUAGE) { actions.onSettings(SETTINGS_LANGUAGE) })
+        add(item(ME_SETTINGS, stringResource(R.string.settings_heading), stringResource(R.string.me_settings_detail), R.drawable.ic_set_settings, SettingColour.SETTINGS) { actions.onSettings(null) })
 
         add(ClassicRow.Heading("h-account", stringResource(R.string.me_account)))
-        add(ClassicRow.Line("me-ways", stringResource(when {
-            person.withGoogle && person.withPassword -> R.string.account_ways_both
-            person.withGoogle -> R.string.account_ways_google
-            else -> R.string.account_ways_password
-        })))
-        if (sending) add(ClassicRow.Line("me-password-status", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
-        else passwordNotice?.let { add(ClassicRow.Line("me-password-status", it.spoken(), error = it.isError, live = true)) }
-        actions.onPasswordLink?.let { link ->
-            add(ClassicRow.Action("me-password", stringResource(if (person.withPassword) R.string.account_change_password else R.string.account_set_password),
-                enabled = !sending) {
-                sending = true; passwordNotice = null
-                scope.launch {
-                    passwordNotice = when (val result = link()) {
-                        is mv.mns.ngo.auth.AuthResult.Problem -> mv.mns.ngo.ui.Notice(result.message, args = result.args)
-                        else -> mv.mns.ngo.ui.Notice(R.string.password_link_sent, isError = false, args = listOf(person.email))
-                    }
-                    sending = false
-                }
-            })
-        }
         add(ClassicRow.Action("me-sign-out", stringResource(R.string.sign_out), onClick = actions.onSignOut))
 
         // The organisation's settings and switching organisation together (approved design 14).
@@ -326,6 +300,8 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
 
 /** Me's row opening the organisation's settings; focus returns to it. */
 const val ME_ORG_SETTINGS = "me-org-settings"
+/** Me's row opening Settings; focus returns to it. */
+const val ME_SETTINGS = "me-settings"
 
 /** What the organisation's settings page offers this person; each null when they may not. */
 class OrgSettingsActions(

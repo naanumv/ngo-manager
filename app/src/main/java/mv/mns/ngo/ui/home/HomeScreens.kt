@@ -456,31 +456,42 @@ internal fun PageHeading(text: String) {
 }
 
 /**
- * The person's own settings on this phone, in sections that grow with the app: Accessibility
- * (text size on top of the phone's, light or dark, high contrast, long sections open or closed), Home (its tools'
- * order, and which to show: [homeTools], those this person may use; null with no organisation open), Notifications
- * and Language. Each change applies at once.
+ * The person's own settings (owner, 2026-12-28: Me had grown too long): one page of sections, as in Telegram or
+ * WhatsApp, the language chosen right there, each other section opening on its own: Appearance, Accessibility (text
+ * size on top of the phone's, high contrast, long sections open or closed), Notifications, Home (its tools' order and
+ * which to show: [homeTools], those this person may use; null with no organisation open), Privacy and security (who
+ * may write to them, their password) and App updates. Each change applies at once.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
                    /** What may reach this person, for the notification choices; null with no organisation open. */
                    notifyRoles: mv.mns.ngo.data.NotifyRules.Roles? = null,
-                   /** One part only, opened from Me (redesign, 2026-12-20): a SETTINGS_* name; null: every part on one page. */
-                   part: String? = null) {
+                   /** One part only (a SETTINGS_* name), opened on its own; null: the page of sections. */
+                   part: String? = null,
+                   /** Who is signed in and how to set their password, for Privacy and security; null: not offered. */
+                   person: mv.mns.ngo.auth.SignedInPerson? = null,
+                   onPasswordLink: (suspend () -> mv.mns.ngo.auth.AuthResult)? = null,
+                   /** The open organisation where it has Messages, for who may write to this person. */
+                   messagesIn: Pair<String, mv.mns.ngo.data.Actor>? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // Opened from the update notification: App updates at once.
     var inside by rememberSaveable { mutableStateOf(if (mv.mns.ngo.AppUpdates.openRequested.value) SETTINGS_UPDATES else part?.takeIf { it in PAGES }) }
+    var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) { mv.mns.ngo.AppUpdates.openRequested.value = false }
-    // A part opened on its own goes straight back to where it was opened from.
-    val leave = { if (part != null) onBack() else inside = null }
+    // A part opened on its own goes straight back to where it was opened from; one opened here, back to its row.
+    val leave = { if (part != null) onBack() else { returnTo = inside; inside = null } }
+    androidx.activity.compose.BackHandler(enabled = inside != null && part == null) { leave() }
     when (inside) {
         SETTINGS_NOTIFICATIONS -> { NotificationChoicesPage(notifyRoles, onBack = leave); return }
         SETTINGS_UPDATES -> { AppUpdatesPage(onBack = leave); return }
         SETTINGS_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = leave); return }
+        SETTINGS_PRIVACY -> { PrivacyPage(person, onPasswordLink, messagesIn, onBack = leave); return }
+        null -> { SettingsSectionsPage(homeTools != null, person != null, returnTo, onOpen = { inside = it }, onBack = onBack); return }
     }
-    fun shows(p: String) = part == null || part == p
+    val shown = inside
+    fun shows(p: String) = shown == p
     Page {
-        PageHeading(stringResource(when (part) {
+        PageHeading(stringResource(when (shown) {
             SETTINGS_APPEARANCE -> R.string.settings_appearance
             SETTINGS_ACCESSIBILITY -> R.string.settings_accessibility
             SETTINGS_LANGUAGE -> R.string.language_heading
@@ -516,32 +527,94 @@ fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null,
                     Display.toolDetails) { Display.setToolDetails(context, it) }
             }
         }
-        if (part == null && homeTools != null) {
-            SectionTitle(stringResource(R.string.settings_home))
-            OutlinedButton(onClick = { inside = SETTINGS_HOME }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.home_arrange))
-            }
-        }
-        if (part == null) {
-            SectionTitle(stringResource(R.string.settings_notifications))
-            OutlinedButton(onClick = { inside = SETTINGS_NOTIFICATIONS }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.notify_choose))
-            }
-        }
-        if (shows(SETTINGS_LANGUAGE)) {
-            if (part == null) SectionTitle(stringResource(R.string.language_heading))
-            LanguageChoice(Languages.current(), Languages::select)
-        }
-        if (part == null) {
-            SectionTitle(stringResource(R.string.update_heading))
-            OutlinedButton(onClick = { inside = SETTINGS_UPDATES }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)))
-            }
-        }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.settings_close))
+        if (shows(SETTINGS_LANGUAGE)) LanguageChoice(Languages.current(), Languages::select)
+        Button(onClick = leave, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (part == null) R.string.settings_back else R.string.settings_close))
         }
     }
+}
+
+/**
+ * Settings' page of sections: the language chosen right here (owner, 2026-12-28: not a page of its own), then each
+ * section with what it holds, one tap away.
+ */
+@Composable
+internal fun SettingsSectionsPage(withHome: Boolean, withPrivacy: Boolean, returnTo: String?, onOpen: (String) -> Unit, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val open = stringResource(R.string.org_open)
+    fun item(id: String, title: String, detail: String, icon: Int, accent: Int) = ClassicRow.Item(id, title, detail, open, icon, accent) { onOpen(id) }
+    ClassicPage(top = {
+        PageHeading(stringResource(R.string.settings_heading))
+        LanguageChoice(Languages.current(), Languages::select)
+    }, rows = buildList {
+        add(item(SETTINGS_APPEARANCE, stringResource(R.string.settings_appearance), stringResource(R.string.settings_appearance_detail), R.drawable.ic_set_appearance, SettingColour.APPEARANCE))
+        add(item(SETTINGS_ACCESSIBILITY, stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_detail), R.drawable.ic_set_accessibility, SettingColour.ACCESSIBILITY))
+        add(item(SETTINGS_NOTIFICATIONS, stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_detail), R.drawable.ic_tool_notices, SettingColour.NOTIFICATIONS))
+        if (withHome) add(item(SETTINGS_HOME, stringResource(R.string.settings_home_navigation), stringResource(R.string.settings_home_navigation_detail), R.drawable.ic_nav_home, SettingColour.HOME))
+        if (withPrivacy) add(item(SETTINGS_PRIVACY, stringResource(R.string.settings_privacy), stringResource(R.string.settings_privacy_detail), R.drawable.ic_set_privacy, SettingColour.PRIVACY))
+        add(item(SETTINGS_UPDATES, stringResource(R.string.update_heading), stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)), R.drawable.ic_set_updates, SettingColour.UPDATES))
+        add(ClassicRow.Action("back", stringResource(R.string.settings_close), ClassicRow.QUIET, onClick = onBack))
+    }, focusId = returnTo)
+}
+
+/**
+ * Privacy and security (owner, 2026-12-28): how this person signs in and their password, and, where the organisation
+ * has Messages, who may start a chat with them.
+ */
+@Composable
+internal fun PrivacyPage(person: mv.mns.ngo.auth.SignedInPerson?, onPasswordLink: (suspend () -> mv.mns.ngo.auth.AuthResult)?,
+                         messagesIn: Pair<String, mv.mns.ngo.data.Actor>?, onBack: () -> Unit,
+                         source: mv.mns.ngo.data.MessagesSource? = null) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var choice by remember { mutableStateOf<String?>(null) }
+    val messages = remember(messagesIn) { messagesIn?.let { source ?: mv.mns.ngo.data.MessagesSource() } }
+    if (messagesIn != null && messages != null) androidx.compose.runtime.LaunchedEffect(messagesIn.first) {
+        messages.watchPrivacy(messagesIn.first).collect { r -> r.getOrNull()?.let { choice = it[messagesIn.second.email.lowercase()] ?: mv.mns.ngo.data.MessagePrivacy.ANYONE } }
+    }
+    ClassicPage(top = { PageHeading(stringResource(R.string.settings_privacy)) }, rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
+        if (messagesIn != null && messages != null) {
+            add(ClassicRow.Heading("h-messages", stringResource(R.string.privacy_messages)))
+            add(ClassicRow.Choice("who-writes", stringResource(R.string.privacy_who_writes), listOf(
+                mv.mns.ngo.data.MessagePrivacy.ANYONE to stringResource(R.string.privacy_writes_anyone),
+                mv.mns.ngo.data.MessagePrivacy.POSITIONS to stringResource(R.string.privacy_writes_positions),
+                mv.mns.ngo.data.MessagePrivacy.COMMITTEES to stringResource(R.string.privacy_writes_committees),
+                mv.mns.ngo.data.MessagePrivacy.BOTH to stringResource(R.string.privacy_writes_both)), choice) { picked ->
+                if (picked == choice) return@Choice
+                scope.launch {
+                    notice = when (val r = messages.savePrivacy(messagesIn.first, picked, messagesIn.second)) {
+                        mv.mns.ngo.data.ActionResult.Done -> Notice(R.string.privacy_saved, isError = false)
+                        is mv.mns.ngo.data.ActionResult.Problem -> Notice(r.message)
+                    }
+                }
+            })
+            add(ClassicRow.Line("who-writes-help", stringResource(R.string.privacy_who_writes_help)))
+        }
+        if (person != null) {
+            add(ClassicRow.Heading("h-account", stringResource(R.string.privacy_signing_in)))
+            add(ClassicRow.Line("ways", stringResource(when {
+                person.withGoogle && person.withPassword -> R.string.account_ways_both
+                person.withGoogle -> R.string.account_ways_google
+                else -> R.string.account_ways_password
+            })))
+            if (sending) add(ClassicRow.Line("password-status", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
+            onPasswordLink?.let { link ->
+                add(ClassicRow.Action("password", stringResource(if (person.withPassword) R.string.account_change_password else R.string.account_set_password), enabled = !sending) {
+                    sending = true; notice = null
+                    scope.launch {
+                        notice = when (val result = link()) {
+                            is mv.mns.ngo.auth.AuthResult.Problem -> Notice(result.message, args = result.args)
+                            else -> Notice(R.string.password_link_sent, isError = false, args = listOf(person.email))
+                        }
+                        sending = false
+                    }
+                })
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.settings_back), ClassicRow.QUIET, onClick = onBack))
+    })
 }
 
 /**
@@ -601,5 +674,6 @@ internal const val SETTINGS_LANGUAGE = "language"
 internal const val SETTINGS_NOTIFICATIONS = "notifications"
 internal const val SETTINGS_HOME = "home"
 internal const val SETTINGS_UPDATES = "updates"
+internal const val SETTINGS_PRIVACY = "privacy"
 /** The parts that are pages of their own. */
-private val PAGES = setOf(SETTINGS_NOTIFICATIONS, SETTINGS_HOME, SETTINGS_UPDATES)
+private val PAGES = setOf(SETTINGS_APPEARANCE, SETTINGS_ACCESSIBILITY, SETTINGS_LANGUAGE, SETTINGS_NOTIFICATIONS, SETTINGS_HOME, SETTINGS_UPDATES, SETTINGS_PRIVACY)

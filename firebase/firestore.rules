@@ -1881,11 +1881,21 @@ service cloud.firestore {
       function mayWriteTo(to, via) {
         let s = /databases/$(database)/documents/organizations/$(org)/settings/messages;
         let g = via == '' ? {} : get(/databases/$(database)/documents/organizations/$(org)/groups/$(via)).data;
-        return (exists(s) && get(s).data.get('anyone', false) == true) || can(org, 'messages.send')
-          || (via != '' && myEmail() in g.get('emails', []) && to in g.get('emails', [])
-              && (g.get('messaging', 'off') == 'everyone'
-                  || (g.get('messaging', 'off') == 'places' && (myEmail() in g.get('messagerEmails', [])
-                      || get(accountPath(org)).data.get('position', '') in g.get('messagerPositions', [])))));
+        let shared = via != '' && myEmail() in g.get('emails', []) && to in g.get('emails', []);
+        let myPosition = get(accountPath(org)).data.get('position', '');
+        let p = /databases/$(database)/documents/organizations/$(org)/privacy/$(to);
+        let choice = exists(p) ? get(p).data.get('from', 'any') : 'any';
+        return ((exists(s) && get(s).data.get('anyone', false) == true) || can(org, 'messages.send')
+          || (shared && (g.get('messaging', 'off') == 'everyone'
+                  || (g.get('messaging', 'off') == 'places' && (myEmail() in g.get('messagerEmails', []) || myPosition in g.get('messagerPositions', []))))))
+          // The one written to: their own choice of who may start a chat with them (owner, 2026-12-28).
+          && (choice == 'any' || (choice in ['positions', 'both'] && myPosition != '') || (choice in ['committees', 'both'] && shared));
+      }
+      match /privacy/{email} {
+        allow read: if member(org);
+        allow write: if email == myEmail() && member(org) && stamped()
+          && request.resource.data.keys().hasOnly(['from', 'updatedBy', 'updatedAt']) && request.resource.data.from in ['any', 'positions', 'committees', 'both'];
+        allow delete: if email == myEmail() || clearingTests(org);
       }
       match /conversations/{conversation} {
         function people() { return request.resource.data.people; }
