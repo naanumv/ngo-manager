@@ -7471,4 +7471,88 @@
     <string name="quiz_results_time_full">ނަތީޖާ ދައްކާނެ ގަޑި</string>
     <string name="group_chat">ޗެޓް</string>
     <string name="group_nav_chat">އެންމެން އެކުގައި ވާހަކަދައްކާލުމަށް</string>
+    <!-- Round 48 -->
+    <string name="quiz_runs_by_day">ކޮންމެ ދުވަހަކަށް ވަކި ސުވާލުތަކެއް</string>
+    <string name="quiz_per_day">ކޮންމެ ދުވަހަކު ކިތައް ސުވާލު</string>
+    <string name="quiz_per_day_help">ސުވާލުތައް ހުޅުވޭނީ ތަރުތީބުންނެވެ: ފުރަތަމަ ދުވަހު މި ޢަދަދަށް، ޖެހިގެން އަންނަ ދުވަހު އޭގެ ފަހަތަށް ހުރި ސުވާލުތައް، މިގޮތަށް ކުރިއަށްދާނެއެވެ.</string>
+    <string name="quiz_by_day_help">ފުރަތަމަ ދުވަސް ޚިޔާރުކުރޭ. ކޮންމެ ދުވަހެއްގެ ސުވާލުތަކަށް ޖަވާބު ދެވޭނީ ހަމައެކަނި އެ ދުވަހަކު، ސުވާލު ހުޅުވޭ ގަޑިއާއި ބަންދުވާ ގަޑިއާ ދެމެދުގައެވެ.</string>
+    <string name="quiz_weekly_days_help">ކޮންމެ 7 ދުވަހަކީ ހަފުތާއެކެވެ. އެއިން ކޮންމެ ހަފުތާއަކަށް ވަކިން ވަނަތައް ހޮވޭނެއެވެ.</string>
+    <string name="inventory_settings">އިންވެންޓްރީ ސެޓިންގްސް</string>
+    <string name="inventory_import_on_help">ކުރިން ރެކޯޑުކޮށްފައިވާ ތަކެތީގެ ސްޕްރެޑްޝީޓެއް އެތެރެކުރުމުގެ ހުއްދަ، އިންވެންޓްރީ ބަލަހައްޓާ ފަރާތްތަކަށް ދޭ.</string>
+    <string name="inventory_settings_saved">ރައްކާކުރެވިއްޖެ.</string>
+    <string name="history_inventory_import_on">ކުރީގެ އިންވެންޓްރީ ރެކޯޑުތައް އެތެރެކުރެވޭ ގޮތް %1$s ހަމަޖައްސައިފިއެވެ.</string>
+    <string name="history_inventory_import_off">ކުރީގެ އިންވެންޓްރީ ރެކޯޑުތައް އެތެރެކުރެވޭ ގޮތް %1$s ކަނޑާލައިފިއެވެ.</string>
+    <string name="inventory_import_keeper_needed">ބައެއް ފޮޅުވަތްތަކުގައި އެ އެއްޗެއް ބަލަހައްޓަނީ ކާކުކަން ލިޔެފައެއް ނެތް: ބަލަހައްޓާ ފަރާތެއް ޚިޔާރުކުރޭ.</string>
+    <string name="inventory_import_keeper_help">ބަލަހައްޓާ ފަރާތް ހުސްކޮށް ހުރި ފޮޅުވަތްތަކުގައިވާ ތަކެތި ބަލަހައްޓާނީ: މެންބަރެއް، ނުވަތަ އޮފީހުގެ ގުދަން ފަދަ ތަނެއް.</string>
+    <plurals name="messages_new_count">
+        <item quantity="one">%1$d އައު މެސެޖު</item>
+        <item quantity="other">%1$d އައު މެސެޖު</item>
+    </plurals>
+    <string name="messages_sent_at">ފޮނުވީ %1$s ގައި</string>
+    <string name="messages_received_at">ލިބުނީ %1$s ގައި</string>
+    <string name="messages_state_sending">ފޮނުވަނީ</string>
+    <string name="messages_state_sent">ފޮނުވިއްޖެ</string>
+    <string name="messages_state_delivered">ރައްދުވެއްޖެ</string>
+    <string name="messages_state_seen">ބަލައިފި</string>
+    <string name="messages_new_chat">އައު ޗެޓެއް</string>
+    <string name="messages_new_chat_groups">ތިބާގެ ކޮމިޓީތަކާއި ޓީމުތައް</string>
+    <string name="messages_new_chat_people">މީހުން</string>
+    <string name="messages_replying">%1$s އަށް ޖަވާބުދެނީ: %2$s</string>
+    <string name="messages_cancel_reply">ޖަވާބު ކެންސަލްކުރޭ</string>
+    <string name="messages_reply_said">%1$s ގެ މެސެޖަށް: %2$s</string>
+    <string name="messages_options">މެސެޖުގެ އިޚްތިޔާރުތައް</string>
+    <string name="messages_back_to_chat">އަނބުރާ ޗެޓަށް</string>
+    <string name="messages_reply">ޖަވާބުދީ</string>
+    <string name="messages_copy">މެސެޖު ކޮޕީކުރޭ</string>
+    <string name="messages_copied">ކޮޕީކުރެވިއްޖެ.</string>
+    <string name="messages_call">%1$s އަށް ގުޅާ</string>
+    <string name="messages_copy_number">ނަންބަރު %1$s ކޮޕީކުރޭ</string>
+    <string name="messages_open_link">%1$s ހުޅުވާލާ</string>
+    <string name="messages_copy_link">ލިންކު %1$s ކޮޕީކުރޭ</string>
+    <plurals name="messages_seen_by">
+        <item quantity="one">%1$d މީހަކު ބަލައިފި</item>
+        <item quantity="other">%1$d މީހުން ބަލައިފި</item>
+    </plurals>
+    <string name="messages_seen_by_none">އަދި އެއްވެސް މީހަކު ނުބަލާ</string>
+    <plurals name="messages_people">
+        <item quantity="one">%1$d މީހެއް</item>
+        <item quantity="other">%1$d މީހުން</item>
+    </plurals>
+    <string name="share_as_quiz">އައު ކުއިޒެއްގެ ސުވާލުތަކުގެ ގޮތުގައި</string>
+    <string name="quiz_import">ޑޮކިއުމެންޓަކުން ސުވާލުތައް އެތެރެކުރޭ</string>
+    <string name="quiz_import_how">ކޮންމެ ސުވާލެއް ނަންބަރާ އެކީ ލިޔުމަށްފަހު، އޭގެ އިޚްތިޔާރުތައް އަކުރަކުން ފަށައިގެން ވަކިވަކި ފޮޅުވަތުގައި ލިޔާށެވެ. ރަނގަޅު ކޮންމެ އިޚްތިޔާރެއްގެ ފަހަތުގައި ތަރިއެއް (*) ޖަހާށެވެ: އެއަށްވުރެ ގިނަ ތަރި ހުރެއްޖެނަމަ، ބައިވެރިން ޖެހޭނީ ރަނގަޅު ހުރިހާ އެއްޗެއް ޚިޔާރުކުރާށެވެ. ލިޔެގެން ޖަވާބު ދޭ ގޮތަށް ހަދާނަމަ، އިޚްތިޔާރުތަކުގެ ބަދަލުގައި ޖަވާބު: ޖެހުމަށްފަހު ރަނގަޅު ޖަވާބު ލިޔާށެވެ. އެ ޖަވާބު ލިޔެވިދާނެ އެކި ގޮތްތައް ހުރިނަމަ، ކޮންމެ ގޮތެއް ވަކި ފޮޅުވަތެއްގައި ލިޔާށެވެ. ޕޮއިންޓް: ލިޔުމަކީ އިޚްތިޔާރީ ކަމެކެވެ.</string>
+    <string name="quiz_import_example_title">މިސާލެއް</string>
+    <string name="quiz_import_example">1. ދިވެހިރާއްޖޭގެ ވެރިކަންކުރާ ރަށަކީ ކޮބާ؟\nހ) އައްޑޫ\nށ) މާލެ *\nނ) ފުވައްމުލައް\nޕޮއިންޓް: 2\n\n2. ކަނުމީހުން ބޭނުންކުރާ އަސައިގެ ބޭނުމަކީ ކޮބާ؟ ރަނގަޅު ހުރިހާ ޖަވާބެއް ޚިޔާރުކުރޭ.\nހ) ހިނގާއިރު ހުންނަ ހަރުފަތްތައް ދެނެގަތުން *\nށ) އެއީ ކަނުމީހެއްކަން އެހެން މީހުންނަށް އަންގައިދިނުން *\nނ) ދަބަސް އުފުލުން\n\n3. ލޯފަން މީހުން ލިޔެކިޔުމަށް ބޭނުންކުރާ ނިޒާމު އީޖާދުކުރީ ކާކު؟\nޖަވާބު: ލުއީ ބްރެއިލް\nޖަވާބު: ބްރެއިލް</string>
+    <string name="quiz_import_paste">ނުވަތަ ސުވާލުތައް މިތަނަށް ޕޭސްޓްކޮށްލާ</string>
+    <plurals name="quiz_import_ready">
+        <item quantity="one">%1$d ސުވާލު ކިޔައިފި.</item>
+        <item quantity="other">%1$d ސުވާލު ކިޔައިފި.</item>
+    </plurals>
+    <string name="quiz_import_problem">ސުވާލު %1$d: %2$s</string>
+    <string name="quiz_import_no_words">އެއްވެސް ޢިބާރާތެއް ލިޔެފައެއް ނެތް.</string>
+    <string name="quiz_import_one_option">މަދުވެގެން ދެ އިޚްތިޔާރު އޮންނަންވާނެ.</string>
+    <string name="quiz_import_no_right">ރަނގަޅު ޖަވާބެއްކަން އަންގައިދޭން އެއްވެސް އިޚްތިޔާރެއްގައި ތަރިއެއް (*) ޖަހާފައެއް ނެތް.</string>
+    <string name="quiz_import_no_answer">އިޚްތިޔާރެއް އަދި ޖަވާބު: ލިޔެފައިވާ ފޮޅުވަތެއްވެސް ނެތް.</string>
+    <string name="quiz_import_said">%1$d. %2$s %3$s. ރަނގަޅީ: %4$s. %5$s.</string>
+    <plurals name="quiz_import_add">
+        <item quantity="one">މި ސުވާލު އިތުރުކުރޭ</item>
+        <item quantity="other">މި %1$d ސުވާލު އިތުރުކުރޭ</item>
+    </plurals>
+    <string name="quiz_move_up">ސުވާލު %1$d މައްޗަށް ޖައްސާ</string>
+    <string name="quiz_move_down">ސުވާލު %1$d ތިރިއަށް ޖައްސާ</string>
+    <string name="quiz_moved_to">ޖައްސައިފި. މިހާރު އެއީ %2$d ސުވާލުގެ ތެރެއިން %1$d ވަނަ ސުވާލެވެ.</string>
+    <string name="quiz_opens_how">ޖަވާބު ބަލައިގަންނަން ފަށާނެ ވަގުތު</string>
+    <string name="quiz_opens_at_once">އަހަރެން ކުއިޒު ހުޅުވާލުމާ އެކީގައި</string>
+    <string name="quiz_first_day_to_answer">ޖަވާބު ދޭން ފެށޭނެ ދުވަސް</string>
+    <string name="quiz_first_time_to_answer">ޖަވާބު ދޭން ފެށޭނެ ގަޑި</string>
+    <string name="quiz_opens_said">ޖަވާބު ބަލައިގަންނަން ފަށާނީ %1$s ގައެވެ.</string>
+    <string name="notify_quiz_open">ކުއިޒުގެ ސުވާލުތައް ހުޅުވިއްޖެ</string>
+    <plurals name="notify_quiz_open_text">
+        <item quantity="one">%2$s: މިހާރު ޖަވާބު ދިނުމަށް %1$d ސުވާލު އެބައޮތެވެ.</item>
+        <item quantity="other">%2$s: މިހާރު ޖަވާބު ދިނުމަށް %1$d ސުވާލު އެބައޮތެވެ.</item>
+    </plurals>
+    <string name="notify_quiz_closed">ވަގުތު ހަމަވެއްޖެ</string>
+    <string name="notify_quiz_closed_text">%1$s: ޖަވާބު ބަލައިގަތުން ބަންދުވެއްޖެ.</string>
+    <string name="notify_quiz_results">ކުއިޒުގެ ނަތީޖާ އިޢުލާންކޮށްފި</string>
+    <string name="notify_quiz_results_text">%1$s: ނަތީޖާއާއި ވަނަ ލިބުނު މީހުން ބަލާލާ.</string>
 </resources>

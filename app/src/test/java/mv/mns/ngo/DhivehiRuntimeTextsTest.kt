@@ -53,4 +53,16 @@ class DhivehiRuntimeTextsTest {
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
+
+    /** The example shown in Quizzes must itself be a document the app can read, in both languages. */
+    @Test
+    fun theQuizDocumentExampleCanBeBroughtIn() {
+        val en = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.ENGLISH) })
+        for (c in listOf(context, en)) {
+            val r = mv.mns.ngo.data.QuizImport.read(c.getString(R.string.quiz_import_example)) { java.util.UUID.randomUUID().toString() }
+            org.junit.Assert.assertEquals(emptyList<Any>(), r.problems)
+            org.junit.Assert.assertEquals(listOf(mv.mns.ngo.data.QuizQuestion.ONE, mv.mns.ngo.data.QuizQuestion.MANY, mv.mns.ngo.data.QuizQuestion.WRITTEN), r.questions.map { it.kind })
+            org.junit.Assert.assertEquals(2, r.questions[0].points)
+        }
+    }
 }
