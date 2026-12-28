@@ -7406,4 +7406,7 @@
     <string name="fees_receipt_pdf">%1$s ގައި ދެއްކި ފައިސާގެ ރަސީދު، ޕީޑީއެފް (PDF) ފޯމެޓުގައި</string>
     <string name="group_messaging_chosen">ހަމައެކަނި އެ ކޮމިޓީއަކުން ކަނޑައަޅާފައިވާ މީހުން</string>
     <string name="group_messagers_who">ކޮމިޓީގެ މީހުންނަށް ލިޔެވޭނެ މެންބަރުން</string>
+    <string name="inventory_count_of_size">%1$s، %2$s</string>
+    <string name="org_home_place">%1$d. %2$s</string>
+    <string name="messages_said">%1$s: %2$s. %3$s</string>
 </resources>
