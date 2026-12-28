@@ -7136,8 +7136,6 @@
     <string name="inventory_name">What it is</string>
     <string name="inventory_name_help">For example T-shirts, white canes or a laptop.</string>
     <string name="inventory_name_needed">Write what it is.</string>
-    <string name="inventory_single">Kept one by one</string>
-    <string name="inventory_single_help">For one thing with its own number, such as a laptop or a phone, not counted with others.</string>
     <string name="inventory_serial">Its number</string>
     <string name="inventory_serial_help">The serial number or the organisation\'s own number, if it has one.</string>
     <string name="inventory_unit">Counted in</string>
@@ -7420,4 +7418,43 @@
     <string name="messages_arrived">New message from %1$s: %2$s</string>
     <string name="messages_today">Today</string>
     <string name="messages_yesterday">Yesterday</string>
+    <string name="inventory_size_needed">Choose which size.</string>
+    <string name="inventory_sizes_too_many">Up to 50 sizes, each up to 40 letters.</string>
+    <string name="inventory_sizes_twice">Write each size only once.</string>
+    <string name="inventory_sizes_after_none">This is already counted without sizes, so sizes can be added only once none are left.</string>
+    <string name="inventory_size_in_use">A size that someone still keeps cannot be taken away.</string>
+    <string name="inventory_kept_how">How is it kept?</string>
+    <string name="inventory_kept_together">Counted together, like T-shirts or white canes</string>
+    <string name="inventory_kept_alone">One item with its own number, like a laptop</string>
+    <string name="inventory_sizes">Sizes or kinds</string>
+    <string name="inventory_sizes_help">One on each line, such as Small, Medium and Large. Leave it empty if it has none.</string>
+    <string name="inventory_have_now">What you have now</string>
+    <string name="inventory_have_now_help">Saved as received today, so its history starts right. Leave it empty to record it later.</string>
+    <string name="inventory_how_many_size">How many %1$s</string>
+    <string name="inventory_have_it">We have it now</string>
+    <string name="inventory_by_size">By size: %1$s</string>
+    <string name="inventory_count_of_size">%1$s, %2$s</string>
+    <string name="inventory_which_size">Which size</string>
+    <string name="inventory_import">Bring in earlier records</string>
+    <string name="inventory_import_intro">Bring in the things you already recorded in a spreadsheet. Rows naming the same thing make one record, split by size and by who keeps them. Each starts as received today, marked as brought in from earlier records. Codes used before are not needed.</string>
+    <string name="inventory_import_columns">The first row holds the column names; only Thing is needed. A sheet can also keep the names it already has, such as Item name, Quantity, Current stock or Responsible person. Write a thing again on another row for each size or each person who keeps some.</string>
+    <string name="inventory_import_keeper">Kept by, where the sheet does not say</string>
+    <string name="inventory_import_note">Brought in from earlier records</string>
+    <string name="inventory_import_problem_name">It does not say which thing.</string>
+    <string name="inventory_import_problem_size">Other rows give %1$s sizes, but this one does not.</string>
+    <string name="inventory_import_problem_count">How many cannot be read: %1$s.</string>
+    <plurals name="inventory_import_ready">
+        <item quantity="one">%1$d thing is ready to bring in.</item>
+        <item quantity="other">%1$d things are ready to bring in.</item>
+    </plurals>
+    <string name="inventory_import_already">Already in Inventory, left as they are: %1$s</string>
+    <plurals name="inventory_import_do">
+        <item quantity="one">Bring in %1$d thing</item>
+        <item quantity="other">Bring in %1$d things</item>
+    </plurals>
+    <string name="inventory_import_working">Bringing in %1$d of %2$d.</string>
+    <string name="inventory_imported_all">Everything was brought in.</string>
+    <string name="inventory_import_member">%1$s, a member</string>
+    <string name="inventory_import_place">%1$s, a place or someone else</string>
+    <string name="inventory_import_in_all">%1$s in all</string>
 </resources>

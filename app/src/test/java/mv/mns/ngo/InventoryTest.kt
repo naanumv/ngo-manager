@@ -2,12 +2,19 @@ package mv.mns.ngo
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import mv.mns.ngo.data.InventoryImport
 import mv.mns.ngo.data.InventoryRules
+import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Thing
 import mv.mns.ngo.data.ThingMove
 import mv.mns.ngo.ui.inventory.InventoryListPage
+import mv.mns.ngo.ui.inventory.ThingFormPage
 import mv.mns.ngo.ui.inventory.ThingPage
 import mv.mns.ngo.ui.theme.NgoTheme
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -66,9 +73,10 @@ class InventoryTest {
     @Test
     fun aHolderSeesWhatTheyKeepFirst_andEveryThingWhenAllowed() {
         compose.setContent { NgoTheme { InventoryListPage(listOf(shirts), myKey = "p1", seesAll = true, records = true, problem = null, notice = null,
-            returnTo = null, onOpen = {}, onAdd = {}, onBack = {}) } }
+            returnTo = null, onOpen = {}, onAdd = {}, onImport = {}, onBack = {}) } }
         val rows = compose.classicRows()
         assertEquals("Add a thing", rows.first())
+        assertEquals("Bring in earlier records", rows[1])
         assertTrue(rows.toString(), rows.indexOf("What you keep") < rows.indexOf("1 thing"))
         assertTrue(rows.toString(), rows.any { it.startsWith("T-shirts. 20 pieces") })
         assertTrue(rows.toString(), rows.any { it.startsWith("T-shirts. 50 pieces, kept by 2") })
@@ -82,5 +90,98 @@ class InventoryTest {
         assertTrue(rows.toString(), "Give out" in rows && "Pass on to someone" in rows)
         assertTrue(rows.toString(), "Record what was received" !in rows && "Change this thing" !in rows && "Put a count right" !in rows)
         assertTrue(rows.toString(), rows.indexOf("Store: 30 pieces") > rows.indexOf("Who keeps them"))
+    }
+
+    private val sized = Thing("s1", "T-shirts 2025", sizes = listOf("Small", "Large"), counts = mapOf("p1" to 38),
+        bySize = mapOf("p1" to mapOf("Small" to 14, "Large" to 24)), names = mapOf("p1" to "Ali"))
+    private fun sizedMove(kind: String, count: Int, size: String, from: String = "", to: String = "") =
+        ThingMove("", "s1", "T-shirts 2025", kind, count, "2026-12-28", from = from, to = to, toName = if (to.isEmpty()) "" else "Aisha", size = size)
+
+    @Test
+    fun sizesKeepOneRecordRight_eachSizeOnItsOwn() {
+        val sold = InventoryRules.after(sized, sizedMove(ThingMove.GIVEN, 2, "Large", from = "p1"))
+        assertEquals(mapOf("Small" to 14, "Large" to 22), sold.bySize["p1"])
+        assertEquals(36, sold.counts["p1"])
+        val passed = InventoryRules.after(sized, sizedMove(ThingMove.PASSED, 14, "Small", from = "p1", to = "p2"))
+        assertEquals(mapOf("Large" to 24), passed.bySize["p1"])
+        assertEquals(mapOf("Small" to 14), passed.bySize["p2"])
+        assertEquals(listOf("Small" to 14, "Large" to 24), passed.sizeTotals())
+        // A count put right for one size only.
+        assertEquals(mapOf("Small" to 10, "Large" to 24), InventoryRules.after(sized, sizedMove(ThingMove.COUNTED, 10, "Small", from = "p1")).bySize["p1"])
+        // Which size must be said, and not more than kept of it.
+        assertEquals(R.string.inventory_size_needed, InventoryRules.problem(sized, sizedMove(ThingMove.GIVEN, 1, "", from = "p1")))
+        assertEquals(R.string.inventory_size_needed, InventoryRules.problem(sized, sizedMove(ThingMove.GIVEN, 1, "Medium", from = "p1")))
+        assertEquals(R.string.inventory_more_than_held, InventoryRules.problem(sized, sizedMove(ThingMove.GIVEN, 15, "Small", from = "p1")))
+        assertNull(InventoryRules.problem(sized, sizedMove(ThingMove.GIVEN, 14, "Small", from = "p1")))
+    }
+
+    @Test
+    fun sizesCanBeAddedButNotTakenWhileHeld() {
+        // Each once, as first written; commas and empty lines are fine.
+        assertEquals(listOf("Small", "Medium", "Large"), InventoryRules.sizesOf("Small\n Medium, \nmedium\nLarge\n"))
+        assertNull(InventoryRules.sizesProblem(sized, sized.copy(sizes = listOf("Small", "Large", "Extra Large"))))
+        assertEquals(R.string.inventory_size_in_use, InventoryRules.sizesProblem(sized, sized.copy(sizes = listOf("Small"))))
+        assertEquals(R.string.inventory_sizes_after_none, InventoryRules.sizesProblem(shirts, shirts.copy(sizes = listOf("Small"))))
+        assertEquals(R.string.inventory_sizes_twice, InventoryRules.sizesProblem(null, Thing("", "Caps", sizes = listOf("Red", "red"))))
+    }
+
+    private val members = listOf(Person("m1", "Saddam Hussain"), Person("m2", "Ali Amjad"), Person("m3", "Ali Shameem"))
+    private fun import(table: List<List<String>>, existing: List<Thing> = emptyList()) =
+        InventoryImport.check(table, existing, members, "m2", "Ali Amjad", "2026-12-28", "Brought in from earlier records", "Naanu")
+
+    @Test
+    fun anImportReadsItsOwnColumnsAndCommonOtherNames_rowsOfOneThingMakeOneRecord() {
+        val c = import(listOf(
+            listOf("Total Asset Types", "11"),
+            listOf("Item ID", "Item Name", "Size", "Current Stock", "Current Handler / Responsible Person", "Donor / Funding Source", "Notes"),
+            listOf("FR-002", "T-shirts 2025", "Small", "14", "Saddam (General Secretary)", "NGO Fund", "Fundraising"),
+            listOf("FR-002", "t-shirts 2025", "Large", "24", "Office store", "NGO Fund", ""),
+            listOf("PH-001", "Nokia E63 Phone", "", "1", "", "Saddam", ""),
+            listOf("XX", "", "", "3", "", "", ""),
+            listOf("MC-001", "White canes", "", "many", "", "", "")))
+        assertEquals(listOf("T-shirts 2025", "Nokia E63 Phone"), c.ready.map { it.thing.name })
+        val shirts = c.ready[0]
+        assertEquals(listOf("Small", "Large"), shirts.thing.sizes)
+        assertEquals("Fundraising", shirts.thing.note)
+        // Saddam found by the start of his name, the role in brackets left out; a place kept by its name.
+        assertEquals(listOf("m1" to "Small", "x:office-store" to "Large"), shirts.moves.map { it.to to it.size })
+        assertTrue(shirts.moves.all { it.kind == ThingMove.RECEIVED && it.note == "Brought in from earlier records" && it.source == "NGO Fund" })
+        // Not said who keeps it: the one chosen on the page. The sheet's own codes are not used.
+        assertEquals("m2", c.ready[1].moves.single().to)
+        assertEquals("", c.ready[1].thing.serial)
+        assertEquals(listOf(6, 7), c.problems.map { it.line })
+    }
+
+    @Test
+    fun anImportLeavesWhatIsThereAndAsksWhenItCannotTell() {
+        val c = import(listOf(listOf("Thing", "How many", "Kept by", "Its number"),
+            listOf("Laptop", "1", "Ali", "LT-02"),
+            listOf("T-shirts", "5", "", "")), existing = listOf(shirts))
+        assertEquals(listOf("T-shirts"), c.already)
+        val laptop = c.ready.single()
+        // One with its own number is kept one by one; "Ali" could be two members, so it is kept as written.
+        assertTrue(laptop.thing.single)
+        assertEquals("LT-02", laptop.thing.serial)
+        assertEquals("x:ali", laptop.moves.single().to)
+        assertEquals(listOf(InventoryImport.THING), import(listOf(listOf("Name of the person", "Age"))).missing)
+        assertEquals(1, InventoryImport.count(""))
+        assertEquals(89, InventoryImport.count("89 pieces"))
+        assertNull(InventoryImport.count("many"))
+    }
+
+    @Test
+    fun addingAThingStartsWithWhatWeHaveNow_eachSizeReceivedToday() {
+        var saved: Pair<Thing, List<ThingMove>>? = null
+        compose.setContent { NgoTheme { ThingFormPage(null, myKey = "m1", myName = "Saddam Hussain", persons = members, today = "2026-12-28",
+            busy = false, notice = null, onSave = { t, start -> saved = t to start }, onBack = {}) } }
+        compose.type("What it is", "Caps")
+        compose.type("Sizes or kinds", "Red\nBlue")
+        compose.type("How many Red", "10")
+        compose.type("How many Blue", "4")
+        compose.onNode(hasText("Add") and hasClickAction()).performScrollTo().performClick()
+        val (thing, start) = saved!!
+        assertEquals(listOf("Red", "Blue"), thing.sizes)
+        assertEquals(listOf("Red" to 10, "Blue" to 4), start.map { it.size to it.count })
+        assertTrue(start.all { it.kind == ThingMove.RECEIVED && it.to == "m1" && it.date == "2026-12-28" })
     }
 }

@@ -699,6 +699,46 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/inventory/t2`), { ...base, name: "Laptop", single: true, counts: {}, names: {}, holderKeys: [], total: 2, lastMove: "", ...stamp(owner) }));
   });
 
+  it("inventory with sizes: one record split by size; a holder moves only the size named, by as many (owner, 2026-12-28)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "activities", "inventory"] });
+      await setDoc(doc(db, `organizations/${ORG}/selfLinks/${member.email}`), { member: "p1", updatedBy: "seed", updatedAt: new Date() });
+    });
+    const thing = `organizations/${ORG}/inventory/s1`;
+    const base = { name: "T-shirts 2025", single: false, unit: "", serial: "", note: "", sizes: ["Small", "Large"] };
+    await assertSucceeds(setDoc(doc(as(owner), thing), { ...base, counts: {}, names: {}, bySize: {}, holderKeys: [], total: 0, lastMove: "", ...stamp(owner) }));
+    const move = async (person, id, m, after) => {
+      const db = as(person); const b = writeBatch(db);
+      b.update(doc(db, thing), { ...after, lastMove: id, ...stamp(person) });
+      b.set(doc(db, `organizations/${ORG}/inventoryMoves/${id}`), { item: "s1", itemName: "T-shirts 2025", date: "2026-12-28", from: "", fromName: "",
+        to: "", toName: "", recipient: "", recipientName: "", source: "", entry: "", activity: "", activityName: "", note: "", byName: "x", size: "", ...m, ...stamp(person) });
+      return b.commit();
+    };
+    const names = { p1: "Ali" };
+    // A keeper receives 14 Small and 24 Large into the member's keeping.
+    await assertSucceeds(move(owner, "s-m1", { kind: "received", count: 14, to: "p1", size: "Small" },
+      { counts: { p1: 14 }, names, bySize: { p1: { Small: 14 } }, holderKeys: ["p1"], total: 14 }));
+    await assertSucceeds(move(owner, "s-m2", { kind: "received", count: 24, to: "p1", size: "Large" },
+      { counts: { p1: 38 }, names, bySize: { p1: { Small: 14, Large: 24 } }, holderKeys: ["p1"], total: 38 }));
+    // The member sells 2 Large: only Large goes down, by 2.
+    await assertSucceeds(move(member, "s-m3", { kind: "given", count: 2, from: "p1", size: "Large" },
+      { counts: { p1: 36 }, names, bySize: { p1: { Small: 14, Large: 22 } }, holderKeys: ["p1"], total: 36 }));
+    // Not a size it does not have, not taken from another size, not without a size.
+    await assertFails(move(member, "s-m4", { kind: "given", count: 1, from: "p1", size: "Medium" },
+      { counts: { p1: 35 }, names, bySize: { p1: { Small: 14, Large: 21 } }, holderKeys: ["p1"], total: 35 }));
+    await assertFails(move(member, "s-m5", { kind: "given", count: 1, from: "p1", size: "Large" },
+      { counts: { p1: 35 }, names, bySize: { p1: { Small: 13, Large: 22 } }, holderKeys: ["p1"], total: 35 }));
+    await assertFails(move(member, "s-m6", { kind: "given", count: 1, from: "p1" },
+      { counts: { p1: 35 }, names, bySize: { p1: { Small: 14, Large: 21 } }, holderKeys: ["p1"], total: 35 }));
+    // Passing 4 Small on: the receiver gets 4 Small, the total stays.
+    await assertSucceeds(move(member, "s-m7", { kind: "passed", count: 4, from: "p1", to: "p2", toName: "Aisha", size: "Small" },
+      { counts: { p1: 32, p2: 4 }, names: { p1: "Ali", p2: "Aisha" }, bySize: { p1: { Small: 10, Large: 22 }, p2: { Small: 4 } }, holderKeys: ["p1", "p2"], total: 36 }));
+    // Passed on, but the receiver credited with another size: refused.
+    await assertFails(move(member, "s-m8", { kind: "passed", count: 1, from: "p1", to: "p2", toName: "Aisha", size: "Small" },
+      { counts: { p1: 31, p2: 5 }, names: { p1: "Ali", p2: "Aisha" }, bySize: { p1: { Small: 9, Large: 22 }, p2: { Small: 4, Large: 1 } }, holderKeys: ["p1", "p2"], total: 36 }));
+  });
+
   it("a committee's person who cannot record activities sends a held meeting to Activities, once; those who record them add it or let it go (owner, 2026-12-27)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

@@ -48,6 +48,8 @@ import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.RadioChoices
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -59,6 +61,8 @@ private sealed interface Place {
     /** A thing being added ("") or changed. */
     data class Edit(val id: String) : Place
     data class Move(val id: String, val kind: String) : Place
+    /** Bringing in earlier records from a spreadsheet. */
+    data object Import : Place
 }
 
 /**
@@ -118,6 +122,7 @@ fun InventoryArea(
             InventoryListPage(things, myKey, seesAll, records, problem, notice, returnTo,
                 onOpen = { id -> returnTo = id; go(Place.Thing(id)) },
                 onAdd = { returnTo = ADD; go(Place.Edit("")) },
+                onImport = { returnTo = IMPORT; go(Place.Import) },
                 onBack = onBack)
         }
         is Place.Thing -> {
@@ -138,9 +143,37 @@ fun InventoryArea(
             val before = things?.firstOrNull { it.id == shown.id }
             val back = { if (before == null) go(Place.List) else go(Place.Thing(before.id)) }
             BackHandler { back() }
-            ThingFormPage(before, busy, notice,
-                onSave = { t ->
-                    run(R.string.inventory_saved, { source.save(orgId, t, actor) }, then = { if (before == null) { returnTo = ADD; place = Place.List } else place = Place.Thing(before.id) })
+            ThingFormPage(before, myKey, myName, persons, Conditions.today(), busy, notice,
+                onSave = { t, start ->
+                    run(R.string.inventory_saved, { if (before == null) source.add(orgId, t, start, actor) else source.save(orgId, t, actor) },
+                        then = { if (before == null) { returnTo = ADD; place = Place.List } else place = Place.Thing(before.id) })
+                },
+                onBack = back)
+        }
+        Place.Import -> {
+            val back = { returnTo = IMPORT; go(Place.List) }
+            BackHandler(enabled = !busy) { back() }
+            var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+            InventoryImportPage(things.orEmpty(), persons.orEmpty(), myKey, myName, Conditions.today(), busy, progress, notice,
+                onImport = { ready ->
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        var done = 0
+                        var failed: ActionResult.Problem? = null
+                        for (r in ready) {
+                            progress = done + 1 to ready.size
+                            when (val result = source.add(orgId, r.thing, r.moves, actor)) {
+                                ActionResult.Done -> done++
+                                is ActionResult.Problem -> { failed = result; break }
+                            }
+                        }
+                        progress = null
+                        busy = false
+                        // What was brought in stays; a refusal says which thing stopped it, the rest can be checked again.
+                        notice = failed?.let { Notice(it.message) } ?: Notice(R.string.inventory_imported_all, isError = false)
+                        if (failed == null) { returnTo = IMPORT; place = Place.List }
+                    }
                 },
                 onBack = back)
         }
@@ -155,8 +188,11 @@ fun InventoryArea(
 }
 
 private const val ADD = "add"
+private const val IMPORT = "import"
 private const val CHANGE = "change"
 private const val SOMEONE_ELSE = "@else"
+private const val TOGETHER = "together"
+private const val ALONE = "alone"
 private const val NO_ACTIVITY = "@none"
 
 /** "15 pieces", "15", or "1 laptop" said as the thing is counted. */
@@ -165,21 +201,24 @@ internal fun countSaid(thing: Thing, n: Int): String =
     if (thing.unit.isBlank()) n.toString() else stringResource(R.string.inventory_count_unit, n, thing.unit)
 
 @Composable
-private fun InventoryHeading(text: String) {
+internal fun InventoryHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 @Composable
 internal fun InventoryListPage(
     things: List<Thing>?, myKey: String?, seesAll: Boolean, records: Boolean, problem: Int?, notice: Notice?, returnTo: String?,
-    onOpen: (String) -> Unit, onAdd: () -> Unit, onBack: () -> Unit
+    onOpen: (String) -> Unit, onAdd: () -> Unit, onImport: () -> Unit, onBack: () -> Unit
 ) {
     val open = stringResource(R.string.org_open)
     val mine = myKey?.let { InventoryRules.heldBy(things.orEmpty(), it) }.orEmpty()
     ClassicPage(top = { InventoryHeading(stringResource(R.string.inventory_heading)) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
         problem?.let { add(ClassicRow.Line("problem", stringResource(it), error = true, live = true)) }
-        if (records) add(ClassicRow.Action(ADD, stringResource(R.string.inventory_add), ClassicRow.FILLED, onClick = onAdd))
+        if (records) {
+            add(ClassicRow.Action(ADD, stringResource(R.string.inventory_add), ClassicRow.FILLED, onClick = onAdd))
+            add(ClassicRow.Action(IMPORT, stringResource(R.string.inventory_import), ClassicRow.OUTLINED, onClick = onImport))
+        }
         when {
             things == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             else -> {
@@ -225,7 +264,8 @@ internal fun ThingPage(
             ClassicRow.Figure(stringResource(R.string.inventory_fig_in_all), thing.total.toString()),
             ClassicRow.Figure(stringResource(R.string.inventory_fig_holders), thing.counts.size.toString()),
             if (held > 0) ClassicRow.Figure(stringResource(R.string.inventory_fig_yours), held.toString()) else null)))
-        listOf(thing.serial.takeIf { it.isNotBlank() }?.let { stringResource(R.string.inventory_serial_said, it) }, thing.note.ifBlank { null })
+        listOf(thing.serial.takeIf { it.isNotBlank() }?.let { stringResource(R.string.inventory_serial_said, it) },
+            thing.sizes.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.inventory_by_size, sizesSaid(thing.sizeTotals())) }, thing.note.ifBlank { null })
             .filterNotNull().forEachIndexed { i, line -> add(ClassicRow.Line("about-$i", line)) }
         // What one can do: those who record, everything; a holder, with what they hold.
         if (records) add(ClassicRow.Action(ThingMove.RECEIVED, stringResource(R.string.inventory_receive), ClassicRow.FILLED, enabled = !busy) { onMove(ThingMove.RECEIVED) })
@@ -240,7 +280,9 @@ internal fun ThingPage(
         add(ClassicRow.Heading("h-holders", stringResource(R.string.inventory_holders)))
         if (thing.counts.isEmpty()) add(ClassicRow.Line("no-holders", stringResource(R.string.inventory_none_left), tone = ClassicRow.EMPTY))
         thing.counts.entries.sortedByDescending { it.value }.forEach { (key, n) ->
-            add(ClassicRow.Line("holder-$key", stringResource(R.string.inventory_holder_line, nameOf(key), countSaid(thing, n))))
+            val split = thing.bySize[key]?.let { held -> thing.sizes.mapNotNull { s -> held[s]?.let { s to it } } }.orEmpty()
+            add(ClassicRow.Item("holder-$key", stringResource(R.string.inventory_holder_line, nameOf(key), countSaid(thing, n)),
+                if (split.isEmpty()) null else sizesSaid(split)))
         }
         add(ClassicRow.Heading("h-moves", stringResource(if (records || myKey == null) R.string.inventory_moves else R.string.inventory_moves_yours)))
         when {
@@ -259,7 +301,7 @@ internal fun ThingPage(
 /** A movement in one sentence: "Received 50 pieces into Ali's keeping", "Ali gave out 5 pieces to Hussain". */
 @Composable
 internal fun moveSaid(thing: Thing, m: ThingMove): String {
-    val n = countSaid(thing, m.count)
+    val n = countSaid(thing, m.count).let { if (m.size.isEmpty()) it else stringResource(R.string.inventory_count_of_size, it, m.size) }
     return when (m.kind) {
         ThingMove.RECEIVED -> stringResource(R.string.inventory_move_received, n, m.toName)
         ThingMove.GIVEN -> if (m.recipientName.isNotBlank()) stringResource(R.string.inventory_move_given_to, m.fromName, n, m.recipientName)
@@ -269,6 +311,11 @@ internal fun moveSaid(thing: Thing, m: ThingMove): String {
         else -> stringResource(R.string.inventory_move_counted, m.fromName, n)
     }
 }
+
+/** "Small: 14, Medium: 24", sizes with none left out. */
+@Composable
+internal fun sizesSaid(counts: List<Pair<String, Int>>): String =
+    counts.filter { it.second > 0 }.map { (s, n) -> stringResource(R.string.inventory_holder_line, s, n.toString()) }.joinToString(", ")
 
 /** When, at which activity, from where, the note, and who recorded it. */
 @Composable
@@ -280,29 +327,88 @@ private fun moveDetail(m: ThingMove): String = listOfNotNull(
     m.byName.ifBlank { null }?.let { stringResource(R.string.inventory_recorded_by, it) }
 ).joinToString(". ")
 
+/**
+ * Adding a thing or changing it. Added, it can start with what the organisation has now (owner, 2026-12-28: how many,
+ * of each size, kept by whom), saved as received today so its history adds up; left empty, it is recorded later.
+ */
 @Composable
-internal fun ThingFormPage(before: Thing?, busy: Boolean, notice: Notice?, onSave: (Thing) -> Unit, onBack: () -> Unit) {
+internal fun ThingFormPage(
+    before: Thing?, myKey: String?, myName: String, persons: List<Person>?, today: String, busy: Boolean, notice: Notice?,
+    onSave: (Thing, List<ThingMove>) -> Unit, onBack: () -> Unit
+) {
     var name by rememberSaveable { mutableStateOf(before?.name.orEmpty()) }
     var single by rememberSaveable { mutableStateOf(before?.single ?: false) }
     var unit by rememberSaveable { mutableStateOf(before?.unit.orEmpty()) }
     var serial by rememberSaveable { mutableStateOf(before?.serial.orEmpty()) }
     var note by rememberSaveable { mutableStateOf(before?.note.orEmpty()) }
+    var sizesText by rememberSaveable { mutableStateOf(before?.sizes.orEmpty().joinToString("\n")) }
+    // What it starts with, when added: one number, or one for each size; and who keeps them.
+    var countText by rememberSaveable { mutableStateOf("") }
+    var sizeCounts by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    var haveIt by rememberSaveable { mutableStateOf(true) }
+    var keeper by rememberSaveable { mutableStateOf(myKey.orEmpty()) }
+    var keeperTyped by rememberSaveable { mutableStateOf("") }
+    var sourceText by rememberSaveable { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
     val nameOk = name.isNotBlank() && name.length <= 120
     // A thing already held by more than one cannot become one kept one by one.
     val singleLocked = before != null && before.total > 1
+    val sizes = if (single) emptyList() else InventoryRules.sizesOf(sizesText)
+    val changed = (before ?: Thing("", "")).copy(name = name.trim(), single = single, unit = if (single) "" else unit.trim(),
+        serial = if (single) serial.trim() else "", note = note.trim(), sizes = sizes)
+    val sizesWrong = InventoryRules.sizesProblem(before, changed)
+    val sizesLocked = before != null && before.sizes.isEmpty() && before.total > 0
+    val memberChoices = persons?.map { it.id to it.name } ?: listOfNotNull(myKey?.let { it to myName })
+    val keeperKey = if (keeper == SOMEONE_ELSE) Thing.otherKey(keeperTyped) else keeper
+    val keeperName = if (keeper == SOMEONE_ELSE) keeperTyped.trim() else memberChoices.firstOrNull { it.first == keeper }?.second.orEmpty()
+    // The first movements: received today, one for each size with a number (or the one number, or the one item).
+    val start: List<ThingMove> = if (before != null) emptyList() else {
+        val parts = when {
+            single -> if (haveIt) listOf("" to 1) else emptyList()
+            sizes.isEmpty() -> listOf("" to (countText.toIntOrNull() ?: 0))
+            else -> sizes.map { it to (sizeCounts[it]?.toIntOrNull() ?: 0) }
+        }.filter { it.second > 0 }
+        parts.map { (size, n) -> ThingMove(id = "", item = "", itemName = name.trim(), kind = ThingMove.RECEIVED, count = n, date = today,
+            to = keeperKey, toName = keeperName, source = sourceText.trim(), byName = myName, size = size) }
+    }
+    val keeperWrong = start.isNotEmpty() && (keeperKey.isBlank() || (keeper == SOMEONE_ELSE && keeperTyped.isBlank()))
     Page(top = { InventoryHeading(stringResource(if (before == null) R.string.inventory_add else R.string.inventory_change)) }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
         TextInput(name, { name = it.take(120) }, stringResource(R.string.inventory_name), help = stringResource(R.string.inventory_name_help),
             error = if (tried && !nameOk) stringResource(R.string.inventory_name_needed) else null)
-        CheckRow(stringResource(R.string.inventory_single), stringResource(R.string.inventory_single_help), single, enabled = !singleLocked) { single = it }
+        RadioChoices(stringResource(R.string.inventory_kept_how), listOf(
+            TOGETHER to stringResource(R.string.inventory_kept_together),
+            ALONE to stringResource(R.string.inventory_kept_alone)), if (single) ALONE else TOGETHER, enabled = !singleLocked) { single = it == ALONE }
         if (single) TextInput(serial, { serial = it.take(80) }, stringResource(R.string.inventory_serial), help = stringResource(R.string.inventory_serial_help))
-        else TextInput(unit, { unit = it.take(40) }, stringResource(R.string.inventory_unit), help = stringResource(R.string.inventory_unit_help))
+        else {
+            TextInput(sizesText, { sizesText = it.take(2400) }, stringResource(R.string.inventory_sizes), kind = InputKind.Lines,
+                help = stringResource(if (sizesLocked) R.string.inventory_sizes_after_none else R.string.inventory_sizes_help), enabled = !sizesLocked,
+                error = if (sizesWrong != null) stringResource(sizesWrong) else null)
+            TextInput(unit, { unit = it.take(40) }, stringResource(R.string.inventory_unit), help = stringResource(R.string.inventory_unit_help))
+        }
         TextInput(note, { note = it.take(2000) }, stringResource(R.string.inventory_note), help = stringResource(R.string.inventory_note_help), kind = InputKind.Lines)
+        if (before == null) {
+            SectionTitle(stringResource(R.string.inventory_have_now))
+            Text(stringResource(R.string.inventory_have_now_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            when {
+                single -> CheckRow(stringResource(R.string.inventory_have_it), null, haveIt) { haveIt = it }
+                sizes.isEmpty() -> TextInput(countText, { countText = it.filter(Char::isDigit).take(7) }, stringResource(R.string.inventory_how_many), kind = InputKind.Number)
+                else -> sizes.forEach { size ->
+                    TextInput(sizeCounts[size].orEmpty(), { v -> sizeCounts = sizeCounts + (size to v.filter(Char::isDigit).take(7)) },
+                        stringResource(R.string.inventory_how_many_size, size), kind = InputKind.Number)
+                }
+            }
+            if (start.isNotEmpty()) {
+                DropDownChoice(stringResource(R.string.inventory_kept_by_who), memberChoices + (SOMEONE_ELSE to stringResource(R.string.inventory_someone_else)),
+                    keeper.ifEmpty { null }, error = if (tried && keeperWrong) stringResource(R.string.inventory_holder_needed) else null) { keeper = it }
+                if (keeper == SOMEONE_ELSE) TextInput(keeperTyped, { keeperTyped = it.take(120) }, stringResource(R.string.inventory_place_or_person),
+                    help = stringResource(R.string.inventory_place_or_person_help))
+                TextInput(sourceText, { sourceText = it.take(200) }, stringResource(R.string.inventory_source), help = stringResource(R.string.inventory_source_help))
+            }
+        }
         Button(onClick = {
             tried = true
-            if (nameOk) onSave((before ?: Thing("", "")).copy(name = name.trim(), single = single, unit = if (single) "" else unit.trim(),
-                serial = if (single) serial.trim() else "", note = note.trim()))
+            if (nameOk && sizesWrong == null && !keeperWrong) onSave(changed, start)
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (before == null) R.string.access_add_button else R.string.access_save_button))
         }
@@ -323,6 +429,7 @@ internal fun MovePage(
     // A holder records out of their own; those who record choose (oneself first when one holds some).
     var from by rememberSaveable { mutableStateOf(if (!records || myKey in thing.counts) myKey.orEmpty() else holders.firstOrNull().orEmpty()) }
     var countText by rememberSaveable { mutableStateOf(if (thing.single) "1" else "") }
+    var size by rememberSaveable { mutableStateOf(if (thing.sizes.size == 1) thing.sizes.first() else "") }
     var to by rememberSaveable { mutableStateOf("") }
     var toTyped by rememberSaveable { mutableStateOf("") }
     var recipient by rememberSaveable { mutableStateOf("") }
@@ -345,7 +452,7 @@ internal fun MovePage(
         recipientName = if (kind != ThingMove.GIVEN) "" else if (recipient == SOMEONE_ELSE) recipientTyped.trim() else memberChoices.firstOrNull { it.first == recipient }?.second.orEmpty(),
         source = if (kind == ThingMove.RECEIVED) sourceText.trim() else "",
         activity = chosenActivity?.id.orEmpty(), activityName = chosenActivity?.let { it.title.ifBlank { Dates.shown(it.date) } }.orEmpty(),
-        note = note.trim(), byName = myName)
+        note = note.trim(), byName = myName, size = size)
     val wrong = InventoryRules.problem(thing, move) ?: if ((to == SOMEONE_ELSE && toTyped.isBlank())) R.string.inventory_holder_needed else null
     Page(top = { InventoryHeading(stringResource(when (kind) {
         ThingMove.RECEIVED -> R.string.inventory_receive
@@ -358,6 +465,12 @@ internal fun MovePage(
         if (kind != ThingMove.RECEIVED) {
             if (records) DropDownChoice(stringResource(R.string.inventory_from_holder), holders.map { it to stringResource(R.string.inventory_holder_line, nameOf(it), countSaid(thing, thing.counts[it] ?: 0)) }, from) { from = it }
             else Text(stringResource(R.string.inventory_you_hold_count, countSaid(thing, thing.counts[from] ?: 0)), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (thing.sizes.isNotEmpty()) {
+            // Out of a holder, each size with how many they keep of it; received, every size.
+            val held = { s: String -> if (kind == ThingMove.RECEIVED) null else thing.heldOf(from, s) }
+            DropDownChoice(stringResource(R.string.inventory_which_size), thing.sizes.map { s ->
+                s to (held(s)?.let { stringResource(R.string.inventory_holder_line, s, countSaid(thing, it)) } ?: s) }, size.ifEmpty { null }) { size = it }
         }
         if (!thing.single || kind == ThingMove.COUNTED) TextInput(countText, { countText = it.filter(Char::isDigit).take(7) },
             stringResource(if (kind == ThingMove.COUNTED) R.string.inventory_count_now else R.string.inventory_how_many), kind = InputKind.Number)

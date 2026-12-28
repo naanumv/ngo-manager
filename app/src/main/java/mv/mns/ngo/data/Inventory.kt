@@ -25,9 +25,23 @@ data class Thing(
     /** How many each holder keeps (holder key to number), never below one: a holder with none is not listed. */
     val counts: Map<String, Int> = emptyMap(),
     /** Each holder's name as it was when they were given it (members' names are read from their records when known). */
-    val names: Map<String, String> = emptyMap()
+    val names: Map<String, String> = emptyMap(),
+    /**
+     * The sizes or kinds it comes in, in their order ("Small", "Medium"...; owner, 2026-12-28: one thing in one record,
+     * every size kept right), or none. With sizes, [counts] stays each holder's total and [bySize] splits it.
+     */
+    val sizes: List<String> = emptyList(),
+    /** Holder key to size to number, for a thing with [sizes]; never below one, as [counts]. */
+    val bySize: Map<String, Map<String, Int>> = emptyMap()
 ) {
     val total: Int get() = counts.values.sum()
+
+    /** How many [holder] keeps, of [size] when it has sizes. */
+    fun heldOf(holder: String, size: String = ""): Int =
+        if (sizes.isEmpty() || size.isEmpty()) counts[holder] ?: 0 else bySize[holder]?.get(size) ?: 0
+
+    /** How many there are of each size, all holders together, in the sizes' order (sizes with none included). */
+    fun sizeTotals(): List<Pair<String, Int>> = sizes.map { s -> s to bySize.values.sumOf { it[s] ?: 0 } }
 
     companion object {
         /** A holder who is not a member: a place (an office, a store) or someone outside, kept by name. */
@@ -62,7 +76,9 @@ data class ThingMove(
     val activity: String = "",
     val activityName: String = "",
     val note: String = "",
-    val byName: String = ""
+    val byName: String = "",
+    /** Which size, for a thing with sizes; "" otherwise. */
+    val size: String = ""
 ) {
     companion object {
         const val RECEIVED = "received"
@@ -79,8 +95,10 @@ data class ThingMove(
 object InventoryRules {
     /** The reason [move] cannot be made on [thing] (a text resource), or null when it can. */
     fun problem(thing: Thing, move: ThingMove): Int? {
-        val held = thing.counts[move.from] ?: 0
+        val held = thing.heldOf(move.from, move.size)
         return when {
+            thing.sizes.isNotEmpty() && move.size !in thing.sizes -> R.string.inventory_size_needed
+            thing.sizes.isEmpty() && move.size.isNotEmpty() -> R.string.inventory_size_needed
             move.kind == ThingMove.COUNTED && move.count < 0 -> R.string.inventory_count_wrong
             move.kind != ThingMove.COUNTED && move.count <= 0 -> R.string.inventory_count_wrong
             move.count > MOST -> R.string.inventory_count_wrong
@@ -97,18 +115,44 @@ object InventoryRules {
     fun after(thing: Thing, move: ThingMove): Thing {
         val counts = thing.counts.toMutableMap()
         val names = thing.names.toMutableMap()
+        val bySize = thing.bySize.mapValues { it.value.toMutableMap() }.toMutableMap()
+        val sized = thing.sizes.isNotEmpty()
         fun add(key: String, n: Int, name: String) {
-            val now = (counts[key] ?: 0) + n
+            val now = if (sized) {
+                val split = bySize.getOrPut(key) { mutableMapOf() }
+                val left = (split[move.size] ?: 0) + n
+                if (left > 0) split[move.size] = left else split.remove(move.size)
+                if (split.isEmpty()) bySize.remove(key)
+                split.values.sum()
+            } else (counts[key] ?: 0) + n
             if (now > 0) { counts[key] = now; if (name.isNotBlank() && key !in names) names[key] = name.trim() } else { counts.remove(key); names.remove(key) }
         }
         when (move.kind) {
             ThingMove.RECEIVED -> add(move.to, move.count, move.toName)
             ThingMove.GIVEN, ThingMove.LOST -> add(move.from, -move.count, move.fromName)
             ThingMove.PASSED -> { add(move.from, -move.count, move.fromName); add(move.to, move.count, move.toName) }
-            ThingMove.COUNTED -> add(move.from, move.count - (counts[move.from] ?: 0), move.fromName)
+            ThingMove.COUNTED -> add(move.from, move.count - thing.heldOf(move.from, move.size), move.fromName)
         }
-        return thing.copy(counts = counts, names = names)
+        return thing.copy(counts = counts, names = names, bySize = bySize)
     }
+
+    /**
+     * Why [changed] cannot be saved over [before] (a text resource), or null: a size can be added at any time, but one
+     * still held cannot be taken away, and a thing already counted without sizes gets sizes only once none are left.
+     */
+    fun sizesProblem(before: Thing?, changed: Thing): Int? = when {
+        changed.sizes.size > MOST_SIZES || changed.sizes.any { it.length > 40 } -> R.string.inventory_sizes_too_many
+        changed.sizes.map { it.lowercase() }.distinct().size != changed.sizes.size -> R.string.inventory_sizes_twice
+        before == null -> null
+        before.sizes.isEmpty() && changed.sizes.isNotEmpty() && before.total > 0 -> R.string.inventory_sizes_after_none
+        before.sizeTotals().any { (s, n) -> n > 0 && s !in changed.sizes } -> R.string.inventory_size_in_use
+        before.sizes.isNotEmpty() && changed.sizes.isEmpty() && before.total > 0 -> R.string.inventory_size_in_use
+        else -> null
+    }
+
+    /** The sizes written one on each line (or with commas), cleaned: no empty ones, each once, in the order written. */
+    fun sizesOf(text: String): List<String> =
+        text.split('\n', ',', '،').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
 
     /** What [holder] keeps, thing by thing, for their own page. */
     fun heldBy(things: List<Thing>, holder: String): List<Pair<Thing, Int>> =
@@ -116,6 +160,8 @@ object InventoryRules {
 
     /** The most of one thing in one movement (the rules check the same). */
     const val MOST = 1_000_000
+    /** The most sizes one thing has (the rules check the same). */
+    const val MOST_SIZES = 50
 }
 
 class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
@@ -140,18 +186,32 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         moves(orgId).whereEqualTo("activity", activity).watch { s -> s.documents.map { moveOf(it.id, it.data.orEmpty()) } }
 
     /** Adds a thing or changes its name, unit, number and note (never its counts: those change only by movements). */
-    suspend fun save(orgId: String, thing: Thing, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun save(orgId: String, thing: Thing, actor: Actor, adding: Boolean = thing.id.isEmpty()): ActionResult = attempt(orgId, actor) {
         val ref = if (thing.id.isEmpty()) things(orgId).document() else things(orgId).document(thing.id)
         val fields = hashMapOf<String, Any>("name" to thing.name.trim(), "single" to thing.single, "unit" to thing.unit.trim(),
-            "serial" to thing.serial.trim(), "note" to thing.note.trim(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
-        if (thing.id.isEmpty()) fields += mapOf("counts" to emptyMap<String, Int>(), "names" to emptyMap<String, String>(),
-            "holderKeys" to emptyList<String>(), "total" to 0, "lastMove" to "")
+            "serial" to thing.serial.trim(), "note" to thing.note.trim(), "sizes" to thing.sizes,
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+        if (adding) fields += mapOf("counts" to emptyMap<String, Int>(), "names" to emptyMap<String, String>(),
+            "bySize" to emptyMap<String, Any>(), "holderKeys" to emptyList<String>(), "total" to 0, "lastMove" to "")
         db.batch().apply {
             set(ref, fields, com.google.firebase.firestore.SetOptions.merge())
             set(db.collection("organizations/$orgId/auditLog").document(),
-                historyEntry(actor, "member", if (thing.id.isEmpty()) "inventory.added" else "inventory.changed", thing.name.trim()))
+                historyEntry(actor, "member", if (adding) "inventory.added" else "inventory.changed", thing.name.trim()))
         }.commit().await()
         ActionResult.Done
+    }
+
+    /**
+     * Adds [thing] and then records [moves] into it, one by one: what it starts with (how many, of which size, kept by
+     * whom), from the form or from earlier records. The thing is there even if a later movement is refused, so nothing
+     * is half-saved: each movement is whole or not at all.
+     */
+    suspend fun add(orgId: String, thing: Thing, moves: List<ThingMove>, actor: Actor): ActionResult {
+        val id = things(orgId).document().id
+        val saved = save(orgId, thing.copy(id = id), actor, adding = true)
+        if (saved != ActionResult.Done) return saved
+        moves.forEach { m -> record(orgId, m.copy(item = id), actor).let { if (it != ActionResult.Done) return it } }
+        return ActionResult.Done
     }
 
     /**
@@ -166,13 +226,13 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             val now = t.get(thingRef).let { d -> thingOf(d.id, d.data ?: return@runTransaction R.string.inventory_gone) }
             InventoryRules.problem(now, move)?.let { return@runTransaction it }
             val after = InventoryRules.after(now, move)
-            t.update(thingRef, mapOf("counts" to after.counts, "names" to after.names, "holderKeys" to after.counts.keys.sorted(),
+            t.update(thingRef, mapOf("counts" to after.counts, "names" to after.names, "bySize" to after.bySize, "holderKeys" to after.counts.keys.sorted(),
                 "total" to after.total, "lastMove" to moveRef.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             t.set(moveRef, hashMapOf<String, Any>("item" to move.item, "itemName" to now.name, "kind" to move.kind, "count" to move.count,
                 "date" to move.date, "from" to move.from, "fromName" to move.fromName.trim(), "to" to move.to, "toName" to move.toName.trim(),
                 "recipient" to move.recipient, "recipientName" to move.recipientName.trim(), "source" to move.source.trim(),
                 "entry" to move.entry, "activity" to move.activity, "activityName" to move.activityName.trim(), "note" to move.note.trim(),
-                "byName" to move.byName.trim(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                "byName" to move.byName.trim(), "size" to move.size, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             t.set(log, historyEntry(actor, "member", "inventory.moved", "${now.name}: ${move.count}"))
             null
         }.await()
@@ -183,7 +243,11 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         id = id, name = d["name"] as? String ?: "", single = d["single"] as? Boolean ?: false, unit = d["unit"] as? String ?: "",
         serial = d["serial"] as? String ?: "", note = d["note"] as? String ?: "",
         counts = (d["counts"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? Number)?.toInt()?.takeIf { it > 0 }?.let { key to it } } }.toMap(),
-        names = (d["names"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }.toMap())
+        names = (d["names"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }.toMap(),
+        sizes = (d["sizes"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        bySize = (d["bySize"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) ->
+            (k as? String)?.let { key -> key to (v as? Map<*, *>).orEmpty().mapNotNull { (s, n) -> (s as? String)?.let { size -> (n as? Number)?.toInt()?.takeIf { it > 0 }?.let { size to it } } }.toMap() }
+        }.toMap())
 
     private fun moveOf(id: String, d: Map<String, Any?>) = ThingMove(
         id = id, item = d["item"] as? String ?: "", itemName = d["itemName"] as? String ?: "", kind = d["kind"] as? String ?: "",
@@ -191,7 +255,7 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         fromName = d["fromName"] as? String ?: "", to = d["to"] as? String ?: "", toName = d["toName"] as? String ?: "",
         recipient = d["recipient"] as? String ?: "", recipientName = d["recipientName"] as? String ?: "", source = d["source"] as? String ?: "",
         entry = d["entry"] as? String ?: "", activity = d["activity"] as? String ?: "", activityName = d["activityName"] as? String ?: "",
-        note = d["note"] as? String ?: "", byName = d["byName"] as? String ?: "")
+        note = d["note"] as? String ?: "", byName = d["byName"] as? String ?: "", size = d["size"] as? String ?: "")
 
     private suspend fun attempt(orgId: String, actor: Actor, block: suspend () -> ActionResult): ActionResult = try {
         block()

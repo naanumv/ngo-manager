@@ -56,6 +56,17 @@ object ImportSamples {
         listOf("12/01/2025", "Banners for the awareness walk", "Island Print", "Printing", "", "1200", "Bank", "", "INV-77"))
 
     /** Budgets: one row for the budget, then one row for each of its lines. */
+    /** Inventory: a thing counted by size, kept by two, and one kept one by one with its number. */
+    fun inventory(): List<List<String>> {
+        fun row(vararg cells: Pair<String, String>) = InventoryImport.COLUMN_NAMES.map { c -> cells.firstOrNull { it.first == c }?.second.orEmpty() }
+        return listOf(InventoryImport.COLUMN_NAMES,
+            row(InventoryImport.THING to "T-shirts", InventoryImport.SIZE to "Large", InventoryImport.COUNT to "24",
+                InventoryImport.KEPT_BY to PERSON_A, InventoryImport.FROM to "Bought for fundraising", InventoryImport.UNIT to "pieces"),
+            row(InventoryImport.THING to "T-shirts", InventoryImport.SIZE to "Small", InventoryImport.COUNT to "14", InventoryImport.KEPT_BY to PERSON_B),
+            row(InventoryImport.THING to "Laptop", InventoryImport.COUNT to "1", InventoryImport.KEPT_BY to PERSON_C,
+                InventoryImport.NUMBER to "LT-02", InventoryImport.NOTE to "Charger included"))
+    }
+
     fun budgets(): List<List<String>> {
         fun row(vararg cells: Pair<String, String>) = BudgetsImport.COLUMN_NAMES.map { c -> cells.firstOrNull { it.first == c }?.second.orEmpty() }
         return listOf(BudgetsImport.COLUMN_NAMES,

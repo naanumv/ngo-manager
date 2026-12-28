@@ -7124,8 +7124,6 @@
     <string name="inventory_name">މުދަލުގެ ބާވަތް</string>
     <string name="inventory_name_help">މިސާލަކަށް: ޓީޝާޓް، އަސާ ނުވަތަ ލެޕްޓޮޕް.</string>
     <string name="inventory_name_needed">މުދަލުގެ ބާވަތް ލިޔުއްވާ.</string>
-    <string name="inventory_single">ވަކިވަކިން ބަލަހައްޓާ</string>
-    <string name="inventory_single_help">އަމިއްލަ ނަންބަރެއް އޮންނަ، އެހެން ތަކެއްޗާ އެކު ނުގުނާ ވަކިވަކި ތަކެއްޗަށް؛ މިސާލަކަށް ލެޕްޓޮޕް ނުވަތަ ފޯނު.</string>
     <string name="inventory_serial">މުދަލުގެ ނަންބަރު</string>
     <string name="inventory_serial_help">ސީރިއަލް ނަންބަރު ނުވަތަ ޖަމްޢިއްޔާއިން ދީފައިވާ ނަންބަރެއް ވާނަމަ އެ ނަންބަރު.</string>
     <string name="inventory_unit">ގުނާ މިންގަނޑު</string>
