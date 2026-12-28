@@ -50,6 +50,7 @@ jobs:
         working-directory: firebase/tests
         run: |
           npm ci --no-audit --no-fund
+          python3 ../tools/minify_rules_test.py
           python3 ../tools/minify_rules.py ../firestore.rules > ../firestore.min.rules
           mv ../firestore.min.rules ../firestore.rules
           npm test
