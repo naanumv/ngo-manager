@@ -7336,7 +7336,6 @@
     </plurals>
     <string name="quiz_choose_all">Choose all that are right.</string>
     <string name="quiz_choose_one">Choose one</string>
-    <string name="quiz_daily_help">The first question opens at the start of this day, the next one the day after, and so on. Each can be answered only on its day.</string>
     <plurals name="quiz_days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
@@ -7380,7 +7379,6 @@
     <string name="quiz_right_options">The right options</string>
     <string name="quiz_right_written">The right answer</string>
     <string name="quiz_right_written_help">Other ways of writing it, one on each line. Answers written a little differently are shown to you to decide.</string>
-    <string name="quiz_runs_daily">One question a day</string>
     <string name="quiz_runs_once">All questions at once</string>
     <string name="quiz_see_results">See the results</string>
     <string name="quiz_send_answer">Send this answer</string>
@@ -7396,7 +7394,6 @@
     <string name="quiz_until">Until %1$s</string>
     <string name="quiz_week_winners">Winners of week %1$d</string>
     <string name="quiz_weekly">Winners of each week too</string>
-    <string name="quiz_weekly_help">Every 7 questions make a week, with winners of their own.</string>
     <string name="quiz_winners_by">Winners are those with</string>
     <string name="quiz_winners_by_answers_said">Winners: the most answers given.</string>
     <string name="quiz_winners_by_points_said">Winners: the most points.</string>
@@ -7485,4 +7482,9 @@
     <string name="messages_said">%1$s: %2$s. %3$s</string>
     <string name="group_chat">Chat</string>
     <string name="group_nav_chat">Talk together with everyone in it</string>
+    <string name="quiz_runs_by_day">Each day, its own questions</string>
+    <string name="quiz_per_day">How many questions each day</string>
+    <string name="quiz_per_day_help">The questions open in their order: this many on the first day, the next ones the day after, and so on.</string>
+    <string name="quiz_by_day_help">Choose the first day. Each day\'s questions can be answered only on their day, between its opening and closing times.</string>
+    <string name="quiz_weekly_days_help">Every 7 days make a week, with winners of their own.</string>
 </resources>

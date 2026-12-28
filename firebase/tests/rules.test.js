@@ -624,14 +624,25 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(member), q), { ...base, status: "draft", ...stamp(member) }));
     await assertSucceeds(setDoc(doc(as(owner), q), { ...base, status: "draft", ...stamp(owner) }));
     for (const id of ["a", "b", "c", "d"]) await assertSucceeds(setDoc(doc(as(owner), `${q}/private/${id}`), { picks: [1], texts: [], ...stamp(owner) }));
+    // Each question's words on its own record: written by those who run it, nothing else on it.
+    for (const id of ["a", "b", "c", "d"]) await assertSucceeds(setDoc(doc(as(owner), `${q}/asks/${id}`), { text: "Q " + id, options: ["4", "6"], ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(member), `${q}/asks/a`), { text: "Q a", options: [], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(owner), `${q}/asks/a`), { text: "Q a", options: [], right: [1], ...stamp(owner) }));
     const give = (person, id) => setDoc(doc(as(person), `${q}/answers/${person.email}`),
       { name: "M", last: id, given: { [id]: { picks: [1], text: "", at: serverTimestamp() } }, ...stamp(person) }, { merge: true });
     // A draft is neither read nor answered by those it will ask.
     await assertFails(getDoc(doc(as(member), q)));
+    await assertFails(getDoc(doc(as(member), `${q}/asks/a`)));
     await assertFails(give(member, "a"));
     await assertSucceeds(updateDoc(doc(as(owner), q), { status: "open", emails: [member.email], ...stamp(owner) }));
     await assertSucceeds(getDoc(doc(as(member), q)));
     await assertFails(getDoc(doc(as(treasurer), q)));
+    // A question's words only from the start of its day (owner, 2026-12-28): not tomorrow's, whatever app asks.
+    await assertSucceeds(getDoc(doc(as(member), `${q}/asks/a`)));
+    await assertSucceeds(getDoc(doc(as(member), `${q}/asks/d`)));
+    await assertFails(getDoc(doc(as(member), `${q}/asks/c`)));
+    await assertSucceeds(getDoc(doc(as(owner), `${q}/asks/c`)));
+    await assertFails(getDoc(doc(as(treasurer), `${q}/asks/a`)));
     await assertFails(getDoc(doc(as(member), `${q}/private/a`)));
     // Once each, while open; not a question whose day has not come or has passed; not by someone it does not ask.
     await assertSucceeds(give(member, "a"));

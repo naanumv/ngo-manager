@@ -236,7 +236,9 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.TASKS -> if (!has(orgId, Feature.Tasks)) emptyList() else ids("$o/tasks").flatMap { t -> ids("${t.path}/log") + t }
             TestPiece.FEE_PAYMENTS -> if (!has(orgId, Feature.Fees)) emptyList() else ids("$o/feePayments")
             TestPiece.INVENTORY -> if (!has(orgId, Feature.Inventory)) emptyList() else ids("$o/inventoryMoves") + ids("$o/inventory")
-            TestPiece.QUIZZES -> if (!has(orgId, Feature.Quizzes)) emptyList() else ids("$o/quizzes").flatMap { q -> ids("${q.path}/answers") + ids("${q.path}/private") + q }
+            TestPiece.QUIZZES -> if (!has(orgId, Feature.Quizzes)) emptyList() else ids("$o/quizzes").flatMap { q ->
+                // Each answer with its details, the right answers, and each question's words.
+                ids("${q.path}/answers").flatMap { a -> ids("${a.path}/private") + a } + ids("${q.path}/private") + ids("${q.path}/asks") + q }
             TestPiece.MESSAGES -> if (!has(orgId, Feature.Messages)) emptyList() else
                 ids("$o/conversations").flatMap { c -> ids("${c.path}/messages") + c } + ids("$o/groups").flatMap { g -> ids("${g.path}/chat") }
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->

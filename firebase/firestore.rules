@@ -1932,7 +1932,7 @@ service cloud.firestore {
         function validQuiz() {
           let d = request.resource.data;
           return d.keys().hasOnly(['title', 'about', 'status', 'everyone', 'groups', 'emails', 'questions', 'qids', 'schedule', 'firstDay',
-                                   'dayOpens', 'dayCloses', 'endsAt', 'resultsAt', 'revealEach', 'winnersBy', 'winners', 'weekly', 'ask', 'windows', 'updatedBy', 'updatedAt'])
+                                   'dayOpens', 'dayCloses', 'perDay', 'endsAt', 'resultsAt', 'revealEach', 'winnersBy', 'winners', 'weekly', 'ask', 'windows', 'updatedBy', 'updatedAt'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 200 && d.about is string && d.about.size() <= 4000
             && d.status in ['draft', 'open', 'closed'] && d.everyone is bool && d.groups is list && d.groups.size() <= 50
             && d.emails is list && d.emails.size() <= 2000 && d.questions is list && d.questions.size() <= 100
@@ -1940,7 +1940,8 @@ service cloud.firestore {
             && d.winnersBy in ['points', 'answers', 'streak'] && d.winners is int && d.winners >= 0 && d.winners <= 20
             && d.ask is list && d.ask.size() <= 20
             && d.get('dayOpens', '00:00') is string && d.get('dayOpens', '00:00').size() <= 5
-            && d.get('dayCloses', '23:59') is string && d.get('dayCloses', '23:59').size() <= 5;
+            && d.get('dayCloses', '23:59') is string && d.get('dayCloses', '23:59').size() <= 5
+            && d.get('perDay', 1) is int && d.get('perDay', 1) >= 1 && d.get('perDay', 1) <= 20;
         }
         function quizAt() { return get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data; }
         function asksMe(q) {
@@ -1951,6 +1952,17 @@ service cloud.firestore {
         allow create: if can(org, 'quizzes.manage') && validQuiz() && request.resource.data.status == 'draft' && stamped();
         allow update: if can(org, 'quizzes.manage') && validQuiz() && stamped();
         allow delete: if (can(org, 'quizzes.manage') && resource.data.status == 'draft') || clearingTests(org);
+        // Each question's words (owner, 2026-12-28: none seen before its time, whatever app asks): to those who run it
+        // always; to those it asks once it is open, and, day by day, only from the start of the question's day.
+        match /asks/{ask} {
+          allow read: if can(org, 'quizzes.manage')
+            || (asksMe(quizAt()) && (!(ask in quizAt().windows) || request.time >= quizAt().windows[ask].from));
+          allow write: if can(org, 'quizzes.manage') && stamped()
+            && request.resource.data.keys().hasOnly(['text', 'options', 'updatedBy', 'updatedAt'])
+            && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+            && request.resource.data.options is list && request.resource.data.options.size() <= 20;
+          allow delete: if can(org, 'quizzes.manage') || clearingTests(org);
+        }
         match /private/{doc} {
           allow read: if can(org, 'quizzes.manage')
             || (asksMe(quizAt()) && (resultsOut(quizAt())

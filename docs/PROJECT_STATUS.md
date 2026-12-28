@@ -106,7 +106,9 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
-## TEST BUILD 285 (2026-12-28, main): round 47 in (61 texts, none to correct). App tests 1007, rules 281 (on the
+## TEST BUILD 286 (2026-12-28, main): first sent as "285" by mistake: GitHub numbers every build run, and the rules
+fixes had already taken 285 with the older app. Lesson: publish the build of the merge commit, and check inside the
+file (its texts) before sending the link. Round 47 in (61 texts, none to correct). App tests 1007, rules 281 (on the
 installed shortened copy). APK signer SHA-256 9ecbaa45...caefdb checked.
 
 ## 2026-12-28, midday (for build 285)

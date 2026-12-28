@@ -124,7 +124,11 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                 onBack = onBack)
         }
         is Place.Edit -> {
-            val before = listed(shown.id)
+            val listedBefore = listed(shown.id)
+            // Its questions' words, all of them (those who run it read every one), before the form opens.
+            var asks by remember(shown.id) { mutableStateOf<Map<String, QuizQuestion>?>(if (listedBefore == null) emptyMap() else null) }
+            LaunchedEffect(shown.id) { if (listedBefore != null) source.watchAsks(orgId, shown.id, listedBefore.questions.map { it.id }).collect { asks = it } }
+            val before = listedBefore?.let { b -> QuizMath.withAsks(b, asks ?: return) }
             var keys by remember(shown.id) { mutableStateOf<Map<String, QuizKey>?>(if (before == null) emptyMap() else null) }
             LaunchedEffect(shown.id) { if (before != null) source.watchKeys(orgId, shown.id, before.questions.map { it.id }).collect { keys = it } }
             var formFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
@@ -151,7 +155,12 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
             // The quiz itself, live: a question put right while it is read shows at once.
             var quiz by remember(id) { mutableStateOf(listed(id)) }
             LaunchedEffect(id) { source.watchOne(orgId, id).collect { r -> r.getOrNull()?.let { quiz = it } } }
-            val q = quiz ?: run { LaunchedEffect(Unit) { go(Place.List) }; return }
+            val bare = quiz ?: run { LaunchedEffect(Unit) { go(Place.List) }; return }
+            // Each question's words as its time comes (the database gives none earlier); checked again with the clock.
+            val readable = QuizMath.readable(bare, now, runs)
+            var asks by remember(id) { mutableStateOf<Map<String, QuizQuestion>>(emptyMap()) }
+            LaunchedEffect(id, readable) { source.watchAsks(orgId, id, readable).collect { asks = it } }
+            val q = QuizMath.withAsks(bare, asks)
             // The right answers one may read now (more come as days end or results come out).
             var keys by remember(id) { mutableStateOf<Map<String, QuizKey>>(emptyMap()) }
             val unlocks = q.questions.count { q.revealed(it, now) }
@@ -455,7 +464,7 @@ internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, keys: Map<String
             ClassicRow.Figure(stringResource(R.string.quiz_fig_to_check), toCheck.toString()))))
         add(ClassicRow.Line("who", if (quiz.everyone) stringResource(R.string.quiz_for_everyone)
             else stringResource(R.string.quiz_for_groups, groups.filter { it.id in quiz.groups }.joinToString(", ") { it.name })))
-        add(ClassicRow.Line("how", stringResource(if (quiz.schedule == Quiz.DAILY) R.string.quiz_runs_daily else R.string.quiz_runs_once) +
+        add(ClassicRow.Line("how", stringResource(if (quiz.schedule == Quiz.DAILY) R.string.quiz_runs_by_day else R.string.quiz_runs_once) +
             (if (quiz.schedule == Quiz.DAILY && quiz.firstDay.isNotBlank()) ". " + stringResource(R.string.quiz_from_day, Dates.shown(quiz.firstDay)) else "") +
             ". " + (quiz.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed))))
         val problem = QuizMath.problem(quiz, keys)
@@ -551,6 +560,8 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     var endsWhen by rememberSaveable { mutableStateOf(if (before?.endsAt != null) AT_TIME else WHEN_CLOSED) }
     var dayOpens by rememberSaveable { mutableStateOf(before?.dayOpens ?: "00:00") }
     var dayCloses by rememberSaveable { mutableStateOf(before?.dayCloses ?: "23:59") }
+    var perDayText by rememberSaveable { mutableStateOf((before?.perDay ?: 1).toString()) }
+    val perDay = perDayText.toIntOrNull()?.coerceIn(1, QuizMath.MOST_PER_DAY) ?: 1
     var resultsWhen by rememberSaveable { mutableStateOf(if (before?.resultsAt != null) AT_TIME else WHEN_CLOSED) }
     var resultsDay by rememberSaveable { mutableStateOf(before?.resultsAt?.let { dayFmt.format(it) }.orEmpty()) }
     var resultsTime by rememberSaveable { mutableStateOf(before?.resultsAt?.let { timeFmt.format(it) } ?: "20:00") }
@@ -571,7 +582,7 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     val fixed = before?.takeIf { it.status != Quiz.DRAFT }?.questions?.map { it.id }?.toSet().orEmpty()
     fun at(day: String, time: String): Date? = runCatching { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).parse("$day ${time.ifBlank { "00:00" }}") }.getOrNull()
     fun quiz() = (before ?: Quiz("", "")).copy(title = title.trim(), about = about.trim(), everyone = everyone, groups = if (everyone) emptyList() else chosen.toList(),
-        schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "", dayOpens = dayOpens, dayCloses = dayCloses,
+        schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "", dayOpens = dayOpens, dayCloses = dayCloses, perDay = perDay,
         endsAt = if (schedule == Quiz.ALL_AT_ONCE && endsWhen == AT_TIME && endsDay.isNotBlank()) at(endsDay, endsTime) else null,
         resultsAt = if (resultsWhen == AT_TIME && resultsDay.isNotBlank()) at(resultsDay, resultsTime) else null,
         revealEach = schedule == Quiz.DAILY && revealEach, winnersBy = winnersBy, winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
@@ -599,17 +610,20 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
             if (everyone) EVERYONE else SOME) { everyone = it == EVERYONE }
         if (!everyone) MultiDropDownChoice(stringResource(R.string.quiz_which_groups), groups.map { it.id to it.name }, chosen) { chosen = it }
         SectionTitle(stringResource(R.string.quiz_step_how))
-        RadioChoices(null, listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_daily)), schedule) { schedule = it }
+        RadioChoices(null, listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_by_day)), schedule) { schedule = it }
         // Every time it needs, in one place, then one sentence saying exactly what will happen (owner, 2026-12-28:
         // "avoid confusion is a very big must").
         if (schedule == Quiz.DAILY) {
             DateChoice(stringResource(R.string.quiz_first_day), firstDay.ifBlank { null }) { firstDay = it.orEmpty() }
+            // As many a day as those who run it choose (owner, 2026-12-28), in the order of the questions.
+            TextInput(perDayText, { perDayText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_per_day), kind = InputKind.Number,
+                help = stringResource(R.string.quiz_per_day_help))
             TimeChoice(stringResource(R.string.quiz_day_opens), dayOpens) { dayOpens = it ?: "00:00" }
             TimeChoice(stringResource(R.string.quiz_day_closes), dayCloses) { dayCloses = it ?: "23:59" }
             val windows = QuizMath.dailyWindows(quiz())
             val first = ids.firstOrNull()?.let { windows[it] }
             val last = ids.lastOrNull()?.let { windows[it] }
-            Text(if (first == null || last == null) stringResource(R.string.quiz_daily_help)
+            Text(if (first == null || last == null) stringResource(R.string.quiz_by_day_help)
                 else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)),
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         } else {
@@ -663,7 +677,7 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
             Quiz.BY_ANSWERS to stringResource(R.string.quiz_by_answers), Quiz.BY_STREAK to stringResource(R.string.quiz_by_streak)), winnersBy) { winnersBy = it }
         TextInput(winnersText, { winnersText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_winners_count), kind = InputKind.Number,
             help = stringResource(R.string.quiz_winners_count_help))
-        if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_weekly), stringResource(R.string.quiz_weekly_help), weekly) { weekly = it }
+        if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_weekly), stringResource(R.string.quiz_weekly_days_help), weekly) { weekly = it }
         if (formFields.isNotEmpty()) {
             SectionTitle(stringResource(R.string.quiz_step_details))
             MultiDropDownChoice(stringResource(R.string.quiz_details_asked), formFields, ask) { ask = it }

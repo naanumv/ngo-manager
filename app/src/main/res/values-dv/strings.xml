@@ -7329,7 +7329,6 @@
     </plurals>
     <string name="quiz_choose_all">ރަނގަޅު ހުރިހާ ޖަވާބެއް ޚިޔާރުކުރޭ.</string>
     <string name="quiz_choose_one">އެކަތި ޚިޔާރުކުރޭ</string>
-    <string name="quiz_daily_help">ފުރަތަމަ ސުވާލު ހުޅުވޭނީ މި ދުވަސް ފެށޭއިރުއެވެ. ދެވަނަ ސުވާލު އޭގެ އަނެއް ދުވަހުއެވެ. މިގޮތަށް ކުރިއަށްދާނެއެވެ. ކޮންމެ ސުވާލަކަށްވެސް ޖަވާބު ދެވޭނީ ހަމައެކަނި އެ ސުވާލަކަށް ކަނޑައެޅިފައިވާ ދުވަހުއެވެ.</string>
     <plurals name="quiz_days_in_a_row">
         <item quantity="one">ވިދިވިދިގެން %1$d ދުވަސް</item>
         <item quantity="other">ވިދިވިދިގެން %1$d ދުވަސް</item>
@@ -7373,7 +7372,6 @@
     <string name="quiz_right_options">ރަނގަޅު އިޚްތިޔާރުތައް</string>
     <string name="quiz_right_written">ރަނގަޅު ޖަވާބު</string>
     <string name="quiz_right_written_help">އެ ޖަވާބު ލިޔެވިދާނެ އެހެން ގޮތްތައް، ކޮންމެ ގޮތެއް ވަކި ފޮޅުވަތެއްގައި. ތަންކޮޅެއް ތަފާތުކޮށް ލިޔެފައިވާ ޖަވާބުތައް، ގޮތެއް ނިންމުމަށްޓަކައި ތިބާއަށް ދައްކާނެއެވެ.</string>
-    <string name="quiz_runs_daily">ދުވަހަކު ސުވާލެއް</string>
     <string name="quiz_runs_once">ހުރިހާ ސުވާލެއް އެއްފަހަރާ</string>
     <string name="quiz_see_results">ނަތީޖާ ބަލާލާ</string>
     <string name="quiz_send_answer">މި ޖަވާބު ފޮނުވާ</string>
@@ -7389,7 +7387,6 @@
     <string name="quiz_until">%1$s އާ ހަމައަށް</string>
     <string name="quiz_week_winners">ހަފުތާ %1$d ގެ ވަނަތައް</string>
     <string name="quiz_weekly">ކޮންމެ ހަފުތާއެއްގެ ވަނަތައްވެސް ހިމަނައިގެން</string>
-    <string name="quiz_weekly_help">ކޮންމެ 7 ސުވާލަކީ ހަފުތާއެކެވެ. އެއިން ކޮންމެ ހަފުތާއަކަށް ވަކިން ވަނަތައް ހޮވޭނެއެވެ.</string>
     <string name="quiz_winners_by">ވަނަ ލިބޭ މީހުންނަކީ</string>
     <string name="quiz_winners_by_answers_said">ވަނަތައް: އެންމެ ގިނަ ޖަވާބު ދިން މީހުން.</string>
     <string name="quiz_winners_by_points_said">ވަނަތައް: އެންމެ ގިނަ ޕޮއިންޓް ލިބުނު މީހުން.</string>
