@@ -3844,7 +3844,7 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Inventory: settings page with the switch for bringing in earlier records (organisers), and a choice of who keeps rows that say nobody.
 - Asked the translator about "Delivered" (ރައްދުވެއްޖެ) and the History line for turning the import on; any change goes in the next build.
 
-## 28 Dec 2026, evening (on redesign, for build 288, waiting for Dhivehi round 49)
+## 28 Dec 2026, evening: build 288 (Dhivehi round 49 applied, 1022 app tests pass)
 - Inventory: keepers named in the list ("160, kept by BVISM Distribution Team"); "Link names to People" turns a written keeper into the one person in People (members, guests, students...), never a new one (History: inventory.linked); sizes can be added to what is already counted by splitting each keeper's count; "How is it kept?" says why it is locked.
 - Quizzes: "Bring in questions" only inside the quiz form (and by sharing a file).
 - Messages: New chat lists everyone with access when the organisation lets them write (chatNames kept by the owner's app: name and person only; database rule chatNames); "Send a message" on a person's page in People and Members.
@@ -3852,3 +3852,4 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Minutes: test shows BVISM's board meeting 2026/01 written from a template exactly in its pattern.
 - Activities: old system 74 vs app 70; the 4 missing given to the owner as a file to bring in.
 - Asked the translator: "Delivered" (ރައްދުވެއްޖެ), History "turned on" import, report headings 11 and 12.
+- Next build: Home button "See N more tools" (tools not on Home); groups for the activities to agree (proposed six, or BVISM's constitution objectives).

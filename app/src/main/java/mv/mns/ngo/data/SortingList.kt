@@ -6,7 +6,7 @@ import java.util.Locale
  * A sorting list for the annual report's activities (owner, 2026-12-28: "70 activities by hand, coming back to the chat
  * for each, is hard work"): written as a document, each group's name on a line of its own and its activities under it,
  * one on each line starting with the date ("2026-04-16, Religious awareness sessions", "16/04/2026 Religious..."). A
- * group named "Leave out" leaves its activities out of the report. Lines before the first group are left out (a title).
+ * group named "Leave out" (ދޫކޮށްލާ) leaves its activities out of the report. Lines before the first group are left out (a title).
  *
  * Each line is matched to the year's activities by its date and title: one activity on that date is that one; several,
  * the one whose title shares most words with the line. An activity in a series brings its whole series ([ActivitySort]).
@@ -23,7 +23,8 @@ object SortingList {
     private val ISO = Regex("""^\s*(\d{4})-(\d{1,2})-(\d{1,2})\b[\s,.:;–—-]*(.*)$""")
     private val DMY = Regex("""^\s*(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b[\s,.:;–—-]*(.*)$""")
     private val BULLET = Regex("""^\s*([-•*]|\d{1,3}[.)])\s+""")
-    private val LEAVE_OUT = setOf("leave out", "left out", "not in the report", "ނުލާ", "ރިޕޯޓުގައި ނުލާ")
+    // "Leave out" as the app's own example says it, in English and in Dhivehi (translator, round 49).
+    private val LEAVE_OUT = setOf("leave out", "ދޫކޮށްލާ")
 
     /** The date ("2026-04-16") and the rest of [line], when it starts with a date. */
     fun dated(line: String): Pair<String, String>? {

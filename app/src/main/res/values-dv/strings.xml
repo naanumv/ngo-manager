@@ -7466,7 +7466,7 @@
     <string name="inventory_settings">އިންވެންޓްރީ ސެޓިންގްސް</string>
     <string name="inventory_import_on_help">ކުރިން ރެކޯޑުކޮށްފައިވާ ތަކެތީގެ ސްޕްރެޑްޝީޓެއް އެތެރެކުރުމުގެ ހުއްދަ، އިންވެންޓްރީ ބަލަހައްޓާ ފަރާތްތަކަށް ދޭ.</string>
     <string name="inventory_settings_saved">ރައްކާކުރެވިއްޖެ.</string>
-    <string name="history_inventory_import_on">ކުރީގެ އިންވެންޓްރީ ރެކޯޑުތައް އެތެރެކުރެވޭ ގޮތް %1$s ހަމަޖައްސައިފިއެވެ.</string>
+    <string name="history_inventory_import_on">ކުރީގެ އިންވެންޓްރީ ރެކޯޑުތައް އެތެރެކުރެވޭ ގޮތް %1$s ހުޅުވާލައިފިއެވެ.</string>
     <string name="history_inventory_import_off">ކުރީގެ އިންވެންޓްރީ ރެކޯޑުތައް އެތެރެކުރެވޭ ގޮތް %1$s ކަނޑާލައިފިއެވެ.</string>
     <string name="inventory_import_keeper_needed">ބައެއް ފޮޅުވަތްތަކުގައި އެ އެއްޗެއް ބަލަހައްޓަނީ ކާކުކަން ލިޔެފައެއް ނެތް: ބަލަހައްޓާ ފަރާތެއް ޚިޔާރުކުރޭ.</string>
     <string name="inventory_import_keeper_help">ބަލަހައްޓާ ފަރާތް ހުސްކޮށް ހުރި ފޮޅުވަތްތަކުގައިވާ ތަކެތި ބަލަހައްޓާނީ: މެންބަރެއް، ނުވަތަ އޮފީހުގެ ގުދަން ފަދަ ތަނެއް.</string>
@@ -7478,7 +7478,7 @@
     <string name="messages_received_at">ލިބުނީ %1$s ގައި</string>
     <string name="messages_state_sending">ފޮނުވަނީ</string>
     <string name="messages_state_sent">ފޮނުވިއްޖެ</string>
-    <string name="messages_state_delivered">ރައްދުވެއްޖެ</string>
+    <string name="messages_state_delivered">ލިބިއްޖެ</string>
     <string name="messages_state_seen">ބަލައިފި</string>
     <string name="messages_new_chat">އައު ޗެޓެއް</string>
     <string name="messages_new_chat_groups">ތިބާގެ ކޮމިޓީތަކާއި ޓީމުތައް</string>
@@ -7551,6 +7551,55 @@
     <string name="reports_ministry_8">ޢާންމު ޖަލްސާ ބޭއްވުނު ޢަދަދާއި ފާސްކުރެވުނު މުހިންމު ކަންތައްތައް</string>
     <string name="reports_ministry_9">ޖަމްޢިއްޔާއަށް އަލަށް ވަން މެންބަރުންގެ މަޢުލޫމާތާއި، ޖަމްޢިއްޔާއިން ވަކިވި މެންބަރުންގެ މަޢުލޫމާތު</string>
     <string name="reports_ministry_10">ފައިސާ ގެ ތަފްސީލް</string>
-    <string name="reports_ministry_11">އަންނަ އަހަރު ކުރުމަށް ރާވާފައިވާ ކަންތައްތައް ފައިސާގެ ތަފްސީލާއި އެކު</string>
-    <string name="reports_ministry_12">ރިޕޯޓް ފާސްކުރެވުނު ގޮތާއި ސޮއި</string>
+    <string name="reports_ministry_11">އަންނަ އަހަރު ކުރުމަށް ރާވާފައިވާ ކަންތައްތައް، ފައިސާގެ ތަފްސީލާ އެކީ</string>
+    <string name="reports_ministry_12">ރިޕޯޓް ފާސްކުރި ގޮތާއި ސޮއި</string>
+    <!-- Round 49 -->
+    <string name="inventory_kept_by_names">%1$s، ބަލަހައްޓަނީ %2$s</string>
+    <string name="inventory_names_and">%1$s އަދި %2$s</string>
+    <plurals name="inventory_names_more">
+        <item quantity="one">%1$s އަދި އިތުރު %2$d މީހެއް</item>
+        <item quantity="other">%1$s އަދި އިތުރު %2$d މީހުން</item>
+    </plurals>
+    <string name="inventory_link_names">ނަންތައް \"މީހުން\" އާ ގުޅުވާ</string>
+    <plurals name="inventory_link_names_count">
+        <item quantity="one">%1$d މީހެއްގެ ނަން އޮތީ ހަމައެކަނި ލިޔެވިފައެވެ. އަދި \"މީހުން\" ގެ ތެރެއަކު ނެތެވެ.</item>
+        <item quantity="other">%1$d މީހެއްގެ ނަން އޮތީ ހަމައެކަނި ލިޔެވިފައެވެ. އަދި \"މީހުން\" ގެ ތެރެއަކު ނެތެވެ.</item>
+    </plurals>
+    <string name="inventory_link_names_help">މިއީ ކުރީގެ ރެކޯޑުތައް އެތެރެކުރިއިރު ފަދަ ވަގުތުތަކުގައި، ހަމައެކަނި ނަން ލިޔެފައިވާ މީހުންނެވެ. އޭގެ ތެރޭގައި \"މީހުން\" ގެ ލިސްޓުގައި ހިމެނޭ މީހަކު ހުރިނަމަ، އެމީހަކާ ގުޅުވާލާށެވެ: އޭރުން އެ ނަމުގެ ދަށުގައިވާ ތަކެތި ބެލެވޭނީ އެމީހަކު ބަލަހައްޓާ ތަކެތީގެ ގޮތުގައެވެ. އަދި އެމީހަކަށް އަމިއްލައަށް އެ ތަކެތީގެ ރެކޯޑުތައްވެސް ބެލެހެއްޓޭނެއެވެ. އޮފީހުގެ ގުދަން ފަދަ ތަނެއް ނުވަތަ ޓީމެއް ނަމަ، ބަދަލެއް ނުގެނެސް ބެހެއްޓިދާނެއެވެ.</string>
+    <string name="inventory_link_none">ހުރިހާ ނަމެއް ވަނީ ގުޅުވާލެވިފައެވެ.</string>
+    <string name="inventory_link_keeps">ބަލަހައްޓަނީ: %1$s</string>
+    <string name="inventory_link_who">%1$s އަކީ ކާކު؟</string>
+    <string name="inventory_link_one_help">\"މީހުން\" ގެ ތެރެއިން %1$s އަކީ ކާކުކަން ޚިޔާރުކުރޭ: އެއީ މެންބަރެއް، މެހެމާނެއް، ދަރިވަރެއް ނުވަތަ އެ ލިސްޓުގައިވާ އެހެން މީހެކެވެ. މުޅިން އަލަށް އެއްވެސް މީހަކު އިތުރެއް ނުވާނެއެވެ.</string>
+    <string name="inventory_link_person">މީހުންގެ ތެރެއިން</string>
+    <string name="inventory_link_person_needed">މިއީ ކާކުކަން ޚިޔާރުކުރޭ.</string>
+    <string name="inventory_link_button">ގުޅުވާލާ</string>
+    <string name="inventory_link_keep_place">ނަމެއް ނުވަތަ ތަނެއްގެ ގޮތުގައި ބަހައްޓާ</string>
+    <string name="inventory_linked_said">މިހާރު %1$s އަކީ %2$s އެވެ.</string>
+    <string name="history_inventory_linked">އިންވެންޓްރީގައި މުދާ ބަލަހައްޓާ ފަރާތެއް \"މީހުން\" އާ %1$s ގުޅުވައިފިއެވެ: %2$s.</string>
+    <string name="inventory_sizes_split_wrong">ކޮންމެ މީހަކު ބަލަހައްޓާ ސައިޒުތަކުގެ ޢަދަދު، އެމީހަކު ބަލަހައްޓާ ޖުމްލަ ޢަދަދާ ދިމާވާންވާނެއެވެ.</string>
+    <string name="inventory_split_heading">ކޮންމެ ސައިޒަކުން ހުރި ޢަދަދު</string>
+    <string name="inventory_split_help">މިއީ މިހާރުވެސް ގުނާފައިވާ އެއްޗެއްސަށް ވާތީ، ކޮންމެ މީހަކު ބަލަހައްޓާ ކޮންމެ ސައިޒެއްގެ ޢަދަދު ބަޔާންކުރާށެވެ.</string>
+    <string name="inventory_split_field">%1$s، ބަލަހައްޓަނީ %2$s</string>
+    <string name="inventory_kept_locked">މި އެއްޗެހި މިހާރުވެސް ގުނާފައިވަނީ އެކުގައި ކަމަށްވާތީ، ދެންވެސް ބެލެހެއްޓޭނީ އެކުގައެވެ. ކޮންމެ އެއްޗަކަށް ވަކި ނަންބަރެއް ދޭން ބޭނުންނަމަ، ކޮންމެ އެއްޗެއް ވަކި މުދަލެއްގެ ގޮތުގައި އަލުން އިތުރުކުރާށެވެ.</string>
+    <string name="person_send_message">މެސެޖެއް ފޮނުވާ</string>
+    <string name="reports_language">ރިޕޯޓް ލިޔާނެ ބަސް</string>
+    <string name="reports_language_not_chosen">އަދި ބަހެއް ޚިޔާރުނުކުރޭ: ރިޕޯޓް ލިޔެވެމުންދާނީ މި ފޯމު ފުރާ މީހާ އެޕްލިކޭޝަން ބޭނުންކުރާ ބަހަކުންނެވެ. މުޅި ރިޕޯޓް އެއް ބަހަކުން ބޭއްވުމަށްޓަކައި، ބަހެއް ޚިޔާރުކުރާށެވެ.</string>
+    <string name="choose_sorting_list">ހަރަކާތްތައް ގްރޫޕްކުރާ ލިސްޓެއް އެތެރެކުރޭ</string>
+    <string name="choose_sorting_list_how">ކޮންމެ ގްރޫޕެއްގެ ނަން ވަކި ފޮޅުވަތެއްގައި ލިޔުމަށްފަހު، އެ ގްރޫޕެއްގެ ހަރަކާތްތައް އޭގެ ދަށުގައި ވަކިވަކި ފޮޅުވަތުގައި، ތާރީޚުން ފަށައިގެން ލިޔާށެވެ. %1$s ވަނަ އަހަރުގެ ހަރަކާތްތައް އެޕްލިކޭޝަނުން ދެނެގަންނާނީ ތާރީޚާއި ހަރަކާތުގެ ނަމަށް ބަލައިގެންނެވެ. ރިޕޯޓުގައި ހިމަނަން ބޭނުންނުވާ ހަރަކާތްތައް ލިޔާނީ \"ދޫކޮށްލާ\" މި ގްރޫޕުގެ ދަށުގައެވެ. \"ހަމަޖައްސާ\" އަށް ފިތާލުމާ ހަމައަށް އެއްވެސް ބަދަލެއް ނާންނާނެއެވެ.</string>
+    <string name="choose_sorting_list_example">ތަޢުލީމު\n%1$s-03-05, ޢަރަބި ކްލާސް\n\nހޭލުންތެރިކުރުން\n%1$s-07-31, ހޭލުންތެރިކަމުގެ ކޭމްޕް 1\n%1$s-10-10, ހޭލުންތެރިކަމުގެ ކޭމްޕް 2\n\nދޫކޮށްލާ\n%1$s-01-04, ޓެސްޓް އެންޓްރީ</string>
+    <string name="choose_sorting_list_paste">ނުވަތަ ލިސްޓު މިތަނަށް ޕޭސްޓްކޮށްލާ</string>
+    <plurals name="choose_sorting_list_placed">
+        <item quantity="one">%1$d ހަރަކާތް ފެނިއްޖެ.</item>
+        <item quantity="other">%1$d ހަރަކާތް ފެނިއްޖެ.</item>
+    </plurals>
+    <string name="choose_sorting_list_group">%1$s: %2$s</string>
+    <plurals name="choose_sorting_list_left_out">
+        <item quantity="one">ރިޕޯޓުން ދޫކޮށްލި: %1$d ހަރަކާތް</item>
+        <item quantity="other">ރިޕޯޓުން ދޫކޮށްލި: %1$d ހަރަކާތް</item>
+    </plurals>
+    <plurals name="choose_sorting_list_not_found">
+        <item quantity="one">%1$d ފޮޅުވަތަކާ ދިމާވާ އެއްވެސް ހަރަކާތެއް ނުފެނުނެވެ. ތާރީޚާއި ހަރަކާތުގެ ނަން ޗެކްކޮށްލާ:</item>
+        <item quantity="other">%1$d ފޮޅުވަތަކާ ދިމާވާ އެއްވެސް ހަރަކާތެއް ނުފެނުނެވެ. ތާރީޚާއި ހަރަކާތުގެ ނަންތައް ޗެކްކޮށްލާ:</item>
+    </plurals>
+    <string name="choose_sorting_list_place">ހަމަޖައްސާ</string>
 </resources>

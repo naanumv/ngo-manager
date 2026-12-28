@@ -65,4 +65,18 @@ class DhivehiRuntimeTextsTest {
             org.junit.Assert.assertEquals(2, r.questions[0].points)
         }
     }
+
+    /** The sorting list example, in both languages, is a list the app reads: its groups, with "Leave out" leaving out. */
+    @Test
+    fun theSortingListExampleCanBeBroughtIn() {
+        val en = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.ENGLISH) })
+        val year = listOf("2026-03-05" to "Arabic class", "2026-07-31" to "Awareness camp 1", "2026-10-10" to "Awareness camp 2", "2026-01-04" to "Test entry")
+            .mapIndexed { i, (d, t) -> mv.mns.ngo.data.Activity("a$i", d, "Other", mv.mns.ngo.data.Activity.HELD, title = t) }
+        for (c in listOf(context, en)) {
+            val r = mv.mns.ngo.data.SortingList.read(c.getString(R.string.choose_sorting_list_example, "2026"), year)
+            org.junit.Assert.assertEquals(emptyList<String>(), r.notFound)
+            org.junit.Assert.assertEquals(listOf(false, false, true), r.groups.map { it.leaveOut })
+            org.junit.Assert.assertEquals(4, r.placed)
+        }
+    }
 }
