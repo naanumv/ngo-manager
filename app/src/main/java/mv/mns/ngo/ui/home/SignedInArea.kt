@@ -549,7 +549,7 @@ fun SignedInArea(
             HomeLink("live_${m.id}", c.groupName, listOf(
                 if (m.date == today) stringResource(R.string.live_started_at, m.time)
                 else stringResource(R.string.live_started_on, Dates.shown(m.date), m.time),
-                m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
+                m.title, m.place).filter { it.isNotBlank() }.joinToString(", "), join = m.joinLink) {
                 backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
             }
         }
@@ -612,8 +612,13 @@ fun SignedInArea(
                 MainSection.HOME -> OrganisationHomeScreen(
                     person, current,
                     classesNow = {
+                        if (current.has(mv.mns.ngo.data.Feature.Classes))
+                            mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor,
+                                onOpen = { id -> classFromHome = id; tool = TOOL_CLASSES })
+                        else emptyList()
+                    },
+                    classesWaiting = {
                         if (current.has(mv.mns.ngo.data.Feature.Classes)) {
-                            mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor) +
                                 // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
                                 mv.mns.ngo.ui.classes.excusesWaitingRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
                                     onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES }) +

@@ -1622,7 +1622,7 @@ private const val PART_NOTES = "notes"
 /** The colours of a meeting's state in the list: approved, waiting, live, called off, planned. */
 private const val STATE_DONE = 0xFF1B6B35.toInt()
 private const val STATE_WAITING = 0xFF8A5A00.toInt()
-private const val STATE_LIVE = 0xFFA0154A.toInt()
+internal const val STATE_LIVE = 0xFFA0154A.toInt()
 private const val STATE_OFF = 0xFF5F6368.toInt()
 private const val STATE_PLANNED = 0xFF2C5378.toInt()
 /** "Someone else" in the follow-up's Who: typed, not chosen. */

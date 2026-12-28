@@ -4428,8 +4428,6 @@
     <string name="class_my_record_open">ދަރިވަރެއްގެ ގޮތުގައި ތިޔަބޭފުޅާގެ ރެކޯޑު</string>
     <string name="class_you_learn_here">ތިބޭފުޅާ މި ކުލާހުގައި ކިޔަވާތީ، މި ކުލާހުގެ މާކްސް، ހާޒިރީ އަދި ޢުޛުރުތައް ބަލަހައްޓާނީ އެހެން ބޭފުޅުން. ކުލާހުގެ ސެޓިންގްސް ބަދަލުކުރެވޭނެ.</string>
     <string name="class_next_ask_excuse">ބައިވެރިނުވެވޭނަމަ؟ ނުކުމެވޭނެ ކަމަށް އެދޭ.</string>
-    <string name="class_excuses_home">ނުކުމެވޭނެ ކަމަށް އެދުން</string>
-    <string name="class_terms_home">ފަށަންޖެހޭ ދެން އަންނަ ޓާމް</string>
     <string name="class_terms_home_line">%1$s: އެންމެ ފަހު ޓާމް ނިމުނީ %2$s ގައި، އެހެންވެ އެއްވެސް ކުލާހެއް ނުދައްކާ. ދެން އަންނަ ޓާމް ފެށުމަށް އެ ކުލާސް ހުޅުއްވާ.</string>
     <string name="notify_class_excuse_asked">%1$s އިން ނުކުމެވޭނެ ކަމަށް އެދިއްޖެ</string>
     <string name="notify_class_excuse_asked_text">%1$s، %2$s: %3$s</string>

@@ -716,10 +716,9 @@ fun excusesWaitingRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (S
     val shown = classes.filter { (waiting[it.id] ?: 0) > 0 }
     if (shown.isEmpty()) return emptyList()
     val open = stringResource(R.string.org_open)
-    val heading = stringResource(R.string.class_excuses_home)
+    // Under Home's "Needs you today", with what else waits (owner, 2026-12-28): each line says what it is.
     val lines = shown.map { c -> val n = waiting[c.id] ?: 0; c to pluralStringResource(R.plurals.class_excuses_home_line, n, c.name, n) }
-    return listOf<ClassicRow>(ClassicRow.Heading("h-excuses", heading)) +
-        lines.map { (c, line) -> ClassicRow.Item("excuses-${c.id}", line, clickLabel = open) { onOpen(c.id) } }
+    return lines.map { (c, line) -> ClassicRow.Item("excuses-${c.id}", line, clickLabel = open, icon = R.drawable.ic_tool_classes) { onOpen(c.id) } }
 }
 
 /**
@@ -737,9 +736,8 @@ fun termsToStartRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (Str
     val due = ClassCalendar.termsToStart(classes, actor.email, manages, today)
     if (due.isEmpty()) return emptyList()
     val open = stringResource(R.string.org_open)
-    return listOf<ClassicRow>(ClassicRow.Heading("h-terms", stringResource(R.string.class_terms_home))) +
-        due.map { c -> ClassicRow.Item("term-${c.id}", stringResource(R.string.class_terms_home_line, c.name,
-            mv.mns.ngo.ui.Dates.shown(c.terms.last().to)), clickLabel = open) { onOpen(c.id) } }
+    return due.map { c -> ClassicRow.Item("term-${c.id}", stringResource(R.string.class_terms_home_line, c.name,
+        mv.mns.ngo.ui.Dates.shown(c.terms.last().to)), clickLabel = open, icon = R.drawable.ic_tool_classes) { onOpen(c.id) } }
 }
 
 /**
@@ -748,7 +746,9 @@ fun termsToStartRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (Str
  * goes by itself with the time. Also keeps the phone's class reminders up to date, so it is always drawn on Home.
  */
 @Composable
-fun classesOnNowRows(orgId: String, orgName: String, actor: Actor, source: ClassesSource = ClassesSource()): List<ClassicRow> {
+fun classesOnNowRows(orgId: String, orgName: String, actor: Actor, source: ClassesSource = ClassesSource(),
+                     /** Opens the class (its marking for a teacher); Home gives it, with its own "On now" heading. */
+                     onOpen: ((String) -> Unit)? = null): List<ClassicRow> {
     val context = androidx.compose.ui.platform.LocalContext.current
     var classes by remember(orgId) { mutableStateOf<List<SchoolClass>?>(null) }
     LaunchedEffect(orgId, actor.email) { source.watchTeachOrLearn(orgId, actor.email).collect { a -> a.getOrNull()?.let { classes = it } } }
@@ -767,10 +767,12 @@ fun classesOnNowRows(orgId: String, orgName: String, actor: Actor, source: Class
         Triple(m, listOfNotNull(stringResource(R.string.class_on_now_until, m.slot.to.ifBlank { "?" }), meetingWords(m, showClass = false)).joinToString(", "),
             m.joinLink?.let { stringResource(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(it)) })
     }
+    val openLabel = stringResource(R.string.org_open)
     return buildList {
-        add(ClassicRow.Heading("h-on-now", heading))
+        if (onOpen == null) add(ClassicRow.Heading("h-on-now", heading))
         shown.forEach { (m, detail, join) ->
-            add(ClassicRow.Item("on-${m.cls.id}", m.cls.name, detail))
+            add(ClassicRow.Item("on-${m.cls.id}", m.cls.name, detail, openLabel.takeIf { onOpen != null }, R.drawable.ic_tool_classes,
+                onClick = onOpen?.let { go -> { go(m.cls.id) } }))
             val url = m.joinLink
             if (join != null && url != null) add(ClassicRow.Action("join-${m.cls.id}", join, ClassicRow.FILLED) { runCatching { uriHandler.openUri(url) } })
         }

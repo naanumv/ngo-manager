@@ -4658,8 +4658,6 @@
     <string name="class_my_record_open">Your own record as a student</string>
     <string name="class_you_learn_here">You learn in this class, so its marks, attendance and excuses are kept by others. You can still change its settings.</string>
     <string name="class_next_ask_excuse">Cannot come? Ask to be excused.</string>
-    <string name="class_excuses_home">Asking to be excused</string>
-    <string name="class_terms_home">Next term to start</string>
     <string name="class_terms_home_line">%1$s: its last term ended on %2$s, so no classes are shown. Open it to start the next term.</string>
     <string name="notify_class_excuse_asked">Asked to be excused from %1$s</string>
     <string name="notify_class_excuse_asked_text">%1$s, %2$s: %3$s</string>
@@ -7083,4 +7081,5 @@
     <string name="activity_requests_waiting_detail">Sent from committee meetings, already filled in</string>
     <string name="history_activity_requested">%1$s sent the meeting %2$s to Activities.</string>
     <string name="history_activity_request_dropped">%1$s let go of the meeting %2$s sent to Activities, without adding it.</string>
+    <string name="home_on_now_count">On now: %1$d at the same time</string>
 </resources>

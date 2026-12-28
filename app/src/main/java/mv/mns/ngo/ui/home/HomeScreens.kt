@@ -192,8 +192,10 @@ fun OrganisationHomeScreen(
     onInbox: (() -> Unit)? = null,
     /** Opens My profile, for one whose record is linked to them: their name at the top opens it, as in most apps. */
     onProfile: (() -> Unit)? = null,
-    /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
+    /** One's classes on now, with the meetings live now under "On now" (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() },
+    /** Classes' things waiting for this person (excuses to answer, terms to start), with the rest that needs them. */
+    classesWaiting: @Composable () -> List<ClassicRow> = { emptyList() },
     /** The organisation's logo when already in hand (pictures of the screens); otherwise it is read from its look. */
     logoGiven: android.graphics.Bitmap? = null,
     /** The organisation's profile as given (pictures and tests); otherwise read here, for the name Home shows. */
@@ -202,8 +204,10 @@ fun OrganisationHomeScreen(
     val open = stringResource(R.string.org_open)
     // Home as a dashboard (redesign, approved 2026-12-20): who you are, what needs you today (only yours, said once), and
     // your tools as tiles. Everything else waiting, the notices and the meetings are in Inbox; settings in Me.
+    val onNowClasses = classesNow()
+    val classesToDo = classesWaiting()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val rows = buildList {
-        addAll(classesNow())
         val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
         val about = listOfNotNull(myPosition, myGroups.takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ")
             .ifBlank { roleText(membership.owner) }
@@ -212,10 +216,23 @@ fun OrganisationHomeScreen(
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
         addAll(appUpdateRows(full = false))
-        val today = liveNow.isNotEmpty() || meetsToday.isNotEmpty() || !waiting.isNullOrEmpty() || newNotices > 0
+        // What is happening now, together and first (owner, 2026-12-28: classes were above one's name and live meetings
+        // among what waits): each meeting live and class on, with its Join button when it is online. Several at once
+        // are each listed, the heading saying how many.
+        if (liveNow.isNotEmpty() || onNowClasses.isNotEmpty()) {
+            val count = liveNow.size + onNowClasses.count { it is ClassicRow.Item }
+            add(ClassicRow.Heading("h-now", if (count > 1) stringResource(R.string.home_on_now_count, count) else stringResource(R.string.class_on_now_heading)))
+            liveNow.forEach { link ->
+                add(ClassicRow.Item(link.id, link.title, link.detail, stringResource(R.string.live_join), R.drawable.ic_tool_groups, mv.mns.ngo.ui.meetings.STATE_LIVE, onClick = link.onOpen))
+                link.join?.let { url -> add(ClassicRow.Action("join-${link.id}", stringResource(R.string.meeting_join_on, mv.mns.ngo.data.Minutes.serviceOf(url)),
+                    ClassicRow.FILLED) { runCatching { uriHandler.openUri(url) } }) }
+            }
+            addAll(onNowClasses)
+        }
+        val today = meetsToday.isNotEmpty() || !waiting.isNullOrEmpty() || newNotices > 0 || classesToDo.isNotEmpty()
         if (today) {
             add(ClassicRow.Heading("h-today", stringResource(R.string.home_needs_you)))
-            liveNow.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_tool_groups, onClick = it.onOpen)) }
+            addAll(classesToDo)
             meetsToday.forEachIndexed { i, (group, time) -> add(ClassicRow.Line("today-meets-$i",
                 if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time))) }
             waiting.orEmpty().forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_nav_inbox, onClick = it.onOpen)) }
@@ -324,7 +341,8 @@ class HomeWaiting(val id: String, val title: String, val detail: String, val onO
 }
 
 /** Something on Home that opens where it is (a meeting coming up, one held lately). */
-class HomeLink(val id: String, val title: String, val detail: String, val onOpen: () -> Unit)
+/** [join]: the online meeting's address, when it has one, joined from Home in one tap (owner, 2026-12-28). */
+class HomeLink(val id: String, val title: String, val detail: String, val join: String? = null, val onOpen: () -> Unit)
 
 @Composable
 private fun roleText(owner: Boolean) = stringResource(if (owner) R.string.role_owner else R.string.role_member)

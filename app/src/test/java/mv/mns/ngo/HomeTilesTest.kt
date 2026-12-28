@@ -88,4 +88,28 @@ class HomeTilesTest {
         assertEquals(1, tileColumns(390f, 1.8f))
         assertEquals(4, tileColumns(1200f, 1f))
     }
+
+    @org.junit.Test
+    fun meetingsLiveAndClassesOnAreTogetherFirstEachWithItsJoinButton() {
+        // Owner, 2026-12-28: several at once, professionally: one "On now" part right after one's name, saying how many,
+        // each live meeting opening its page and joined online in one tap; what waits comes after.
+        val person = mv.mns.ngo.auth.SignedInPerson("x@bvism.mv", "Naanu", emailConfirmed = true)
+        val m = mv.mns.ngo.data.Membership("org", "BVISM", owner = true, status = mv.mns.ngo.data.Membership.Status.Open)
+        var opened = ""
+        compose.setContent { mv.mns.ngo.ui.theme.NgoTheme { mv.mns.ngo.ui.home.OrganisationHomeScreen(person, m, tools = emptyList(),
+            liveNow = listOf(
+                mv.mns.ngo.ui.home.HomeLink("live_1", "Executive committee", "Started at 20:30", join = "https://meet.google.com/abc-defg-hij") { opened = "live_1" },
+                mv.mns.ngo.ui.home.HomeLink("live_2", "Education committee", "Started at 20:45") { opened = "live_2" }),
+            classesNow = { listOf(ClassicRow.Item("on-c1", "Braille class", "Until 21:30", "Open")) },
+            waiting = listOf(mv.mns.ngo.ui.home.HomeWaiting("waiting:x", "1 meeting to add to Activities", "Sent from committee meetings") {})) } }
+        val rows = compose.classicRows()
+        val now = rows.indexOf("On now: 3 at the same time")
+        // Right after one's name and the notifications offer.
+        org.junit.Assert.assertTrue(rows.toString(), now in 1..3)
+        assertEquals(listOf("Executive committee", "Join on Google Meet", "Education committee", "Braille class"),
+            rows.subList(now + 1, now + 5).map { it.substringBefore(".") })
+        org.junit.Assert.assertTrue(rows.indexOf("Needs you today") > now + 4)
+        compose.tapRow("Education committee")
+        assertEquals("live_2", opened)
+    }
 }

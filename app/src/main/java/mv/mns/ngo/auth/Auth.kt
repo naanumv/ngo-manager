@@ -142,6 +142,17 @@ class Auth(
         AuthResult.Done
     }
 
+    /**
+     * Reads the account again, quietly (without a connection it changes nothing): true when how it signs in changed, such as a
+     * password added from the emailed link to an account that used Google only. Same account either way.
+     */
+    suspend fun refreshQuietly(): Boolean = runCatching {
+        val user = auth.currentUser ?: return false
+        val before = user.toPerson()
+        user.reload().await()
+        auth.currentUser?.toPerson() != before
+    }.getOrDefault(false)
+
     /** After the person taps the link in the email: refreshes the account so the app sees it. */
     suspend fun refresh(): AuthResult = attempt {
         val user = auth.currentUser

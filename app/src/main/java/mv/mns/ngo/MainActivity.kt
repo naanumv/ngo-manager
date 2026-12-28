@@ -96,7 +96,13 @@ class MainActivity : AppCompatActivity() {
         val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         androidx.compose.runtime.LaunchedEffect(owner) {
-            owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { AppUpdates.onAppOpen(appContext) }
+            owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                AppUpdates.onAppOpen(appContext)
+                // The account as it is now (owner, 2026-12-28: a password chosen from the emailed link still showed "Set
+                // a password"): signing in again is not needed, but the app only learns of it when the account is read
+                // again, as the sign-in listener says nothing about a new way to sign in.
+                if (person != null && auth.refreshQuietly()) person = auth.current()
+            }
         }
 
         fun perform(onDone: Notice? = null, action: suspend () -> AuthResult) {
