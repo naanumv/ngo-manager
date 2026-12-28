@@ -36,6 +36,8 @@ enum class TestPart(val id: String) {
     FEES("fees"),
     /** The inventory's things and their movements (owner, 2026-12-28). */
     INVENTORY("inventory"),
+    /** Quizzes with their answers (owner, 2026-12-28). */
+    QUIZZES("quizzes"),
     /** Committees and teams: who served before, and whole groups made for testing (chosen one by one). */
     GROUPS("groups"),
     PAST_HOLDERS("pastHolders");
@@ -96,6 +98,7 @@ enum class TestPiece(val part: TestPart, val id: String) {
     /** Every fee payment (each one's Finance entry is cleared with Finance's entries). */
     FEE_PAYMENTS(TestPart.FEES, "fees.payments"),
     INVENTORY(TestPart.INVENTORY, "inventory"),
+    QUIZZES(TestPart.QUIZZES, "quizzes"),
     /** Not removed: each group's "served before" list, all of it or the people chosen (see [TestChoices]). */
     GROUP_PAST(TestPart.GROUPS, "groups.past"),
     /** Whole groups made for testing, with all their work: only those chosen, never one with groups under it. */
@@ -230,6 +233,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.TASKS -> if (!has(orgId, Feature.Tasks)) emptyList() else ids("$o/tasks").flatMap { t -> ids("${t.path}/log") + t }
             TestPiece.FEE_PAYMENTS -> if (!has(orgId, Feature.Fees)) emptyList() else ids("$o/feePayments")
             TestPiece.INVENTORY -> if (!has(orgId, Feature.Inventory)) emptyList() else ids("$o/inventoryMoves") + ids("$o/inventory")
+            TestPiece.QUIZZES -> if (!has(orgId, Feature.Quizzes)) emptyList() else ids("$o/quizzes").flatMap { q -> ids("${q.path}/answers") + ids("${q.path}/private") + q }
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
                 ids("${g.path}/joint") + meetings.flatMap { meetingParts(it) } + meetings + ids("${g.path}/busy")
@@ -342,6 +346,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.TASKS to if (has(orgId, Feature.Tasks)) size("$o/tasks") else 0,
             TestPiece.FEE_PAYMENTS to if (has(orgId, Feature.Fees)) size("$o/feePayments") else 0,
             TestPiece.INVENTORY to if (has(orgId, Feature.Inventory)) size("$o/inventory") + size("$o/inventoryMoves") else 0,
+            TestPiece.QUIZZES to if (has(orgId, Feature.Quizzes)) size("$o/quizzes") else 0,
             TestPiece.MEETINGS_HELD to groups.sumOf { size("${it.path}/meetings") },
             TestPiece.MEETING_NOTICES to groups.sumOf { size("${it.path}/notices") },
             TestPiece.FINANCE_ENTRIES to size("$o/finance"),

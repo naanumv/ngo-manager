@@ -125,6 +125,7 @@ internal fun toolIcon(id: String): Int = when (id) {
     "finance" -> R.drawable.ic_tool_finance
     "fees" -> R.drawable.ic_tool_fees
     "inventory" -> R.drawable.ic_tool_inventory
+    "quizzes" -> R.drawable.ic_tool_quizzes
     "tasks" -> R.drawable.ic_tool_tasks
     "reports" -> R.drawable.ic_tool_reports
     "policies" -> R.drawable.ic_tool_policies
@@ -142,6 +143,7 @@ internal fun toolAccent(id: String): Int = when (id) {
     "members", "people" -> 0xFF2F4AA8
     "finance", "fees" -> 0xFF1B6B35
     "inventory" -> 0xFF8A5A00
+    "quizzes" -> 0xFF7B3FA0
     "tasks" -> 0xFF2C5378
     "reports", "policies" -> 0xFF5B3B9A
     "access" -> 0xFF8C3A2E
@@ -165,7 +167,7 @@ internal object SettingColour {
 
 /** Tools, grouped by what they are for (redesign, 2026-12-20): people, work, information, and running the organisation. */
 private fun toolGroup(id: String): Int = when (id) {
-    "people", "members", "groups", "classes" -> R.string.tools_group_people
+    "people", "members", "groups", "classes", "quizzes" -> R.string.tools_group_people
     "activities", "tasks", "finance", "fees", "inventory" -> R.string.tools_group_work
     "notices", "notes", "policies", "reports" -> R.string.tools_group_information
     else -> R.string.tools_group_running

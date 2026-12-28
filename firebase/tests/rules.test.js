@@ -563,6 +563,35 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a10`), activity(owner, {})));
   });
 
+  it("quizzes: run by those given the right; answered once while open by those asked; the right answers hidden until it closes (owner, 2026-12-28)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "quizzes"] });
+    });
+    const q = `organizations/${ORG}/quizzes/q1`;
+    const base = { title: "Braille week quiz", about: "", everyone: false, groups: ["edu"], emails: [], winners: 3, results: [], answered: 0,
+      questions: [{ text: "How many dots in a Braille cell?", options: ["4", "6"], points: 1 }] };
+    await assertFails(setDoc(doc(as(member), q), { ...base, status: "draft", ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(owner), q), { ...base, status: "draft", ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), `${q}/private/key`), { answers: [1], ...stamp(owner) }));
+    // A draft is not read by those it will ask; nor answered.
+    await assertFails(getDoc(doc(as(member), q)));
+    await assertFails(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [1], ...stamp(member) }));
+    // Opened to the committee's people: the member reads it and answers once, in their own name, one choice a question.
+    await assertSucceeds(updateDoc(doc(as(owner), q), { status: "open", emails: [member.email], ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), q)));
+    await assertFails(getDoc(doc(as(treasurer), q)));
+    await assertFails(getDoc(doc(as(member), `${q}/private/key`)));
+    await assertFails(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [1, 0], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `${q}/answers/${treasurer.email}`), { name: "Member", choices: [1], ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [1], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [0], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(treasurer), `${q}/answers/${treasurer.email}`), { name: "T", choices: [1], ...stamp(treasurer) }));
+    // Closed: no more answers; the right answers are read by those it asked.
+    await assertSucceeds(updateDoc(doc(as(owner), q), { status: "closed", results: [{ name: "Member", score: 1 }], answered: 1, ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), `${q}/private/key`)));
+    await assertFails(getDoc(doc(as(treasurer), `${q}/private/key`)));
+  });
+
   it("inventory: keepers record everything; a member holding some gives out, passes on or loses only what they hold (owner, 2026-12-28)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

@@ -99,7 +99,7 @@ service cloud.firestore {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
       // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks', 'fees', 'inventory'])
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks', 'fees', 'inventory', 'quizzes'])
         || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
         || (features != null && area in features);
     }
@@ -1863,6 +1863,46 @@ service cloud.firestore {
         }
         allow create, update: if can(org, 'activities.edit') && validActivity() && stamped() && meetingLinkKept();
         allow delete: if can(org, 'activities.edit') || clearingTests(org);
+      }
+
+      // -- Quizzes (owner, 2026-12-28): made and run by those given quizzes.manage; answered once, while open, by everyone
+      //    in the organisation or the people of the chosen committees when it opened; the right answers kept apart and
+      //    read only by those who run quizzes until it closes. --
+      match /quizzes/{quiz} {
+        function validQuiz() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['title', 'about', 'status', 'everyone', 'groups', 'emails', 'questions', 'winners', 'results', 'answered', 'updatedBy', 'updatedAt'])
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 200 && d.about is string && d.about.size() <= 4000
+            && d.status in ['draft', 'open', 'closed'] && d.everyone is bool && d.groups is list && d.groups.size() <= 50
+            && d.emails is list && d.emails.size() <= 2000 && d.questions is list && d.questions.size() <= 100
+            && d.winners is int && d.winners >= 0 && d.winners <= 20 && d.results is list && d.results.size() <= 20 && d.answered is int;
+        }
+        function asksMe(q) {
+          return member(org) && featureOn(org, 'quizzes.manage') && q.status in ['open', 'closed'] && (q.everyone == true || myEmail() in q.emails);
+        }
+        allow read: if can(org, 'quizzes.manage') || asksMe(resource.data);
+        allow create: if can(org, 'quizzes.manage') && validQuiz() && request.resource.data.status == 'draft' && stamped();
+        allow update: if can(org, 'quizzes.manage') && validQuiz() && stamped();
+        allow delete: if (can(org, 'quizzes.manage') && resource.data.status == 'draft') || clearingTests(org);
+        match /private/{doc} {
+          allow read: if can(org, 'quizzes.manage')
+            || (asksMe(get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data)
+                && get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data.status == 'closed');
+          allow write: if can(org, 'quizzes.manage');
+          allow delete: if can(org, 'quizzes.manage') || clearingTests(org);
+        }
+        match /answers/{email} {
+          allow create: if email == myEmail() && stamped()
+            && asksMe(get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data)
+            && get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data.status == 'open'
+            && request.resource.data.keys().hasOnly(['name', 'choices', 'updatedBy', 'updatedAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() <= 200
+            && request.resource.data.choices is list
+            && request.resource.data.choices.size() == get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data.questions.size();
+          allow read: if email == myEmail() || can(org, 'quizzes.manage');
+          allow update: if false;
+          allow delete: if clearingTests(org);
+        }
       }
 
       // -- Inventory (owner, 2026-12-28): the things the organisation has, how many each holder keeps, and every movement.

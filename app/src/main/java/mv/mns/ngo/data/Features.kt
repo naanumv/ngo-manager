@@ -26,7 +26,9 @@ enum class Feature(val id: String, val title: Int, val description: Int) {
     /** Fees members pay (owner, 2026-12-19): the same for everyone or by kind of member, for any period; a fee card each. */
     Fees("fees", R.string.feature_fees, R.string.feature_fees_description),
     /** The things the organisation has besides money, who holds them and every movement (owner, 2026-12-28). */
-    Inventory("inventory", R.string.feature_inventory, R.string.feature_inventory_description);
+    Inventory("inventory", R.string.feature_inventory, R.string.feature_inventory_description),
+    /** Quizzes of the organisation's own, with results and winners (owner, 2026-12-28). */
+    Quizzes("quizzes", R.string.feature_quizzes, R.string.feature_quizzes_description);
 
     companion object {
         fun byId(id: String): Feature? = entries.firstOrNull { it.id == id }

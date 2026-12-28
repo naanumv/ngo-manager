@@ -344,6 +344,7 @@ internal fun partName(part: TestPart): String = stringResource(when (part) {
     TestPart.TASKS -> R.string.tests_tasks
     TestPart.FEES -> R.string.tests_fees
     TestPart.INVENTORY -> R.string.tests_inventory
+    TestPart.QUIZZES -> R.string.tests_quizzes
     TestPart.NOTICES -> R.string.tests_notices
     TestPart.NOTES -> R.string.tests_notes
     TestPart.POLICIES -> R.string.tests_policies
@@ -410,6 +411,7 @@ private fun pieceCount(piece: TestPiece, c: TestCounts): String {
         TestPiece.TASKS -> pluralStringResource(R.plurals.tests_count_tasks, n, n)
         TestPiece.FEE_PAYMENTS -> pluralStringResource(R.plurals.tests_count_fee_payments, n, n)
         TestPiece.INVENTORY -> pluralStringResource(R.plurals.tests_count_inventory, n, n)
+        TestPiece.QUIZZES -> pluralStringResource(R.plurals.tests_count_quizzes, n, n)
     }
 }
 

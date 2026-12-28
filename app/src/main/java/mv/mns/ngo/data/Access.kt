@@ -83,6 +83,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     /** Inventory (owner, 2026-12-28): see all of it; record everything. Holders see and record their own without these. */
     ViewInventory("inventory.view", PermissionArea.Inventory, R.string.perm_inventory_view_title, R.string.perm_inventory_view_description),
     EditInventory("inventory.edit", PermissionArea.Inventory, R.string.perm_inventory_edit_title, R.string.perm_inventory_edit_description),
+    /** Quizzes (owner, 2026-12-28): make, open and close them, and see every answer (a quiz committee, say). */
+    ManageQuizzes("quizzes.manage", PermissionArea.Quizzes, R.string.perm_quizzes_manage_title, R.string.perm_quizzes_manage_description),
     // Certificates by kind (owner, 2026-12-18), each given to a person, a position or a committee: those for classes to
     // the education committee, those for places won to the quiz committee... A class's keepers give its students
     // certificates of completion without any of these. Ids are "certificates." and the kind (Certificates.KINDS).
@@ -159,6 +161,7 @@ enum class PermissionArea(val title: Int) {
     Tasks(R.string.perm_area_tasks),
     Fees(R.string.perm_area_fees),
     Inventory(R.string.perm_area_inventory),
+    Quizzes(R.string.perm_area_quizzes),
     Certificates(R.string.perm_area_certificates),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)

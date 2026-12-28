@@ -122,6 +122,13 @@ while others have it open) shows at once for everyone who may see it, without le
   counts against the movement). The tool is on Home for everyone where the feature is on. An activity's page lists
   what Inventory recorded at it. Clear test entries clears it. Rules tests 278.
   Not yet: choosing the Finance entry a thing was bought with (the field is kept), donors' page.
+- My fee card (My details): every payment, each with its receipt shared as a PDF with the letterhead.
+- Quizzes (new feature "quizzes", right quizzes.manage given the usual three ways, e.g. to a quiz committee): quizzes
+  for everyone or chosen committees/teams (their people's emails fixed when it opens), questions with options, the
+  right one and points; the right answers kept in quizzes/{id}/private/key, read by those who run quizzes or, once
+  closed, by those it asked; answered once while open (answers/{email}); closing saves the winners (best scores, the
+  same score: who answered first) and how many answered; each sees their score and the right answers. Rules tests 279.
+  Not yet: a quiz on Home's "Needs you", posting it on the notice board, positions as an audience.
 
 ## 2026-12-28 (for build 283; translator round 44, 11 texts, before building)
 - Owner's recording of 282: Add to Activities found (top of an approved meeting's minutes).
