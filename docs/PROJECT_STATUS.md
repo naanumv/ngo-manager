@@ -106,7 +106,10 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
-## 2026-12-28, midday (on redesign, for build 285; translator round 47, 61 texts, prepared)
+## TEST BUILD 285 (2026-12-28, main): round 47 in (61 texts, none to correct). App tests 1007, rules 281 (on the
+installed shortened copy). APK signer SHA-256 9ecbaa45...caefdb checked.
+
+## 2026-12-28, midday (for build 285)
 - Inventory: the add form asks "How is it kept?" (counted together, or one item with its own number), sizes or kinds in
   one record (each size counted, given out and passed on by itself; the rules check the size moved), and what we have
   now saved as received today. "Bring in earlier records": any organisation's spreadsheet (Excel, CSV or pasted), its
