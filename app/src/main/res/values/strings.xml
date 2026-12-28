@@ -7180,4 +7180,11 @@
     <string name="activity_things">Things from the inventory</string>
     <string name="activity_thing_given">%1$s: %2$d given out</string>
     <string name="activity_thing_received">%1$s: %2$d received</string>
+    <string name="fees_receipt_title">Receipt</string>
+    <string name="fees_receipt_number">Receipt number: %1$s</string>
+    <string name="fees_receipt_from">Received from: %1$s</string>
+    <string name="fees_receipt_amount">Amount: %1$s</string>
+    <string name="fees_receipt_for">For: %1$s, %2$s from %3$s</string>
+    <string name="fees_receipt_paid_on">Paid on: %1$s</string>
+    <string name="fees_receipt_share">Receipt for the payment of %1$s, as a PDF</string>
 </resources>

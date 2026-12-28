@@ -111,4 +111,12 @@ class FeesScreensTest {
         tap("Save the fee")
         assertEquals(Fee("", "Class fee", 2550, Fee.WEEKLY, "2027-01-01"), saved)
     }
+
+    @org.junit.Test
+    fun aMembersFeePaymentHasAReceiptAsAPdf() {
+        // Owner, 2026-12-28: "my receipts", kept or shared from one's own fee card.
+        val pdf = mv.mns.ngo.ui.fees.feeReceiptPdf("Receipt", listOf("Receipt number: AB12CD34", "Received from: Aminath Ali", "Amount: 100.00 MVR"),
+            mv.mns.ngo.data.OrgLook(), "BVISM")
+        org.junit.Assert.assertEquals("%PDF", String(pdf.copyOfRange(0, 4)))
+    }
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
@@ -456,27 +457,57 @@ internal fun FeesHeading(text: String) {
 }
 
 /**
- * A member's own fee card (owner, 2026-12-19), in My details: each fee for their kind, where they stand, and their last
- * payments. Shown only where the organisation takes fees.
+ * A member's own fee card (owner, 2026-12-19), in My details: each fee for their kind, where they stand, and every
+ * payment they made, each with its receipt to keep or share as a PDF with the organisation's letterhead (owner,
+ * 2026-12-28: "my receipts"). Shown only where the organisation takes fees.
  */
 @Composable
-fun MyFeesSection(orgId: String, personId: String, kind: String, joinedOn: String, leftOn: String, source: FeesSource = FeesSource()) {
+fun MyFeesSection(orgId: String, personId: String, kind: String, joinedOn: String, leftOn: String, myName: String = "", orgName: String = "",
+                  source: FeesSource = FeesSource()) {
     var settings by remember { mutableStateOf<FeeSettings?>(null) }
     var mine by remember { mutableStateOf<List<FeePayment>>(emptyList()) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { r -> r.getOrNull()?.let { settings = it } } }
     LaunchedEffect(orgId, personId) { source.watchFor(orgId, personId).collect { r -> r.getOrNull()?.let { mine = it } } }
     val s = settings ?: return
     val fees = s.forKind(kind)
-    if (fees.isEmpty()) return
+    if (fees.isEmpty() && mine.isEmpty()) return
     val today = Conditions.today()
     SectionTitle(stringResource(R.string.fees_my_heading))
     fees.forEach { fee ->
         val st = FeeMath.standing(fee, mine, joinedOn, leftOn, today)
-        StatusText(fee.name + ". " + feeRate(fee, s.currency) + ". " + standingSaid(st, s.currency), isError = false, Modifier.padding(horizontal = 4.dp))
+        StatusText(fee.name + ". " + feeRate(fee, s.currency) + ". " + standingSaid(st, s.currency), isError = st.behind, Modifier.padding(horizontal = 4.dp))
     }
-    mine.filter { !it.cancelled }.take(5).forEach { p ->
+    notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+    val receiptTitle = stringResource(R.string.fees_receipt_title)
+    mine.filter { !it.cancelled }.forEach { p ->
         val fee = s.fee(p.fee) ?: return@forEach
-        Text(stringResource(R.string.fees_payment_line, money(p.amount, s.currency), Dates.shown(p.date), fee.name, periodsSaid(fee, p.periods), Dates.shown(p.from)),
-            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+        val line = stringResource(R.string.fees_payment_line, money(p.amount, s.currency), Dates.shown(p.date), fee.name, periodsSaid(fee, p.periods), Dates.shown(p.from))
+        val lines = listOf(
+            stringResource(R.string.fees_receipt_number, p.id.takeLast(8).uppercase()),
+            stringResource(R.string.fees_receipt_from, p.personName.ifBlank { myName }),
+            stringResource(R.string.fees_receipt_amount, money(p.amount, s.currency)),
+            stringResource(R.string.fees_receipt_for, fee.name, periodsSaid(fee, p.periods), Dates.shown(p.from)),
+            stringResource(R.string.fees_receipt_paid_on, Dates.shown(p.date)),
+            stringResource(R.string.fees_recorded_by, p.recordedByName.ifEmpty { p.recordedBy }))
+        Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+        OutlinedButton(onClick = {
+            scope.launch {
+                val look = runCatching { mv.mns.ngo.data.LookSource().watch(orgId).first().getOrNull() }.getOrNull() ?: mv.mns.ngo.data.OrgLook()
+                notice = runCatching { feeReceiptPdf(receiptTitle, lines, look, orgName) }.fold(
+                    { mv.mns.ngo.ui.ShareFile.share(context, it, "receipt-${p.date}-${p.id.takeLast(6)}.pdf", "application/pdf") }, { Notice(R.string.export_failed) })
+            }
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.fees_receipt_share, Dates.shown(p.date))) }
+    }
+}
+
+/** A fee payment's receipt as a PDF: the organisation's letterhead, then the receipt's lines. */
+internal fun feeReceiptPdf(title: String, lines: List<String>, look: mv.mns.ngo.data.OrgLook, orgName: String): ByteArray {
+    val rtl = lines.joinToString("").any { it in '\u0780'..'\u07BF' }
+    return mv.mns.ngo.ui.documents.DocumentPdf.make(look, mv.mns.ngo.data.DocDesign(), orgName, rtl) {
+        title(title)
+        lines.forEach { text(it, 12f, after = 8f) }
     }
 }

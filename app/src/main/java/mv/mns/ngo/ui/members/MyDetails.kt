@@ -192,7 +192,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 // One's fee card (owner, 2026-12-19), where the organisation takes fees.
                 if (membership.has(mv.mns.ngo.data.Feature.Fees))
                     mv.mns.ngo.ui.fees.MyFeesSection(orgId, memberId, shownForm.categories?.let { f -> values[f.id] as? String }.orEmpty(),
-                        person.joinedOn, person.leftOn)
+                        person.joinedOn, person.leftOn, myName = person.name, orgName = membership.name.orEmpty())
                 DetailsList(shownForm, values)
                 if (waiting.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.my_details_waiting_heading))
