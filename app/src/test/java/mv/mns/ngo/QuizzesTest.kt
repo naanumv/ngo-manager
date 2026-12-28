@@ -172,6 +172,16 @@ class QuizzesTest {
         assertEquals(listOf(4 to R.string.quiz_import_no_right), r.problems.map { it.number to it.message })
     }
 
+    /** The same written in Dhivehi: Thaana letters for options, ޖަވާބު and ޕޮއިންޓް. */
+    @Test
+    fun questionsAreReadFromADhivehiDocument() {
+        val r = mv.mns.ngo.data.QuizImport.read("1. ރާއްޖޭގެ ވެރިރަށަކީ؟\nހ) އައްޑޫ\nށ) މާލެ *\nޕޮއިންޓް: 2\n\n2. ބްރެއިލް ހެދީ ކާކު؟\nޖަވާބު: ލުއީ ބްރެއިލް") { java.util.UUID.randomUUID().toString() }
+        assertEquals(listOf(QuizQuestion.ONE, QuizQuestion.WRITTEN), r.questions.map { it.kind })
+        assertEquals(listOf("އައްޑޫ", "މާލެ"), r.questions[0].options)
+        assertEquals(2, r.questions[0].points)
+        assertEquals(listOf("ލުއީ ބްރެއިލް"), r.keys.getValue(r.questions[1].id).texts)
+    }
+
     /** Owner, 2026-12-28: all at once, answers may open at a chosen time; the database gets that time for each question. */
     @Test
     fun allAtOnceCanOpenAtATime() {

@@ -24,7 +24,8 @@ import mv.mns.ngo.R
  * A question starts with its number ("1." "1)" "Q1." or "Question 1:"); its options start with a letter ("a)" "A."
  * "(a)"), the right ones marked with a star (or "(right)" or "✓"). More than one right option: choose all that are
  * right. No options but "Answer:" lines: a written answer, each line one way of writing it. "Points:" is optional (1).
- * Lines before the first question are left out (a title, instructions).
+ * Lines before the first question are left out (a title, instructions). In Dhivehi: options with a Thaana letter
+ * ("ހ)"), and "ޖަވާބު:" and "ޕޮއިންޓް:" for Answer and Points.
  */
 object QuizImport {
     data class Problem(val number: Int, val message: Int)
@@ -32,9 +33,10 @@ object QuizImport {
     data class Read(val questions: List<QuizQuestion>, val keys: Map<String, QuizKey>, val problems: List<Problem>)
 
     private val QUESTION = Regex("^\\s*(?:(?:question|q)\\s*)?(\\d{1,3})\\s*[.):-]\\s*(.*)$", RegexOption.IGNORE_CASE)
-    private val OPTION = Regex("^\\s*\\(?([a-zA-Z])\\s*[).:-]\\s*(.+)$")
-    private val ANSWER = Regex("^\\s*(?:answer|right answer|correct answer)\\s*[:=-]\\s*(.+)$", RegexOption.IGNORE_CASE)
-    private val POINTS = Regex("^\\s*(?:points?|marks?)\\s*[:=-]\\s*(\\d{1,3})\\s*$", RegexOption.IGNORE_CASE)
+    // A letter, Latin or Thaana ("a)" "ހ)"): documents are written in English or Dhivehi.
+    private val OPTION = Regex("^\\s*\\(?([a-zA-Z\\u0780-\\u07A5])\\s*[).:-]\\s*(.+)$")
+    private val ANSWER = Regex("^\\s*(?:answer|right answer|correct answer|ޖަވާބު|ރަނގަޅު ޖަވާބު)\\s*[:=-]\\s*(.+)$", RegexOption.IGNORE_CASE)
+    private val POINTS = Regex("^\\s*(?:points?|marks?|ޕޮއިންޓް)\\s*[:=-]\\s*(\\d{1,3})\\s*$", RegexOption.IGNORE_CASE)
     private val RIGHT = Regex("\\s*(\\*|✓|✔|\\((?:right|correct)\\))\\s*$", RegexOption.IGNORE_CASE)
 
     /** The questions of [text], ids made with [newId], each with its right answers; and why any could not be read. */
