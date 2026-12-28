@@ -116,10 +116,9 @@ jobs:
             mv ../firestore.rules.new ../firestore.rules
             echo "::notice title=Maintenance::Maintenance rules installed: nobody can change anything until RULES_MODE is changed back and this runs again."
           fi
+          # --debug shows Google's full answer when an install fails; lines about sign-in are left out so no key is printed.
+          set -o pipefail
           npx firebase deploy --config ../../firebase.json --project ngo-manager-9af98 \
-            --only firestore:rules,firestore:indexes --non-interactive
+            --only firestore:rules,firestore:indexes --non-interactive --debug 2>&1 \
+            | grep -v -i -E "authorization|bearer|token|ya29|credential|private_key"
 
-      # When an install fails, Firebase's own log holds Google's full answer; the short error above can hide the cause.
-      - name: Show Firebase's log after a failed install
-        if: failure()
-        run: find . -name firebase-debug.log -exec grep -v -i "authorization\|token" {} + | tail -80 || true
