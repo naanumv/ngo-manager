@@ -7523,4 +7523,41 @@
         <item quantity="one">%1$d person</item>
         <item quantity="other">%1$d people</item>
     </plurals>
+    <string name="share_as_quiz">As the questions of a new quiz</string>
+    <string name="quiz_import">Bring in questions from a document</string>
+    <string name="quiz_import_how">Write each question with its number, then its options each on a line starting with a letter. Put a star after each right option: with more than one, people choose all that are right. For a written answer, write Answer: and the right answer instead of options, one line for each way it may be written. Points: is optional.</string>
+    <string name="quiz_import_example_title">An example</string>
+    <string name="quiz_import_example">1. Which island is the capital of the Maldives?\na) Addu\nb) Malé *\nc) Fuvahmulah\nPoints: 2\n\n2. What does a white cane do? Choose all that are right.\na) Finds steps *\nb) Tells others the person is blind *\nc) Carries bags\n\n3. Who made the reading system for blind people?\nAnswer: Louis Braille\nAnswer: Braille</string>
+    <string name="quiz_import_paste">Or paste the questions here</string>
+    <plurals name="quiz_import_ready">
+        <item quantity="one">%1$d question read.</item>
+        <item quantity="other">%1$d questions read.</item>
+    </plurals>
+    <string name="quiz_import_problem">Question %1$d: %2$s</string>
+    <string name="quiz_import_no_words">it has no words.</string>
+    <string name="quiz_import_one_option">it needs at least two options.</string>
+    <string name="quiz_import_no_right">no option has a star to say it is right.</string>
+    <string name="quiz_import_no_answer">it has neither options nor an Answer line.</string>
+    <string name="quiz_import_said">%1$d. %2$s %3$s. Right: %4$s. %5$s.</string>
+    <plurals name="quiz_import_add">
+        <item quantity="one">Add this question</item>
+        <item quantity="other">Add these %1$d questions</item>
+    </plurals>
+    <string name="quiz_move_up">Move question %1$d up</string>
+    <string name="quiz_move_down">Move question %1$d down</string>
+    <string name="quiz_moved_to">Moved. It is now question %1$d of %2$d.</string>
+    <string name="quiz_opens_how">When answers open</string>
+    <string name="quiz_opens_at_once">As soon as I open the quiz</string>
+    <string name="quiz_first_day_to_answer">First day to answer</string>
+    <string name="quiz_first_time_to_answer">First time to answer</string>
+    <string name="quiz_opens_said">Answers open on %1$s.</string>
+    <string name="notify_quiz_open">Quiz questions are open</string>
+    <plurals name="notify_quiz_open_text">
+        <item quantity="one">%2$s: %1$d question to answer now.</item>
+        <item quantity="other">%2$s: %1$d questions to answer now.</item>
+    </plurals>
+    <string name="notify_quiz_closed">Time is up</string>
+    <string name="notify_quiz_closed_text">%1$s: answers have closed.</string>
+    <string name="notify_quiz_results">Quiz results are out</string>
+    <string name="notify_quiz_results_text">%1$s: see the results and the winners.</string>
 </resources>

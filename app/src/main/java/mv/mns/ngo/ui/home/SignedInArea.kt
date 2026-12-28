@@ -138,6 +138,7 @@ fun SignedInArea(
     // section (year, section, text); a meeting to plan with the link (group, link).
     var sharedLoud by remember { mutableStateOf(false) }
     var sharedPolicy by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var sharedQuiz by remember { mutableStateOf<Pair<String, String>?>(null) }
     var sharedReport by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var sharedMeeting by remember { mutableStateOf<Pair<String, String>?>(null) }
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
@@ -396,6 +397,7 @@ fun SignedInArea(
                 when (place) {
                     is SharePlace.Note -> { sharedNote = place.where to mv.mns.ngo.data.Note("", s.title, s.text); sharedLoud = place.loud; tool = TOOL_NOTES }
                     SharePlace.NewPolicy -> { sharedPolicy = s.title to s.text; tool = TOOL_POLICIES }
+                    SharePlace.NewQuiz -> { sharedQuiz = s.title to s.text; tool = TOOL_QUIZZES }
                     is SharePlace.ReportSection -> { sharedReport = Triple(place.year, place.sectionId, s.text); tool = TOOL_REPORTS }
                     is SharePlace.MeetingLink -> { sharedMeeting = place.groupId to (s.link ?: s.text); tool = TOOL_GROUPS }
                     SharePlace.NoticeBoard -> { sharedNotice = mv.mns.ngo.data.BoardNotice("", s.title, s.text); tool = TOOL_NOTICES }
@@ -508,7 +510,8 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_MESSAGES && current.has(mv.mns.ngo.data.Feature.Messages)) {
         mv.mns.ngo.ui.messages.MessagesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_QUIZZES && current.has(mv.mns.ngo.data.Feature.Quizzes)) {
-        mv.mns.ngo.ui.quizzes.QuizzesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
+        mv.mns.ngo.ui.quizzes.QuizzesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { sharedQuiz = null; leaveTool() },
+            startShared = sharedQuiz)
     } else if (current != null && tool == TOOL_INVENTORY && current.has(mv.mns.ngo.data.Feature.Inventory)) {
         mv.mns.ngo.ui.inventory.InventoryArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {

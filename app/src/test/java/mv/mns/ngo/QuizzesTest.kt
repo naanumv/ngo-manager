@@ -134,4 +134,70 @@ class QuizzesTest {
         assertEquals("Open for you", rows.first())
         assertTrue(rows.toString(), rows[1].startsWith("Braille week. Today's question is waiting for you"))
     }
+
+    /** Owner, 2026-12-28: questions written in a document, read as a teacher writes them. */
+    @Test
+    fun questionsAreReadFromADocument() {
+        var n = 0
+        val r = mv.mns.ngo.data.QuizImport.read("""
+            Braille week quiz
+            1. Which island is the capital
+            of the Maldives?
+            a) Addu
+            b) Malé *
+            c) Fuvahmulah
+            Points: 2
+
+            Q2. What does a white cane do? Choose all that are right.
+            A. Finds steps *
+            B. Tells others the person is blind (right)
+            C. Carries bags
+
+            Question 3: Who made the reading system for blind people?
+            Answer: Louis Braille
+            Answer: Braille
+
+            4. A question with no right option
+            a) One
+            b) Two
+        """.trimIndent()) { "id${++n}" }
+        assertEquals(listOf("Which island is the capital of the Maldives?", "What does a white cane do? Choose all that are right.",
+            "Who made the reading system for blind people?"), r.questions.map { it.text })
+        assertEquals(listOf(QuizQuestion.ONE, QuizQuestion.MANY, QuizQuestion.WRITTEN), r.questions.map { it.kind })
+        assertEquals(listOf("Addu", "Malé", "Fuvahmulah"), r.questions[0].options)
+        assertEquals(2, r.questions[0].points)
+        assertEquals(listOf(1), r.keys.getValue(r.questions[0].id).picks)
+        assertEquals(listOf(0, 1), r.keys.getValue(r.questions[1].id).picks)
+        assertEquals(listOf("Louis Braille", "Braille"), r.keys.getValue(r.questions[2].id).texts)
+        assertEquals(listOf(4 to R.string.quiz_import_no_right), r.problems.map { it.number to it.message })
+    }
+
+    /** Owner, 2026-12-28: all at once, answers may open at a chosen time; the database gets that time for each question. */
+    @Test
+    fun allAtOnceCanOpenAtATime() {
+        val opens = Date(now.time + hour)
+        val w = QuizMath.windows(quiz.copy(opensAt = opens, endsAt = null))
+        assertEquals(setOf(opens), w.values.map { it.from }.toSet())
+        assertEquals(setOf(QuizMath.FAR_AHEAD), w.values.map { it.to }.toSet())
+        assertTrue(QuizMath.windows(quiz.copy(opensAt = null)).isEmpty())
+        // Before then, nobody it asks reads the questions' words.
+        assertEquals(emptyList<String>(), QuizMath.readable(quiz.copy(opensAt = opens, windows = w), now, runs = false))
+        assertEquals(quiz.questions.map { it.id }, QuizMath.readable(quiz.copy(opensAt = opens, windows = w), now, runs = true))
+    }
+
+    /** A document shared in fills a new quiz; its questions can then be moved, and they go out in that order. */
+    @Test
+    fun sharedQuestionsFillTheFormAndCanBeMoved() {
+        var saved: Quiz? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.quizzes.QuizFormPage(null, emptyMap(), emptyList(), emptyList(), busy = false, notice = null,
+            onSave = { q, _ -> saved = q }, onBack = {}, sharedText = "1. First?\na) Yes *\nb) No\n\n2. Second?\nAnswer: Two") } }
+        compose.onNodeWithText("2 questions read.").assertExists()
+        compose.onNodeWithText("Add these 2 questions").performScrollTo().performClick()
+        compose.onNodeWithText("Question 2 of 2").performScrollTo().assertExists()
+        compose.onNodeWithText("Move question 2 up").performScrollTo().performClick()
+        compose.onNodeWithText("Moved. It is now question 1 of 2.").assertExists()
+        compose.type("Title", "Braille week")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(listOf("Second?", "First?"), saved!!.questions.map { it.text })
+    }
 }

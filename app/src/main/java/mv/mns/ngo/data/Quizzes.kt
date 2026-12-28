@@ -42,6 +42,8 @@ data class Quiz(
      */
     val dayOpens: String = "00:00",
     val dayCloses: String = "23:59",
+    /** All at once: when answers open (owner, 2026-12-28); null: as soon as it is opened. */
+    val opensAt: Date? = null,
     /** Each day's own questions: how many open together on one day (owner, 2026-12-28: "not limited to one"). */
     val perDay: Int = 1,
     /** All at once: answers close by themselves at this time (null: when it is closed). */
@@ -177,6 +179,19 @@ object QuizMath {
     /** One a day: the questions week by week (7 days each). */
     fun weeks(quiz: Quiz): List<List<QuizQuestion>> = if (quiz.schedule != Quiz.DAILY) emptyList() else quiz.questions.chunked(7 * quiz.perDay.coerceIn(1, MOST_PER_DAY))
 
+    /**
+     * Each question's time to be answered, as the database checks it: day by day, or, all at once from a chosen
+     * opening time (until its end, or far ahead when it ends by being closed); none when it opens on being opened.
+     */
+    fun windows(quiz: Quiz): Map<String, QuizWindow> = when {
+        quiz.schedule == Quiz.DAILY -> dailyWindows(quiz)
+        quiz.opensAt != null -> quiz.questions.associate { it.id to QuizWindow(quiz.opensAt, quiz.endsAt ?: FAR_AHEAD) }
+        else -> emptyMap()
+    }
+
+    /** "No end": a quiz that ends when it is closed (its window must have an end for the database). */
+    val FAR_AHEAD = Date(4_102_444_800_000L)
+
     /** [quiz] with the words of its questions from [asks] (those not given yet keep what the quiz itself holds). */
     fun withAsks(quiz: Quiz, asks: Map<String, QuizQuestion>): Quiz =
         quiz.copy(questions = quiz.questions.map { q -> asks[q.id]?.let { a -> q.copy(text = a.text, options = a.options) } ?: q })
@@ -281,7 +296,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
     /** Saves the quiz and its right answers; its windows worked out again. Open quizzes may be put right too. */
     suspend fun save(orgId: String, quiz: Quiz, keyOf: Map<String, QuizKey>, actor: Actor): Pair<ActionResult, String> = try {
         val ref = if (quiz.id.isEmpty()) quizzes(orgId).document() else quizzes(orgId).document(quiz.id)
-        val windows = if (quiz.schedule == Quiz.DAILY) QuizMath.dailyWindows(quiz) else emptyMap()
+        val windows = QuizMath.windows(quiz)
         // Questions taken out (only before it opens): their words go too.
         val gone = if (quiz.id.isEmpty()) emptyList() else asks(orgId, ref.id).get().await().documents.map { it.id } - quiz.questions.map { it.id }.toSet()
         db.batch().apply {
@@ -305,6 +320,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "quiz.opened", quiz.title))
         }.commit().await()
+        Push.tell(orgId, Push.QUIZ, "opened", quiz.id)
     }
 
     /** Closes it: no more answers, and the results are out for everyone it asked. */
@@ -313,6 +329,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
             update(quizzes(orgId).document(quiz.id), mapOf("status" to Quiz.CLOSED, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "quiz.closed", quiz.title))
         }.commit().await()
+        Push.tell(orgId, Push.QUIZ, "closed", quiz.id)
     }
 
     /** A written answer decided right or wrong by those who run it. */
@@ -336,7 +353,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         "title" to q.title.trim(), "about" to q.about.trim(), "everyone" to q.everyone, "groups" to q.groups,
         // Only what each question is (its kind and points): its words are in asks, given out at its time.
         "questions" to q.questions.map { mapOf("id" to it.id, "kind" to it.kind, "points" to it.points) },
-        "perDay" to q.perDay.coerceIn(1, QuizMath.MOST_PER_DAY),
+        "perDay" to q.perDay.coerceIn(1, QuizMath.MOST_PER_DAY), "opensAt" to q.opensAt?.let { Timestamp(it) },
         "qids" to q.questions.map { it.id }, "schedule" to q.schedule, "firstDay" to q.firstDay,
         "dayOpens" to q.dayOpens, "dayCloses" to q.dayCloses,
         "endsAt" to q.endsAt?.let { Timestamp(it) }, "resultsAt" to q.resultsAt?.let { Timestamp(it) }, "revealEach" to q.revealEach,
@@ -353,7 +370,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
                 (m["points"] as? Number)?.toInt() ?: 1) } },
         schedule = d["schedule"] as? String ?: Quiz.ALL_AT_ONCE, firstDay = d["firstDay"] as? String ?: "",
         dayOpens = d["dayOpens"] as? String ?: "00:00", dayCloses = d["dayCloses"] as? String ?: "23:59",
-        perDay = (d["perDay"] as? Number)?.toInt() ?: 1,
+        perDay = (d["perDay"] as? Number)?.toInt() ?: 1, opensAt = (d["opensAt"] as? Timestamp)?.toDate(),
         endsAt = (d["endsAt"] as? Timestamp)?.toDate(), resultsAt = (d["resultsAt"] as? Timestamp)?.toDate(), revealEach = d["revealEach"] == true,
         winnersBy = d["winnersBy"] as? String ?: Quiz.BY_POINTS, winners = (d["winners"] as? Number)?.toInt() ?: 3, weekly = d["weekly"] == true,
         ask = strings(d["ask"]),

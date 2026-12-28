@@ -32,6 +32,8 @@ internal sealed interface SharePlace {
     data class ClassLink(val classId: String) : SharePlace
     /** A new policy, its text the shared document's (those who manage policies). */
     data object NewPolicy : SharePlace
+    /** A new quiz, its questions read from the shared document (those who run quizzes, owner 2026-12-28). */
+    data object NewQuiz : SharePlace
     /** The words of one section of a year's annual report (those who make the reports). */
     data class ReportSection(val year: String, val sectionId: String) : SharePlace
     /** A meeting planned in a group, the link as its online link (those who plan that group's meetings). */
@@ -140,10 +142,12 @@ internal fun SharePlacePage(m: Membership, actor: Actor, shared: SharedContent.S
                 val document = shared.link == null || shared.text.trim() != shared.link
                 val policies = document && m.has(Feature.Policies) && m.can(Permission.ManagePolicies.id)
                 val report = document && writesReports && reports.isNotEmpty()
-                if (policies || report) {
+                val quiz = document && m.has(Feature.Quizzes) && m.can(Permission.ManageQuizzes.id)
+                if (policies || report || quiz) {
                     add(ClassicRow.Heading("h-doc", stringResource(R.string.share_as_document)))
                     if (policies) add(ClassicRow.Action("policy", stringResource(R.string.share_as_policy)) { onPlace(SharePlace.NewPolicy) })
                     if (report) add(ClassicRow.Action("report", stringResource(R.string.share_to_report)) { step = STEP_REPORT })
+                    if (quiz) add(ClassicRow.Action("quiz", stringResource(R.string.share_as_quiz)) { onPlace(SharePlace.NewQuiz) })
                 }
             }
         }

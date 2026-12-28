@@ -179,6 +179,11 @@ object Notifications {
                 Dates.shown(it), data["from"].orEmpty()) }.orEmpty(), data["reason"].orEmpty()).filter { it.isNotBlank() }.joinToString(". "), data["class"].orEmpty())
             "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
             // "New notice from the Hingaa committee" / "Day 5: ... Posted by Mohamed Nahil."
+            // Quizzes (owner, 2026-12-28): questions open, time is up, results are out.
+            "quiz_open" -> shown(IMPORTANT, R.string.notify_quiz_open, c.resources.getQuantityString(R.plurals.notify_quiz_open_text,
+                data["count"]?.toIntOrNull() ?: 1, data["count"]?.toIntOrNull() ?: 1, data["title"].orEmpty()))
+            "quiz_closed" -> shown(IMPORTANT, R.string.notify_quiz_closed, c.getString(R.string.notify_quiz_closed_text, data["title"].orEmpty()))
+            "quiz_results" -> shown(IMPORTANT, R.string.notify_quiz_results, c.getString(R.string.notify_quiz_results_text, data["title"].orEmpty()))
             "notice_posted" -> shown(IMPORTANT, R.string.notify_notice_posted, c.getString(R.string.notify_notice_posted_text, data["title"].orEmpty(), who),
                 data["group"]?.ifBlank { null } ?: orgName)
             else -> if (data["kind"].orEmpty().startsWith("task_")) taskWords(c, data, org, orgName) else null

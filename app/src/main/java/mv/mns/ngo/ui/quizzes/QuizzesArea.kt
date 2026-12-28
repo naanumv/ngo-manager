@@ -70,7 +70,8 @@ import java.util.Locale
 private sealed interface Place {
     data object List : Place
     data class Run(val id: String) : Place
-    data class Edit(val id: String) : Place
+    /** Making or changing a quiz; [importing]: starting with questions from a document. */
+    data class Edit(val id: String, val importing: Boolean = false) : Place
     data class Answer(val id: String) : Place
     data class Results(val id: String) : Place
     data class Check(val id: String) : Place
@@ -84,7 +85,9 @@ private sealed interface Place {
  */
 @Composable
 fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: () -> Unit,
-                source: QuizSource = QuizSource(), groupsSource: GroupsSource = GroupsSource()) {
+                source: QuizSource = QuizSource(), groupsSource: GroupsSource = GroupsSource(),
+                /** A document shared in as quiz questions: a new quiz starts with them. */
+                startShared: Pair<String, String>? = null) {
     val orgId = membership.orgId
     val runs = membership.can(Permission.ManageQuizzes.id)
     var mine by remember { mutableStateOf<List<Quiz>?>(null) }
@@ -96,7 +99,8 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
     // The clock, so what opens, closes or comes out at a time shows without leaving the page.
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) { while (true) { delay(15_000); now = Date() } }
-    var place by remember { mutableStateOf<Place>(Place.List) }
+    var place by remember { mutableStateOf<Place>(if (startShared != null && runs) Place.Edit("", importing = true) else Place.List) }
+    var sharedUsed by remember { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -121,6 +125,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                 onOpen = { q -> returnTo = q.id; go(if (runs) Place.Run(q.id) else if (q.resultsOut(now)) Place.Results(q.id) else Place.Answer(q.id)) },
                 onAnswer = { q -> returnTo = "a-${q.id}"; go(if (q.resultsOut(now)) Place.Results(q.id) else Place.Answer(q.id)) },
                 onMake = { returnTo = MAKE; go(Place.Edit("")) },
+                onImport = { returnTo = IMPORT; go(Place.Edit("", importing = true)) },
                 onBack = onBack)
         }
         is Place.Edit -> {
@@ -148,7 +153,9 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                         }
                     }
                 },
-                onBack = back)
+                onBack = back, startImporting = shown.importing,
+                // A shared document's words, once: a later quiz made here starts empty.
+                sharedText = startShared?.second?.takeIf { before == null && !sharedUsed }.also { sharedUsed = true })
         }
         else -> {
             val id = when (shown) { is Place.Answer -> shown.id; is Place.Results -> shown.id; is Place.Run -> shown.id; is Place.Check -> shown.id; else -> "" }
@@ -206,6 +213,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
 }
 
 private const val MAKE = "make"
+private const val IMPORT = "import"
 private const val CHANGE = "change"
 private const val ANSWER = "answer"
 private const val RESULTS = "results"
@@ -258,14 +266,17 @@ internal fun quizSaid(q: Quiz, now: Date, my: Set<String> = emptySet()): String 
 
 @Composable
 internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now: Date, notice: Notice?, returnTo: String?,
-                          onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit) {
+                          onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit, onImport: () -> Unit = {}) {
     val open = stringResource(R.string.org_open)
     val forMe = mine.orEmpty()
     val toAnswer = forMe.filter { it.status == Quiz.OPEN && !it.resultsOut(now) }
     val out = forMe.filter { it.resultsOut(now) }
     ClassicPage(top = { QuizHeading(stringResource(R.string.quizzes_heading)) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
-        if (runs) add(ClassicRow.Action(MAKE, stringResource(R.string.quiz_make), ClassicRow.FILLED, onClick = onMake))
+        if (runs) {
+            add(ClassicRow.Action(MAKE, stringResource(R.string.quiz_make), ClassicRow.FILLED, onClick = onMake))
+            add(ClassicRow.Action(IMPORT, stringResource(R.string.quiz_import), ClassicRow.OUTLINED, onClick = onImport))
+        }
         if (mine == null) add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         if (toAnswer.isNotEmpty()) {
             add(ClassicRow.Heading("h-open", stringResource(R.string.quiz_open_for_you)))
@@ -546,7 +557,9 @@ internal fun CheckWrittenPage(quiz: Quiz, keys: Map<String, QuizKey>, answers: L
  */
 @Composable
 internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups: List<Group>, formFields: List<Pair<String, String>>, busy: Boolean,
-                          notice: Notice?, onSave: (Quiz, Map<String, QuizKey>) -> Unit, onBack: () -> Unit) {
+                          notice: Notice?, onSave: (Quiz, Map<String, QuizKey>) -> Unit, onBack: () -> Unit,
+                          /** Opened to bring in questions first (from Quizzes, or a document shared in, [sharedText]). */
+                          startImporting: Boolean = false, sharedText: String? = null) {
     val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT) }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.ROOT) }
     var title by rememberSaveable { mutableStateOf(before?.title.orEmpty()) }
@@ -558,6 +571,10 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     var endsDay by rememberSaveable { mutableStateOf(before?.endsAt?.let { dayFmt.format(it) }.orEmpty()) }
     var endsTime by rememberSaveable { mutableStateOf(before?.endsAt?.let { timeFmt.format(it) } ?: "23:59") }
     var endsWhen by rememberSaveable { mutableStateOf(if (before?.endsAt != null) AT_TIME else WHEN_CLOSED) }
+    // When answers open, all at once (owner, 2026-12-28): at once when it is opened, or at a day and time.
+    var opensWhen by rememberSaveable { mutableStateOf(if (before?.opensAt != null) AT_TIME else WHEN_CLOSED) }
+    var opensDay by rememberSaveable { mutableStateOf(before?.opensAt?.let { dayFmt.format(it) }.orEmpty()) }
+    var opensTime by rememberSaveable { mutableStateOf(before?.opensAt?.let { timeFmt.format(it) } ?: "08:00") }
     var dayOpens by rememberSaveable { mutableStateOf(before?.dayOpens ?: "00:00") }
     var dayCloses by rememberSaveable { mutableStateOf(before?.dayCloses ?: "23:59") }
     var perDayText by rememberSaveable { mutableStateOf((before?.perDay ?: 1).toString()) }
@@ -578,12 +595,29 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     val rightPicks = remember { mutableStateMapOf<String, Set<Int>>().apply { startKeys.forEach { (k, v) -> put(k, v.picks.toSet()) } } }
     val rightTexts = remember { mutableStateMapOf<String, String>().apply { startKeys.forEach { (k, v) -> put(k, v.texts.joinToString("\n")) } } }
     var tried by remember { mutableStateOf(false) }
+    var moved by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Bringing questions in from a document, inside this form so nothing written here is lost.
+    var importing by rememberSaveable { mutableStateOf(startImporting || sharedText != null) }
+    if (importing) {
+        QuizImportPage(sharedText, busy, onAdd = { read ->
+            // A new quiz's empty first question gives way to those brought in.
+            ids.firstOrNull()?.takeIf { ids.size == 1 && texts[it].isNullOrBlank() }?.let { ids.remove(it) }
+            read.questions.take(Quiz.MOST_QUESTIONS - ids.size).forEach { q ->
+                ids.add(q.id); texts[q.id] = q.text; kinds[q.id] = q.kind; options[q.id] = q.options.joinToString("\n"); points[q.id] = q.points.toString()
+                read.keys[q.id]?.let { k -> rightPicks[q.id] = k.picks.toSet(); rightTexts[q.id] = k.texts.joinToString("\n") }
+            }
+            if (ids.isEmpty()) ids.add(newId())
+            importing = false
+        }, onBack = { importing = false; if (startImporting && before == null && ids.all { texts[it].isNullOrBlank() }) onBack() })
+        return
+    }
     // Once open, its questions stay (answers to them would be lost); new ones may be added and removed.
     val fixed = before?.takeIf { it.status != Quiz.DRAFT }?.questions?.map { it.id }?.toSet().orEmpty()
     fun at(day: String, time: String): Date? = runCatching { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).parse("$day ${time.ifBlank { "00:00" }}") }.getOrNull()
     fun quiz() = (before ?: Quiz("", "")).copy(title = title.trim(), about = about.trim(), everyone = everyone, groups = if (everyone) emptyList() else chosen.toList(),
         schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "", dayOpens = dayOpens, dayCloses = dayCloses, perDay = perDay,
         endsAt = if (schedule == Quiz.ALL_AT_ONCE && endsWhen == AT_TIME && endsDay.isNotBlank()) at(endsDay, endsTime) else null,
+        opensAt = if (schedule == Quiz.ALL_AT_ONCE && opensWhen == AT_TIME && opensDay.isNotBlank()) at(opensDay, opensTime) else null,
         resultsAt = if (resultsWhen == AT_TIME && resultsDay.isNotBlank()) at(resultsDay, resultsTime) else null,
         revealEach = schedule == Quiz.DAILY && revealEach, winnersBy = winnersBy, winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
         weekly = schedule == Quiz.DAILY && weekly, ask = ask.toList(),
@@ -627,6 +661,14 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
                 else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)),
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         } else {
+            RadioChoices(stringResource(R.string.quiz_opens_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_opens_at_once),
+                AT_TIME to stringResource(R.string.quiz_results_at_choice)), opensWhen) { opensWhen = it }
+            if (opensWhen == AT_TIME) {
+                DateChoice(stringResource(R.string.quiz_first_day_to_answer), opensDay.ifBlank { null }) { opensDay = it.orEmpty() }
+                TimeChoice(stringResource(R.string.quiz_first_time_to_answer), opensTime) { opensTime = it ?: "08:00" }
+                at(opensDay, opensTime)?.let { Text(stringResource(R.string.quiz_opens_said, timeShown(it)), style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 4.dp)) }
+            }
             RadioChoices(stringResource(R.string.quiz_closes_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
                 AT_TIME to stringResource(R.string.quiz_results_at_choice)), endsWhen) { endsWhen = it }
             if (endsWhen == AT_TIME) {
@@ -657,10 +699,21 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
                 }
             }
             TextInput(points[id] ?: "1", { points[id] = it.filter(Char::isDigit).take(3) }, stringResource(R.string.quiz_points), kind = InputKind.Number)
+            // Their order is the order they go out in: changed only before it opens (owner, 2026-12-28).
+            if (fixed.isEmpty() && ids.size > 1) {
+                if (i > 0) TextButton(onClick = { ids.removeAt(i); ids.add(i - 1, id); moved = id to "up" }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_move_up, i + 1)) }
+                if (i < ids.size - 1) TextButton(onClick = { ids.removeAt(i); ids.add(i + 1, id); moved = id to "down" }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_move_down, i + 1)) }
+            }
             if (ids.size > 1 && id !in fixed) TextButton(onClick = { ids.remove(id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.quiz_remove_question, i + 1))
             }
         }
+        // Said after a move, where it now is.
+        moved?.let { (id, _) -> val at = ids.indexOf(id); if (at >= 0) StatusText(stringResource(R.string.quiz_moved_to, at + 1, ids.size), isError = false) }
+        if (fixed.isEmpty() && ids.size < Quiz.MOST_QUESTIONS) OutlinedButton(onClick = { importing = true }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_import)) }
         if (ids.size < Quiz.MOST_QUESTIONS) OutlinedButton(onClick = { ids.add(newId()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.quiz_add_question))
         }

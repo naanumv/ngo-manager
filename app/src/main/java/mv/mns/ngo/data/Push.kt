@@ -66,6 +66,8 @@ object Push {
      * "chat" and a committee's id (its chat: its people hear, but the one who wrote).
      */
     const val MESSAGE = "message"
+    /** A quiz opened ("opened", id) or closed ("closed", id): those it asks hear (owner, 2026-12-28). */
+    const val QUIZ = "quiz"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()
