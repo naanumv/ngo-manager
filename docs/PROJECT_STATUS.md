@@ -106,6 +106,18 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## TEST BUILD 284 (2026-12-28, main): round 46 in (105 texts, 7 corrections first). Inventory, Quizzes, Messages,
+Settings in sections with Privacy, receipts, On now on Home. App tests 990, rules 280. APK signer SHA-256
+9ecbaa45...caefdb checked.
+- Rules size: Google refuses rules over 256,000 bytes once compiled; ours had reached 274,019, and Firebase showed
+  only a misleading "release already exists" (409). The readable firebase/firestore.rules is unchanged; the install
+  now uses a shortened copy made by firebase/tools/minify_rules.py (no comments, short private names, one shared
+  function each for request.resource.data, resource.data and the changed fields). The rules tests run on that copy,
+  so what is tested is what is installed; minify_rules_test.py checks the shortener itself. The install step now
+  prints Google's full answer (sign-in lines left out), so a refusal shows its real reason.
+- Waiting: turn Inventory, Quizzes and Messages on for BVISM in the Platform area. Next translator round: texts from
+  the self-review of the remaining screens.
+
 ## 2026-12-28, afternoon (still for build 284; translator round 46, 101 texts, before building)
 - Round 45: 215 texts lined up with their keys, every mark checked; 207 applied; 3 sent back with reasons (white canes,
   "At %1$s" given as "time", "Write to anyone" description inverted); 4 English texts made clearer under new names
