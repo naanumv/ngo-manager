@@ -32,6 +32,7 @@ import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ChatMessage
 import mv.mns.ngo.data.Conversation
 import mv.mns.ngo.data.Group
+import mv.mns.ngo.data.ChatNamesSource
 import mv.mns.ngo.data.MessageRules
 import mv.mns.ngo.data.MessageSettings
 import mv.mns.ngo.data.MessageStatus
@@ -68,7 +69,9 @@ private sealed interface Place {
  */
 @Composable
 fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups: List<Group>, onBack: () -> Unit,
-                 startWith: String? = null, source: MessagesSource = MessagesSource()) {
+                 startWith: String? = null, source: MessagesSource = MessagesSource(),
+                 /** Opened from someone's page in People (email to name): their chat; Back returns to their page. */
+                 startChat: Pair<String, String>? = null) {
     val orgId = membership.orgId
     val me = actor.email.lowercase()
     var chats by remember { mutableStateOf<List<Conversation>?>(null) }
@@ -79,7 +82,8 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
     var privacy by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(orgId) { source.watchPrivacy(orgId).collect { r -> r.getOrNull()?.let { privacy = it } } }
     val canSend = membership.can(Permission.SendMessages.id)
-    val writable = remember(myGroups, settings, canSend, privacy) { MessageRules.writableTo(me, settings, canSend, myGroups, membership.position, privacy) }
+    // Everyone with access, by name: only read when the organisation lets this person write beyond their committees.
+    val writable = rememberWritable(membership, me, myGroups, settings, privacy)
     // Each committee chat's newest message, live, for the list.
     val chatGroups = myGroups.filter { it.chatOn }
     var groupLast by remember { mutableStateOf<Map<String, ChatMessage>>(emptyMap()) }
@@ -87,7 +91,8 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
         groupLast = emptyMap()
         chatGroups.forEach { g -> launch { source.watchChatLast(orgId, g.id).collect { r -> r.getOrNull()?.let { m -> groupLast = groupLast + (g.id to m) } } } }
     }
-    var place by remember { mutableStateOf<Place>(startWith?.let { id -> Place.GroupChat(id) } ?: Place.List) }
+    var place by remember { mutableStateOf<Place>(startChat?.let { (email, name) -> Place.Chat(email.lowercase(), name, "") }
+        ?: startWith?.let { id -> Place.GroupChat(id) } ?: Place.List) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -178,7 +183,9 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             }, onBack = { go(Place.List) })
         }
         is Place.Chat -> {
-            BackHandler { go(Place.List) }
+            // Opened from their page in People: Back returns there.
+            val back = { if (startChat?.first?.lowercase() == shown.email) onBack() else go(Place.List) }
+            BackHandler { back() }
             val id = MessageRules.conversationId(me, shown.email)
             var messages by remember(id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
             LaunchedEffect(id) { source.watchMessages(orgId, id).collect { r -> r.getOrNull()?.let { messages = it } } }
@@ -197,8 +204,12 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             }
             ChatPage(shown.name, subtitle, messages, me, group = false, busy, notice,
                 stateOf = { m -> MessageStatus.of(m, c, shown.email) }, seenBy = { null },
-                onSend = { text, reply, done -> run({ source.send(orgId, me, myName, shown.email, shown.name, shown.via, text, actor, reply) }) { done() } },
-                onBack = { go(Place.List) })
+                onSend = { text, reply, done ->
+                    // Through which committee, decided now: opened from someone's page, it was not known when it opened.
+                    val via = shown.via.ifEmpty { MessageRules.mayWrite(me, shown.email, settings, canSend, myGroups, membership.position, privacy).orEmpty() }
+                    run({ source.send(orgId, me, myName, shown.email, shown.name, via, text, actor, reply) }) { done() }
+                },
+                onBack = back)
         }
         is Place.GroupChat -> {
             // Opened from its committee: Back returns there, not to the list of chats.
@@ -267,3 +278,42 @@ internal fun MessageSettingsPage(settings: MessageSettings, busy: Boolean, notic
 }
 
 internal const val MESSAGES_COLOUR = 0xFF0B61A4.toInt()
+
+/**
+ * Everyone this person may start a chat with (email to name): the committees' people, and everyone with access when
+ * the organisation lets them write beyond their committees (only then is the names list read).
+ */
+@Composable
+internal fun rememberWritable(membership: Membership, me: String, myGroups: List<Group>, settings: MessageSettings,
+                              privacy: Map<String, String>): List<Pair<String, String>> {
+    val canSend = membership.can(Permission.SendMessages.id)
+    val directory = rememberDirectory(membership.orgId, settings.anyone || canSend)
+    return remember(myGroups, settings, canSend, privacy, directory) {
+        MessageRules.writableTo(me, settings, canSend, myGroups, membership.position, privacy, directory.mapValues { it.value.name })
+    }
+}
+
+@Composable
+private fun rememberDirectory(orgId: String, widely: Boolean): Map<String, mv.mns.ngo.data.ChatName> {
+    var directory by remember { mutableStateOf<Map<String, mv.mns.ngo.data.ChatName>>(emptyMap()) }
+    LaunchedEffect(orgId, widely) { if (widely) ChatNamesSource().watch(orgId).collect { r -> r.getOrNull()?.let { directory = it } } else directory = emptyMap() }
+    return directory
+}
+
+/**
+ * Who has "Send a message" on their page in People (person id to email and name, [mv.mns.ngo.data.ChatNames.reachable]):
+ * empty without Messages. Read only by the places that show those pages.
+ */
+@Composable
+fun rememberReachable(membership: Membership, me: String, myGroups: List<Group>): Map<String, Pair<String, String>> {
+    if (!membership.has(mv.mns.ngo.data.Feature.Messages)) return emptyMap()
+    val orgId = membership.orgId
+    val source = remember { MessagesSource() }
+    var settings by remember { mutableStateOf(MessageSettings()) }
+    var privacy by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(orgId) { source.watchSettings(orgId).collect { r -> r.getOrNull()?.let { settings = it } } }
+    LaunchedEffect(orgId) { source.watchPrivacy(orgId).collect { r -> r.getOrNull()?.let { privacy = it } } }
+    val writable = rememberWritable(membership, me.lowercase(), myGroups, settings, privacy)
+    val directory = rememberDirectory(orgId, settings.anyone || membership.can(Permission.SendMessages.id))
+    return remember(directory, writable) { mv.mns.ngo.data.ChatNames.reachable(directory, writable) }
+}

@@ -15,6 +15,7 @@ import mv.mns.ngo.data.Conversation
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
+import mv.mns.ngo.data.MessagePrivacy
 import mv.mns.ngo.data.MessageRules
 import mv.mns.ngo.data.MessageSettings
 import mv.mns.ngo.ui.messages.ChatPage
@@ -148,5 +149,27 @@ class MessagesTest {
         assertEquals("Today", mv.mns.ngo.ui.messages.daySaid(now, "Today", "Yesterday", now))
         assertEquals("Yesterday", mv.mns.ngo.ui.messages.daySaid(Date(now.time - 86_400_000L), "Today", "Yesterday", now))
         assertTrue(mv.mns.ngo.ui.messages.daySaid(Date(now.time - 5 * 86_400_000L), "Today", "Yesterday", now).isNotBlank())
+    }
+
+    /**
+     * Owner, 2026-12-28: with "anyone may write", New chat lists everyone with access (a teacher or student in no
+     * committee too), and their pages offer "Send a message"; never someone the rules refuse.
+     */
+    @Test
+    fun everyoneWithAccessCanBeFound_whenTheOrganisationAllows() {
+        val accounts = listOf(mv.mns.ngo.data.AccessEntry("teacher@x.mv", active = true, owner = false, permissions = emptyList()), mv.mns.ngo.data.AccessEntry("student@x.mv", active = true, owner = false, permissions = emptyList()),
+            mv.mns.ngo.data.AccessEntry("gone@x.mv", active = false, owner = false, permissions = emptyList()))
+        val directory = mv.mns.ngo.data.ChatNames.wanted(accounts, personLinks = mapOf("teacher@x.mv" to ("t1" to "Aminath Teacher")),
+            selfLinks = mapOf("student@x.mv" to "m9"), names = mapOf("m9" to "Ali Student"))
+        assertEquals(mapOf("teacher@x.mv" to mv.mns.ngo.data.ChatName("Aminath Teacher", "t1"), "student@x.mv" to mv.mns.ngo.data.ChatName("Ali Student", "m9")), directory)
+        val names = directory.mapValues { it.value.name }
+        // Not allowed beyond committees: nobody from the list.
+        assertEquals(emptyList<Pair<String, String>>(), MessageRules.writableTo("me@x.mv", MessageSettings(anyone = false), false, emptyList(), null, emptyMap(), names))
+        val open = MessageRules.writableTo("me@x.mv", MessageSettings(anyone = true), false, emptyList(), null, emptyMap(), names)
+        assertEquals(listOf("Aminath Teacher", "Ali Student").sorted(), open.map { it.second }.sorted())
+        // Their own choice still counts: the teacher takes only position holders.
+        assertEquals(listOf("Ali Student"), MessageRules.writableTo("me@x.mv", MessageSettings(anyone = true), false, emptyList(), null,
+            mapOf("teacher@x.mv" to MessagePrivacy.POSITIONS), names).map { it.second })
+        assertEquals(mapOf("t1" to ("teacher@x.mv" to "Aminath Teacher"), "m9" to ("student@x.mv" to "Ali Student")), mv.mns.ngo.data.ChatNames.reachable(directory, open))
     }
 }

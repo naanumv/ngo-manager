@@ -65,6 +65,8 @@ private sealed interface Place {
     data object Import : Place
     /** Inventory settings: whether bringing in earlier records is offered. */
     data object Settings : Place
+    /** The keepers' names not linked to People, and one of them being linked ([key]: "" for the list). */
+    data class Link(val key: String = "") : Place
 }
 
 /**
@@ -125,7 +127,11 @@ fun InventoryArea(
     when (val shown = place) {
         Place.List -> {
             BackHandler(onBack = onBack)
+            val unlinked = if (records && persons != null) InventoryRules.unlinked(things.orEmpty()) else emptyList()
             InventoryListPage(things, myKey, seesAll, records, problem, notice, returnTo,
+                nameOf = nameOf,
+                unlinked = unlinked.size,
+                onLink = { returnTo = LINK; go(Place.Link()) },
                 onOpen = { id -> returnTo = id; go(Place.Thing(id)) },
                 onAdd = { returnTo = ADD; go(Place.Edit("")) },
                 onImport = if (importOn) ({ returnTo = IMPORT; go(Place.Import) }) else null,
@@ -150,9 +156,10 @@ fun InventoryArea(
             val before = things?.firstOrNull { it.id == shown.id }
             val back = { if (before == null) go(Place.List) else go(Place.Thing(before.id)) }
             BackHandler { back() }
-            ThingFormPage(before, myKey, myName, persons, Conditions.today(), busy, notice,
+            ThingFormPage(before, myKey, myName, persons, Conditions.today(), busy, notice, nameOf = { key -> before?.let { nameOf(it, key) } ?: key },
                 onSave = { t, start ->
-                    run(R.string.inventory_saved, { if (before == null) source.add(orgId, t, start, actor) else source.save(orgId, t, actor) },
+                    run(R.string.inventory_saved, { if (before == null) source.add(orgId, t, start, actor)
+                        else source.save(orgId, t, actor, splitBySize = before.sizes.isEmpty() && t.sizes.isNotEmpty() && before.total > 0) },
                         then = { if (before == null) { returnTo = ADD; place = Place.List } else place = Place.Thing(before.id) })
                 },
                 onBack = back)
@@ -162,6 +169,29 @@ fun InventoryArea(
             BackHandler(enabled = !busy) { back() }
             InventorySettingsPage(importOn, busy, notice, onImportOn = { on -> run(R.string.inventory_settings_saved, { source.saveImportOn(orgId, on, actor) }) {} },
                 onBack = back)
+        }
+        is Place.Link -> {
+            val unlinked = InventoryRules.unlinked(things.orEmpty())
+            val chosen = unlinked.firstOrNull { it.first == shown.key }
+            if (chosen == null) {
+                val back = { returnTo = LINK; go(Place.List) }
+                BackHandler(enabled = !busy) { back() }
+                LinkNamesPage(unlinked, things.orEmpty(), notice, returnTo, onOpen = { key -> returnTo = key; go(Place.Link(key)) }, onBack = back)
+            } else {
+                val back = { returnTo = chosen.first; go(Place.Link()) }
+                BackHandler(enabled = !busy) { back() }
+                LinkOnePage(chosen.second, persons.orEmpty(), busy, notice,
+                    onLink = { person ->
+                        busy = true; notice = null
+                        scope.launch {
+                            when (val r = source.link(orgId, things.orEmpty(), chosen.first, chosen.second, person.id, person.name, actor)) {
+                                ActionResult.Done -> { notice = Notice(R.string.inventory_linked_said, isError = false, args = listOf(chosen.second, person.name)); returnTo = LINK; place = Place.Link() }
+                                is ActionResult.Problem -> notice = Notice(r.message)
+                            }
+                            busy = false
+                        }
+                    }, onBack = back)
+            }
         }
         Place.Import -> {
             val back = { returnTo = IMPORT; go(Place.List) }
@@ -203,6 +233,7 @@ fun InventoryArea(
 private const val ADD = "add"
 private const val IMPORT = "import"
 private const val SETTINGS = "settings"
+private const val LINK = "link"
 private const val CHANGE = "change"
 private const val SOMEONE_ELSE = "@else"
 private const val TOGETHER = "together"
@@ -222,7 +253,10 @@ internal fun InventoryHeading(text: String) {
 @Composable
 internal fun InventoryListPage(
     things: List<Thing>?, myKey: String?, seesAll: Boolean, records: Boolean, problem: Int?, notice: Notice?, returnTo: String?,
-    onOpen: (String) -> Unit, onAdd: () -> Unit, onImport: (() -> Unit)?, onBack: () -> Unit, onSettings: (() -> Unit)? = null
+    onOpen: (String) -> Unit, onAdd: () -> Unit, onImport: (() -> Unit)?, onBack: () -> Unit, onSettings: (() -> Unit)? = null,
+    nameOf: (Thing, String) -> String = { t, key -> t.names[key] ?: key.removePrefix(Thing.OTHER) },
+    /** How many keepers are written names not linked to People yet (those who record are offered to link them). */
+    unlinked: Int = 0, onLink: () -> Unit = {}
 ) {
     val open = stringResource(R.string.org_open)
     val mine = myKey?.let { InventoryRules.heldBy(things.orEmpty(), it) }.orEmpty()
@@ -232,6 +266,8 @@ internal fun InventoryListPage(
         if (records) {
             add(ClassicRow.Action(ADD, stringResource(R.string.inventory_add), ClassicRow.FILLED, onClick = onAdd))
             onImport?.let { add(ClassicRow.Action(IMPORT, stringResource(R.string.inventory_import), ClassicRow.OUTLINED, onClick = it)) }
+            if (unlinked > 0) add(ClassicRow.Item(LINK, stringResource(R.string.inventory_link_names),
+                pluralStringResource(R.plurals.inventory_link_names_count, unlinked, unlinked), open, R.drawable.ic_tool_inventory, INVENTORY_COLOUR, onClick = onLink))
         }
         when {
             things == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
@@ -248,7 +284,7 @@ internal fun InventoryListPage(
                     add(ClassicRow.Heading("h-all", pluralStringResource(R.plurals.inventory_all_things, things.size, things.size)))
                     if (things.isEmpty()) add(ClassicRow.Line("none", stringResource(if (records) R.string.inventory_none_add else R.string.inventory_none), tone = ClassicRow.EMPTY))
                     things.forEach { t ->
-                        add(ClassicRow.Item(t.id, t.name, thingDetail(t), open, R.drawable.ic_tool_inventory, INVENTORY_COLOUR) { onOpen(t.id) })
+                        add(ClassicRow.Item(t.id, t.name, thingDetail(t) { key -> nameOf(t, key) }, open, R.drawable.ic_tool_inventory, INVENTORY_COLOUR) { onOpen(t.id) })
                     }
                 } else if (mine.isEmpty()) add(ClassicRow.Line("none-held", stringResource(R.string.inventory_you_hold_none), tone = ClassicRow.EMPTY))
             }
@@ -258,12 +294,59 @@ internal fun InventoryListPage(
     }, focusId = returnTo)
 }
 
-/** "45 pieces, kept by 3", or a single thing's number and who has it. */
+/**
+ * "160, kept by BVISM Distribution Team", "5, kept by Saddam, Ali Amjad and Fatimah Ibrahim" (owner, 2026-12-28: names,
+ * not "kept by 3"); past three keepers, the two who keep most and how many more. A single thing: its number and who has it.
+ */
 @Composable
-private fun thingDetail(t: Thing): String = when {
+internal fun thingDetail(t: Thing, nameOf: (String) -> String): String = when {
     t.total == 0 -> stringResource(R.string.inventory_none_left)
-    t.single -> listOf(t.serial, stringResource(R.string.inventory_single_with, t.names[t.counts.keys.first()] ?: "")).filter { it.isNotBlank() }.joinToString(". ")
-    else -> pluralStringResource(R.plurals.inventory_kept_by, t.counts.size, countSaid(t, t.total), t.counts.size)
+    t.single -> listOf(t.serial, stringResource(R.string.inventory_single_with, nameOf(t.counts.keys.first()))).filter { it.isNotBlank() }.joinToString(". ")
+    else -> stringResource(R.string.inventory_kept_by_names, countSaid(t, t.total), namesSaid(t.counts.entries.sortedByDescending { it.value }.map { nameOf(it.key) }))
+}
+
+/** "A", "A and B", "A, B and C", or "A, B and 4 more". */
+@Composable
+internal fun namesSaid(names: List<String>): String = when {
+    names.size <= 1 -> names.firstOrNull().orEmpty()
+    names.size <= 3 -> stringResource(R.string.inventory_names_and, names.dropLast(1).joinToString(", "), names.last())
+    else -> pluralStringResource(R.plurals.inventory_names_more, names.size - 2, names.take(2).joinToString(", "), names.size - 2)
+}
+
+/** The keepers written by name (places, teams, or people not found in People when brought in), to link to People. */
+@Composable
+internal fun LinkNamesPage(unlinked: List<Pair<String, String>>, things: List<Thing>, notice: Notice?, returnTo: String?,
+                           onOpen: (String) -> Unit, onBack: () -> Unit) {
+    val open = stringResource(R.string.org_open)
+    ClassicPage(top = { InventoryHeading(stringResource(R.string.inventory_link_names)) }, rows = buildList {
+        add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.inventory_back), onClick = onBack))
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
+        add(ClassicRow.Line("help", stringResource(R.string.inventory_link_names_help)))
+        if (unlinked.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.inventory_link_none), tone = ClassicRow.EMPTY))
+        unlinked.forEach { (key, name) ->
+            val keeps = things.filter { key in it.counts }.map { it.name }
+            add(ClassicRow.Item(key, name, stringResource(R.string.inventory_link_keeps, keeps.joinToString(", ")), open,
+                R.drawable.ic_tool_inventory, INVENTORY_COLOUR) { onOpen(key) })
+        }
+    }, focusId = returnTo)
+}
+
+/** Who a written keeper is: one person in People, chosen from everyone there (members, guests, students...). */
+@Composable
+internal fun LinkOnePage(name: String, persons: List<Person>, busy: Boolean, notice: Notice?, onLink: (Person) -> Unit, onBack: () -> Unit) {
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var tried by remember { mutableStateOf(false) }
+    Page(top = { InventoryHeading(stringResource(R.string.inventory_link_who, name)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError) }
+        Text(stringResource(R.string.inventory_link_one_help, name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        DropDownChoice(stringResource(R.string.inventory_link_person), persons.sortedBy { it.name.lowercase() }.map { it.id to it.name }, chosen,
+            error = if (tried && chosen == null) stringResource(R.string.inventory_link_person_needed) else null) { chosen = it }
+        Button(onClick = { tried = true; persons.firstOrNull { it.id == chosen }?.let(onLink) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.inventory_link_button)) }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.inventory_link_keep_place))
+        }
+    }
 }
 
 @Composable
@@ -359,7 +442,7 @@ private fun moveDetail(m: ThingMove): String = listOfNotNull(
 @Composable
 internal fun ThingFormPage(
     before: Thing?, myKey: String?, myName: String, persons: List<Person>?, today: String, busy: Boolean, notice: Notice?,
-    onSave: (Thing, List<ThingMove>) -> Unit, onBack: () -> Unit
+    onSave: (Thing, List<ThingMove>) -> Unit, onBack: () -> Unit, nameOf: (String) -> String = { it.removePrefix(Thing.OTHER) }
 ) {
     var name by rememberSaveable { mutableStateOf(before?.name.orEmpty()) }
     var single by rememberSaveable { mutableStateOf(before?.single ?: false) }
@@ -374,15 +457,20 @@ internal fun ThingFormPage(
     var keeper by rememberSaveable { mutableStateOf(myKey.orEmpty()) }
     var keeperTyped by rememberSaveable { mutableStateOf("") }
     var sourceText by rememberSaveable { mutableStateOf("") }
+    // Sizes given to what is already counted: how many of each size each keeper has ("keeper|size" to the number written).
+    var splitText by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
     var tried by remember { mutableStateOf(false) }
     val nameOk = name.isNotBlank() && name.length <= 120
     // A thing already held by more than one cannot become one kept one by one.
     val singleLocked = before != null && before.total > 1
     val sizes = if (single) emptyList() else InventoryRules.sizesOf(sizesText)
+    val splitting = before != null && before.sizes.isEmpty() && before.total > 0 && sizes.isNotEmpty()
     val changed = (before ?: Thing("", "")).copy(name = name.trim(), single = single, unit = if (single) "" else unit.trim(),
-        serial = if (single) serial.trim() else "", note = note.trim(), sizes = sizes)
+        serial = if (single) serial.trim() else "", note = note.trim(), sizes = sizes,
+        bySize = if (splitting) before!!.counts.keys.associateWith { h -> sizes.associateWith { sz -> splitText["$h|$sz"]?.toIntOrNull() ?: 0 } } else (before?.bySize ?: emptyMap()))
     val sizesWrong = InventoryRules.sizesProblem(before, changed)
-    val sizesLocked = before != null && before.sizes.isEmpty() && before.total > 0
+    // The split is said wrong only once Save is tried: while typing, the numbers are not all written yet.
+    val sizesShownWrong = sizesWrong?.takeIf { it != R.string.inventory_sizes_split_wrong || tried }
     val memberChoices = persons?.map { it.id to it.name } ?: listOfNotNull(myKey?.let { it to myName })
     val keeperKey = if (keeper == SOMEONE_ELSE) Thing.otherKey(keeperTyped) else keeper
     val keeperName = if (keeper == SOMEONE_ELSE) keeperTyped.trim() else memberChoices.firstOrNull { it.first == keeper }?.second.orEmpty()
@@ -404,11 +492,25 @@ internal fun ThingFormPage(
         RadioChoices(stringResource(R.string.inventory_kept_how), listOf(
             TOGETHER to stringResource(R.string.inventory_kept_together),
             ALONE to stringResource(R.string.inventory_kept_alone)), if (single) ALONE else TOGETHER, enabled = !singleLocked) { single = it == ALONE }
+        // Why it cannot change (owner, 2026-12-28: "it is unavailable"), and what to do instead.
+        if (singleLocked) Text(stringResource(R.string.inventory_kept_locked), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         if (single) TextInput(serial, { serial = it.take(80) }, stringResource(R.string.inventory_serial), help = stringResource(R.string.inventory_serial_help))
         else {
             TextInput(sizesText, { sizesText = it.take(2400) }, stringResource(R.string.inventory_sizes), kind = InputKind.Lines,
-                help = stringResource(if (sizesLocked) R.string.inventory_sizes_after_none else R.string.inventory_sizes_help), enabled = !sizesLocked,
-                error = if (sizesWrong != null) stringResource(sizesWrong) else null)
+                help = stringResource(R.string.inventory_sizes_help),
+                error = sizesShownWrong?.let { stringResource(it) })
+            if (splitting) {
+                SectionTitle(stringResource(R.string.inventory_split_heading))
+                Text(stringResource(R.string.inventory_split_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+                before!!.counts.forEach { (holder, n) ->
+                    Text(stringResource(R.string.inventory_holder_line, nameOf(holder), countSaid(before, n)), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 4.dp))
+                    sizes.forEach { sz ->
+                        TextInput(splitText["$holder|$sz"].orEmpty(), { v -> splitText = splitText + ("$holder|$sz" to v.filter(Char::isDigit).take(7)) },
+                            stringResource(R.string.inventory_split_field, sz, nameOf(holder)), kind = InputKind.Number)
+                    }
+                }
+            }
             TextInput(unit, { unit = it.take(40) }, stringResource(R.string.inventory_unit), help = stringResource(R.string.inventory_unit_help))
         }
         TextInput(note, { note = it.take(2000) }, stringResource(R.string.inventory_note), help = stringResource(R.string.inventory_note_help), kind = InputKind.Lines)

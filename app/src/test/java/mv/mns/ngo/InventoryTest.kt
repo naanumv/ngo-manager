@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -79,7 +80,8 @@ class InventoryTest {
         assertEquals("Bring in earlier records", rows[1])
         assertTrue(rows.toString(), rows.indexOf("What you keep") < rows.indexOf("1 thing"))
         assertTrue(rows.toString(), rows.any { it.startsWith("T-shirts. 20 pieces") })
-        assertTrue(rows.toString(), rows.any { it.startsWith("T-shirts. 50 pieces, kept by 2") })
+        // Who keeps them, by name, the one keeping most first (owner, 2026-12-28: not "kept by 2").
+        assertTrue(rows.toString(), rows.any { it.startsWith("T-shirts. 50 pieces, kept by Store and Ali") })
     }
 
     @Test
@@ -121,7 +123,11 @@ class InventoryTest {
         assertEquals(listOf("Small", "Medium", "Large"), InventoryRules.sizesOf("Small\n Medium, \nmedium\nLarge\n"))
         assertNull(InventoryRules.sizesProblem(sized, sized.copy(sizes = listOf("Small", "Large", "Extra Large"))))
         assertEquals(R.string.inventory_size_in_use, InventoryRules.sizesProblem(sized, sized.copy(sizes = listOf("Small"))))
-        assertEquals(R.string.inventory_sizes_after_none, InventoryRules.sizesProblem(shirts, shirts.copy(sizes = listOf("Small"))))
+        // Sizes for what is already counted: only with each keeper's pieces split among them exactly.
+        assertEquals(R.string.inventory_sizes_split_wrong, InventoryRules.sizesProblem(shirts, shirts.copy(sizes = listOf("Small"))))
+        val split = shirts.copy(sizes = listOf("Small", "Large"), bySize = mapOf("p1" to mapOf("Small" to 5, "Large" to 15), "x:store" to mapOf("Small" to 30, "Large" to 0)))
+        assertNull(InventoryRules.sizesProblem(shirts, split))
+        assertEquals(R.string.inventory_sizes_split_wrong, InventoryRules.sizesProblem(shirts, split.copy(bySize = split.bySize + ("p1" to mapOf("Small" to 5)))))
         assertEquals(R.string.inventory_sizes_twice, InventoryRules.sizesProblem(null, Thing("", "Caps", sizes = listOf("Red", "red"))))
     }
 
@@ -183,5 +189,28 @@ class InventoryTest {
         assertEquals(listOf("Red", "Blue"), thing.sizes)
         assertEquals(listOf("Red" to 10, "Blue" to 4), start.map { it.size to it.count })
         assertTrue(start.all { it.kind == ThingMove.RECEIVED && it.to == "m1" && it.date == "2026-12-28" })
+    }
+
+    /** Owner, 2026-12-28: a name written for a keeper ("Saddam") becomes the one person in People, never a new one. */
+    @Test
+    fun aWrittenKeeperIsLinkedToTheirPerson() {
+        val laptops = Thing("l1", "Laptops", counts = mapOf("x:saddam" to 2, "m2" to 1), names = mapOf("x:saddam" to "Saddam", "m2" to "Ali Amjad"))
+        val canes = Thing("c1", "Canes", counts = mapOf("x:bvism-distribution-team" to 160), names = mapOf("x:bvism-distribution-team" to "BVISM Distribution Team"))
+        assertEquals(listOf("x:bvism-distribution-team" to "BVISM Distribution Team", "x:saddam" to "Saddam"), InventoryRules.unlinked(listOf(laptops, canes)))
+        val linked = InventoryRules.linked(laptops, "x:saddam", "m1", "Saddam Hussain")
+        assertEquals(mapOf("m2" to 1, "m1" to 2), linked.counts)
+        assertEquals("Saddam Hussain", linked.names["m1"])
+        assertFalse("x:saddam" in linked.names)
+        // Sizes go with them, added to what the person already keeps.
+        val sizedThing = Thing("s1", "T-shirts", sizes = listOf("S", "M"), counts = mapOf("x:store" to 3, "m1" to 1),
+            bySize = mapOf("x:store" to mapOf("S" to 2, "M" to 1), "m1" to mapOf("S" to 1)))
+        assertEquals(mapOf("m1" to mapOf("S" to 3, "M" to 1)), InventoryRules.linked(sizedThing, "x:store", "m1", "Saddam Hussain").bySize)
+    }
+
+    @Test
+    fun theLinkPagesNameEachWrittenKeeperAndWhatTheyKeep() {
+        val laptops = Thing("l1", "Laptops", counts = mapOf("x:saddam" to 2), names = mapOf("x:saddam" to "Saddam"))
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.inventory.LinkNamesPage(listOf("x:saddam" to "Saddam"), listOf(laptops), null, null, {}, {}) } }
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("Saddam. Keeps: Laptops") })
     }
 }

@@ -60,6 +60,8 @@ private sealed interface Place {
     data class Match(val connection: mv.mns.ngo.data.Connection) : Place
     /** Giving or changing a member's app access (People with access, opened from their page). */
     data class Access(val person: Person, val email: String) : Place
+    /** A private chat with this member, opened from their page; Back returns to it. */
+    data class Chat(val person: Person, val email: String, val name: String) : Place
     data object Filter : Place
     data object Export : Place
     /** Finding people by a skill they listed. */
@@ -108,7 +110,13 @@ fun MembersArea(
      */
     onSamePerson: ((member: String, other: String) -> Unit)? = null,
     /** Opened in People with Members shown: People's choice of group, on the list (see [MembersListScreen]). */
-    groupChoice: mv.mns.ngo.ui.ClassicRow.Choice? = null
+    groupChoice: mv.mns.ngo.ui.ClassicRow.Choice? = null,
+    /**
+     * Those this person may start a chat with, by member id (owner, 2026-12-28: "Send a message" on a member's page), and
+     * the chat itself ([chatWith]: their email, name, and Back); empty and null without Messages.
+     */
+    reachable: Map<String, Pair<String, String>> = emptyMap(),
+    chatWith: (@Composable (email: String, name: String, back: () -> Unit) -> Unit)? = null
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
     val waitingCount = waiting.size
@@ -513,6 +521,7 @@ fun MembersArea(
                 peopleAnswers = if (canSeeDetails && sharedAsked.isNotEmpty()) Triple(peopleForm, sharedAsked, shared + sharedSensitive) else null,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 photo = memberPhoto,
+                onMessage = if (chatWith == null) null else reachable[shown.person.id]?.let { (email, name) -> { go(Place.Chat(shown.person, email, name)) } },
                 onService = if (canSeeDetails) ({
                     // When they joined: the built-in date, else when the register first had them (the first "joined",
                     // "imported" or "entered" in their membership history).
@@ -526,6 +535,10 @@ fun MembersArea(
         }
         is Place.Service -> {
             ServiceArea(membership, actor, shown.person, shown.registeredOn, shown.activities, onBack = { go(Place.Details(shown.person)) })
+        }
+        is Place.Chat -> {
+            val open = chatWith ?: return
+            open(shown.email, shown.name) { go(Place.Details(shown.person)) }
         }
         is Place.Access -> {
             AccessArea(access, membership, actor, onBack = { go(Place.Details(shown.person)) }, people = source,

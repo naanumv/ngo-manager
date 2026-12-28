@@ -332,6 +332,12 @@ fun SignedInArea(
                 moneySeen = Seen.moneySince(context, current.orgId)).collect { waiting = it }
         }
     }
+    // "Send a message" on a person's page in People and Members (owner, 2026-12-28): who may be written to, read only there.
+    val onPersonPages = current != null && (tool == TOOL_PEOPLE || tool == TOOL_MEMBERS)
+    val reachable = if (onPersonPages && current != null) mv.mns.ngo.ui.messages.rememberReachable(current, actor.email, groupsOfMine) else emptyMap()
+    val chatWith: (@Composable (String, String, () -> Unit) -> Unit)? = if (current == null || reachable.isEmpty()) null else { email, name, back ->
+        mv.mns.ngo.ui.messages.MessagesArea(current, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = back, startChat = email to name)
+    }
     // Every place that gives permissions offers each role's own (see LocalPeopleRoles).
     androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.access.LocalPeopleRoles provides peopleRoles) {
     if (asking) {
@@ -412,6 +418,7 @@ fun SignedInArea(
         mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { pairFromMembers = null }, startPair = pair)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
         MembersArea(people, current, actor, startAtRequests = atRequests, onSamePerson = { m, o -> pairFromMembers = m to o },
+            reachable = reachable, chatWith = chatWith,
             startWith = if (atApplications) mv.mns.ngo.ui.members.START_APPLICATIONS else null, onBack = {
             when {
                 atRequests -> { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null }
@@ -427,7 +434,7 @@ fun SignedInArea(
             onSamePerson = { m, o -> membersFromPeople = null; backToPerson = m; pairFromMembers = m to o })
     } else if (current != null && tool == TOOL_PEOPLE && memberFromPeople != null && canSeeMembers(current)) {
         // A member opened from their page in People: Back returns to that person there.
-        MembersArea(people, current, actor, startAt = memberFromPeople, onBack = {
+        MembersArea(people, current, actor, startAt = memberFromPeople, reachable = reachable, chatWith = chatWith, onBack = {
             backToPerson = memberFromPeople?.id; memberFromPeople = null
         })
     } else if (current != null && tool == TOOL_PEOPLE && classFromPeople != null && current.has(mv.mns.ngo.data.Feature.Classes)) {
@@ -446,7 +453,8 @@ fun SignedInArea(
                 onOpenMembers = { membersFromPeople = it }, startFocus = peopleFocus,
                 startGroup = peopleGroup, onGroupChosen = { peopleGroup = it },
                 onOpenClass = { personId, classId -> classFromPeople = personId to classId },
-                onOpenContact = { personId, contactId -> contactFromPeople = personId to contactId })
+                onOpenContact = { personId, contactId -> contactFromPeople = personId to contactId },
+                reachable = reachable, chatWith = chatWith)
         }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         val draft = activityDraft

@@ -89,6 +89,8 @@ private sealed interface Place {
     data object Everyone : Place
     /** One person: everything they belong to and their details, as far as the reader may see. */
     data class One(val person: String) : Place
+    /** A private chat with them, opened from their page; Back returns to it. */
+    data class Chat(val person: String, val email: String, val name: String) : Place
     /** Filling in or changing one person's details (the questions asked of their groups). */
     data class Details(val person: String) : Place
     /** Choosing the other record of the same person, to join the two. */
@@ -154,7 +156,13 @@ fun PeopleArea(
     startPair: Pair<String, String>? = null,
     source: RolesSource = RolesSource(),
     people: PeopleSource = PeopleSource(),
-    questions: PeopleQuestionsSource = PeopleQuestionsSource()
+    questions: PeopleQuestionsSource = PeopleQuestionsSource(),
+    /**
+     * Those this person may start a chat with, by their record's id (member or other group), and the chat itself
+     * (owner, 2026-12-28: "Send a message" on a person's page); empty and null without Messages.
+     */
+    reachable: Map<String, Pair<String, String>> = emptyMap(),
+    chatWith: (@Composable (email: String, name: String, back: () -> Unit) -> Unit)? = null
 ) {
     val orgId = membership.orgId
     val canSetUp = membership.can(Permission.SetUpMembers.id)
@@ -697,8 +705,16 @@ fun PeopleArea(
                     onOpenContact = if (membership.can(Permission.RecordFinance.id)) ({ id -> onOpenContact(entry.id, id) }) else null,
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
+                    // Their member record or any of their records in other groups may be the one their access is linked to.
+                    onMessage = if (chatWith == null) null else (listOfNotNull(entry.member?.id) + entry.roles.map { it.second.id })
+                        .firstNotNullOfOrNull { reachable[it] }?.let { (email, name) -> { go(Place.Chat(entry.id, email, name)) } },
                     onBack = back)
             }
+        }
+
+        is Place.Chat -> {
+            val open = chatWith ?: return
+            open(shown.email, shown.name) { go(Place.One(shown.person), focus = "message") }
         }
 
         is Place.InAnswers -> {
@@ -1329,13 +1345,16 @@ internal fun PersonScreen(
     onOpenContact: ((String) -> Unit)? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Opens a private chat with them, when this person may start one; null: not offered. */
+    onMessage: (() -> Unit)? = null
 ) {
     var showActivities by rememberSaveable(entry.id) { mutableStateOf(false) }
     var showMoney by rememberSaveable(entry.id) { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.OUTLINED, onClick = it)) }
         // Another record that may be them: said first, to check (join, or say they are different people).
         likelySame.forEach { (id, described) -> add(ClassicRow.Action("same-$id", stringResource(R.string.people_maybe_same, described)) { onLikely(id) }) }
         // Their details first: the answers asked of their groups, what is still missing, and filling them in.

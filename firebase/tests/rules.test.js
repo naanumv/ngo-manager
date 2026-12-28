@@ -563,6 +563,18 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a10`), activity(owner, {})));
   });
 
+  it("chat names: everyone with access by name, kept by the owner, read by members only (owner, 2026-12-28)", async () => {
+    const path = `organizations/${ORG}/chatNames/${treasurer.email}`;
+    await assertFails(setDoc(doc(as(member), path), { name: "Treasurer", ...stamp(member) }));
+    await assertFails(setDoc(doc(as(owner), path), { name: "Treasurer", permissions: ["x"], ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(owner), path), { name: "", ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), path), { name: "Treasurer", person: "p7", ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), path)));
+    await assertFails(getDoc(doc(as(stranger), path)));
+    await assertFails(deleteDoc(doc(as(member), path)));
+    await assertSucceeds(deleteDoc(doc(as(owner), path)));
+  });
+
   it("messages: started only by one who may write to the other; answered always; read by the two only; committee chats for its people (owner, 2026-12-28)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

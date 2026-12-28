@@ -261,7 +261,9 @@ fun MemberDetailsScreen(
     /** Opens the member's service record and reference letters, for those who may see member details. */
     onService: (() -> Unit)? = null,
     /** Their photo (owner, 2026-12-18), shown under their name; null: none. */
-    photo: ByteArray? = null
+    photo: ByteArray? = null,
+    /** Opens a private chat with them, when this person may start one (owner, 2026-12-28); null: not offered. */
+    onMessage: (() -> Unit)? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary"),
@@ -284,6 +286,7 @@ fun MemberDetailsScreen(
         if (appAccess != null) addAll(appAccessRows(appAccess, busy))
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
+        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), if (canEdit) ClassicRow.OUTLINED else ClassicRow.FILLED, onClick = it)) }
         if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
         add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {

@@ -131,14 +131,76 @@ object MessageRules {
         return via.takeIf { allowed && MessagePrivacy.accepts(privacy[to], myPosition, shared.isNotEmpty()) }
     }
 
-    /** Everyone [me] may write to, by email with their name (from the committees' people), each once, by name. */
+    /**
+     * Everyone [me] may write to, by email with their name, each once, by name: the committees' people, and everyone with
+     * access ([directory], [ChatNames]), so teachers and students in no committee are found too when the organisation
+     * lets anyone write (owner, 2026-12-28).
+     */
     fun writableTo(me: String, settings: MessageSettings, canSend: Boolean, groups: List<Group>, myPosition: String?,
-                   privacy: Map<String, String> = emptyMap()): List<Pair<String, String>> =
-        groups.flatMap { g -> g.people.mapNotNull { p -> p.email?.lowercase()?.let { it to p.name } } }.distinctBy { it.first }
+                   privacy: Map<String, String> = emptyMap(), directory: Map<String, String> = emptyMap()): List<Pair<String, String>> =
+        (groups.flatMap { g -> g.people.mapNotNull { p -> p.email?.lowercase()?.let { it to p.name } } } + directory.map { (e, n) -> e.lowercase() to n })
+            .distinctBy { it.first }
             .filter { (email, _) -> mayWrite(me, email, settings, canSend, groups, myPosition, privacy) != null }
             .sortedBy { it.second.lowercase() }
 
     const val MOST_TEXT = 4000
+}
+
+/**
+ * The names of everyone with access (organizations/{org}/chatNames/{email}: name), so New chat can list them for those
+ * the organisation lets write to anyone (owner, 2026-12-28): members may not read the access list itself, which holds
+ * everyone's permissions. Kept by the owner's app from the access list and People's names; nothing else is in it.
+ */
+object ChatNames {
+    /**
+     * Each active account's email with its name in People and that person's id (its own link, else a member's record),
+     * or the email itself and no person when it is linked to nobody yet.
+     */
+    fun wanted(accounts: List<AccessEntry>, personLinks: Map<String, Pair<String, String>>, selfLinks: Map<String, String>,
+               names: Map<String, String>): Map<String, ChatName> = accounts.filter { it.active }.associate { a ->
+        val email = a.email.lowercase()
+        val person = personLinks[email]?.first ?: selfLinks[email].orEmpty()
+        email to ChatName(personLinks[email]?.second?.takeIf { it.isNotBlank() } ?: names[person] ?: email, person)
+    }
+
+    /**
+     * Those [me] may start a chat with, by their person in People (id to email and name), for "Send a message" on their
+     * page (owner, 2026-12-28): the same decision as New chat, never someone the rules would refuse.
+     */
+    fun reachable(directory: Map<String, ChatName>, writable: List<Pair<String, String>>): Map<String, Pair<String, String>> {
+        val allowed = writable.toMap()
+        return directory.filter { (email, n) -> n.person.isNotEmpty() && email in allowed }.entries
+            .associate { (email, n) -> n.person to (email to allowed.getValue(email)) }
+    }
+}
+
+/** One person with access, as New chat lists them: their name, and their person in People ("" when not linked). */
+data class ChatName(val name: String, val person: String = "")
+
+class ChatNamesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private fun names(orgId: String) = db.collection("organizations/$orgId/chatNames")
+
+    fun watch(orgId: String): Flow<Result<Map<String, ChatName>>> = names(orgId).watch { s ->
+        s.documents.mapNotNull { d -> d.getString("name")?.let { d.id to ChatName(it, d.getString("person").orEmpty()) } }.toMap()
+    }
+
+    /** Makes the list [wanted], from [now]: new or changed names written, those with no access any more taken away. */
+    suspend fun keep(orgId: String, wanted: Map<String, ChatName>, now: Map<String, ChatName>, actor: Actor) {
+        val changed = wanted.filter { (email, name) -> now[email] != name }
+        val gone = now.keys - wanted.keys
+        if (changed.isEmpty() && gone.isEmpty()) return
+        runCatching {
+            (changed.map { it.key to it.value } + gone.map { it to null }).chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { (email, name) ->
+                    if (name == null) batch.delete(names(orgId).document(email))
+                    else batch.set(names(orgId).document(email), mapOf("name" to name.name.take(200), "person" to name.person.take(100), "updatedBy" to actor.uid,
+                        "updatedAt" to FieldValue.serverTimestamp()))
+                }
+                batch.commit().await()
+            }
+        }
+    }
 }
 
 class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {

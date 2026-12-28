@@ -75,6 +75,16 @@ fun PeopleReachedKeeper(membership: Membership, actor: Actor) {
             }.collect { names = it }
         }
         LaunchedEffect(orgId) { linksSource.watchAll(orgId).collect { a -> a.getOrNull()?.let { personLinks = it } } }
+        // Everyone with access, by name, for New chat in Messages ([mv.mns.ngo.data.ChatNames]).
+        var chatNames by remember(orgId) { mutableStateOf<Map<String, mv.mns.ngo.data.ChatName>?>(null) }
+        val chatNamesSource = remember { mv.mns.ngo.data.ChatNamesSource() }
+        LaunchedEffect(orgId) { chatNamesSource.watch(orgId).collect { a -> a.getOrNull()?.let { chatNames = it } } }
+        LaunchedEffect(everyone, links, names, personLinks, chatNames) {
+            val e = everyone; val l = links; val n = names; val p = personLinks; val now = chatNames
+            if (e == null || l == null || n == null || p == null || now == null || e.isEmpty()) return@LaunchedEffect
+            kotlinx.coroutines.delay(SETTLE_MS)
+            chatNamesSource.keep(orgId, mv.mns.ngo.data.ChatNames.wanted(e, p, l, n), now, actor)
+        }
         LaunchedEffect(links, answers, form, names, personLinks) {
             val l = links; val a = answers; val f = form; val n = names; val now = personLinks
             if (l == null || a == null || f == null || n == null || now == null) return@LaunchedEffect

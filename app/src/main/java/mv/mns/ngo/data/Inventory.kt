@@ -144,10 +144,37 @@ object InventoryRules {
         changed.sizes.size > MOST_SIZES || changed.sizes.any { it.length > 40 } -> R.string.inventory_sizes_too_many
         changed.sizes.map { it.lowercase() }.distinct().size != changed.sizes.size -> R.string.inventory_sizes_twice
         before == null -> null
-        before.sizes.isEmpty() && changed.sizes.isNotEmpty() && before.total > 0 -> R.string.inventory_sizes_after_none
+        // Sizes for what is already counted (owner, 2026-12-28: correct a record brought in): each keeper's sizes say
+        // where all they keep is, no more and no less.
+        before.sizes.isEmpty() && changed.sizes.isNotEmpty() && before.total > 0 && !splitsAll(before, changed) -> R.string.inventory_sizes_split_wrong
         before.sizeTotals().any { (s, n) -> n > 0 && s !in changed.sizes } -> R.string.inventory_size_in_use
         before.sizes.isNotEmpty() && changed.sizes.isEmpty() && before.total > 0 -> R.string.inventory_size_in_use
         else -> null
+    }
+
+    /** Whether [changed]'s sizes split exactly what each keeper of [before] keeps, among its own sizes only. */
+    fun splitsAll(before: Thing, changed: Thing): Boolean =
+        changed.bySize.keys == before.counts.keys && before.counts.all { (holder, n) ->
+            val split = changed.bySize[holder].orEmpty()
+            split.keys.all { it in changed.sizes } && split.values.all { it >= 0 } && split.values.sum() == n
+        }
+
+    /** The names written for keepers (places, teams, or people not yet found in People), key to name, by name. */
+    fun unlinked(things: List<Thing>): List<Pair<String, String>> =
+        things.flatMap { t -> t.counts.keys.filter { it.startsWith(Thing.OTHER) }.map { it to (t.names[it] ?: it.removePrefix(Thing.OTHER)) } }
+            .distinctBy { it.first }.sortedBy { it.second.lowercase() }
+
+    /** [thing] with what [from] keeps moved to the person [to] (owner, 2026-12-28: the same person, never a new one). */
+    fun linked(thing: Thing, from: String, to: String, toName: String): Thing {
+        val n = thing.counts[from] ?: return thing
+        val counts = thing.counts - from + (to to (thing.counts[to] ?: 0) + n)
+        val names = thing.names - from + (to to toName.trim())
+        val bySize = thing.bySize[from]?.let { split ->
+            val mine = thing.bySize[to].orEmpty().toMutableMap()
+            split.forEach { (size, k) -> mine[size] = (mine[size] ?: 0) + k }
+            thing.bySize - from + (to to mine.toMap())
+        } ?: thing.bySize
+        return thing.copy(counts = counts, names = names, bySize = bySize)
     }
 
     /** The sizes written one on each line (or with commas), cleaned: no empty ones, each once, in the order written. */
@@ -201,11 +228,13 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         moves(orgId).whereEqualTo("activity", activity).watch { s -> s.documents.map { moveOf(it.id, it.data.orEmpty()) } }
 
     /** Adds a thing or changes its name, unit, number and note (never its counts: those change only by movements). */
-    suspend fun save(orgId: String, thing: Thing, actor: Actor, adding: Boolean = thing.id.isEmpty()): ActionResult = attempt(orgId, actor) {
+    suspend fun save(orgId: String, thing: Thing, actor: Actor, adding: Boolean = thing.id.isEmpty(), splitBySize: Boolean = false): ActionResult = attempt(orgId, actor) {
         val ref = if (thing.id.isEmpty()) things(orgId).document() else things(orgId).document(thing.id)
         val fields = hashMapOf<String, Any>("name" to thing.name.trim(), "single" to thing.single, "unit" to thing.unit.trim(),
             "serial" to thing.serial.trim(), "note" to thing.note.trim(), "sizes" to thing.sizes,
             "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+        // Sizes given to what was counted without them: where each keeper's pieces are, by size ([InventoryRules.splitsAll]).
+        if (splitBySize) fields["bySize"] = thing.bySize.mapValues { (_, split) -> split.filterValues { it > 0 } }.filterValues { it.isNotEmpty() }
         if (adding) fields += mapOf("counts" to emptyMap<String, Int>(), "names" to emptyMap<String, String>(),
             "bySize" to emptyMap<String, Any>(), "holderKeys" to emptyList<String>(), "total" to 0, "lastMove" to "")
         db.batch().apply {
@@ -213,6 +242,26 @@ class InventorySource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", if (adding) "inventory.added" else "inventory.changed", thing.name.trim()))
         }.commit().await()
+        ActionResult.Done
+    }
+
+    /**
+     * Makes the written keeper [from] the person [to] in every thing they keep (owner, 2026-12-28): what was brought in
+     * under a short name ("Saddam") then belongs to the one person in People, who can record their own movements.
+     * Each thing is changed against how it is now; the earlier movements keep the name they were recorded with.
+     */
+    suspend fun link(orgId: String, things: List<Thing>, from: String, fromName: String, to: String, toName: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        things.filter { from in it.counts }.forEach { t ->
+            val ref = things(orgId).document(t.id)
+            db.runTransaction { tr ->
+                val now = tr.get(ref).let { d -> thingOf(d.id, d.data ?: return@runTransaction null) }
+                val after = InventoryRules.linked(now, from, to, toName)
+                tr.update(ref, mapOf("counts" to after.counts, "names" to after.names, "bySize" to after.bySize, "holderKeys" to after.counts.keys.sorted(),
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                null
+            }.await()
+        }
+        db.collection("organizations/$orgId/auditLog").document().set(historyEntry(actor, "member", "inventory.linked", "$fromName → $toName")).await()
         ActionResult.Done
     }
 

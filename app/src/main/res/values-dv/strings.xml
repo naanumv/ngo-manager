@@ -7098,10 +7098,6 @@
     <string name="inventory_none_add">އަދި އެއްވެސް އެއްޗެއް އިތުރުކޮށްފައެއް ނުވެއެވެ. ޖަމްޢިއްޔާގެ ފުރަތަމަ މުދާ އިތުރުކުރައްވާ.</string>
     <string name="inventory_none_left">ހުސްވެއްޖެ</string>
     <string name="inventory_single_with">%1$s ގެ އަތުގައި</string>
-    <plurals name="inventory_kept_by">
-        <item quantity="one">%1$s، ބަލަހައްޓަނީ %2$d މީހަކު</item>
-        <item quantity="other">%1$s، ބަލަހައްޓަނީ %2$d މީހުން</item>
-    </plurals>
     <string name="inventory_serial_said">ނަންބަރު: %1$s</string>
     <string name="inventory_receive">ލިބުނު އެއްޗެހި ރެކޯޑުކުރޭ</string>
     <string name="inventory_give">ދޫކުރޭ</string>
@@ -7404,7 +7400,6 @@
     <string name="inventory_size_needed">ސައިޒު ޚިޔާރުކުރޭ.</string>
     <string name="inventory_sizes_too_many">ގިނަވެގެން 50 ސައިޒު، ކޮންމެ ސައިޒެއްގައި ގިނަވެގެން 40 އަކުރު.</string>
     <string name="inventory_sizes_twice">ކޮންމެ ސައިޒެއް ލިޔާނީ އެއްފަހަރު.</string>
-    <string name="inventory_sizes_after_none">މި މުދާ މިހާރު ހިމަނާފައިވަނީ ސައިޒު ވަކިނުކޮށެވެ. އެހެންކަމުން ސައިޒު އިތުރުކުރެވޭނީ މި އެއްޗެހި ހުސްވުމުންނެވެ.</string>
     <string name="inventory_size_in_use">އަދިވެސް މީހެއްގެ ބެލުމުގެ ދަށުގައި ހުރި ސައިޒެއް އުންޏެއް ނުކުރެވޭނެއެވެ.</string>
     <string name="inventory_kept_how">ބަލަހައްޓަނީ ކިހިނެއް؟</string>
     <string name="inventory_kept_together">ޢަދަދު އެކުގައި ގުނާ ގޮތަށް؛ މިސާލަކަށް ޓީޝާޓް ނުވަތަ ކަނުމީހުން ބޭނުންކުރާ އަސާ</string>

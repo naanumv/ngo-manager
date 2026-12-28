@@ -125,7 +125,6 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                 onOpen = { q -> returnTo = q.id; go(if (runs) Place.Run(q.id) else if (q.resultsOut(now)) Place.Results(q.id) else Place.Answer(q.id)) },
                 onAnswer = { q -> returnTo = "a-${q.id}"; go(if (q.resultsOut(now)) Place.Results(q.id) else Place.Answer(q.id)) },
                 onMake = { returnTo = MAKE; go(Place.Edit("")) },
-                onImport = { returnTo = IMPORT; go(Place.Edit("", importing = true)) },
                 onBack = onBack)
         }
         is Place.Edit -> {
@@ -213,7 +212,6 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
 }
 
 private const val MAKE = "make"
-private const val IMPORT = "import"
 private const val CHANGE = "change"
 private const val ANSWER = "answer"
 private const val RESULTS = "results"
@@ -266,7 +264,7 @@ internal fun quizSaid(q: Quiz, now: Date, my: Set<String> = emptySet()): String 
 
 @Composable
 internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now: Date, notice: Notice?, returnTo: String?,
-                          onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit, onImport: () -> Unit = {}) {
+                          onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
     val forMe = mine.orEmpty()
     val toAnswer = forMe.filter { it.status == Quiz.OPEN && !it.resultsOut(now) }
@@ -275,7 +273,6 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
         if (runs) {
             add(ClassicRow.Action(MAKE, stringResource(R.string.quiz_make), ClassicRow.FILLED, onClick = onMake))
-            add(ClassicRow.Action(IMPORT, stringResource(R.string.quiz_import), ClassicRow.OUTLINED, onClick = onImport))
         }
         if (mine == null) add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         if (toAnswer.isNotEmpty()) {

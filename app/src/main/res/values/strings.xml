@@ -7105,10 +7105,6 @@
     <string name="inventory_none_add">Nothing has been added yet. Add the first thing the organisation has.</string>
     <string name="inventory_none_left">None left</string>
     <string name="inventory_single_with">With %1$s</string>
-    <plurals name="inventory_kept_by">
-        <item quantity="one">%1$s, kept by %2$d</item>
-        <item quantity="other">%1$s, kept by %2$d</item>
-    </plurals>
     <string name="inventory_count_unit">%1$d %2$s</string>
     <string name="inventory_serial_said">Number: %1$s</string>
     <string name="inventory_receive">Record what was received</string>
@@ -7408,7 +7404,6 @@
     <string name="inventory_size_needed">Choose which size.</string>
     <string name="inventory_sizes_too_many">Up to 50 sizes, each up to 40 letters.</string>
     <string name="inventory_sizes_twice">Write each size only once.</string>
-    <string name="inventory_sizes_after_none">This is already counted without sizes, so sizes can be added only once none are left.</string>
     <string name="inventory_size_in_use">A size that someone still keeps cannot be taken away.</string>
     <string name="inventory_kept_how">How is it kept?</string>
     <string name="inventory_kept_together">Counted together, like T-shirts or white canes</string>
@@ -7560,4 +7555,32 @@
     <string name="notify_quiz_closed_text">%1$s: answers have closed.</string>
     <string name="notify_quiz_results">Quiz results are out</string>
     <string name="notify_quiz_results_text">%1$s: see the results and the winners.</string>
+    <string name="inventory_kept_by_names">%1$s, kept by %2$s</string>
+    <string name="inventory_names_and">%1$s and %2$s</string>
+    <plurals name="inventory_names_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <string name="inventory_link_names">Link names to People</string>
+    <plurals name="inventory_link_names_count">
+        <item quantity="one">%1$d keeper is a written name, not someone in People yet</item>
+        <item quantity="other">%1$d keepers are written names, not people in People yet</item>
+    </plurals>
+    <string name="inventory_link_names_help">These keepers were written as names, for example when earlier records were brought in. If one of them is someone in People, link them: what the name keeps then belongs to that person, who can also record their own movements. A place or a team, such as the office store, can stay as it is.</string>
+    <string name="inventory_link_none">Every keeper is linked.</string>
+    <string name="inventory_link_keeps">Keeps: %1$s</string>
+    <string name="inventory_link_who">Who is %1$s?</string>
+    <string name="inventory_link_one_help">Choose who %1$s is in People: a member, a guest, a student or anyone else there. Nobody new is added.</string>
+    <string name="inventory_link_person">Person in People</string>
+    <string name="inventory_link_person_needed">Choose who it is.</string>
+    <string name="inventory_link_button">Link</string>
+    <string name="inventory_link_keep_place">Keep it as a name or place</string>
+    <string name="inventory_linked_said">%1$s is now %2$s.</string>
+    <string name="history_inventory_linked">%1$s linked a keeper in Inventory to People: %2$s.</string>
+    <string name="inventory_sizes_split_wrong">Each keeper\'s sizes must add up to how many they keep.</string>
+    <string name="inventory_split_heading">How many of each size</string>
+    <string name="inventory_split_help">This is already counted, so say how many of each size each keeper has.</string>
+    <string name="inventory_split_field">%1$s, kept by %2$s</string>
+    <string name="inventory_kept_locked">More than one is already counted, so they stay counted together. To give each one its own number, add each as its own thing.</string>
+    <string name="person_send_message">Send a message</string>
 </resources>

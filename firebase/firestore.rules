@@ -1901,6 +1901,16 @@ service cloud.firestore {
           // The one written to: their own choice of who may start a chat with them (owner, 2026-12-28).
           && (choice == 'any' || (choice in ['positions', 'both'] && myPosition != '') || (choice in ['committees', 'both'] && shared));
       }
+      // Everyone with access, by name and their person in People only, for starting chats (owner, 2026-12-28): kept by the owner's app; read by members,
+      // who may not read the access list itself (it holds everyone's permissions).
+      match /chatNames/{email} {
+        allow read: if member(org);
+        allow create, update: if isOwner(org) && stamped() && email == email.lower()
+          && request.resource.data.keys().hasOnly(['name', 'person', 'updatedBy', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200
+          && request.resource.data.get('person', '') is string && request.resource.data.get('person', '').size() <= 100;
+        allow delete: if isOwner(org) || clearingTests(org);
+      }
       match /privacy/{email} {
         allow read: if member(org);
         allow write: if email == myEmail() && member(org) && stamped()
