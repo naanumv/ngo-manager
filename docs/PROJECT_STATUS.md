@@ -3843,3 +3843,12 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 - Quizzes: several questions a day; questions' words stay hidden until their time (database rule); a chosen opening time for all-at-once quizzes; questions brought in from a document (file, share, open with, paste; English or Dhivehi) and moved up and down; notifications when questions open, when time is up and when results are out (the bot checks every 30 minutes).
 - Inventory: settings page with the switch for bringing in earlier records (organisers), and a choice of who keeps rows that say nobody.
 - Asked the translator about "Delivered" (ރައްދުވެއްޖެ) and the History line for turning the import on; any change goes in the next build.
+
+## 28 Dec 2026, evening (on redesign, for build 288, waiting for Dhivehi round 49)
+- Inventory: keepers named in the list ("160, kept by BVISM Distribution Team"); "Link names to People" turns a written keeper into the one person in People (members, guests, students...), never a new one (History: inventory.linked); sizes can be added to what is already counted by splitting each keeper's count; "How is it kept?" says why it is locked.
+- Quizzes: "Bring in questions" only inside the quiz form (and by sharing a file).
+- Messages: New chat lists everyone with access when the organisation lets them write (chatNames kept by the owner's app: name and person only; database rule chatNames); "Send a message" on a person's page in People and Members.
+- Annual report: each format and report has its own language (dv/en; "" = the app's, as before): headings, filled words, dates and the Word/PDF words, right to left for Dhivehi; the starting format is the ministry's 12 headings from the accepted 2025 report; "Bring in a sorting list" places the year's activities in groups from a written list (checked before placing). Removing a group already existed (Groups page).
+- Minutes: test shows BVISM's board meeting 2026/01 written from a template exactly in its pattern.
+- Activities: old system 74 vs app 70; the 4 missing given to the owner as a file to bring in.
+- Asked the translator: "Delivered" (ރައްދުވެއްޖެ), History "turned on" import, report headings 11 and 12.
