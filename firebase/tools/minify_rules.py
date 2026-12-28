@@ -4,7 +4,9 @@ Google refuses rules whose compiled form is larger than 256,000 bytes (2026-12-2
 compiled form keeps every name, so the readable firestore.rules in the repository stays as it is, and the install
 shortens only names the rules themselves choose: function names, their inputs, `let` names and the {wildcards} of
 the match paths. Field names, collection names, Google's own functions and everything inside quotes are never
-touched, so the meaning is exactly the same. The rules tests run on this copy, so what is tested is what is installed.
+touched, so the meaning is exactly the same. The most repeated phrases, request.resource.data (the record as it would
+be saved), resource.data (as it is now) and the list of fields a change touches, become one small function each,
+as Firebase's own guide does. The rules tests run on this copy, so what is tested is what is installed.
 
     python3 minify_rules.py firestore.rules > firestore.min.rules
 """
@@ -21,6 +23,11 @@ TOKEN = re.compile(
     r"""|(?P<other>.)""",
     re.S,
 )
+
+
+def strip_comments(text):
+    """Comments out first, so a phrase written in a comment is never mistaken for code."""
+    return "".join(t for k, t in tokens(text) if k != "comment")
 
 
 def tokens(text):
@@ -65,8 +72,30 @@ def short_names(taken):
                     yield name
 
 
+ANCHOR = "match /databases/{database}/documents {"
+SHARED = (
+    ("changedKeys", r"\brequest\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)",
+     "request.resource.data.diff(resource.data).affectedKeys()"),
+    ("newData", r"\brequest\.resource\.data\b", "request.resource.data"),
+    ("oldData", r"(?<![.\w])resource\.data\b", "resource.data"),
+)
+
+
+def share_phrases(text):
+    """Each repeated phrase becomes a call to one function defined once, at the top of the documents."""
+    defined = []
+    for name, phrase, body in SHARED:
+        if re.search(r"\b%s\b" % name, text):
+            raise SystemExit(f"{name} is already used in the rules; choose another name in minify_rules.py")
+        text = re.sub(phrase, name + "()", text)
+        defined.append(f"function {name}() {{ return {body}; }}")
+    if ANCHOR not in text:
+        raise SystemExit("the rules no longer start their documents with: " + ANCHOR)
+    return text.replace(ANCHOR, ANCHOR + "\n" + "\n".join(defined), 1)
+
+
 def minify(text):
-    toks = tokens(text)
+    toks = tokens(share_phrases(strip_comments(text)))
     chosen = chosen_names(toks)
     used = {t for k, t in toks if k == "name"}
     fresh = short_names(used)
