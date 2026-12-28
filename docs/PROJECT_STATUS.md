@@ -106,6 +106,22 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-28, midday (on redesign, for build 285; translator round 47, 61 texts, prepared)
+- Inventory: the add form asks "How is it kept?" (counted together, or one item with its own number), sizes or kinds in
+  one record (each size counted, given out and passed on by itself; the rules check the size moved), and what we have
+  now saved as received today. "Bring in earlier records": any organisation's spreadsheet (Excel, CSV or pasted), its
+  own column names or common other ones (Item name, Quantity, Current stock, Responsible person), rows of one thing
+  joined, members matched by name, others kept as places. BVISM's sheet prepared as a file in the new columns.
+- Home for everyone (Organisation settings): the order of the organisation's tools and how many Home shows; each person
+  sees only theirs; their own arrangement wins; a tool given later is offered ("New for you"), not pushed onto Home.
+- Your organisations rebuilt as a premium list (Platform with what waits, organisations, You: Settings, Your account);
+  the old Menu button is gone. Me: Settings with signing out under one heading.
+- Quizzes: daily opening and closing times, a clear "When answers close" with last day and time, a sentence saying
+  what will happen; no repeated headings. "Every quiz" says how each quiz is going.
+- Messages: committee chat also inside each committee; committee chats say their last message; each message is one
+  item for screen readers. Tools' back buttons say "Back to home".
+- Tasks report (a committee missing from "For whom"): seen again by the owner, it was there; no change.
+
 ## TEST BUILD 284 (2026-12-28, main): round 46 in (105 texts, 7 corrections first). Inventory, Quizzes, Messages,
 Settings in sections with Privacy, receipts, On now on Home. App tests 990, rules 280. APK signer SHA-256
 9ecbaa45...caefdb checked.
