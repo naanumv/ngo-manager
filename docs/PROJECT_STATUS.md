@@ -106,6 +106,26 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 
+## 2026-12-28, afternoon (still for build 284; translator round 46, 101 texts, before building)
+- Round 45: 215 texts lined up with their keys, every mark checked; 207 applied; 3 sent back with reasons (white canes,
+  "At %1$s" given as "time", "Write to anyone" description inverted); 4 English texts made clearer under new names
+  (fees_receipt_covers, fees_receipt_pdf, group_messaging_chosen, group_messagers_who).
+- Settings (owner: Me too long): Me has one Settings row; Settings is a page of sections with the language chosen right
+  there; Appearance, Accessibility, Notifications, Home, Privacy and security, App updates each open on their own.
+  Privacy and security: who may start a chat with me (anyone allowed / positions / my committees / both, kept in
+  privacy/{email}, checked by the rules with the organisation's rules), how I sign in, set or change the password.
+- Quizzes redone (owner's design): all at once (optional closing day and time) or one question a day (from a first
+  day, each on its day, windows kept in the quiz and checked by the rules); questions: choose one, choose all that
+  apply, or write the answer (normalised match; close spellings shown to those who run it to decide, marks kept in
+  private/marks); right answers one record each (private/{question}), read by those it asked once the results are out
+  (closed, or a chosen day and time) or, one a day with "show each day's answer", once that day ended; answers sent one
+  question at a time, once, while open; with results out, those it asked read everyone's answers (not their details,
+  kept in answers/{email}/private/details) and see the winners: most points, most answers given, or most days in a
+  row, for the whole quiz and each week. Details asked come from the member form, filled from one's record. Pages
+  live and follow the clock (a question closing shows "Time is up" at once).
+- Messages: a message arriving in an open chat is said aloud; days marked Today, Yesterday or their date.
+- Rules tests 280.
+
 ## 2026-12-28, morning (for build 284)
 - Home: one "On now" part right after one's name: live meetings (opening the live page, "Join on Google Meet" etc. when
   online) and one's classes on now (opening the class), "On now: N at the same time" when several; classes' excuses

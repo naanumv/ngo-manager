@@ -130,7 +130,7 @@ class ScreenshotsTest {
     private fun me() = compose.setContent { NgoTheme { MainFrame(MainSection.ME, {}, inboxCount = 2) {
         mv.mns.ngo.ui.home.MePage(person, bvism, mv.mns.ngo.ui.home.MeActions(onMyDetails = {}, onCertificates = {}, onOrgSettings = {}, onSwitch = {})) } } }
     @Test fun a09_me() { me(); shot("09 Me") }
-    @Test fun a10_meSettings() { me(); scrollTo("Appearance"); shot("10 Me, its settings") }
+    @Test fun a10_meSettings() { compose.setContent { NgoTheme { mv.mns.ngo.ui.home.SettingsSectionsPage(withHome = true, withPrivacy = true, returnTo = null, onOpen = {}, onBack = {}) } }; shot("10 Settings, its sections") }
     @Test @Config(qualifiers = "dv-w390dp-h844dp-xxhdpi") fun a11_meDhivehiLarge() { RuntimeEnvironment.setFontScale(1.5f); me(); shot("11 Me, Dhivehi, text at 150 percent") }
 
     @Test fun a12_orgSettings() {

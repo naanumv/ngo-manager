@@ -610,33 +610,45 @@ describe("members and permissions", () => {
     await assertFails(getDoc(doc(as(owner), chat)));
   });
 
-  it("quizzes: run by those given the right; answered once while open by those asked; the right answers hidden until it closes (owner, 2026-12-28)", async () => {
+  it("quizzes: run by those given the right; each question answered once while open; right answers hidden until out (owner, 2026-12-28)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "quizzes"] });
     });
     const q = `organizations/${ORG}/quizzes/q1`;
-    const base = { title: "Braille week quiz", about: "", everyone: false, groups: ["edu"], emails: [], winners: 3, results: [], answered: 0,
-      questions: [{ text: "How many dots in a Braille cell?", options: ["4", "6"], points: 1 }] };
+    const hour = 3600 * 1000, now = Date.now();
+    const at = (ms) => Timestamp.fromMillis(ms);
+    const questions = ["a", "b", "c", "d"].map((id) => ({ id, text: "Q " + id, kind: "one", options: ["4", "6"], points: 1 }));
+    const base = { title: "Braille week", about: "", everyone: false, groups: ["edu"], emails: [], questions, qids: ["a", "b", "c", "d"],
+      schedule: "daily", firstDay: "2026-12-28", endsAt: null, resultsAt: null, revealEach: true, winnersBy: "points", winners: 3,
+      weekly: false, ask: [], windows: { c: { from: at(now + 24 * hour), to: at(now + 48 * hour) }, d: { from: at(now - 48 * hour), to: at(now - 24 * hour) } } };
     await assertFails(setDoc(doc(as(member), q), { ...base, status: "draft", ...stamp(member) }));
     await assertSucceeds(setDoc(doc(as(owner), q), { ...base, status: "draft", ...stamp(owner) }));
-    await assertSucceeds(setDoc(doc(as(owner), `${q}/private/key`), { answers: [1], ...stamp(owner) }));
-    // A draft is not read by those it will ask; nor answered.
+    for (const id of ["a", "b", "c", "d"]) await assertSucceeds(setDoc(doc(as(owner), `${q}/private/${id}`), { picks: [1], texts: [], ...stamp(owner) }));
+    const give = (person, id) => setDoc(doc(as(person), `${q}/answers/${person.email}`),
+      { name: "M", last: id, given: { [id]: { picks: [1], text: "", at: serverTimestamp() } }, ...stamp(person) }, { merge: true });
+    // A draft is neither read nor answered by those it will ask.
     await assertFails(getDoc(doc(as(member), q)));
-    await assertFails(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [1], ...stamp(member) }));
-    // Opened to the committee's people: the member reads it and answers once, in their own name, one choice a question.
+    await assertFails(give(member, "a"));
     await assertSucceeds(updateDoc(doc(as(owner), q), { status: "open", emails: [member.email], ...stamp(owner) }));
     await assertSucceeds(getDoc(doc(as(member), q)));
     await assertFails(getDoc(doc(as(treasurer), q)));
-    await assertFails(getDoc(doc(as(member), `${q}/private/key`)));
-    await assertFails(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [1, 0], ...stamp(member) }));
-    await assertFails(setDoc(doc(as(member), `${q}/answers/${treasurer.email}`), { name: "Member", choices: [1], ...stamp(member) }));
-    await assertSucceeds(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [1], ...stamp(member) }));
-    await assertFails(setDoc(doc(as(member), `${q}/answers/${member.email}`), { name: "Member", choices: [0], ...stamp(member) }));
-    await assertFails(setDoc(doc(as(treasurer), `${q}/answers/${treasurer.email}`), { name: "T", choices: [1], ...stamp(treasurer) }));
-    // Closed: no more answers; the right answers are read by those it asked.
-    await assertSucceeds(updateDoc(doc(as(owner), q), { status: "closed", results: [{ name: "Member", score: 1 }], answered: 1, ...stamp(owner) }));
-    await assertSucceeds(getDoc(doc(as(member), `${q}/private/key`)));
-    await assertFails(getDoc(doc(as(treasurer), `${q}/private/key`)));
+    await assertFails(getDoc(doc(as(member), `${q}/private/a`)));
+    // Once each, while open; not a question whose day has not come or has passed; not by someone it does not ask.
+    await assertSucceeds(give(member, "a"));
+    await assertFails(give(member, "a"));
+    await assertSucceeds(give(member, "b"));
+    await assertFails(give(member, "c"));
+    await assertFails(give(member, "d"));
+    await assertFails(give(treasurer, "a"));
+    // A day that has ended shows its right answer; the others stay hidden; nobody else's answers yet.
+    await assertSucceeds(getDoc(doc(as(member), `${q}/private/d`)));
+    await assertFails(getDoc(doc(as(member), `${q}/private/a`)));
+    await assertFails(getDoc(doc(as(member), `${q}/private/marks`)));
+    // Results at a set time, now passed: every right answer and everyone's answers; no more answering.
+    await assertSucceeds(updateDoc(doc(as(owner), q), { resultsAt: at(now - hour), ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), `${q}/private/a`)));
+    await assertSucceeds(getDocs(collection(as(member), `${q}/answers`)));
+    await assertFails(give(member, "c"));
   });
 
   it("inventory: keepers record everything; a member holding some gives out, passes on or loses only what they hold (owner, 2026-12-28)", async () => {

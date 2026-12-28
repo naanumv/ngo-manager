@@ -7192,7 +7192,6 @@
     <string name="quiz_back">އަނބުރާ ކުއިޒުތަކަށް</string>
     <string name="quiz_status_draft">ތައްޔާރުކުރެވެނީ، އަދި ނުހުޅުވާ</string>
     <string name="quiz_status_open">ޖަވާބުދިނުމަށް ހުޅުވިފައި</string>
-    <string name="quiz_status_closed">ނިމިފައި، ނަތީޖާ އިޢުލާންކުރެވިއްޖެ</string>
     <string name="quiz_open_for_you">ތިބާއަށް ހުޅުވިފައި</string>
     <string name="quiz_results_heading">ނަތީޖާތައް</string>
     <string name="quiz_all_heading">ހުރިހާ ކުއިޒެއް</string>
@@ -7204,26 +7203,17 @@
     </plurals>
     <string name="quiz_answer_open">ޖަވާބުދީ</string>
     <string name="quiz_result_open">ނަތީޖާ ބަލާލާ</string>
-    <string name="quiz_winner_said">ވަނަ ހޯދީ %1$s</string>
     <string name="quiz_question_of">%2$d ސުވާލުގެ ތެރެއިން %1$d ވަނަ ސުވާލު</string>
     <string name="quiz_answered_so_far">%2$d އަކުން %1$d އަށް ޖަވާބުދެވިއްޖެ</string>
-    <string name="quiz_send">ޖަވާބުތައް ފޮނުވާ</string>
-    <string name="quiz_send_ask">ޖަވާބުތައް މިހާރު ފޮނުވަންވީތޯ؟ ފޮނުވުމަށްފަހު ބަދަލެއް ނުގެނެވޭނެއެވެ.</string>
-    <string name="quiz_send_ask_some">އަދި %1$d ސުވާލަށް ޖަވާބުނުދެއެވެ. އެހެންނަމަވެސް ޖަވާބުތައް ފޮނުވަންވީތޯ؟ ފޮނުވުމަށްފަހު ބަދަލެއް ނުގެނެވޭނެއެވެ.</string>
-    <string name="quiz_send_yes">އާނ، ފޮނުވާ</string>
     <string name="quiz_send_not_yet">އަދި މަޑުކޮށްލާ</string>
-    <string name="quiz_sent_waiting">ތިބާގެ ޖަވާބުތައް ފޮނުވިއްޖެ. ނަތީޖާ ފެންނާނީ ކުއިޒު ނިމުމުންނެވެ.</string>
     <string name="quiz_you_did_not_answer">ތިބާ މި ކުއިޒަށް ޖަވާބެއް ނުދެއެވެ.</string>
     <string name="quiz_fig_your_score">ތިބާގެ މާކްސް</string>
     <string name="quiz_fig_answered">ޖަވާބުދިން ޢަދަދު</string>
     <string name="quiz_fig_questions">ސުވާލުތައް</string>
-    <string name="quiz_fig_best">އެންމެ މަތީ މާކްސް</string>
     <string name="quiz_score_of">%2$d އަކުން %1$d</string>
     <string name="quiz_winners">ވަނަތައް</string>
     <string name="quiz_right_answers">ރަނގަޅު ޖަވާބުތައް</string>
     <string name="quiz_right_is">ރަނގަޅު ޖަވާބު: %1$s.</string>
-    <string name="quiz_you_got_it">ތިބާ ޚިޔާރުކުރީ މި ޖަވާބެވެ.</string>
-    <string name="quiz_you_chose">ތިބާ ޚިޔާރުކުރީ %1$s.</string>
     <string name="quiz_for_everyone">ޖަމްޢިއްޔާގެ އެންމެން</string>
     <string name="quiz_for_chosen">ކަނޑައެޅޭ ކޮމިޓީތަކާއި ޓީމުތައް</string>
     <string name="quiz_for_groups">ޚާއްޞަކުރެވިފައިވަނީ %1$s އަށް</string>
@@ -7236,16 +7226,13 @@
     </plurals>
     <string name="quiz_close_yes">އާނ، ނިންމާލާ</string>
     <string name="quiz_closed">ނިމިއްޖެ. ނަތީޖާއާއި ވަނަތައް އިޢުލާންކުރެވިއްޖެއެވެ.</string>
-    <string name="quiz_ranking">އެންމެންގެ މާކްސްތައް</string>
     <string name="quiz_how_questions_went">ކޮންމެ ސުވާލަކަށް ދެވުނު ޖަވާބުތައް</string>
-    <string name="quiz_question_share">%1$d. %2$s: ރަނގަޅަށް ދިމާކުރީ އިންސައްތައިން %3$d</string>
     <string name="quiz_title">ނަން</string>
     <string name="quiz_about">ކުއިޒާ ބެހޭ މަޢުލޫމާތު</string>
     <string name="quiz_about_help">ސުވާލުތަކުގެ ކުރިން ބުނެދޭ ވާހަކަތައް: ޤަވާޢިދު، އިނާމުތައް، އަދި އެނގެންޖެހޭ ކަންކަން.</string>
     <string name="quiz_who">ޖަވާބުދޭނީ ކޮން ބައެއް</string>
     <string name="quiz_which_groups">ކޮން ކޮމިޓީތަކަކާއި ޓީމުތަކެއް</string>
     <string name="quiz_winners_count">ހޮވާނެ ވަނަތަކުގެ ޢަދަދު</string>
-    <string name="quiz_winners_help">ކުއިޒު ނިމުމުން އިޢުލާންކުރާނެ އެންމެ މަތީ މާކްސްތައް. ވަނައެއް ނުހޮވާނަމަ 0.</string>
     <string name="quiz_question_text">ސުވާލު</string>
     <string name="quiz_options">ޚިޔާރުތައް</string>
     <string name="quiz_right_option">ރަނގަޅު ޚިޔާރު</string>
@@ -7306,4 +7293,9 @@
     <string name="group_messaging_off">ހަމައެކަނި ޖަމްޢިއްޔާއިން ހުއްދަކުރާ ގޮތަށް</string>
     <string name="group_messaging_everyone">މީގައި ހިމެނޭ އެންމެން</string>
     <string name="group_messaging_help">މެސެޖު ލިބޭ ކޮންމެ މީހަކަށްވެސް އަބަދުވެސް ރައްދު ދެވޭނެއެވެ. "ކޮންމެ މީހަކަށްވެސް ލިޔެވޭގޮތް ހެދުން" ގެ ހުއްދަ ލިބިފައިވާ ފަރާތްތަކަށް، މިތަނުން ކޮންމެ ގޮތެއް ޚިޔާރުކޮށްފައި އޮތަސް ކޮންމެ މީހަކަށްވެސް މެސެޖު ލިޔެވޭނެއެވެ.</string>
+    <string name="inventory_count_unit">%1$d %2$s</string>
+    <string name="inventory_holder_line">%1$s: %2$s</string>
+    <string name="notify_message_from">%1$s</string>
+    <string name="notify_chat_in">%1$s</string>
+    <string name="notify_chat_text">%1$s: %2$s</string>
 </resources>

@@ -1,162 +1,327 @@
 package mv.mns.ngo.data
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
+import java.util.Calendar
 import java.util.Date
 
 /**
- * Quizzes (owner, 2026-12-28): a tool of its own, not only for classes. Those given "Make and run quizzes" (a person, a
- * position or a committee, such as a quiz committee) make them, choose who answers (everyone, or chosen committees and
- * teams), open and close them; results, statistics and winners follow. The right answers are kept apart
- * ([QuizSource.key]) and read only by those who run quizzes until the quiz closes, so nobody can look them up while
- * answering.
+ * Quizzes (owner, 2026-12-28): a tool of its own, run by those given "Make and run quizzes" (a person, a position or a
+ * quiz committee). One quiz fits the ways an organisation runs them, chosen in plain words:
+ * - its questions come all at once, or one a day (as BVISM's daily question in Ramazan);
+ * - a question asks to choose one option, to choose all that apply, or to write the answer (written answers are matched
+ *   to the right one, close spellings suggested, and those who run it decide);
+ * - results come out when it is closed, or by themselves at a chosen day and time; with one a day, each day's right
+ *   answer may be shown when that day ends;
+ * - winners are those with the most points, the most answers given, or the most days in a row, for the whole quiz
+ *   and, if chosen, each week;
+ * - those answering give the details asked, filled in from their member record.
+ * The right answers are kept apart and read only by those who run it until they are out; everything is live.
  */
 data class Quiz(
     val id: String,
     val title: String,
     val about: String = "",
     val status: String = DRAFT,
-    /** Everyone in the organisation answers; otherwise the people of [groups] at the time it opened ([emails]). */
     val everyone: Boolean = true,
     val groups: List<String> = emptyList(),
+    /** The chosen committees' people when it opened (the database checks answers against them). */
     val emails: List<String> = emptyList(),
     val questions: List<QuizQuestion> = emptyList(),
-    /** How many winners are named when it closes (0: none). */
+    /** [ALL_AT_ONCE] or [DAILY]. */
+    val schedule: String = ALL_AT_ONCE,
+    /** One a day: the first day (yyyy-MM-dd); question n opens n days later, from the start of the day to its end. */
+    val firstDay: String = "",
+    /** All at once: answers close by themselves at this time (null: when it is closed). */
+    val endsAt: Date? = null,
+    /** Results come out by themselves at this time (null: when it is closed). */
+    val resultsAt: Date? = null,
+    /** One a day: each day's right answer is shown when that day ends. */
+    val revealEach: Boolean = false,
+    /** [BY_POINTS], [BY_ANSWERS] or [BY_STREAK]. */
+    val winnersBy: String = BY_POINTS,
     val winners: Int = 3,
-    /** Once closed: those with the best scores, in order, with their scores; and how many answered. */
-    val results: List<QuizResult> = emptyList(),
-    val answered: Int = 0
+    /** One a day: winners of each week too. */
+    val weekly: Boolean = false,
+    /** Member form fields asked from those answering, filled in from their record. */
+    val ask: List<String> = emptyList(),
+    /** When each question may be answered (question id to its window), worked out when saved. */
+    val windows: Map<String, QuizWindow> = emptyMap()
 ) {
     val points: Int get() = questions.sumOf { it.points }
 
-    /** Whether [email] is asked to answer it. */
-    fun asks(email: String): Boolean = everyone || email in emails
+    fun asks(email: String): Boolean = everyone || email.lowercase() in emails
+
+    /** Whether the results are out at [now]: closed, or its results time passed. */
+    fun resultsOut(now: Date): Boolean = status == CLOSED || (status == OPEN && resultsAt?.let { !now.before(it) } == true)
+
+    /** Whether answers are still taken at [now] (open, and not past its end). */
+    fun takesAnswers(now: Date): Boolean = status == OPEN && endsAt?.let { now.before(it) } != false && !resultsOut(now)
+
+    /** Whether question [q] may be answered at [now]. */
+    fun openFor(q: QuizQuestion, now: Date): Boolean = takesAnswers(now) && windows[q.id]?.let { !now.before(it.from) && now.before(it.to) } != false
+
+    /** Whether question [q]'s right answer may be shown at [now] to those it asked. */
+    fun revealed(q: QuizQuestion, now: Date): Boolean = resultsOut(now) || (revealEach && windows[q.id]?.let { !now.before(it.to) } == true)
 
     companion object {
         const val DRAFT = "draft"
         const val OPEN = "open"
         const val CLOSED = "closed"
+        const val ALL_AT_ONCE = "once"
+        const val DAILY = "daily"
+        const val BY_POINTS = "points"
+        const val BY_ANSWERS = "answers"
+        const val BY_STREAK = "streak"
         const val MOST_QUESTIONS = 100
         const val MOST_OPTIONS = 8
     }
 }
 
-data class QuizQuestion(val text: String, val options: List<String>, val points: Int = 1)
+data class QuizWindow(val from: Date, val to: Date)
 
-data class QuizResult(val name: String, val score: Int)
+/** [kind]: [ONE] option, [MANY] (all that apply) or [WRITTEN]. */
+data class QuizQuestion(val id: String, val text: String, val kind: String = ONE, val options: List<String> = emptyList(), val points: Int = 1) {
+    companion object {
+        const val ONE = "one"
+        const val MANY = "many"
+        const val WRITTEN = "written"
+    }
+}
 
-/** One person's answers: the option chosen for each question (-1: none). */
-data class QuizAnswer(val email: String, val name: String, val choices: List<Int>, val at: Date? = null)
+/** A question's right answer: the right options, or the written answers taken as right. */
+data class QuizKey(val picks: List<Int> = emptyList(), val texts: List<String> = emptyList())
 
-/** Scores, winners and how each question went, worked out from the answers and the right answers. */
+/** One answer given: the options picked, or the words written; when. */
+data class QuizGiven(val picks: List<Int> = emptyList(), val text: String = "", val at: Date? = null)
+
+/** One person's answers, question by question. */
+data class QuizAnswer(val email: String, val name: String, val given: Map<String, QuizGiven>)
+
+/** How a written answer compares with the right ones. */
+enum class Match { RIGHT, CLOSE, DIFFERENT }
+
+data class QuizStanding(val email: String, val name: String, val points: Int, val answered: Int, val streak: Int, val lastAt: Long)
+
 object QuizMath {
-    fun score(quiz: Quiz, key: List<Int>, choices: List<Int>): Int =
-        quiz.questions.indices.sumOf { i -> if (choices.getOrNull(i) != null && choices[i] >= 0 && choices[i] == key.getOrNull(i)) quiz.questions[i].points else 0 }
+    /** Words compared without case, spaces, marks or vowel signs' differences in spacing. */
+    fun normal(s: String): String = s.lowercase().replace(Regex("[\\s\\p{P}]+"), "")
 
-    /** Everyone's score, best first; the same score: who answered first. */
-    fun ranking(quiz: Quiz, key: List<Int>, answers: List<QuizAnswer>): List<Pair<QuizAnswer, Int>> =
-        answers.map { it to score(quiz, key, it.choices) }
-            .sortedWith(compareByDescending<Pair<QuizAnswer, Int>> { it.second }.thenBy { it.first.at?.time ?: Long.MAX_VALUE })
-
-    /** The winners: the first [Quiz.winners] of the ranking with any points. */
-    fun winners(quiz: Quiz, key: List<Int>, answers: List<QuizAnswer>): List<QuizResult> =
-        ranking(quiz, key, answers).filter { it.second > 0 }.take(quiz.winners).map { QuizResult(it.first.name, it.second) }
-
-    /** For each question, how many of those who answered chose the right option (percent, 0 when nobody answered). */
-    fun rightShare(quiz: Quiz, key: List<Int>, answers: List<QuizAnswer>): List<Int> = quiz.questions.indices.map { i ->
-        if (answers.isEmpty()) 0 else answers.count { it.choices.getOrNull(i) == key.getOrNull(i) } * 100 / answers.size
+    /** How [text] compares with the right [texts]: the same, close (a small spelling difference), or different. */
+    fun match(text: String, texts: List<String>): Match {
+        val t = normal(text)
+        if (t.isEmpty()) return Match.DIFFERENT
+        if (texts.any { normal(it) == t }) return Match.RIGHT
+        val close = texts.any { k -> val n = normal(k); n.isNotEmpty() && distance(n, t) <= maxOf(1, n.length / 5) }
+        return if (close) Match.CLOSE else Match.DIFFERENT
     }
 
-    /** The reason a quiz cannot be opened (a text resource), or null: a title, a question, each with two options and its right answer. */
-    fun problem(quiz: Quiz, key: List<Int>): Int? = when {
+    /** Letters to change, add or remove to turn [a] into [b]. */
+    fun distance(a: String, b: String): Int {
+        var prev = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val cur = IntArray(b.length + 1); cur[0] = i
+            for (j in 1..b.length) cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = cur
+        }
+        return prev[b.length]
+    }
+
+    /**
+     * Whether [g] is right: options exactly the right ones; a written answer as decided by those who run it ([marked])
+     * or, until they decide, when it matches a right answer.
+     */
+    fun right(q: QuizQuestion, key: QuizKey?, g: QuizGiven?, marked: Boolean?): Boolean {
+        if (g == null || key == null) return false
+        return when (q.kind) {
+            QuizQuestion.WRITTEN -> marked ?: (match(g.text, key.texts) == Match.RIGHT)
+            else -> g.picks.toSet() == key.picks.toSet() && g.picks.isNotEmpty()
+        }
+    }
+
+    /** Each person's points, answers given and longest run of days answered in a row, over [questions]. */
+    fun standings(quiz: Quiz, questions: List<QuizQuestion>, keys: Map<String, QuizKey>, answers: List<QuizAnswer>,
+                  marks: Map<String, Map<String, Boolean>>): List<QuizStanding> = answers.map { a ->
+        val mine = questions.filter { it.id in a.given }
+        val points = mine.filter { q -> right(q, keys[q.id], a.given[q.id], marks[a.email]?.get(q.id)) }.sumOf { it.points }
+        // Days in a row: questions in their order, one a day.
+        var best = 0; var run = 0
+        questions.forEach { q -> if (q.id in a.given) { run++; best = maxOf(best, run) } else run = 0 }
+        QuizStanding(a.email, a.name, points, mine.size, best, mine.maxOfOrNull { a.given[it.id]?.at?.time ?: 0L } ?: 0L)
+    }
+
+    /** Best first, as the quiz chooses its winners; level: who finished first. */
+    fun ranking(quiz: Quiz, standings: List<QuizStanding>): List<QuizStanding> = standings.sortedWith(
+        compareByDescending<QuizStanding> { when (quiz.winnersBy) { Quiz.BY_ANSWERS -> it.answered; Quiz.BY_STREAK -> it.streak; else -> it.points } }
+            .thenByDescending { it.points }.thenBy { it.lastAt })
+
+    /** The number the winners are chosen by. */
+    fun measure(quiz: Quiz, s: QuizStanding): Int = when (quiz.winnersBy) { Quiz.BY_ANSWERS -> s.answered; Quiz.BY_STREAK -> s.streak; else -> s.points }
+
+    fun winners(quiz: Quiz, ranked: List<QuizStanding>): List<QuizStanding> = ranked.filter { measure(quiz, it) > 0 }.take(quiz.winners)
+
+    /** One a day: the questions week by week (7 days each). */
+    fun weeks(quiz: Quiz): List<List<QuizQuestion>> = if (quiz.schedule != Quiz.DAILY) emptyList() else quiz.questions.chunked(7)
+
+    /** For each question, the share of those who answered it who were right (percent). */
+    fun rightShare(quiz: Quiz, keys: Map<String, QuizKey>, answers: List<QuizAnswer>, marks: Map<String, Map<String, Boolean>>): List<Pair<Int, Int>> =
+        quiz.questions.map { q ->
+            val gave = answers.filter { q.id in it.given }
+            val right = gave.count { a -> right(q, keys[q.id], a.given[q.id], marks[a.email]?.get(q.id)) }
+            gave.size to (if (gave.isEmpty()) 0 else right * 100 / gave.size)
+        }
+
+    /** One a day: question n from the start of [firstDay] + n days to its end, on this phone's clock. */
+    fun dailyWindows(quiz: Quiz): Map<String, QuizWindow> {
+        val start = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(quiz.firstDay) }.getOrNull() ?: return emptyMap()
+        return quiz.questions.mapIndexed { i, q ->
+            val from = Calendar.getInstance().apply { time = start; add(Calendar.DAY_OF_YEAR, i) }
+            val to = (from.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+            q.id to QuizWindow(from.time, to.time)
+        }.toMap()
+    }
+
+    /** The reason it cannot be opened yet (a text resource), or null. */
+    fun problem(quiz: Quiz, keys: Map<String, QuizKey>): Int? = when {
         quiz.title.isBlank() -> mv.mns.ngo.R.string.quiz_title_needed
         quiz.questions.isEmpty() -> mv.mns.ngo.R.string.quiz_question_needed
-        quiz.questions.any { q -> q.text.isBlank() || q.options.count { it.isNotBlank() } < 2 } -> mv.mns.ngo.R.string.quiz_options_needed
-        quiz.questions.indices.any { i -> key.getOrNull(i)?.let { it in quiz.questions[i].options.indices } != true } -> mv.mns.ngo.R.string.quiz_answer_needed
+        quiz.questions.any { it.text.isBlank() || (it.kind != QuizQuestion.WRITTEN && it.options.count(String::isNotBlank) < 2) } -> mv.mns.ngo.R.string.quiz_options_needed
+        quiz.questions.any { q -> val k = keys[q.id]
+            if (q.kind == QuizQuestion.WRITTEN) k?.texts?.any(String::isNotBlank) != true else k?.picks?.let { p -> p.isNotEmpty() && p.all { it in q.options.indices } && (q.kind == QuizQuestion.MANY || p.size == 1) } != true
+        } -> mv.mns.ngo.R.string.quiz_answer_needed
         !quiz.everyone && quiz.groups.isEmpty() -> mv.mns.ngo.R.string.quiz_who_needed
+        quiz.schedule == Quiz.DAILY && quiz.firstDay.isBlank() -> mv.mns.ngo.R.string.quiz_first_day_needed
         else -> null
     }
 }
 
 class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun quizzes(orgId: String) = db.collection("organizations/$orgId/quizzes")
-    private fun keyDoc(orgId: String, id: String) = db.document("organizations/$orgId/quizzes/$id/private/key")
+    private fun keys(orgId: String, id: String) = db.collection("organizations/$orgId/quizzes/$id/private")
     private fun answers(orgId: String, id: String) = db.collection("organizations/$orgId/quizzes/$id/answers")
 
-    /** Every quiz (those who run quizzes). */
     fun watchAll(orgId: String): Flow<Result<List<Quiz>>> = quizzes(orgId).watch { s -> s.documents.map { quizOf(it.id, it.data.orEmpty()) } }
 
-    /** The quizzes this person is asked to answer, open or closed (drafts are never shown to them). */
     fun watchForMe(orgId: String, email: String): Flow<Result<List<Quiz>>> = combine(
         quizzes(orgId).whereEqualTo("everyone", true).whereIn("status", listOf(Quiz.OPEN, Quiz.CLOSED)).watch { s -> s.documents.map { quizOf(it.id, it.data.orEmpty()) } },
-        quizzes(orgId).whereArrayContains("emails", email).watch { s -> s.documents.map { quizOf(it.id, it.data.orEmpty()) } }
+        quizzes(orgId).whereArrayContains("emails", email.lowercase()).watch { s -> s.documents.map { quizOf(it.id, it.data.orEmpty()) } }
     ) { a, b -> runCatching { (a.getOrThrow() + b.getOrThrow().filter { it.status != Quiz.DRAFT }).distinctBy { it.id } } }
 
-    /** The right answers: those who run quizzes, or anyone once it is closed. */
-    fun watchKey(orgId: String, id: String): Flow<Result<List<Int>>> = keyDoc(orgId, id).watch { d ->
-        (d.get("answers") as? List<*>).orEmpty().map { (it as? Number)?.toInt() ?: -1 }
+    /** One quiz, live: a question put right while someone reads it shows at once. */
+    fun watchOne(orgId: String, id: String): Flow<Result<Quiz?>> = quizzes(orgId).document(id).watch { d -> if (d.exists()) quizOf(d.id, d.data.orEmpty()) else null }
+
+    /**
+     * The right answers one may read, live, question by question (each kept in its own record, so a day's answer can be
+     * shown when its day ends while the others stay hidden); also the written answers' decisions ("marks").
+     */
+    fun watchKeys(orgId: String, id: String, questions: List<String>): Flow<Map<String, QuizKey>> {
+        val flows = questions.map { q -> keys(orgId, id).document(q).watch { d -> q to keyOf(d.data.orEmpty()) } }
+        return if (flows.isEmpty()) kotlinx.coroutines.flow.flowOf(emptyMap()) else combine(flows) { parts -> parts.mapNotNull { it.getOrNull() }.toMap() }
+    }
+
+    fun watchMarks(orgId: String, id: String): Flow<Result<Map<String, Map<String, Boolean>>>> = keys(orgId, id).document(MARKS).watch { d ->
+        d.data.orEmpty().filterKeys { it !in STAMPS }.mapNotNull { (email, v) ->
+            (v as? Map<*, *>)?.mapNotNull { (q, r) -> (q as? String)?.let { key -> (r as? Boolean)?.let { key to it } } }?.toMap()?.let { email to it }
+        }.toMap()
     }
 
     fun watchAnswers(orgId: String, id: String): Flow<Result<List<QuizAnswer>>> = answers(orgId, id).watch { s -> s.documents.map { answerOf(it.id, it.data.orEmpty()) } }
 
     fun watchMyAnswer(orgId: String, id: String, email: String): Flow<Result<QuizAnswer?>> =
-        answers(orgId, id).document(email).watch { d -> if (d.exists()) answerOf(d.id, d.data.orEmpty()) else null }
+        answers(orgId, id).document(email.lowercase()).watch { d -> if (d.exists()) answerOf(d.id, d.data.orEmpty()) else null }
 
-    /** Saves a quiz being made (always a draft here) with its right answers apart. */
-    suspend fun save(orgId: String, quiz: Quiz, key: List<Int>, actor: Actor): Pair<ActionResult, String> = try {
+    /** Saves the quiz and its right answers; its windows worked out again. Open quizzes may be put right too. */
+    suspend fun save(orgId: String, quiz: Quiz, keyOf: Map<String, QuizKey>, actor: Actor): Pair<ActionResult, String> = try {
         val ref = if (quiz.id.isEmpty()) quizzes(orgId).document() else quizzes(orgId).document(quiz.id)
+        val windows = if (quiz.schedule == Quiz.DAILY) QuizMath.dailyWindows(quiz) else emptyMap()
         db.batch().apply {
-            set(ref, fields(quiz.copy(status = Quiz.DRAFT, emails = emptyList()), actor))
-            set(keyDoc(orgId, ref.id), mapOf("answers" to key, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            set(ref, fields(quiz.copy(windows = windows), actor, new = quiz.id.isEmpty()), com.google.firebase.firestore.SetOptions.merge())
+            quiz.questions.forEach { q ->
+                val k = keyOf[q.id] ?: QuizKey()
+                set(keys(orgId, ref.id).document(q.id), mapOf("picks" to k.picks, "texts" to k.texts.map(String::trim).filter(String::isNotEmpty),
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            }
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "quiz.saved", quiz.title.trim()))
         }.commit().await()
         ActionResult.Done to ref.id
     } catch (e: Exception) { ActionResult.Problem(messageForDatabaseError(e)) to quiz.id }
 
-    /** Opens it to [emails] (the chosen committees' people now; none when it is for everyone). */
     suspend fun open(orgId: String, quiz: Quiz, emails: List<String>, actor: Actor): ActionResult = attempt {
         db.batch().apply {
-            update(quizzes(orgId).document(quiz.id), mapOf("status" to Quiz.OPEN, "emails" to emails.distinct().take(2000),
+            update(quizzes(orgId).document(quiz.id), mapOf("status" to Quiz.OPEN, "everyone" to quiz.everyone, "emails" to emails.map(String::lowercase).distinct().take(2000),
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "quiz.opened", quiz.title))
         }.commit().await()
     }
 
-    /** Closes it with its results: the winners and how many answered, for everyone it asked. */
-    suspend fun close(orgId: String, quiz: Quiz, results: List<QuizResult>, answered: Int, actor: Actor): ActionResult = attempt {
+    /** Closes it: no more answers, and the results are out for everyone it asked. */
+    suspend fun close(orgId: String, quiz: Quiz, actor: Actor): ActionResult = attempt {
         db.batch().apply {
-            update(quizzes(orgId).document(quiz.id), mapOf("status" to Quiz.CLOSED, "answered" to answered,
-                "results" to results.map { mapOf("name" to it.name, "score" to it.score) }, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            update(quizzes(orgId).document(quiz.id), mapOf("status" to Quiz.CLOSED, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "quiz.closed", quiz.title))
         }.commit().await()
     }
 
-    /** Sends one's answers, once. */
-    suspend fun answer(orgId: String, quiz: Quiz, choices: List<Int>, name: String, actor: Actor): ActionResult = attempt {
-        answers(orgId, quiz.id).document(actor.email).set(mapOf("name" to name.trim().take(200), "choices" to choices,
-            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+    /** A written answer decided right or wrong by those who run it. */
+    suspend fun mark(orgId: String, quiz: String, email: String, question: String, right: Boolean, actor: Actor): ActionResult = attempt {
+        keys(orgId, quiz).document(MARKS).set(mapOf(email to mapOf(question to right), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),
+            com.google.firebase.firestore.SetOptions.merge()).await()
     }
 
-    private fun fields(q: Quiz, actor: Actor) = hashMapOf<String, Any>(
-        "title" to q.title.trim(), "about" to q.about.trim(), "status" to q.status, "everyone" to q.everyone, "groups" to q.groups,
-        "emails" to q.emails, "winners" to q.winners, "results" to emptyList<Any>(), "answered" to 0,
-        "questions" to q.questions.map { mapOf("text" to it.text.trim(), "options" to it.options.map(String::trim).filter(String::isNotEmpty), "points" to it.points) },
-        "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+    /** One answer, once: the database takes it only while that question is open. */
+    suspend fun answer(orgId: String, quiz: Quiz, question: QuizQuestion, given: QuizGiven, name: String, details: Map<String, String>?, actor: Actor): ActionResult = attempt {
+        val ref = answers(orgId, quiz.id).document(actor.email.lowercase())
+        db.batch().apply {
+            set(ref, mapOf("name" to name.trim().take(200), "last" to question.id,
+                "given" to mapOf(question.id to mapOf("picks" to given.picks, "text" to given.text.trim().take(1000), "at" to FieldValue.serverTimestamp())),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), com.google.firebase.firestore.SetOptions.merge())
+            details?.let { set(ref.collection("private").document("details"), mapOf("values" to it, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())) }
+        }.commit().await()
+    }
+
+    private fun fields(q: Quiz, actor: Actor, new: Boolean) = hashMapOf<String, Any?>(
+        "title" to q.title.trim(), "about" to q.about.trim(), "everyone" to q.everyone, "groups" to q.groups,
+        "questions" to q.questions.map { mapOf("id" to it.id, "text" to it.text.trim(), "kind" to it.kind,
+            "options" to it.options.map(String::trim).filter(String::isNotEmpty), "points" to it.points) },
+        "qids" to q.questions.map { it.id }, "schedule" to q.schedule, "firstDay" to q.firstDay,
+        "endsAt" to q.endsAt?.let { Timestamp(it) }, "resultsAt" to q.resultsAt?.let { Timestamp(it) }, "revealEach" to q.revealEach,
+        "winnersBy" to q.winnersBy, "winners" to q.winners, "weekly" to q.weekly, "ask" to q.ask,
+        "windows" to q.windows.mapValues { (_, w) -> mapOf("from" to Timestamp(w.from), "to" to Timestamp(w.to)) },
+        "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+    ).apply { if (new) { put("status", Quiz.DRAFT); put("emails", emptyList<String>()) } }
 
     private fun quizOf(id: String, d: Map<String, Any?>) = Quiz(
         id = id, title = d["title"] as? String ?: "", about = d["about"] as? String ?: "", status = d["status"] as? String ?: Quiz.DRAFT,
-        everyone = d["everyone"] as? Boolean ?: true, groups = (d["groups"] as? List<*>).orEmpty().filterIsInstance<String>(),
-        emails = (d["emails"] as? List<*>).orEmpty().filterIsInstance<String>(), winners = (d["winners"] as? Number)?.toInt() ?: 3,
-        questions = (d["questions"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let { m ->
-            QuizQuestion(m["text"] as? String ?: "", (m["options"] as? List<*>).orEmpty().filterIsInstance<String>(), (m["points"] as? Number)?.toInt() ?: 1) } },
-        results = (d["results"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let { m -> QuizResult(m["name"] as? String ?: "", (m["score"] as? Number)?.toInt() ?: 0) } },
-        answered = (d["answered"] as? Number)?.toInt() ?: 0)
+        everyone = d["everyone"] as? Boolean ?: true, groups = strings(d["groups"]), emails = strings(d["emails"]),
+        questions = (d["questions"] as? List<*>).orEmpty().mapIndexedNotNull { i, it -> (it as? Map<*, *>)?.let { m ->
+            QuizQuestion(m["id"] as? String ?: "q$i", m["text"] as? String ?: "", m["kind"] as? String ?: QuizQuestion.ONE, strings(m["options"]),
+                (m["points"] as? Number)?.toInt() ?: 1) } },
+        schedule = d["schedule"] as? String ?: Quiz.ALL_AT_ONCE, firstDay = d["firstDay"] as? String ?: "",
+        endsAt = (d["endsAt"] as? Timestamp)?.toDate(), resultsAt = (d["resultsAt"] as? Timestamp)?.toDate(), revealEach = d["revealEach"] == true,
+        winnersBy = d["winnersBy"] as? String ?: Quiz.BY_POINTS, winners = (d["winners"] as? Number)?.toInt() ?: 3, weekly = d["weekly"] == true,
+        ask = strings(d["ask"]),
+        windows = (d["windows"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> val m = v as? Map<*, *>
+            val from = (m?.get("from") as? Timestamp)?.toDate(); val to = (m?.get("to") as? Timestamp)?.toDate()
+            if (k is String && from != null && to != null) k to QuizWindow(from, to) else null }.toMap())
+
+    private fun keyOf(d: Map<String, Any?>) = QuizKey((d["picks"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() }, strings(d["texts"]))
 
     private fun answerOf(id: String, d: Map<String, Any?>) = QuizAnswer(id, d["name"] as? String ?: "",
-        (d["choices"] as? List<*>).orEmpty().map { (it as? Number)?.toInt() ?: -1 }, (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate())
+        (d["given"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> val m = v as? Map<*, *> ?: return@mapNotNull null
+            (k as? String)?.let { it to QuizGiven((m["picks"] as? List<*>).orEmpty().mapNotNull { p -> (p as? Number)?.toInt() }, m["text"] as? String ?: "",
+                (m["at"] as? Timestamp)?.toDate()) } }.toMap())
+
+    private fun strings(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<String>()
 
     private suspend fun attempt(block: suspend () -> Unit): ActionResult = try { block(); ActionResult.Done } catch (e: Exception) { ActionResult.Problem(messageForDatabaseError(e)) }
+
+    companion object {
+        /** The record of written answers' decisions, beside the right answers. */
+        const val MARKS = "marks"
+        private val STAMPS = setOf("updatedBy", "updatedAt")
+    }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,43 +26,61 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupsSource
+import mv.mns.ngo.data.Match
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Quiz
 import mv.mns.ngo.data.QuizAnswer
+import mv.mns.ngo.data.QuizGiven
+import mv.mns.ngo.data.QuizKey
 import mv.mns.ngo.data.QuizMath
 import mv.mns.ngo.data.QuizQuestion
 import mv.mns.ngo.data.QuizSource
+import mv.mns.ngo.data.QuizStanding
+import mv.mns.ngo.data.SelfServiceSource
+import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.RadioChoices
+import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.TimeChoice
 import mv.mns.ngo.ui.spoken
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private sealed interface Place {
     data object List : Place
     data class Run(val id: String) : Place
     data class Edit(val id: String) : Place
     data class Answer(val id: String) : Place
+    data class Results(val id: String) : Place
+    data class Check(val id: String) : Place
 }
 
 /**
- * Quizzes (owner, 2026-12-28): everyone answers the quizzes that ask them and sees their score and the winners once a
- * quiz closes; those given "Make and run quizzes" make them, choose who answers, open and close them, and read every
- * result.
+ * Quizzes (owner, 2026-12-28): everyone answers what asks them, question by question as each opens, and sees the right
+ * answers, their score and the winners once they are out; those who run quizzes make them in a few plain choices, open
+ * and close them, check written answers and read every result. Every page is live and follows the clock, so a question
+ * opening or closing, a fix to a question, or results coming out show at once.
  */
 @Composable
 fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: () -> Unit,
@@ -73,86 +93,105 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
     LaunchedEffect(orgId) { source.watchForMe(orgId, actor.email).collect { r -> mine = r.getOrNull() ?: mine.orEmpty() } }
     LaunchedEffect(orgId, runs) { if (runs) source.watchAll(orgId).collect { r -> r.getOrNull()?.let { all = it } } }
     LaunchedEffect(orgId, runs) { if (runs) groupsSource.watchList(orgId).collect { r -> r.getOrNull()?.let { groups = it.filter { g -> !g.closed } } } }
+    // The clock, so what opens, closes or comes out at a time shows without leaving the page.
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) { while (true) { delay(15_000); now = Date() } }
     var place by remember { mutableStateOf<Place>(Place.List) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     val scope = rememberCoroutineScope()
     fun go(to: Place) { notice = null; place = to }
-    fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit = {}) {
+    fun run(success: Int, action: suspend () -> ActionResult) {
         busy = true; notice = null
         scope.launch {
-            when (val r = action()) {
-                ActionResult.Done -> { then(); notice = Notice(success, isError = false) }
-                is ActionResult.Problem -> notice = Notice(r.message)
+            notice = when (val r = action()) {
+                ActionResult.Done -> Notice(success, isError = false)
+                is ActionResult.Problem -> Notice(r.message)
             }
-            busy = false
+            busy = false; now = Date()
         }
     }
-    val quizOf = { id: String -> all.firstOrNull { it.id == id } ?: mine?.firstOrNull { it.id == id } }
+    val listed = { id: String -> all.firstOrNull { it.id == id } ?: mine?.firstOrNull { it.id == id } }
 
     when (val shown = place) {
         Place.List -> {
             BackHandler(onBack = onBack)
-            QuizListPage(mine, all, runs, actor.email, notice, returnTo,
-                onOpen = { q -> returnTo = q.id; go(if (runs) Place.Run(q.id) else Place.Answer(q.id)) },
-                onAnswer = { q -> returnTo = q.id; go(Place.Answer(q.id)) },
+            QuizListPage(mine, all, runs, now, notice, returnTo,
+                onOpen = { q -> returnTo = q.id; go(if (runs) Place.Run(q.id) else if (q.resultsOut(now)) Place.Results(q.id) else Place.Answer(q.id)) },
+                onAnswer = { q -> returnTo = "a-${q.id}"; go(if (q.resultsOut(now)) Place.Results(q.id) else Place.Answer(q.id)) },
                 onMake = { returnTo = MAKE; go(Place.Edit("")) },
                 onBack = onBack)
         }
-        is Place.Answer -> {
-            BackHandler { returnTo = shown.id; go(Place.List) }
-            val quiz = quizOf(shown.id) ?: run { LaunchedEffect(Unit) { go(Place.List) }; return }
-            var my by remember(shown.id) { mutableStateOf<QuizAnswer?>(null) }
-            var known by remember(shown.id) { mutableStateOf(false) }
-            var key by remember(shown.id) { mutableStateOf<List<Int>?>(null) }
-            LaunchedEffect(shown.id) { source.watchMyAnswer(orgId, shown.id, actor.email).collect { r -> r.getOrNull().let { my = it; known = r.isSuccess } } }
-            LaunchedEffect(shown.id, quiz.status) { if (quiz.status == Quiz.CLOSED || runs) source.watchKey(orgId, shown.id).collect { r -> r.getOrNull()?.let { key = it } } }
-            if (!known) return
-            if (my != null || quiz.status == Quiz.CLOSED) QuizResultPage(quiz, my, key.takeIf { quiz.status == Quiz.CLOSED }, notice, onBack = { returnTo = shown.id; go(Place.List) })
-            else AnswerPage(quiz, busy, notice,
-                onSend = { choices -> run(R.string.quiz_sent_waiting, { source.answer(orgId, quiz, choices, myName, actor) }) },
-                onBack = { returnTo = shown.id; go(Place.List) })
-        }
-        is Place.Run -> {
-            BackHandler { returnTo = shown.id; go(Place.List) }
-            val quiz = quizOf(shown.id) ?: run { LaunchedEffect(Unit) { go(Place.List) }; return }
-            var answers by remember(shown.id) { mutableStateOf<List<QuizAnswer>>(emptyList()) }
-            var key by remember(shown.id) { mutableStateOf<List<Int>>(emptyList()) }
-            LaunchedEffect(shown.id) { source.watchAnswers(orgId, shown.id).collect { r -> r.getOrNull()?.let { answers = it } } }
-            LaunchedEffect(shown.id) { source.watchKey(orgId, shown.id).collect { r -> r.getOrNull()?.let { key = it } } }
-            QuizRunPage(quiz, answers, key, groups, actor.email, busy, notice, returnTo,
-                onChange = { returnTo = CHANGE; go(Place.Edit(quiz.id)) },
-                onOpenIt = {
-                    val chosen = groups.filter { it.id in quiz.groups }
-                    val everyone = quiz.everyone || chosen.any { it.allMembers }
-                    val emails = if (everyone) emptyList() else chosen.flatMap { g -> g.people.mapNotNull { it.email?.trim()?.lowercase()?.ifBlank { null } } }.distinct()
-                    run(R.string.quiz_opened, { source.open(orgId, quiz.copy(everyone = everyone), emails, actor) })
-                },
-                onClose = { run(R.string.quiz_closed, { source.close(orgId, quiz, QuizMath.winners(quiz, key, answers), answers.size, actor) }) },
-                onAnswerIt = { returnTo = ANSWER; go(Place.Answer(quiz.id)) },
-                onBack = { returnTo = shown.id; go(Place.List) })
-        }
         is Place.Edit -> {
-            val before = quizOf(shown.id)
-            var key by remember(shown.id) { mutableStateOf<List<Int>?>(if (before == null) emptyList() else null) }
-            LaunchedEffect(shown.id) { if (before != null) source.watchKey(orgId, shown.id).collect { r -> key = r.getOrNull() ?: emptyList() } }
+            val before = listed(shown.id)
+            var keys by remember(shown.id) { mutableStateOf<Map<String, QuizKey>?>(if (before == null) emptyMap() else null) }
+            LaunchedEffect(shown.id) { if (before != null) source.watchKeys(orgId, shown.id, before.questions.map { it.id }).collect { keys = it } }
+            var formFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+            LaunchedEffect(orgId) { PeopleSource().watchForm(orgId).collect { r -> r.getOrNull()?.let { f -> formFields = f.fields.filter { !it.retired }.map { it.id to it.label } } } }
             val back = { if (before == null) go(Place.List) else go(Place.Run(before.id)) }
             BackHandler { back() }
-            val startKey = key ?: return
-            QuizFormPage(before, startKey, groups, busy, notice,
-                onSave = { quiz, answers ->
+            val startKeys = keys ?: return
+            QuizFormPage(before, startKeys, groups, formFields, busy, notice,
+                onSave = { quiz, k ->
                     busy = true; notice = null
                     scope.launch {
-                        val (result, id) = source.save(orgId, quiz, answers, actor)
+                        val (result, id) = source.save(orgId, quiz, k, actor)
                         busy = false
                         when (result) {
-                            ActionResult.Done -> { notice = Notice(R.string.quiz_saved, isError = false); returnTo = null; place = Place.Run(id) }
+                            ActionResult.Done -> { place = Place.Run(id); returnTo = null; notice = Notice(R.string.quiz_saved, isError = false) }
                             is ActionResult.Problem -> notice = Notice(result.message)
                         }
                     }
                 },
                 onBack = back)
+        }
+        else -> {
+            val id = when (shown) { is Place.Answer -> shown.id; is Place.Results -> shown.id; is Place.Run -> shown.id; is Place.Check -> shown.id; else -> "" }
+            // The quiz itself, live: a question put right while it is read shows at once.
+            var quiz by remember(id) { mutableStateOf(listed(id)) }
+            LaunchedEffect(id) { source.watchOne(orgId, id).collect { r -> r.getOrNull()?.let { quiz = it } } }
+            val q = quiz ?: run { LaunchedEffect(Unit) { go(Place.List) }; return }
+            // The right answers one may read now (more come as days end or results come out).
+            var keys by remember(id) { mutableStateOf<Map<String, QuizKey>>(emptyMap()) }
+            val unlocks = q.questions.count { q.revealed(it, now) }
+            LaunchedEffect(id, q.questions.map { it.id }, unlocks) { source.watchKeys(orgId, id, q.questions.map { it.id }).collect { keys = it } }
+            val seesAll = runs || q.resultsOut(now)
+            var marks by remember(id) { mutableStateOf<Map<String, Map<String, Boolean>>>(emptyMap()) }
+            LaunchedEffect(id, seesAll) { if (seesAll) source.watchMarks(orgId, id).collect { r -> r.getOrNull()?.let { marks = it } } }
+            var answers by remember(id) { mutableStateOf<List<QuizAnswer>>(emptyList()) }
+            LaunchedEffect(id, seesAll) { if (seesAll) source.watchAnswers(orgId, id).collect { r -> r.getOrNull()?.let { answers = it } } }
+            var my by remember(id) { mutableStateOf<QuizAnswer?>(null) }
+            var myKnown by remember(id) { mutableStateOf(false) }
+            LaunchedEffect(id) { source.watchMyAnswer(orgId, id, actor.email).collect { r -> my = r.getOrNull(); myKnown = true } }
+            val back = { returnTo = if (runs) id else "a-$id"; go(if (runs && shown !is Place.Run) Place.Run(id) else Place.List) }
+            BackHandler { back() }
+            when (shown) {
+                is Place.Answer -> {
+                    val details = rememberDetailsAsked(membership, actor, q.ask)
+                    if (!myKnown) return
+                    AnswerPage(q, my, keys, now, details, busy, notice,
+                        onSend = { question, given, values -> run(R.string.quiz_answer_sent) { source.answer(orgId, q, question, given, myName, values, actor) } },
+                        onResults = { go(Place.Results(id)) }, onBack = back)
+                }
+                is Place.Results -> QuizResultsPage(q, keys, answers, marks, my, actor.email.lowercase(), now, onBack = back)
+                is Place.Check -> CheckWrittenPage(q, keys, answers, marks, busy, notice,
+                    onMark = { email, question, right -> run(R.string.quiz_marked) { source.mark(orgId, q.id, email, question, right, actor) } },
+                    onBack = { returnTo = CHECK; go(Place.Run(id)) })
+                else -> QuizRunPage(q, answers, keys, marks, groups, actor.email, now, busy, notice, returnTo,
+                    onChange = { returnTo = CHANGE; go(Place.Edit(q.id)) },
+                    onOpenIt = {
+                        val chosen = groups.filter { it.id in q.groups }
+                        val everyone = q.everyone || chosen.any { it.allMembers }
+                        val emails = if (everyone) emptyList() else chosen.flatMap { g -> g.people.mapNotNull { it.email?.trim()?.lowercase()?.ifBlank { null } } }.distinct()
+                        run(R.string.quiz_opened) { source.open(orgId, q.copy(everyone = everyone), emails, actor) }
+                    },
+                    onClose = { run(R.string.quiz_closed) { source.close(orgId, q, actor) } },
+                    onAnswerIt = { returnTo = ANSWER; go(Place.Answer(q.id)) },
+                    onResults = { returnTo = RESULTS; go(Place.Results(q.id)) },
+                    onCheck = { returnTo = CHECK; go(Place.Check(q.id)) },
+                    onBack = { returnTo = q.id; go(Place.List) })
+            }
         }
     }
 }
@@ -160,139 +199,260 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
 private const val MAKE = "make"
 private const val CHANGE = "change"
 private const val ANSWER = "answer"
+private const val RESULTS = "results"
+private const val CHECK = "check"
+
+/** The details a quiz asks for: (field, label, what this person's record says), live. */
+@Composable
+private fun rememberDetailsAsked(membership: Membership, actor: Actor, ask: List<String>): List<Triple<String, String, String>> {
+    var labels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var values by remember { mutableStateOf<Map<String, Any>>(emptyMap()) }
+    var memberId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(membership.orgId, ask.isEmpty()) {
+        if (ask.isNotEmpty()) PeopleSource().watchForm(membership.orgId).collect { r -> r.getOrNull()?.let { f -> labels = f.fields.associate { it.id to it.label } } }
+    }
+    LaunchedEffect(membership.orgId, ask.isEmpty()) {
+        if (ask.isNotEmpty()) SelfServiceSource().watchMyMember(membership.orgId, actor.email).collect { r -> memberId = r.getOrNull() }
+    }
+    val id = memberId
+    if (id != null) LaunchedEffect(id) { SelfServiceSource().watchMyRecord(membership.orgId, id).collect { r -> r.getOrNull()?.let { values = it.second } } }
+    return ask.map { f -> Triple(f, labels[f] ?: f, values[f]?.toString().orEmpty()) }
+}
 
 @Composable
 private fun QuizHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
-/** A quiz's state in words. */
+internal fun dayShown(d: Date): String = Dates.shown(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(d))
+internal fun timeShown(d: Date): String = Dates.shown(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(d)) + ", " + SimpleDateFormat("HH:mm", Locale.ROOT).format(d)
+
+/** Where a quiz stands, in a few words ([my]: the questions this person has answered). */
 @Composable
-internal fun statusSaid(q: Quiz): String = stringResource(when (q.status) {
-    Quiz.OPEN -> R.string.quiz_status_open
-    Quiz.CLOSED -> R.string.quiz_status_closed
-    else -> R.string.quiz_status_draft
-})
+internal fun quizSaid(q: Quiz, now: Date, my: Set<String> = emptySet()): String = when {
+    q.status == Quiz.DRAFT -> stringResource(R.string.quiz_status_draft)
+    q.resultsOut(now) -> stringResource(R.string.quiz_status_results)
+    !q.takesAnswers(now) -> q.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) } ?: stringResource(R.string.quiz_status_ended)
+    q.schedule == Quiz.DAILY -> {
+        val today = q.questions.firstOrNull { q.openFor(it, now) }
+        val next = q.questions.mapNotNull { q.windows[it.id]?.from }.filter { it.after(now) }.minOrNull()
+        when {
+            today != null && today.id !in my -> stringResource(R.string.quiz_today_waiting)
+            today != null -> stringResource(R.string.quiz_today_done)
+            next != null -> stringResource(R.string.quiz_next_on, dayShown(next))
+            else -> stringResource(R.string.quiz_status_open)
+        }
+    }
+    else -> listOfNotNull(pluralStringResource(R.plurals.quiz_questions_count, q.questions.size, q.questions.size),
+        q.endsAt?.let { stringResource(R.string.quiz_until, timeShown(it)) }).joinToString(". ")
+}
 
 @Composable
-internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, email: String, notice: Notice?, returnTo: String?,
+internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now: Date, notice: Notice?, returnTo: String?,
                           onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
     val forMe = mine.orEmpty()
-    val toAnswer = forMe.filter { it.status == Quiz.OPEN }
-    val closed = forMe.filter { it.status == Quiz.CLOSED }
+    val toAnswer = forMe.filter { it.status == Quiz.OPEN && !it.resultsOut(now) }
+    val out = forMe.filter { it.resultsOut(now) }
     ClassicPage(top = { QuizHeading(stringResource(R.string.quizzes_heading)) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
         if (runs) add(ClassicRow.Action(MAKE, stringResource(R.string.quiz_make), ClassicRow.FILLED, onClick = onMake))
         if (mine == null) add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
         if (toAnswer.isNotEmpty()) {
             add(ClassicRow.Heading("h-open", stringResource(R.string.quiz_open_for_you)))
-            toAnswer.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, pluralStringResource(R.plurals.quiz_questions_count, q.questions.size, q.questions.size),
-                stringResource(R.string.quiz_answer_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
+            toAnswer.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, quizSaid(q, now), stringResource(R.string.quiz_answer_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
         }
-        if (closed.isNotEmpty()) {
-            add(ClassicRow.Heading("h-closed", stringResource(R.string.quiz_results_heading)))
-            closed.forEach { q -> add(ClassicRow.Item("r-${q.id}", q.title, q.results.firstOrNull()?.let { stringResource(R.string.quiz_winner_said, it.name) }
-                ?: statusSaid(q), stringResource(R.string.quiz_result_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
+        if (out.isNotEmpty()) {
+            add(ClassicRow.Heading("h-out", stringResource(R.string.quiz_results_heading)))
+            out.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, stringResource(R.string.quiz_status_results), stringResource(R.string.quiz_result_open),
+                R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
         }
         if (mine != null && forMe.isEmpty() && !runs) add(ClassicRow.Line("none", stringResource(R.string.quiz_none_for_you), tone = ClassicRow.EMPTY))
         if (runs) {
             add(ClassicRow.Heading("h-all", stringResource(R.string.quiz_all_heading)))
             if (all.isEmpty()) add(ClassicRow.Line("none-all", stringResource(R.string.quiz_none_made), tone = ClassicRow.EMPTY))
             all.sortedWith(compareBy<Quiz> { listOf(Quiz.OPEN, Quiz.DRAFT, Quiz.CLOSED).indexOf(it.status) }.thenBy { it.title.lowercase() }).forEach { q ->
-                add(ClassicRow.Item(q.id, q.title, listOf(statusSaid(q), pluralStringResource(R.plurals.quiz_questions_count, q.questions.size, q.questions.size))
-                    .joinToString(". "), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
+                add(ClassicRow.Item(q.id, q.title, quizSaid(q, now), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
             }
         }
         add(ClassicRow.Action("back", stringResource(R.string.menu_close), ClassicRow.QUIET, onClick = onBack))
     }, focusId = returnTo)
 }
 
+/** An answer given, in words: the options picked, or what was written. */
+internal fun givenSaid(q: QuizQuestion, g: QuizGiven): String =
+    if (q.kind == QuizQuestion.WRITTEN) g.text else g.picks.mapNotNull { q.options.getOrNull(it) }.joinToString(", ")
+
+internal fun keySaid(q: QuizQuestion, k: QuizKey): String =
+    if (q.kind == QuizQuestion.WRITTEN) k.texts.firstOrNull().orEmpty() else k.picks.mapNotNull { q.options.getOrNull(it) }.joinToString(", ")
+
 /**
- * Answering: every question with its options as one choice each, how many are answered so far, and sending once, after
- * saying it cannot be changed.
+ * Answering (owner, 2026-12-28: easy for anyone): the details asked first, filled in from one's record; then each
+ * question open now, sent one by one; those sent say what one answered and, once shown, whether it was right; what
+ * comes later says how many and when. A question that closes while one is on it says so at once.
  */
 @Composable
-internal fun AnswerPage(quiz: Quiz, busy: Boolean, notice: Notice?, onSend: (List<Int>) -> Unit, onBack: () -> Unit) {
-    val choices = remember(quiz.id) { mutableStateListOf<Int>().apply { repeat(quiz.questions.size) { add(-1) } } }
-    var confirming by remember { mutableStateOf(false) }
-    val done = choices.count { it >= 0 }
+internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>, now: Date, details: List<Triple<String, String, String>>,
+                        busy: Boolean, notice: Notice?, onSend: (QuizQuestion, QuizGiven, Map<String, String>?) -> Unit,
+                        onResults: () -> Unit, onBack: () -> Unit) {
+    val picks = remember(quiz.id) { mutableStateMapOf<String, Set<Int>>() }
+    val texts = remember(quiz.id) { mutableStateMapOf<String, String>() }
+    val detailValues = remember(quiz.id) { mutableStateMapOf<String, String>() }
+    val given = my?.given.orEmpty()
+    val needsDetails = details.isNotEmpty() && my == null
+    val total = quiz.questions.size
     Page(top = { QuizHeading(quiz.title) }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
-        if (quiz.about.isNotBlank()) Text(quiz.about, style = MaterialTheme.typography.bodyLarge)
-        quiz.questions.forEachIndexed { i, q ->
-            SectionTitle(stringResource(R.string.quiz_question_of, i + 1, quiz.questions.size))
-            RadioChoices(q.text, q.options.mapIndexed { j, o -> j.toString() to o }, choices[i].takeIf { it >= 0 }?.toString(), enabled = !busy) {
-                choices[i] = it.toInt(); confirming = false
+        if (quiz.about.isNotBlank()) Text(quiz.about, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        StatusText(stringResource(R.string.quiz_answered_so_far, given.size, total) + ". " + quizSaid(quiz, now, given.keys), isError = false)
+        if (quiz.resultsOut(now)) Button(onClick = onResults, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_see_results)) }
+        if (needsDetails && quiz.takesAnswers(now)) {
+            SectionTitle(stringResource(R.string.quiz_your_details))
+            Section {
+                details.forEachIndexed { i, (id, label, fromRecord) ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TextInput(detailValues[id] ?: fromRecord, { detailValues[id] = it.take(300) }, label)
+                }
             }
         }
-        StatusText(stringResource(R.string.quiz_answered_so_far, done, quiz.questions.size), isError = false)
-        if (!confirming) Button(onClick = { confirming = true }, enabled = !busy && done > 0, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.quiz_send))
-        } else {
-            StatusText(if (done < quiz.questions.size) stringResource(R.string.quiz_send_ask_some, quiz.questions.size - done) else stringResource(R.string.quiz_send_ask), isError = false)
-            Button(onClick = { onSend(choices.toList()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_send_yes)) }
-            OutlinedButton(onClick = { confirming = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_send_not_yet)) }
+        quiz.questions.forEachIndexed { i, q ->
+            val mine = given[q.id]
+            val opens = quiz.windows[q.id]?.from
+            val isOpen = quiz.openFor(q, now)
+            // Questions still to come are counted once below, not shown.
+            if (mine == null && !isOpen && opens != null && opens.after(now)) return@forEachIndexed
+            SectionTitle(stringResource(R.string.quiz_question_of, i + 1, total) + (if (quiz.schedule == Quiz.DAILY && opens != null) ". " + dayShown(opens) else ""))
+            Section {
+                Text(q.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                when {
+                    mine != null -> {
+                        val k = keys[q.id]
+                        StatusText(stringResource(R.string.quiz_your_answer, givenSaid(q, mine)), isError = false, Modifier.padding(horizontal = 16.dp))
+                        if (k != null && quiz.revealed(q, now)) {
+                            val right = QuizMath.right(q, k, mine, null)
+                            StatusText(stringResource(R.string.quiz_right_is, keySaid(q, k)) + " " +
+                                stringResource(if (right) R.string.quiz_you_were_right else R.string.quiz_you_were_not_right), isError = !right, Modifier.padding(16.dp))
+                        } else StatusText(stringResource(R.string.quiz_answer_kept), isError = false, Modifier.padding(16.dp))
+                    }
+                    !isOpen -> StatusText(stringResource(R.string.quiz_time_up), isError = true, Modifier.padding(16.dp))
+                    else -> {
+                        when (q.kind) {
+                            QuizQuestion.WRITTEN -> TextInput(texts[q.id].orEmpty(), { texts[q.id] = it.take(1000) }, stringResource(R.string.quiz_write_answer))
+                            QuizQuestion.MANY -> {
+                                Text(stringResource(R.string.quiz_choose_all), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
+                                q.options.forEachIndexed { j, o ->
+                                    CheckRow(o, null, j in picks[q.id].orEmpty(), enabled = !busy) { on -> picks[q.id] = picks[q.id].orEmpty().let { if (on) it + j else it - j } }
+                                }
+                            }
+                            else -> RadioChoices(stringResource(R.string.quiz_choose_one), q.options.mapIndexed { j, o -> j.toString() to o },
+                                picks[q.id]?.firstOrNull()?.toString(), enabled = !busy) { picks[q.id] = setOf(it.toInt()) }
+                        }
+                        val ready = if (q.kind == QuizQuestion.WRITTEN) texts[q.id].orEmpty().isNotBlank() else picks[q.id].orEmpty().isNotEmpty()
+                        val detailsReady = !needsDetails || details.all { (id, _, rec) -> (detailValues[id] ?: rec).isNotBlank() }
+                        if (!detailsReady) StatusText(stringResource(R.string.quiz_details_first), isError = false, Modifier.padding(horizontal = 16.dp))
+                        Button(onClick = {
+                            val g = QuizGiven(picks[q.id].orEmpty().sorted(), texts[q.id].orEmpty())
+                            onSend(q, g, if (needsDetails) details.associate { (id, _, rec) -> id to (detailValues[id] ?: rec).trim() } else null)
+                        }, enabled = !busy && ready && detailsReady, modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.quiz_send_answer))
+                        }
+                        Text(stringResource(R.string.quiz_once_only), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+                    }
+                }
+            }
         }
+        val later = quiz.questions.count { given[it.id] == null && quiz.windows[it.id]?.from?.after(now) == true }
+        if (later > 0) StatusText(pluralStringResource(R.plurals.quiz_more_later, later, later), isError = false)
         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_back)) }
     }
 }
 
-/** One's own result: sent and waiting, or once closed, one's score, the winners and each question with the right answer. */
+/**
+ * The results, once out (and always for those who run it): one's own score and place, the winners of the whole quiz
+ * and, if chosen, of each week, chosen as the quiz says (points, answers given, or days in a row), and the right answers.
+ */
 @Composable
-internal fun QuizResultPage(quiz: Quiz, my: QuizAnswer?, key: List<Int>?, notice: Notice?, onBack: () -> Unit) {
+internal fun QuizResultsPage(quiz: Quiz, keys: Map<String, QuizKey>, answers: List<QuizAnswer>, marks: Map<String, Map<String, Boolean>>,
+                             my: QuizAnswer?, me: String, now: Date, onBack: () -> Unit) {
+    val all = QuizMath.ranking(quiz, QuizMath.standings(quiz, quiz.questions, keys, answers, marks))
+    val place = all.indexOfFirst { it.email == me }
+    val winnersTitle = stringResource(R.string.quiz_winners)
+    val weekTitles = QuizMath.weeks(quiz).indices.map { stringResource(R.string.quiz_week_winners, it + 1) }
+    val said = all.associate { it.email to measureSaid(quiz, it) }
+    val weekSaid = if (quiz.weekly) QuizMath.weeks(quiz).map { qs -> QuizMath.ranking(quiz, QuizMath.standings(quiz, qs, keys, answers, marks)).let { r -> r to r.associate { it.email to measureSaid(quiz, it) } } } else emptyList()
     ClassicPage(top = { QuizHeading(quiz.title) }, rows = buildList {
-        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
-        when {
-            quiz.status != Quiz.CLOSED -> add(ClassicRow.Line("sent", stringResource(R.string.quiz_sent_waiting), tone = ClassicRow.GOOD, live = true))
-            my == null -> add(ClassicRow.Line("not-answered", stringResource(R.string.quiz_you_did_not_answer), tone = ClassicRow.EMPTY))
-            key != null -> add(ClassicRow.Figures("score", listOf(
-                ClassicRow.Figure(stringResource(R.string.quiz_fig_your_score), stringResource(R.string.quiz_score_of, QuizMath.score(quiz, key, my.choices), quiz.points)),
-                ClassicRow.Figure(stringResource(R.string.quiz_fig_answered), quiz.answered.toString()))))
+        if (!quiz.resultsOut(now)) add(ClassicRow.Line("not-out", quiz.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) }
+            ?: stringResource(R.string.quiz_results_when_closed), tone = ClassicRow.WAIT))
+        val mineStanding = all.getOrNull(place)
+        add(ClassicRow.Figures("figures", listOfNotNull(
+            mineStanding?.let { ClassicRow.Figure(stringResource(R.string.quiz_fig_your_score), stringResource(R.string.quiz_score_of, it.points, quiz.points)) },
+            if (place >= 0) ClassicRow.Figure(stringResource(R.string.quiz_fig_your_place), (place + 1).toString()) else null,
+            ClassicRow.Figure(stringResource(R.string.quiz_fig_answered), answers.size.toString()))))
+        if (my == null && quiz.asks(me)) add(ClassicRow.Line("not-answered", stringResource(R.string.quiz_you_did_not_answer), tone = ClassicRow.EMPTY))
+        add(ClassicRow.Line("by", stringResource(when (quiz.winnersBy) {
+            Quiz.BY_ANSWERS -> R.string.quiz_winners_by_answers_said
+            Quiz.BY_STREAK -> R.string.quiz_winners_by_streak_said
+            else -> R.string.quiz_winners_by_points_said
+        })))
+        fun winnersOf(id: String, title: String, ranked: List<QuizStanding>, words: Map<String, String>) {
+            val w = QuizMath.winners(quiz, ranked)
+            if (w.isEmpty()) return
+            add(ClassicRow.Heading(id, title))
+            w.forEachIndexed { i, s -> add(ClassicRow.Line("$id-$i", "${i + 1}. ${s.name.ifBlank { s.email }}: ${words[s.email].orEmpty()}", tone = if (i == 0) ClassicRow.GOOD else ClassicRow.PLAIN)) }
         }
-        if (quiz.status == Quiz.CLOSED && quiz.results.isNotEmpty()) {
-            add(ClassicRow.Heading("h-winners", stringResource(R.string.quiz_winners)))
-            quiz.results.forEachIndexed { i, r -> add(ClassicRow.Line("w-$i", stringResource(R.string.quiz_place_line, i + 1, r.name, r.score), tone = if (i == 0) ClassicRow.GOOD else ClassicRow.PLAIN)) }
-        }
-        if (quiz.status == Quiz.CLOSED && key != null) {
-            add(ClassicRow.Heading("h-answers", stringResource(R.string.quiz_right_answers)))
-            quiz.questions.forEachIndexed { i, q ->
-                val right = q.options.getOrNull(key.getOrNull(i) ?: -1).orEmpty()
-                val chose = my?.choices?.getOrNull(i)?.let { q.options.getOrNull(it) }
-                add(ClassicRow.Line("q-$i", "${i + 1}. ${q.text} " + stringResource(R.string.quiz_right_is, right) +
-                    (chose?.let { " " + stringResource(if (it == right) R.string.quiz_you_got_it else R.string.quiz_you_chose, it) } ?: ""),
-                    tone = when { chose == null -> ClassicRow.PLAIN; chose == right -> ClassicRow.GOOD; else -> ClassicRow.WARN }))
-            }
+        winnersOf("h-winners", winnersTitle, all, said)
+        weekSaid.forEachIndexed { w, (ranked, words) -> winnersOf("h-week-$w", weekTitles[w], ranked, words) }
+        add(ClassicRow.Heading("h-answers", stringResource(R.string.quiz_right_answers)))
+        quiz.questions.forEachIndexed { i, q ->
+            val k = keys[q.id]
+            val mine = my?.given?.get(q.id)
+            val right = mine != null && QuizMath.right(q, k, mine, marks[me]?.get(q.id))
+            add(ClassicRow.Line("q-${q.id}", "${i + 1}. ${q.text} " + (k?.let { stringResource(R.string.quiz_right_is, keySaid(q, it)) } ?: "") +
+                (mine?.let { " " + stringResource(R.string.quiz_you_answered, givenSaid(q, it)) } ?: ""),
+                tone = when { mine == null -> ClassicRow.PLAIN; right -> ClassicRow.GOOD; else -> ClassicRow.WARN }))
         }
         add(ClassicRow.Action("back", stringResource(R.string.quiz_back), ClassicRow.QUIET, onClick = onBack))
     })
 }
 
-/** For those who run quizzes: a quiz's state and figures, opening and closing it, and every result once answered. */
 @Composable
-internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, key: List<Int>, groups: List<Group>, myEmail: String, busy: Boolean, notice: Notice?, returnTo: String?,
-                         onChange: () -> Unit, onOpenIt: () -> Unit, onClose: () -> Unit, onAnswerIt: () -> Unit, onBack: () -> Unit) {
+private fun measureSaid(quiz: Quiz, s: QuizStanding): String = when (quiz.winnersBy) {
+    Quiz.BY_ANSWERS -> pluralStringResource(R.plurals.quiz_answers_given, s.answered, s.answered)
+    Quiz.BY_STREAK -> pluralStringResource(R.plurals.quiz_days_in_a_row, s.streak, s.streak)
+    else -> pluralStringResource(R.plurals.quiz_points_said, s.points, s.points)
+}
+
+/** For those who run it: where it stands, its figures, and what to do next, one main button at a time. */
+@Composable
+internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, keys: Map<String, QuizKey>, marks: Map<String, Map<String, Boolean>>, groups: List<Group>,
+                         myEmail: String, now: Date, busy: Boolean, notice: Notice?, returnTo: String?,
+                         onChange: () -> Unit, onOpenIt: () -> Unit, onClose: () -> Unit, onAnswerIt: () -> Unit,
+                         onResults: () -> Unit, onCheck: () -> Unit, onBack: () -> Unit) {
     var closing by remember { mutableStateOf(false) }
-    val ranking = QuizMath.ranking(quiz, key, answers)
+    val toCheck = writtenToCheck(quiz, keys, answers, marks)
     ClassicPage(top = { QuizHeading(quiz.title) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
         if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
-        add(ClassicRow.Line("status", statusSaid(quiz), tone = when (quiz.status) { Quiz.OPEN -> ClassicRow.WAIT; Quiz.CLOSED -> ClassicRow.GOOD; else -> ClassicRow.PLAIN }))
+        add(ClassicRow.Line("status", quizSaid(quiz, now), tone = when {
+            quiz.resultsOut(now) -> ClassicRow.GOOD; quiz.status == Quiz.OPEN -> ClassicRow.WAIT; else -> ClassicRow.PLAIN }, live = true))
         add(ClassicRow.Figures("figures", listOf(
             ClassicRow.Figure(stringResource(R.string.quiz_fig_questions), quiz.questions.size.toString()),
             ClassicRow.Figure(stringResource(R.string.quiz_fig_answered), answers.size.toString()),
-            ClassicRow.Figure(stringResource(R.string.quiz_fig_best), ranking.firstOrNull()?.second?.let { stringResource(R.string.quiz_score_of, it, quiz.points) } ?: "-"))))
+            ClassicRow.Figure(stringResource(R.string.quiz_fig_to_check), toCheck.toString()))))
         add(ClassicRow.Line("who", if (quiz.everyone) stringResource(R.string.quiz_for_everyone)
             else stringResource(R.string.quiz_for_groups, groups.filter { it.id in quiz.groups }.joinToString(", ") { it.name })))
-        val problem = QuizMath.problem(quiz, key)
+        add(ClassicRow.Line("how", stringResource(if (quiz.schedule == Quiz.DAILY) R.string.quiz_runs_daily else R.string.quiz_runs_once) +
+            (if (quiz.schedule == Quiz.DAILY && quiz.firstDay.isNotBlank()) ". " + stringResource(R.string.quiz_from_day, Dates.shown(quiz.firstDay)) else "") +
+            ". " + (quiz.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed))))
+        val problem = QuizMath.problem(quiz, keys)
         when (quiz.status) {
             Quiz.DRAFT -> {
-                problem?.let { add(ClassicRow.Line("problem", stringResource(it), tone = ClassicRow.WARN)) }
+                problem?.let { add(ClassicRow.Line("problem", stringResource(R.string.quiz_draft_until, stringResource(it)), tone = ClassicRow.WARN)) }
                 add(ClassicRow.Action("open-it", stringResource(R.string.quiz_open_it), ClassicRow.FILLED, enabled = !busy && problem == null, onClick = onOpenIt))
-                add(ClassicRow.Action(CHANGE, stringResource(R.string.quiz_change), enabled = !busy, onClick = onChange))
             }
             Quiz.OPEN -> {
-                if (quiz.asks(myEmail)) add(ClassicRow.Action(ANSWER, stringResource(R.string.quiz_answer_open), onClick = onAnswerIt))
+                if (quiz.asks(myEmail) && quiz.takesAnswers(now)) add(ClassicRow.Action(ANSWER, stringResource(R.string.quiz_answer_open), ClassicRow.FILLED, onClick = onAnswerIt))
                 if (!closing) add(ClassicRow.Action("close", stringResource(R.string.quiz_close), ClassicRow.REMOVES, enabled = !busy) { closing = true })
                 else {
                     add(ClassicRow.Line("close-ask", pluralStringResource(R.plurals.quiz_close_ask, answers.size, answers.size), live = true))
@@ -301,72 +461,195 @@ internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, key: List<Int>, 
                 }
             }
         }
-        if (ranking.isNotEmpty()) {
-            add(ClassicRow.Heading("h-ranking", stringResource(R.string.quiz_ranking)))
-            ranking.forEachIndexed { i, (a, score) -> add(ClassicRow.Line("rank-${a.email}", stringResource(R.string.quiz_place_line, i + 1, a.name.ifBlank { a.email }, score),
-                tone = if (i < quiz.winners && score > 0) ClassicRow.GOOD else ClassicRow.PLAIN)) }
+        if (toCheck > 0) add(ClassicRow.Action(CHECK, pluralStringResource(R.plurals.quiz_check_written, toCheck, toCheck), enabled = !busy, onClick = onCheck))
+        if (answers.isNotEmpty()) {
+            add(ClassicRow.Action(RESULTS, stringResource(R.string.quiz_see_results), onClick = onResults))
             add(ClassicRow.Heading("h-questions", stringResource(R.string.quiz_how_questions_went)))
-            QuizMath.rightShare(quiz, key, answers).forEachIndexed { i, share ->
-                add(ClassicRow.Line("share-$i", stringResource(R.string.quiz_question_share, i + 1, quiz.questions[i].text, share)))
+            QuizMath.rightShare(quiz, keys, answers, marks).forEachIndexed { i, (gave, share) ->
+                add(ClassicRow.Line("share-$i", stringResource(R.string.quiz_question_went, i + 1, quiz.questions[i].text, gave, share)))
             }
         }
+        if (quiz.status != Quiz.CLOSED) add(ClassicRow.Action(CHANGE, stringResource(R.string.quiz_change), ClassicRow.QUIET, enabled = !busy, onClick = onChange))
         add(ClassicRow.Action("back", stringResource(R.string.quiz_back), ClassicRow.QUIET, onClick = onBack))
     }, focusId = returnTo)
 }
 
+/** Written answers not decided yet that do not plainly match: those who run it decide them. */
+internal fun writtenToCheck(quiz: Quiz, keys: Map<String, QuizKey>, answers: List<QuizAnswer>, marks: Map<String, Map<String, Boolean>>): Int =
+    quiz.questions.filter { it.kind == QuizQuestion.WRITTEN }.sumOf { q ->
+        answers.count { a -> a.given[q.id]?.let { g -> marks[a.email]?.get(q.id) == null && QuizMath.match(g.text, keys[q.id]?.texts.orEmpty()) != Match.RIGHT } == true }
+    }
+
 /**
- * Making or changing a quiz: its title, what it is about, who answers, how many winners, and its questions, each with
- * its options (one a line), the right one and its points.
+ * Checking written answers: each one not plainly matching, with what the app thinks (close to the right answer, a
+ * spelling difference, or different), decided Right or Not right in one tap.
  */
 @Composable
-internal fun QuizFormPage(before: Quiz?, startKey: List<Int>, groups: List<Group>, busy: Boolean, notice: Notice?,
-                          onSave: (Quiz, List<Int>) -> Unit, onBack: () -> Unit) {
+internal fun CheckWrittenPage(quiz: Quiz, keys: Map<String, QuizKey>, answers: List<QuizAnswer>, marks: Map<String, Map<String, Boolean>>,
+                              busy: Boolean, notice: Notice?, onMark: (String, String, Boolean) -> Unit, onBack: () -> Unit) {
+    val closeLabel = stringResource(R.string.quiz_looks_close)
+    val differentLabel = stringResource(R.string.quiz_looks_different)
+    val rightLabel = stringResource(R.string.quiz_mark_right)
+    val wrongLabel = stringResource(R.string.quiz_mark_wrong)
+    val rightIs = quiz.questions.associate { q -> q.id to stringResource(R.string.quiz_right_is, keys[q.id]?.texts.orEmpty().joinToString(", ")) }
+    ClassicPage(top = { QuizHeading(stringResource(R.string.quiz_check_heading)) }, rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
+        var any = false
+        quiz.questions.forEachIndexed { i, q ->
+            if (q.kind != QuizQuestion.WRITTEN) return@forEachIndexed
+            val k = keys[q.id]?.texts.orEmpty()
+            val waiting = answers.mapNotNull { a -> a.given[q.id]?.let { a to it } }
+                .filter { (a, g) -> marks[a.email]?.get(q.id) == null && QuizMath.match(g.text, k) != Match.RIGHT }
+            if (waiting.isEmpty()) return@forEachIndexed
+            any = true
+            add(ClassicRow.Heading("h-${q.id}", "${i + 1}. ${q.text}"))
+            add(ClassicRow.Line("k-${q.id}", rightIs[q.id].orEmpty()))
+            waiting.forEach { (a, g) ->
+                val close = QuizMath.match(g.text, k) == Match.CLOSE
+                add(ClassicRow.Line("a-${q.id}-${a.email}", "${a.name.ifBlank { a.email }}: ${g.text}", label = if (close) closeLabel else differentLabel,
+                    tone = if (close) ClassicRow.WAIT else ClassicRow.PLAIN))
+                add(ClassicRow.Chips("c-${q.id}-${a.email}", listOf(
+                    ClassicRow.Chip("right-${q.id}-${a.email}", rightLabel, R.drawable.ic_tone_good) { if (!busy) onMark(a.email, q.id, true) },
+                    ClassicRow.Chip("wrong-${q.id}-${a.email}", wrongLabel, R.drawable.ic_tone_warn) { if (!busy) onMark(a.email, q.id, false) })))
+            }
+        }
+        if (!any) add(ClassicRow.Line("none", stringResource(R.string.quiz_nothing_to_check), tone = ClassicRow.GOOD, live = true))
+        add(ClassicRow.Action("back", stringResource(R.string.quiz_back_to_quiz), ClassicRow.QUIET, onClick = onBack))
+    })
+}
+
+/**
+ * Making or changing a quiz, in plain steps: what it is, who answers, how the questions come, the questions, when the
+ * results come out, how winners are chosen, and the details asked. Saved as it is; opening waits until it is complete.
+ */
+@Composable
+internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups: List<Group>, formFields: List<Pair<String, String>>, busy: Boolean,
+                          notice: Notice?, onSave: (Quiz, Map<String, QuizKey>) -> Unit, onBack: () -> Unit) {
+    val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.ROOT) }
     var title by rememberSaveable { mutableStateOf(before?.title.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(before?.about.orEmpty()) }
     var everyone by rememberSaveable { mutableStateOf(before?.everyone ?: true) }
     var chosen by rememberSaveable { mutableStateOf(before?.groups.orEmpty().toSet()) }
+    var schedule by rememberSaveable { mutableStateOf(before?.schedule ?: Quiz.ALL_AT_ONCE) }
+    var firstDay by rememberSaveable { mutableStateOf(before?.firstDay.orEmpty()) }
+    var endsDay by rememberSaveable { mutableStateOf(before?.endsAt?.let { dayFmt.format(it) }.orEmpty()) }
+    var endsTime by rememberSaveable { mutableStateOf(before?.endsAt?.let { timeFmt.format(it) } ?: "23:59") }
+    var resultsWhen by rememberSaveable { mutableStateOf(if (before?.resultsAt != null) AT_TIME else WHEN_CLOSED) }
+    var resultsDay by rememberSaveable { mutableStateOf(before?.resultsAt?.let { dayFmt.format(it) }.orEmpty()) }
+    var resultsTime by rememberSaveable { mutableStateOf(before?.resultsAt?.let { timeFmt.format(it) } ?: "20:00") }
+    var revealEach by rememberSaveable { mutableStateOf(before?.revealEach ?: true) }
+    var winnersBy by rememberSaveable { mutableStateOf(before?.winnersBy ?: Quiz.BY_POINTS) }
     var winnersText by rememberSaveable { mutableStateOf((before?.winners ?: 3).toString()) }
-    val texts = remember { mutableStateListOf<String>().apply { addAll(before?.questions?.map { it.text } ?: listOf("")) } }
-    val options = remember { mutableStateListOf<String>().apply { addAll(before?.questions?.map { it.options.joinToString("\n") } ?: listOf("")) } }
-    val rights = remember { mutableStateListOf<Int>().apply { addAll(before?.questions?.indices?.map { startKey.getOrElse(it) { -1 } } ?: listOf(-1)) } }
-    val points = remember { mutableStateListOf<String>().apply { addAll(before?.questions?.map { it.points.toString() } ?: listOf("1")) } }
+    var weekly by rememberSaveable { mutableStateOf(before?.weekly ?: false) }
+    var ask by rememberSaveable { mutableStateOf(before?.ask.orEmpty().toSet()) }
+    val ids = remember { mutableStateListOf<String>().apply { addAll(before?.questions?.map { it.id }?.ifEmpty { null } ?: listOf(newId())) } }
+    val texts = remember { mutableStateMapOf<String, String>().apply { before?.questions?.forEach { put(it.id, it.text) } } }
+    val kinds = remember { mutableStateMapOf<String, String>().apply { before?.questions?.forEach { put(it.id, it.kind) } } }
+    val options = remember { mutableStateMapOf<String, String>().apply { before?.questions?.forEach { put(it.id, it.options.joinToString("\n")) } } }
+    val points = remember { mutableStateMapOf<String, String>().apply { before?.questions?.forEach { put(it.id, it.points.toString()) } } }
+    val rightPicks = remember { mutableStateMapOf<String, Set<Int>>().apply { startKeys.forEach { (k, v) -> put(k, v.picks.toSet()) } } }
+    val rightTexts = remember { mutableStateMapOf<String, String>().apply { startKeys.forEach { (k, v) -> put(k, v.texts.joinToString("\n")) } } }
     var tried by remember { mutableStateOf(false) }
+    // Once open, its questions stay (answers to them would be lost); new ones may be added and removed.
+    val fixed = before?.takeIf { it.status != Quiz.DRAFT }?.questions?.map { it.id }?.toSet().orEmpty()
+    fun at(day: String, time: String): Date? = runCatching { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).parse("$day ${time.ifBlank { "00:00" }}") }.getOrNull()
     fun quiz() = (before ?: Quiz("", "")).copy(title = title.trim(), about = about.trim(), everyone = everyone, groups = if (everyone) emptyList() else chosen.toList(),
-        winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
-        questions = texts.indices.map { i -> QuizQuestion(texts[i].trim(), options[i].lines().map(String::trim).filter(String::isNotEmpty).take(Quiz.MOST_OPTIONS),
-            points[i].toIntOrNull()?.coerceIn(1, 100) ?: 1) })
-    val problem = QuizMath.problem(quiz(), rights.toList())
+        schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "",
+        endsAt = if (schedule == Quiz.ALL_AT_ONCE && endsDay.isNotBlank()) at(endsDay, endsTime) else null,
+        resultsAt = if (resultsWhen == AT_TIME && resultsDay.isNotBlank()) at(resultsDay, resultsTime) else null,
+        revealEach = schedule == Quiz.DAILY && revealEach, winnersBy = winnersBy, winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
+        weekly = schedule == Quiz.DAILY && weekly, ask = ask.toList(),
+        questions = ids.map { id ->
+            val kind = kinds[id] ?: QuizQuestion.ONE
+            QuizQuestion(id, texts[id].orEmpty().trim(), kind,
+                if (kind == QuizQuestion.WRITTEN) emptyList() else options[id].orEmpty().lines().map(String::trim).filter(String::isNotEmpty).take(Quiz.MOST_OPTIONS),
+                points[id]?.toIntOrNull()?.coerceIn(1, 100) ?: 1)
+        })
+    fun keys() = ids.associateWith { id ->
+        val kind = kinds[id] ?: QuizQuestion.ONE
+        if (kind == QuizQuestion.WRITTEN) QuizKey(texts = rightTexts[id].orEmpty().lines().map(String::trim).filter(String::isNotEmpty))
+        else QuizKey(picks = rightPicks[id].orEmpty().sorted().let { if (kind == QuizQuestion.ONE) it.take(1) else it })
+    }
+    val problem = QuizMath.problem(quiz(), keys())
     Page(top = { QuizHeading(stringResource(if (before == null) R.string.quiz_make else R.string.quiz_change)) }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
+        SectionTitle(stringResource(R.string.quiz_step_what))
         TextInput(title, { title = it.take(200) }, stringResource(R.string.quiz_title))
         TextInput(about, { about = it.take(4000) }, stringResource(R.string.quiz_about), help = stringResource(R.string.quiz_about_help), kind = InputKind.Lines)
+        SectionTitle(stringResource(R.string.quiz_who))
         RadioChoices(stringResource(R.string.quiz_who), listOf(EVERYONE to stringResource(R.string.quiz_for_everyone), SOME to stringResource(R.string.quiz_for_chosen)),
             if (everyone) EVERYONE else SOME) { everyone = it == EVERYONE }
         if (!everyone) MultiDropDownChoice(stringResource(R.string.quiz_which_groups), groups.map { it.id to it.name }, chosen) { chosen = it }
-        TextInput(winnersText, { winnersText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_winners_count), kind = InputKind.Number,
-            help = stringResource(R.string.quiz_winners_help))
-        texts.indices.forEach { i ->
-            SectionTitle(stringResource(R.string.quiz_question_of, i + 1, texts.size))
-            TextInput(texts[i], { texts[i] = it.take(500) }, stringResource(R.string.quiz_question_text))
-            TextInput(options[i], { options[i] = it.take(2000) }, stringResource(R.string.quiz_options), help = stringResource(R.string.quiz_options_help), kind = InputKind.Lines)
-            val opts = options[i].lines().map(String::trim).filter(String::isNotEmpty)
-            if (opts.size >= 2) DropDownChoice(stringResource(R.string.quiz_right_option), opts.mapIndexed { j, o -> j.toString() to o }, rights[i].takeIf { it in opts.indices }?.toString()) { rights[i] = it.toInt() }
-            TextInput(points[i], { points[i] = it.filter(Char::isDigit).take(3) }, stringResource(R.string.quiz_points), kind = InputKind.Number)
-            if (texts.size > 1) TextButton(onClick = { texts.removeAt(i); options.removeAt(i); rights.removeAt(i); points.removeAt(i) }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_remove_question, i + 1)) }
+        SectionTitle(stringResource(R.string.quiz_step_how))
+        RadioChoices(stringResource(R.string.quiz_step_how), listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_daily)), schedule) { schedule = it }
+        if (schedule == Quiz.DAILY) {
+            DateChoice(stringResource(R.string.quiz_first_day), firstDay.ifBlank { null }) { firstDay = it.orEmpty() }
+            Text(stringResource(R.string.quiz_daily_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        } else {
+            DateChoice(stringResource(R.string.quiz_ends_day), endsDay.ifBlank { null }) { endsDay = it.orEmpty() }
+            if (endsDay.isNotBlank()) TimeChoice(stringResource(R.string.quiz_ends_time), endsTime) { endsTime = it ?: "23:59" }
         }
-        if (texts.size < Quiz.MOST_QUESTIONS) OutlinedButton(onClick = { texts.add(""); options.add(""); rights.add(-1); points.add("1") }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_add_question)) }
-        // Saved as a draft whatever is missing; opening it waits until it is complete.
+        ids.toList().forEachIndexed { i, id ->
+            val kind = kinds[id] ?: QuizQuestion.ONE
+            SectionTitle(stringResource(R.string.quiz_question_of, i + 1, ids.size))
+            TextInput(texts[id].orEmpty(), { texts[id] = it.take(500) }, stringResource(R.string.quiz_question_text))
+            DropDownChoice(stringResource(R.string.quiz_answered_how), listOf(QuizQuestion.ONE to stringResource(R.string.quiz_kind_one),
+                QuizQuestion.MANY to stringResource(R.string.quiz_kind_many), QuizQuestion.WRITTEN to stringResource(R.string.quiz_kind_written)), kind) { kinds[id] = it }
+            if (kind == QuizQuestion.WRITTEN) {
+                TextInput(rightTexts[id].orEmpty(), { rightTexts[id] = it.take(1000) }, stringResource(R.string.quiz_right_written),
+                    help = stringResource(R.string.quiz_right_written_help), kind = InputKind.Lines)
+            } else {
+                TextInput(options[id].orEmpty(), { options[id] = it.take(2000) }, stringResource(R.string.quiz_options), help = stringResource(R.string.quiz_options_lines), kind = InputKind.Lines)
+                val opts = options[id].orEmpty().lines().map(String::trim).filter(String::isNotEmpty)
+                if (opts.size >= 2) {
+                    if (kind == QuizQuestion.MANY) {
+                        Text(stringResource(R.string.quiz_right_options), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 4.dp))
+                        Section { opts.forEachIndexed { j, o -> CheckRow(o, null, j in rightPicks[id].orEmpty()) { on -> rightPicks[id] = rightPicks[id].orEmpty().let { if (on) it + j else it - j } } } }
+                    } else DropDownChoice(stringResource(R.string.quiz_right_option), opts.mapIndexed { j, o -> j.toString() to o },
+                        rightPicks[id]?.firstOrNull()?.takeIf { it in opts.indices }?.toString()) { rightPicks[id] = setOf(it.toInt()) }
+                }
+            }
+            TextInput(points[id] ?: "1", { points[id] = it.filter(Char::isDigit).take(3) }, stringResource(R.string.quiz_points), kind = InputKind.Number)
+            if (ids.size > 1 && id !in fixed) TextButton(onClick = { ids.remove(id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.quiz_remove_question, i + 1))
+            }
+        }
+        if (ids.size < Quiz.MOST_QUESTIONS) OutlinedButton(onClick = { ids.add(newId()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.quiz_add_question))
+        }
+        SectionTitle(stringResource(R.string.quiz_step_results))
+        RadioChoices(stringResource(R.string.quiz_step_results), listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
+            AT_TIME to stringResource(R.string.quiz_results_at_choice)), resultsWhen) { resultsWhen = it }
+        if (resultsWhen == AT_TIME) {
+            DateChoice(stringResource(R.string.quiz_results_day), resultsDay.ifBlank { null }) { resultsDay = it.orEmpty() }
+            TimeChoice(stringResource(R.string.quiz_results_time), resultsTime) { resultsTime = it ?: "20:00" }
+        }
+        if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_reveal_each), stringResource(R.string.quiz_reveal_each_help), revealEach) { revealEach = it }
+        SectionTitle(stringResource(R.string.quiz_step_winners))
+        DropDownChoice(stringResource(R.string.quiz_winners_by), listOf(Quiz.BY_POINTS to stringResource(R.string.quiz_by_points),
+            Quiz.BY_ANSWERS to stringResource(R.string.quiz_by_answers), Quiz.BY_STREAK to stringResource(R.string.quiz_by_streak)), winnersBy) { winnersBy = it }
+        TextInput(winnersText, { winnersText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_winners_count), kind = InputKind.Number,
+            help = stringResource(R.string.quiz_winners_count_help))
+        if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_weekly), stringResource(R.string.quiz_weekly_help), weekly) { weekly = it }
+        if (formFields.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.quiz_step_details))
+            MultiDropDownChoice(stringResource(R.string.quiz_details_asked), formFields, ask) { ask = it }
+            Text(stringResource(R.string.quiz_details_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        }
         if (tried && title.isBlank()) StatusText(stringResource(R.string.quiz_title_needed), isError = true)
         problem?.takeIf { title.isNotBlank() }?.let { StatusText(stringResource(R.string.quiz_draft_until, stringResource(it)), isError = false) }
-        Button(onClick = { tried = true; if (title.isNotBlank()) onSave(quiz(), rights.toList()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Button(onClick = { tried = true; if (title.isNotBlank()) onSave(quiz(), keys()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.quiz_save))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }
 
+private fun newId(): String = java.util.UUID.randomUUID().toString().take(8)
+
 private const val EVERYONE = "everyone"
 private const val SOME = "some"
+private const val WHEN_CLOSED = "closed"
+private const val AT_TIME = "time"
 private const val QUIZ_COLOUR = 0xFF7B3FA0.toInt()

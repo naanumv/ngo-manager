@@ -7112,7 +7112,7 @@
         <item quantity="one">%1$s, kept by %2$d</item>
         <item quantity="other">%1$s, kept by %2$d</item>
     </plurals>
-    <string name="inventory_count_unit" translatable="false">%1$d %2$s</string>
+    <string name="inventory_count_unit">%1$d %2$s</string>
     <string name="inventory_serial_said">Number: %1$s</string>
     <string name="inventory_receive">Record what was received</string>
     <string name="inventory_give">Give out</string>
@@ -7120,7 +7120,7 @@
     <string name="inventory_lose">Lost, damaged or used up</string>
     <string name="inventory_count_right">Put a count right</string>
     <string name="inventory_holders">Who keeps them</string>
-    <string name="inventory_holder_line" translatable="false">%1$s: %2$s</string>
+    <string name="inventory_holder_line">%1$s: %2$s</string>
     <string name="inventory_moves">Every movement</string>
     <string name="inventory_moves_yours">Your movements</string>
     <string name="inventory_no_moves">Nothing recorded yet.</string>
@@ -7204,7 +7204,6 @@
     <string name="quiz_back">Back to Quizzes</string>
     <string name="quiz_status_draft">Being made, not open yet</string>
     <string name="quiz_status_open">Open for answers</string>
-    <string name="quiz_status_closed">Closed, results out</string>
     <string name="quiz_open_for_you">Open for you</string>
     <string name="quiz_results_heading">Results</string>
     <string name="quiz_all_heading">Every quiz</string>
@@ -7216,27 +7215,17 @@
     </plurals>
     <string name="quiz_answer_open">Answer it</string>
     <string name="quiz_result_open">See the result</string>
-    <string name="quiz_winner_said">Won by %1$s</string>
     <string name="quiz_question_of">Question %1$d of %2$d</string>
     <string name="quiz_answered_so_far">Answered %1$d of %2$d</string>
-    <string name="quiz_send">Send my answers</string>
-    <string name="quiz_send_ask">Send your answers now? They cannot be changed after.</string>
-    <string name="quiz_send_ask_some">%1$d not answered yet. Send your answers anyway? They cannot be changed after.</string>
-    <string name="quiz_send_yes">Yes, send them</string>
     <string name="quiz_send_not_yet">Not yet</string>
-    <string name="quiz_sent_waiting">Your answers are sent. The results come when the quiz closes.</string>
     <string name="quiz_you_did_not_answer">You did not answer this quiz.</string>
     <string name="quiz_fig_your_score">Your score</string>
     <string name="quiz_fig_answered">Answered</string>
     <string name="quiz_fig_questions">Questions</string>
-    <string name="quiz_fig_best">Best score</string>
     <string name="quiz_score_of">%1$d of %2$d</string>
     <string name="quiz_winners">Winners</string>
-    <string name="quiz_place_line" translatable="false">%1$d. %2$s: %3$d</string>
     <string name="quiz_right_answers">The right answers</string>
     <string name="quiz_right_is">The right answer: %1$s.</string>
-    <string name="quiz_you_got_it">You chose it.</string>
-    <string name="quiz_you_chose">You chose %1$s.</string>
     <string name="quiz_for_everyone">Everyone in the organisation</string>
     <string name="quiz_for_chosen">Chosen committees and teams</string>
     <string name="quiz_for_groups">For %1$s</string>
@@ -7249,19 +7238,15 @@
     </plurals>
     <string name="quiz_close_yes">Yes, close it</string>
     <string name="quiz_closed">Closed. The results and winners are out.</string>
-    <string name="quiz_ranking">Everyone\'s score</string>
     <string name="quiz_how_questions_went">How each question went</string>
-    <string name="quiz_question_share">%1$d. %2$s: %3$d percent right</string>
     <string name="quiz_title">Title</string>
     <string name="quiz_about">What it is about</string>
     <string name="quiz_about_help">Said before the questions: the rules, the prizes, anything to know.</string>
     <string name="quiz_who">Who answers it</string>
     <string name="quiz_which_groups">Which committees and teams</string>
     <string name="quiz_winners_count">How many winners</string>
-    <string name="quiz_winners_help">The best scores named when it closes. 0 for none.</string>
     <string name="quiz_question_text">The question</string>
     <string name="quiz_options">The options</string>
-    <string name="quiz_options_help">One on each line, at least two.</string>
     <string name="quiz_right_option">The right option</string>
     <string name="quiz_points">Points</string>
     <string name="quiz_remove_question">Remove question %1$d</string>
@@ -7323,9 +7308,9 @@
     <string name="group_messaging_chosen">Only those chosen in it</string>
     <string name="group_messagers_who">Those in it who may write to its people</string>
     <string name="group_messaging_help">Anyone written to may always answer. Those given "Write to anyone" write to anyone whatever is chosen here.</string>
-    <string name="notify_message_from" translatable="false">%1$s</string>
-    <string name="notify_chat_in" translatable="false">%1$s</string>
-    <string name="notify_chat_text" translatable="false">%1$s: %2$s</string>
+    <string name="notify_message_from">%1$s</string>
+    <string name="notify_chat_in">%1$s</string>
+    <string name="notify_chat_text">%1$s: %2$s</string>
     <string name="me_settings_detail">Language, appearance, accessibility, notifications, privacy and more</string>
     <string name="settings_privacy">Privacy and security</string>
     <string name="settings_privacy_detail">Who may write to you, your password and how you sign in</string>
@@ -7338,4 +7323,101 @@
     <string name="privacy_who_writes_help">Anyone you already have a chat with can still answer you.</string>
     <string name="privacy_saved">Saved. It applies at once.</string>
     <string name="privacy_signing_in">Signing in</string>
+    <string name="quiz_answer_kept">Kept. The right answer comes with the results.</string>
+    <string name="quiz_answer_sent">Sent.</string>
+    <string name="quiz_answered_how">How it is answered</string>
+    <plurals name="quiz_answers_given">
+        <item quantity="one">%1$d answer</item>
+        <item quantity="other">%1$d answers</item>
+    </plurals>
+    <string name="quiz_back_to_quiz">Back to the quiz</string>
+    <string name="quiz_by_answers">The most answers given, right or not</string>
+    <string name="quiz_by_points">The most points</string>
+    <string name="quiz_by_streak">The most days in a row</string>
+    <string name="quiz_check_heading">Check written answers</string>
+    <plurals name="quiz_check_written">
+        <item quantity="one">Check %1$d written answer</item>
+        <item quantity="other">Check %1$d written answers</item>
+    </plurals>
+    <string name="quiz_choose_all">Choose all that are right.</string>
+    <string name="quiz_choose_one">Choose one</string>
+    <string name="quiz_daily_help">The first question opens at the start of this day, the next one the day after, and so on. Each can be answered only on its day.</string>
+    <plurals name="quiz_days_in_a_row">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="quiz_details_asked">Details asked</string>
+    <string name="quiz_details_first">Fill in your details above first.</string>
+    <string name="quiz_details_help">Filled in from each person\'s member record. They can correct them before sending their first answer.</string>
+    <string name="quiz_ends_day">Answers close on</string>
+    <string name="quiz_ends_time">At</string>
+    <string name="quiz_fig_to_check">To check</string>
+    <string name="quiz_fig_your_place">Your place</string>
+    <string name="quiz_first_day">The first day</string>
+    <string name="quiz_first_day_needed">Choose the first day.</string>
+    <string name="quiz_from_day">From %1$s</string>
+    <string name="quiz_kind_many">Choose all that are right</string>
+    <string name="quiz_kind_one">Choose one</string>
+    <string name="quiz_kind_written">Write the answer</string>
+    <string name="quiz_looks_close">Close to the right answer</string>
+    <string name="quiz_looks_different">Different</string>
+    <string name="quiz_mark_right">Right</string>
+    <string name="quiz_mark_wrong">Not right</string>
+    <string name="quiz_marked">Saved.</string>
+    <plurals name="quiz_more_later">
+        <item quantity="one">%1$d more question comes later.</item>
+        <item quantity="other">%1$d more questions come later.</item>
+    </plurals>
+    <string name="quiz_next_on">Next question on %1$s</string>
+    <string name="quiz_nothing_to_check">Every written answer is decided.</string>
+    <string name="quiz_once_only">An answer cannot be changed once sent.</string>
+    <string name="quiz_options_lines">One option on each line, at least two.</string>
+    <plurals name="quiz_points_said">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+    <string name="quiz_question_went">%1$d. %2$s: %3$d answered, %4$d percent right</string>
+    <string name="quiz_results_at">Results on %1$s</string>
+    <string name="quiz_results_at_choice">On a day and time I choose</string>
+    <string name="quiz_results_day">Results on</string>
+    <string name="quiz_results_time">At</string>
+    <string name="quiz_results_when_closed">Results when it is closed</string>
+    <string name="quiz_results_when_closed_choice">When I close the quiz</string>
+    <string name="quiz_reveal_each">Show each day\'s right answer when the day ends</string>
+    <string name="quiz_reveal_each_help">Those who answered see if they were right the next day. The points and winners still come with the results.</string>
+    <string name="quiz_right_options">The right options</string>
+    <string name="quiz_right_written">The right answer</string>
+    <string name="quiz_right_written_help">Other ways of writing it, one on each line. Answers written a little differently are shown to you to decide.</string>
+    <string name="quiz_runs_daily">One question a day</string>
+    <string name="quiz_runs_once">All questions at once</string>
+    <string name="quiz_see_results">See the results</string>
+    <string name="quiz_send_answer">Send this answer</string>
+    <string name="quiz_status_ended">Answers have closed</string>
+    <string name="quiz_step_details">Details asked from those answering</string>
+    <string name="quiz_step_how">How the questions come</string>
+    <string name="quiz_step_results">When the results come out</string>
+    <string name="quiz_step_what">The quiz</string>
+    <string name="quiz_step_winners">Winners</string>
+    <string name="quiz_time_up">Time is up for this question.</string>
+    <string name="quiz_today_done">Today\'s question answered</string>
+    <string name="quiz_today_waiting">Today\'s question is waiting for you</string>
+    <string name="quiz_until">Until %1$s</string>
+    <string name="quiz_week_winners">Winners of week %1$d</string>
+    <string name="quiz_weekly">Winners of each week too</string>
+    <string name="quiz_weekly_help">Every 7 questions make a week, with winners of their own.</string>
+    <string name="quiz_winners_by">Winners are those with</string>
+    <string name="quiz_winners_by_answers_said">Winners: the most answers given.</string>
+    <string name="quiz_winners_by_points_said">Winners: the most points.</string>
+    <string name="quiz_winners_by_streak_said">Winners: the most days in a row.</string>
+    <string name="quiz_write_answer">Your answer</string>
+    <string name="quiz_you_answered">You answered %1$s.</string>
+    <string name="quiz_you_were_not_right">Not right this time.</string>
+    <string name="quiz_you_were_right">You were right.</string>
+    <string name="quiz_your_answer">Your answer: %1$s</string>
+    <string name="quiz_your_details">Your details</string>
+    <string name="quiz_status_results">Results are out</string>
+    <string name="quiz_winners_count_help">The best ones are named when the results come out. 0 for none.</string>
+    <string name="messages_arrived">New message from %1$s: %2$s</string>
+    <string name="messages_today">Today</string>
+    <string name="messages_yesterday">Yesterday</string>
 </resources>

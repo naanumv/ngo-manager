@@ -152,6 +152,20 @@ private fun MessagesHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
+private fun dayOf(at: Date?): String = at?.let { SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(it) }.orEmpty()
+
+/** "Today", "Yesterday" or the date. */
+internal fun daySaid(at: Date?, today: String, yesterday: String, now: Date = Date()): String {
+    if (at == null) return ""
+    val d = dayOf(at)
+    val y = java.util.Calendar.getInstance().apply { time = now; add(java.util.Calendar.DAY_OF_YEAR, -1) }.time
+    return when (d) {
+        dayOf(now) -> today
+        dayOf(y) -> yesterday
+        else -> mv.mns.ngo.ui.Dates.shown(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(at))
+    }
+}
+
 /** "14:05" today, "27 Dec" before. */
 internal fun whenSaid(at: Date?, now: Date = Date()): String {
     if (at == null) return ""
@@ -212,10 +226,31 @@ internal fun ChatPage(title: String, messages: List<ChatMessage>, me: String, bu
                       onSend: (String, () -> Unit) -> Unit, onBack: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val youWord = stringResource(R.string.messages_you)
+    // A message arriving while the chat is open is said at once, as in any messaging app; one's own is not.
+    val view = androidx.compose.ui.platform.LocalView.current
+    var seen by remember { mutableStateOf<Int?>(null) }
+    val arrived = stringResource(R.string.messages_arrived)
+    LaunchedEffect(messages.size) {
+        val before = seen
+        if (before != null && messages.size > before) messages.drop(before).filter { it.by != me }.forEach { m ->
+            view.announceForAccessibility(arrived.format(m.byName.ifBlank { m.by }, m.text))
+        }
+        seen = messages.size
+    }
+    val today = stringResource(R.string.messages_today)
+    val yesterday = stringResource(R.string.messages_yesterday)
     Page(top = { MessagesHeading(title) }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
         if (messages.isEmpty()) Text(stringResource(R.string.messages_chat_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        var lastDay = ""
         messages.forEach { m ->
+            // Each day marked once, as chats do: Today, Yesterday, or its date.
+            val day = dayOf(m.at)
+            if (day.isNotEmpty() && day != lastDay) {
+                lastDay = day
+                Text(daySaid(m.at, today, yesterday), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
             val mine = m.by == me
             val who = if (mine) youWord else m.byName.ifBlank { m.by }
             // Each message one stop for a screen reader: who, what, when; one's own set apart by colour and side.

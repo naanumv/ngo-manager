@@ -1922,43 +1922,61 @@ service cloud.firestore {
         }
       }
 
-      // -- Quizzes (owner, 2026-12-28): made and run by those given quizzes.manage; answered once, while open, by everyone
-      //    in the organisation or the people of the chosen committees when it opened; the right answers kept apart and
-      //    read only by those who run quizzes until it closes. --
+      // -- Quizzes (owner, 2026-12-28): made and run by those given quizzes.manage; for everyone in the organisation or
+      //    the people of the chosen committees when it opened. Each question answered once, only while it is open (all at
+      //    once until its end, or one a day within its day); the right answers, one record each, read by those who run it,
+      //    and by those it asked once the results are out (closed, or its results time passed) or, one a day, once that
+      //    day has ended. With the results out, those it asked read everyone's answers (not their details) to see the
+      //    winners. --
       match /quizzes/{quiz} {
         function validQuiz() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['title', 'about', 'status', 'everyone', 'groups', 'emails', 'questions', 'winners', 'results', 'answered', 'updatedBy', 'updatedAt'])
+          return d.keys().hasOnly(['title', 'about', 'status', 'everyone', 'groups', 'emails', 'questions', 'qids', 'schedule', 'firstDay',
+                                   'endsAt', 'resultsAt', 'revealEach', 'winnersBy', 'winners', 'weekly', 'ask', 'windows', 'updatedBy', 'updatedAt'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 200 && d.about is string && d.about.size() <= 4000
             && d.status in ['draft', 'open', 'closed'] && d.everyone is bool && d.groups is list && d.groups.size() <= 50
             && d.emails is list && d.emails.size() <= 2000 && d.questions is list && d.questions.size() <= 100
-            && d.winners is int && d.winners >= 0 && d.winners <= 20 && d.results is list && d.results.size() <= 20 && d.answered is int;
+            && d.qids is list && d.qids.size() == d.questions.size() && d.schedule in ['once', 'daily'] && d.windows is map
+            && d.winnersBy in ['points', 'answers', 'streak'] && d.winners is int && d.winners >= 0 && d.winners <= 20
+            && d.ask is list && d.ask.size() <= 20;
         }
+        function quizAt() { return get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data; }
         function asksMe(q) {
           return member(org) && featureOn(org, 'quizzes.manage') && q.status in ['open', 'closed'] && (q.everyone == true || myEmail() in q.emails);
         }
+        function resultsOut(q) { return q.status == 'closed' || (q.status == 'open' && q.get('resultsAt', null) != null && request.time >= q.resultsAt); }
         allow read: if can(org, 'quizzes.manage') || asksMe(resource.data);
         allow create: if can(org, 'quizzes.manage') && validQuiz() && request.resource.data.status == 'draft' && stamped();
         allow update: if can(org, 'quizzes.manage') && validQuiz() && stamped();
         allow delete: if (can(org, 'quizzes.manage') && resource.data.status == 'draft') || clearingTests(org);
         match /private/{doc} {
           allow read: if can(org, 'quizzes.manage')
-            || (asksMe(get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data)
-                && get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data.status == 'closed');
+            || (asksMe(quizAt()) && (resultsOut(quizAt())
+                || (doc != 'marks' && quizAt().get('revealEach', false) == true && doc in quizAt().windows && request.time >= quizAt().windows[doc].to)));
           allow write: if can(org, 'quizzes.manage');
           allow delete: if can(org, 'quizzes.manage') || clearingTests(org);
         }
         match /answers/{email} {
-          allow create: if email == myEmail() && stamped()
-            && asksMe(get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data)
-            && get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data.status == 'open'
-            && request.resource.data.keys().hasOnly(['name', 'choices', 'updatedBy', 'updatedAt'])
-            && request.resource.data.name is string && request.resource.data.name.size() <= 200
-            && request.resource.data.choices is list
-            && request.resource.data.choices.size() == get(/databases/$(database)/documents/organizations/$(org)/quizzes/$(quiz)).data.questions.size();
-          allow read: if email == myEmail() || can(org, 'quizzes.manage');
-          allow update: if false;
+          // One answer at a time ([last]), new, to a question of this quiz open now; earlier answers never changed.
+          function answering() {
+            let q = quizAt();
+            let d = request.resource.data;
+            let before = resource == null ? {} : resource.data.get('given', {});
+            return email == myEmail() && stamped() && asksMe(q) && q.status == 'open' && !resultsOut(q)
+              && (q.get('endsAt', null) == null || request.time < q.endsAt)
+              && d.keys().hasOnly(['name', 'given', 'last', 'updatedBy', 'updatedAt']) && d.name is string && d.name.size() <= 200
+              && d.last in q.qids && !(d.last in before)
+              && d.given.diff(before).affectedKeys().hasOnly([d.last]) && d.given.diff(before).addedKeys().hasOnly([d.last])
+              && (!(d.last in q.windows) || (request.time >= q.windows[d.last].from && request.time < q.windows[d.last].to));
+          }
+          allow create, update: if answering();
+          allow read: if email == myEmail() || can(org, 'quizzes.manage') || (asksMe(quizAt()) && resultsOut(quizAt()));
           allow delete: if clearingTests(org);
+          match /private/{doc} {
+            allow read: if email == myEmail() || can(org, 'quizzes.manage');
+            allow write: if email == myEmail() && member(org) && stamped() && asksMe(quizAt()) && quizAt().status == 'open';
+            allow delete: if clearingTests(org);
+          }
         }
       }
 

@@ -77,4 +77,12 @@ class MessagesTest {
         compose.waitForIdle()
         assertEquals("", compose.field("Your message").text.toString())
     }
+
+    @Test
+    fun daysAreMarkedTodayYesterdayOrTheirDate() {
+        val now = Date(1_800_000_000_000L)
+        assertEquals("Today", mv.mns.ngo.ui.messages.daySaid(now, "Today", "Yesterday", now))
+        assertEquals("Yesterday", mv.mns.ngo.ui.messages.daySaid(Date(now.time - 86_400_000L), "Today", "Yesterday", now))
+        assertTrue(mv.mns.ngo.ui.messages.daySaid(Date(now.time - 5 * 86_400_000L), "Today", "Yesterday", now).isNotBlank())
+    }
 }

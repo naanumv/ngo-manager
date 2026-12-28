@@ -32,7 +32,7 @@ class SettingsTest {
 
     @Test
     fun textSizeAndHighContrastAreChosenAndRemembered() {
-        compose.setContent { NgoTheme { SettingsScreen(onBack = {}) } }
+        compose.setContent { NgoTheme { SettingsScreen(onBack = {}, part = mv.mns.ngo.ui.home.SETTINGS_ACCESSIBILITY) } }
         assertEquals(listOf("Normal", "Large", "Larger", "Largest"), compose.chooseFromDropDown("Text size", "Larger"))
         assertEquals(1.3f, Display.textScale)
         compose.onNode(hasText("High contrast") and isToggleable()).performScrollTo().performClick()
