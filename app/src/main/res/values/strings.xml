@@ -7598,7 +7598,7 @@
     <string name="home_not_now">Leave %1$s off Home</string>
     <string name="org_home_heading">Home for everyone</string>
     <string name="org_home_detail">Which tools Home shows first, for everyone</string>
-    <string name="org_home_about">Put the organisation\'s tools in order, the most important first. Each person sees only the tools they may use, in this order, and Home shows the first of them. Anyone can still arrange their own Home in Settings.</string>
+    <string name="org_home_about">Put the organisation\'s tools in order, the most important first. Each person sees only the tools they may use, in this order, and Home shows the first of them. When you save, everyone\'s Home is set to this, including those who arranged their own before. After that, anyone can still arrange their own Home in Settings.</string>
     <string name="org_home_shown">How many tools Home shows</string>
     <string name="org_home_all">All of them</string>
     <string name="org_home_order">Order</string>

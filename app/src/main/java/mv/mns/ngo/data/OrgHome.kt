@@ -10,7 +10,12 @@ import kotlinx.coroutines.tasks.await
  * Home shows. Each person sees only the tools they may use, in this order, the first [shown] of them; the rest are in
  * Tools. Someone who arranges their own Home keeps their own (Settings, Arrange Home).
  */
-data class OrgHome(val order: List<String> = emptyList(), val shown: Int = DEFAULT_SHOWN) {
+data class OrgHome(val order: List<String> = emptyList(), val shown: Int = DEFAULT_SHOWN,
+                   /**
+                    * When it was last saved (milliseconds; 0 never): each person's Home follows it once after that,
+                    * whatever they arranged before (owner, 2026-12-30), and they can arrange their own again.
+                    */
+                   val savedAt: Long = 0) {
     companion object {
         const val DEFAULT_SHOWN = 6
         /** How many Home may show: a few, more, or every tool one may use ([ALL]). */
@@ -23,7 +28,8 @@ class OrgHomeSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun doc(orgId: String) = db.document("organizations/$orgId/settings/home")
 
     fun watch(orgId: String): Flow<Result<OrgHome>> = doc(orgId).watch { s ->
-        OrgHome((s.get("order") as? List<*>).orEmpty().filterIsInstance<String>(), (s.get("shown") as? Number)?.toInt() ?: OrgHome.DEFAULT_SHOWN)
+        OrgHome((s.get("order") as? List<*>).orEmpty().filterIsInstance<String>(), (s.get("shown") as? Number)?.toInt() ?: OrgHome.DEFAULT_SHOWN,
+            s.getTimestamp("updatedAt", com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0)
     }
 
     /** Saved by those who run the organisation, with its history. */

@@ -122,6 +122,23 @@ class NotifyAndHomeTest {
         assertEquals(listOf("a", "b"), HomeLayout.movedUp(listOf("a", "b"), "a"))
     }
 
+    /** Owner, 2026-12-30: once the organisation saves Home for everyone, an arrangement made before gives way to it, once. */
+    @Test
+    fun homeForEveryoneIsFollowedOnceAfterItIsSaved() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        HomeLayout.useFor(context, "member", "org_follow")
+        HomeLayout.setShown(context, "finance", false)
+        assertTrue(HomeLayout.arrangedByPerson)
+        HomeLayout.follow(context, OrgHome(listOf("groups"), shown = 4, savedAt = 1000))
+        assertFalse(HomeLayout.arrangedByPerson)
+        // Their own arrangement afterwards stays theirs until the organisation saves again.
+        HomeLayout.setShown(context, "groups", false)
+        HomeLayout.follow(context, OrgHome(listOf("groups"), shown = 4, savedAt = 1000))
+        assertTrue(HomeLayout.arrangedByPerson)
+        HomeLayout.follow(context, OrgHome(listOf("groups"), shown = 4, savedAt = 2000))
+        assertFalse(HomeLayout.arrangedByPerson)
+    }
+
     /** Owner, 2026-12-22: Home's arrangement is each person's own, in each organisation. */
     @Test
     fun eachOrganisationKeepsItsOwnHome() {

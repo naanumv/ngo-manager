@@ -291,6 +291,16 @@ fun SignedInArea(
     }
     // The organisation's roles of people (volunteers, people it serves...): for People on Home and for giving permissions.
     val peopleRoles = current?.let { mv.mns.ngo.ui.people.rememberPeopleRoles(it) }.orEmpty()
+    // Whether this person is in any class (teaching, learning, looking after it, through a position or a committee):
+    // Classes is theirs then, or with the right to see or manage classes (owner, 2026-12-30: someone in none, with no
+    // right, had Classes and found only "no classes").
+    var inClasses by remember(current?.orgId) { mutableStateOf(false) }
+    LaunchedEffect(current?.orgId, current?.position, groupsOfMine.map { it.id }) {
+        val m = current ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Classes)) return@LaunchedEffect
+        mv.mns.ngo.data.ClassesSource().watchMine(m.orgId, actor.email.lowercase(), m.position, groupsOfMine.map { it.id })
+            .collect { a -> a.getOrNull()?.let { inClasses = it.isNotEmpty() } }
+    }
     // A member opened from People, and the person to return to there afterwards.
     var memberFromPeople by remember { mutableStateOf<mv.mns.ngo.data.Person?>(null) }
     var backToPerson by remember { mutableStateOf<String?>(null) }
@@ -375,7 +385,7 @@ fun SignedInArea(
     } else if (settings) {
         BackHandler { settings = false; settingsPart = null; backFromTool = ME_SETTINGS }
         SettingsScreen(onBack = { settings = false; settingsPart = null; backFromTool = ME_SETTINGS },
-            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} }, orgHome = orgHome, part = settingsPart,
+            homeTools = current?.let { m -> toolsFor(m, peopleRoles, inClasses) {} }, orgHome = orgHome, part = settingsPart,
             notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) },
             person = person, onPasswordLink = onPasswordLink,
             messagesIn = current?.takeIf { it.has(mv.mns.ngo.data.Feature.Messages) }?.let { it.orgId to actor })
@@ -551,7 +561,7 @@ fun SignedInArea(
         })
     } else if (orgSettings && orgHomePage && current != null) {
         BackHandler { orgHomePage = false }
-        OrgHomePage(toolCatalogue(current, peopleRoles) {}.map { it.first }, orgHome, onSave = { home ->
+        OrgHomePage(toolCatalogue(current, peopleRoles, open = {}).map { it.first }, orgHome, onSave = { home ->
             featureScope.launch {
                 orgHomeNotice = when (val r = mv.mns.ngo.data.OrgHomeSource().save(current.orgId, home, actor)) {
                     mv.mns.ngo.data.ActionResult.Done -> mv.mns.ngo.ui.Notice(R.string.org_home_saved, isError = false)
@@ -655,8 +665,9 @@ fun SignedInArea(
                 }
             }
         }
-        val allTools = toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }
+        val allTools = toolsFor(current, peopleRoles, inClasses) { backFromTool = null; groupsStart = null; tool = it }
         val layoutContext = androidx.compose.ui.platform.LocalContext.current
+        LaunchedEffect(orgHome.savedAt) { HomeLayout.follow(layoutContext, orgHome) }
         val homeView = HomeLayout.view(allTools, orgHome)
         // What Home shows now is seen; a tool given later is then new to this person (only once they arranged Home).
         LaunchedEffect(allTools.map { it.id }, HomeLayout.arrangedByPerson) {
@@ -870,14 +881,15 @@ private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>)
  * then the committees and teams people go to most, activities, People, classes, finance, the annual report, policies,
  * and the administration last. Someone who arranged Home keeps their own order (Settings, Arrange Home).
  */
-private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> =
-    toolCatalogue(m, roles, open).filter { it.second }.map { it.first }
+private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, inClasses: Boolean, open: (String) -> Unit): List<HomeTool> =
+    toolCatalogue(m, roles, open, inClasses).filter { it.second }.map { it.first }
 
 /**
  * Every tool the organisation has on, each with whether this person may use it (owner, 2026-12-28: Home for everyone is
  * arranged from all of them, and each person sees only theirs). With no [roles], People counts as anyone's who sees members.
  */
-private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole> = emptyList(), open: (String) -> Unit): List<Pair<HomeTool, Boolean>> = buildList {
+private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole> = emptyList(), open: (String) -> Unit,
+                          inClasses: Boolean = false): List<Pair<HomeTool, Boolean>> = buildList {
     // A tool one may use is always listed, so who sees what stays exactly as each tool decides.
     fun tool(id: String, title: Int, detail: Int, on: Boolean, mayUse: Boolean) { if (on || mayUse) add(HomeTool(id, title, detail) { open(id) } to mayUse) }
     tool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail, m.has(mv.mns.ngo.data.Feature.Notices), m.has(mv.mns.ngo.data.Feature.Notices))
@@ -887,8 +899,9 @@ private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>
     tool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail, true, true)
     tool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail, m.has(mv.mns.ngo.data.Feature.Activities), canSeeActivities(m))
     tool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail, m.has(mv.mns.ngo.data.Feature.Members), canSeePeople(m, roles))
-    // Classes: everyone, since anyone may teach or learn in one (owner, 2026-11-17).
-    tool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail, m.has(mv.mns.ngo.data.Feature.Classes), m.has(mv.mns.ngo.data.Feature.Classes))
+    // Classes: those in a class in any way, and those who may see or manage classes (owner, 2026-12-30).
+    tool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail, m.has(mv.mns.ngo.data.Feature.Classes),
+        m.has(mv.mns.ngo.data.Feature.Classes) && (inClasses || m.can(Permission.ManageClasses.id) || m.can(Permission.ViewClasses.id)))
     tool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail, m.has(mv.mns.ngo.data.Feature.Finance), canSeeFinance(m))
     // Fees: those who record payments (each member sees their own fee card in My details).
     tool(TOOL_FEES, R.string.fees_heading, R.string.fees_entry_detail, m.has(mv.mns.ngo.data.Feature.Fees), m.can(Permission.RecordFees.id))

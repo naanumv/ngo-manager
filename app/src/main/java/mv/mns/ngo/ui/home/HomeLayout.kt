@@ -27,6 +27,9 @@ object HomeLayout {
      */
     var seen by mutableStateOf<Set<String>>(emptySet())
         private set
+    /** The organisation's Home for everyone this person last followed ([OrgHome.savedAt]; 0 none). */
+    var followed by mutableStateOf(0L)
+        private set
 
     /** Whose arrangement in which organisation is in use: "uid|orgId" ("" before one is open). */
     private var scope = ""
@@ -65,6 +68,7 @@ object HomeLayout {
                 order = movedIntoPeople((saved["order"] as? List<*>).orEmpty().filterIsInstance<String>())
                 hidden = movedIntoPeople((saved["hidden"] as? List<*>).orEmpty().filterIsInstance<String>()).toSet()
                 seen = movedIntoPeople((saved["seen"] as? List<*>).orEmpty().filterIsInstance<String>()).toSet()
+                followed = maxOf(followed, (saved["followed"] as? Number)?.toLong() ?: 0L)
                 writeLocal(app)
             }
         }.getOrNull()
@@ -75,14 +79,15 @@ object HomeLayout {
         if (uid.isEmpty() || orgId.isEmpty()) return
         runCatching {
             com.google.firebase.firestore.FirebaseFirestore.getInstance().document("users/$uid")
-                .set(mapOf("home" to mapOf(orgId to mapOf("order" to order, "hidden" to hidden.toList(), "seen" to seen.toList()))),
+                .set(mapOf("home" to mapOf(orgId to mapOf("order" to order, "hidden" to hidden.toList(), "seen" to seen.toList(), "followed" to followed))),
                     com.google.firebase.firestore.SetOptions.merge())
         }
     }
 
     private fun writeLocal(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(key("order"), order.joinToString(",")).putStringSet(key("hidden"), hidden).putStringSet(key("seen"), seen).apply()
+            .putString(key("order"), order.joinToString(",")).putStringSet(key("hidden"), hidden).putStringSet(key("seen"), seen)
+            .putLong(key("followed"), followed).apply()
     }
 
     private fun read(context: Context) {
@@ -92,6 +97,19 @@ object HomeLayout {
         order = movedIntoPeople(p.getString(orderKey, "").orEmpty().split(",").filter { it.isNotBlank() })
         hidden = movedIntoPeople(p.getStringSet(hiddenKey, emptySet()).orEmpty().toList()).toSet()
         seen = movedIntoPeople(p.getStringSet(key("seen"), emptySet()).orEmpty().toList()).toSet()
+        followed = p.getLong(key("followed"), 0L)
+    }
+
+    /**
+     * The organisation saved its Home for everyone after this person last followed it (owner, 2026-12-30: he set six
+     * tools, and his other accounts still showed ten or eleven, arranged before): their Home becomes the organisation's
+     * once; they can arrange their own again from Settings.
+     */
+    fun follow(context: Context, org: OrgHome) {
+        if (org.savedAt <= followed) return
+        order = emptyList(); hidden = emptySet(); seen = emptySet()
+        followed = org.savedAt
+        writeLocal(context); keep()
     }
 
     private fun key(name: String) = if (scope.isEmpty()) name else "$name:$scope"
