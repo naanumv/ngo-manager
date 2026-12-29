@@ -159,6 +159,27 @@ class InventoryTest {
     }
 
     @Test
+    fun theListShowsOneKindAtATime() {
+        val laptop = Thing("l", "Laptop", single = true, counts = mapOf("p1" to 1))
+        val canes = Thing("c", "Canes", counts = mapOf("x:store" to 9))
+        val all = listOf(laptop, canes)
+        assertEquals(listOf(laptop), all.filter { InventoryRules.shows(it, InventoryRules.SHOW_SINGLE) })
+        assertEquals(listOf(canes), all.filter { InventoryRules.shows(it, InventoryRules.SHOW_COUNTED) })
+        assertEquals(listOf(laptop), all.filter { InventoryRules.shows(it, InventoryRules.SHOW_PEOPLE) })
+        assertEquals(listOf(canes), all.filter { InventoryRules.shows(it, InventoryRules.SHOW_PLACES) })
+        assertEquals(all, all.filter { InventoryRules.shows(it, InventoryRules.SHOW_ALL) })
+    }
+
+    /** Each part received on its real day when the sheet says it (reviewer, 2026-12-28), never on a day still to come. */
+    @Test
+    fun anImportKeepsTheDayEachThingWasReceived() {
+        val c = import(listOf(listOf("Thing", "How many", "Date received"),
+            listOf("Braille slates", "4", "15/03/2024"), listOf("Canes", "2", ""), listOf("Radios", "1", "01/01/2030")))
+        assertEquals(listOf("2024-03-15", "2026-12-28"), c.ready.map { it.moves.single().date })
+        assertEquals(listOf(4), c.problems.map { it.line })
+    }
+
+    @Test
     fun anImportLeavesWhatIsThereAndAsksWhenItCannotTell() {
         val c = import(listOf(listOf("Thing", "How many", "Kept by", "Its number"),
             listOf("Laptop", "1", "Ali", "LT-02"),

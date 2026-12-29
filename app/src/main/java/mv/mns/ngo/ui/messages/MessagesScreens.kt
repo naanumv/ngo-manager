@@ -228,6 +228,8 @@ internal fun ChatPage(
                 color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
             TextButton(onClick = { replyTo = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.messages_cancel_reply)) }
         }
+        // A message that could not go stays in the box, said so beside it (reviewer, 2026-12-28: a failed send and a way to retry).
+        if (notice?.isError == true && text.isNotBlank()) StatusText(stringResource(R.string.messages_not_sent), isError = true)
         TextInput(text, { text = it.take(MessageRules.MOST_TEXT) }, stringResource(R.string.messages_box), kind = InputKind.Lines, focus = boxFocus)
         Button(onClick = { val t = text.trim(); if (t.isNotEmpty()) onSend(t, replyTo) { text = ""; replyTo = null } }, enabled = !busy && text.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.messages_send)) }

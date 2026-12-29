@@ -260,6 +260,10 @@ internal fun InventoryListPage(
 ) {
     val open = stringResource(R.string.org_open)
     val mine = myKey?.let { InventoryRules.heldBy(things.orEmpty(), it) }.orEmpty()
+    var show by rememberSaveable { mutableStateOf(InventoryRules.SHOW_ALL) }
+    val showChoices = listOf(InventoryRules.SHOW_ALL to stringResource(R.string.inventory_show_all), InventoryRules.SHOW_SINGLE to stringResource(R.string.inventory_show_single),
+        InventoryRules.SHOW_COUNTED to stringResource(R.string.inventory_show_counted), InventoryRules.SHOW_PEOPLE to stringResource(R.string.inventory_show_people),
+        InventoryRules.SHOW_PLACES to stringResource(R.string.inventory_show_places))
     ClassicPage(top = { InventoryHeading(stringResource(R.string.inventory_heading)) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
         problem?.let { add(ClassicRow.Line("problem", stringResource(it), error = true, live = true)) }
@@ -286,7 +290,11 @@ internal fun InventoryListPage(
                 if (seesAll) {
                     add(ClassicRow.Heading("h-all", pluralStringResource(R.plurals.inventory_all_things, things.size, things.size)))
                     if (things.isEmpty()) add(ClassicRow.Line("none", stringResource(if (records) R.string.inventory_none_add else R.string.inventory_none), tone = ClassicRow.EMPTY))
-                    things.forEach { t ->
+                    // Narrowed to one kind (reviewer, 2026-12-28): those kept one by one, those counted, by people, in places.
+                    if (things.size > 1) add(ClassicRow.Choice("show", stringResource(R.string.inventory_show), showChoices, show) { show = it })
+                    val shown = things.filter { t -> InventoryRules.shows(t, show) }
+                    if (things.isNotEmpty() && shown.isEmpty()) add(ClassicRow.Line("none-shown", stringResource(R.string.inventory_none_shown), tone = ClassicRow.EMPTY))
+                    shown.forEach { t ->
                         add(ClassicRow.Item(t.id, t.name, thingDetail(t) { key -> nameOf(t, key) }, open, R.drawable.ic_tool_inventory, INVENTORY_COLOUR) { onOpen(t.id) })
                     }
                 } else if (mine.isEmpty()) add(ClassicRow.Line("none-held", stringResource(R.string.inventory_you_hold_none), tone = ClassicRow.EMPTY))

@@ -7,7 +7,7 @@ import java.util.Locale
  * Bringing in what an organisation already recorded about its things (owner, 2026-12-28: any NGO moving from a
  * spreadsheet, as BVISM from its asset sheet), with the same steps as the other imports. One row per thing, or per
  * size or holder of it: rows naming the same thing make one record, sizes and holders split as written. Each part
- * starts as received, so the history adds up from the first day. The sheet's own codes are not needed; a thing
+ * starts as received, on the day the sheet says it came (or the day it is brought in), so the history adds up from the first day. The sheet's own codes are not needed; a thing
  * already in Inventory is left as it is, and rows that cannot be read are listed with why.
  */
 object InventoryImport {
@@ -19,9 +19,11 @@ object InventoryImport {
     const val NUMBER = "Its number"
     const val UNIT = "Counted in"
     const val NOTE = "Note"
+    /** When it was received (bought or given), so its history starts on its real day, not the day it was brought in. */
+    const val RECEIVED_ON = "Received on"
 
     /** The columns it reads, in the order shown and copied. */
-    val COLUMN_NAMES = listOf(THING, SIZE, COUNT, KEPT_BY, FROM, NUMBER, UNIT, NOTE)
+    val COLUMN_NAMES = listOf(THING, SIZE, COUNT, KEPT_BY, FROM, RECEIVED_ON, NUMBER, UNIT, NOTE)
 
     /**
      * Other names the same columns often have in sheets kept before (lower case), so a sheet can be brought in as it is.
@@ -35,7 +37,8 @@ object InventoryImport {
         FROM to listOf("donor / funding source", "donor", "source", "funding source", "received from"),
         NUMBER to listOf("serial number", "serial", "asset number"),
         UNIT to listOf("unit", "units"),
-        NOTE to listOf("notes", "remarks", "comment", "comments", "description")
+        NOTE to listOf("notes", "remarks", "comment", "comments", "description"),
+        RECEIVED_ON to listOf("date received", "received date", "date of purchase", "purchase date", "purchased on", "date")
     )
 
     /** One thing ready to add, with what it starts with. */
@@ -95,8 +98,13 @@ object InventoryImport {
                     problems += ImportProblem(line, R.string.inventory_import_problem_count, listOf(value(row, COUNT))); bad = true; return@forEach
                 }
                 if (count == 0) return@forEach
+                // Its real day when the sheet says it; the day it is brought in otherwise (reviewer, 2026-12-28).
+                val written = value(row, RECEIVED_ON)
+                val date = if (written.isEmpty()) today else MemberImport.date(written)?.takeIf { it <= today } ?: run {
+                    problems += ImportProblem(line, R.string.inventory_import_problem_date, listOf(written)); bad = true; return@forEach
+                }
                 val (to, toName) = holder(value(row, KEPT_BY), members) ?: run { unsaid++; keeper to keeperName }
-                moves += ThingMove(id = "", item = "", itemName = firstName, kind = ThingMove.RECEIVED, count = count, date = today,
+                moves += ThingMove(id = "", item = "", itemName = firstName, kind = ThingMove.RECEIVED, count = count, date = date,
                     to = to, toName = toName, source = value(row, FROM).take(200), note = note, byName = byName, size = size)
             }
             if (bad) return@forEach

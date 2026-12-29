@@ -93,6 +93,21 @@ data class ThingMove(
 
 /** What a movement does to the counts, checked before it is saved (and again by the database rules). */
 object InventoryRules {
+    const val SHOW_ALL = "all"
+    const val SHOW_SINGLE = "single"
+    const val SHOW_COUNTED = "counted"
+    const val SHOW_PEOPLE = "people"
+    const val SHOW_PLACES = "places"
+
+    /** Whether [t] is among those shown by [show]: kept one by one, counted together, kept by people, or in places. */
+    fun shows(t: Thing, show: String): Boolean = when (show) {
+        SHOW_SINGLE -> t.single
+        SHOW_COUNTED -> !t.single
+        SHOW_PEOPLE -> t.counts.keys.any { !it.startsWith(Thing.OTHER) }
+        SHOW_PLACES -> t.counts.keys.any { it.startsWith(Thing.OTHER) }
+        else -> true
+    }
+
     /** The reason [move] cannot be made on [thing] (a text resource), or null when it can. */
     fun problem(thing: Thing, move: ThingMove): Int? {
         val held = thing.heldOf(move.from, move.size)

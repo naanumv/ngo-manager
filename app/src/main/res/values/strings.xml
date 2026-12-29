@@ -7320,6 +7320,7 @@
     <string name="messages_you">You</string>
     <string name="messages_chat_empty">Nothing written yet.</string>
     <string name="messages_box">Your message</string>
+    <string name="messages_not_sent">Not sent. Your message is still in the box: press Send to try again.</string>
     <string name="messages_send">Send</string>
     <string name="messages_back">Back to Messages</string>
     <string name="messages_settings">Who may write to whom</string>
@@ -7474,6 +7475,7 @@
     <string name="inventory_import_problem_name">It does not say which thing.</string>
     <string name="inventory_import_problem_size">Other rows give %1$s sizes, but this one does not.</string>
     <string name="inventory_import_problem_count">How many cannot be read: %1$s.</string>
+    <string name="inventory_import_problem_date">The date received cannot be read, or is still to come: %1$s.</string>
     <plurals name="inventory_import_ready">
         <item quantity="one">%1$d thing is ready to bring in.</item>
         <item quantity="other">%1$d things are ready to bring in.</item>
@@ -7680,6 +7682,13 @@
         <item quantity="other">%1$d lines found their activities. Together they are %2$d activities, counting every activity of a series.</item>
     </plurals>
     <string name="choose_sorting_list_twice">%1$s is under more than one group. A series goes under one group only, so it will be under %2$s, the last one.</string>
+    <string name="inventory_show">Show</string>
+    <string name="inventory_show_all">Everything</string>
+    <string name="inventory_show_single">Things kept one by one</string>
+    <string name="inventory_show_counted">Things counted together</string>
+    <string name="inventory_show_people">Kept by people</string>
+    <string name="inventory_show_places">Kept in places</string>
+    <string name="inventory_none_shown">Nothing of this kind.</string>
     <string name="inventory_fig_kinds">Kinds of things</string>
     <string name="inventory_fig_units">Pieces in all</string>
     <string name="inventory_fig_people">People keeping them</string>
