@@ -64,4 +64,33 @@ class DocxTest {
         assertTrue(html, html.contains("<h3>1. Laws and national plans</h3><h4>The NAPDI launch:</h4><p>We took part.</p><h3>2. Awareness</h3>"))
         assertTrue(Docx.fromHtml(html).let { parts(it).getValue("word/document.xml") }.contains("<w:pStyle w:val=\"Heading3\"/>"))
     }
+
+    /** Finished in Word and brought back, a section keeps its tables and lists as the app writes them. */
+    @Test
+    fun aReportBroughtBackKeepsItsTablesAndLists() {
+        val words = "Money received | Amount\nBalance at the start | 982,453.63 MVR\n1. Sponsorship | \nBank of Maldives | 100,000.00 MVR\n\n• Water\n• Chairs"
+        val docx = Docx.fromHtml(reportDocument("Report", listOf("10. Finance" to words)))
+        val read = ReportImport.read(SharedContent.docxParagraphs(docx)!!, listOf(ReportSection("f", "Finance")))
+        assertEquals("Money received | Amount\nBalance at the start | 982,453.63 MVR\n1. Sponsorship | \nBank of Maldives | 100,000.00 MVR\n\n• Water\n\n• Chairs",
+            read.texts["f"])
+        // Made into Word again, it is the same table.
+        val again = parts(Docx.fromHtml(reportDocument("Report", listOf("10. Finance" to read.texts.getValue("f"))))).getValue("word/document.xml")
+        assertTrue(again.contains("<w:gridSpan w:val=\"2\"/>") && again.contains("Bank of Maldives"))
+    }
+
+    /** The owner's report saved by build 293, read back: every section found, finance as a table. */
+    @Test
+    fun theOwnersSavedReportComesBackSectionBySection() {
+        val file = File("/home/claude/report293.docx").takeIf { it.exists() } ?: return
+        val paragraphs = SharedContent.docxParagraphs(file.readBytes())!!
+        val headings = paragraphs.filter { it.second }.map { it.first }
+        assertEquals(13, headings.size) // the title and the 12 sections
+        // Brought into a report with those 12 sections, all are found, though the file marks some "not finished".
+        val sections = headings.drop(1).mapIndexed { i, h -> ReportSection("s$i", h.substringAfter(". ").substringBefore(" (").trim()) }
+        val read = ReportImport.read(paragraphs, sections)
+        assertTrue(read.notMatched.toString(), read.notMatched.size == 1) // the title only
+        assertTrue(read.texts.containsKey("s9")) // finance
+        val finance = paragraphs.first { it.first.contains("982,453.63") }.first
+        assertTrue(finance, finance.lines().size > 10 && finance.lines().all { " | " in it || it.endsWith("|") })
+    }
 }

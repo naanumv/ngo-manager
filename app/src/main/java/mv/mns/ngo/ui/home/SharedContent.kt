@@ -83,7 +83,7 @@ object SharedContent {
     }
 
     /**
-     * A Word file's paragraphs, each with whether it is a heading (a Heading or Title style, or an outline level as Word's
+     * A Word file's paragraphs (a table as one, see below), each with whether it is a heading (a Heading or Title style, or an outline level as Word's
      * navigation pane shows), for bringing in a report section by section; null when it is not a Word file.
      */
     fun docxParagraphs(bytes: ByteArray): List<Pair<String, Boolean>>? {
@@ -93,8 +93,20 @@ object SharedContent {
         }
         // Only top headings start a part (Title, Heading 1, outline level 1); smaller headings inside a section are its words.
         val heading = Regex("""<w:pStyle w:val="(?i:title|heading ?1)"|<w:outlineLvl w:val="0"""")
-        return Regex("""<w:p[ >].*?</w:p>|<w:p/>""", RegexOption.DOT_MATCHES_ALL).findAll(xml)
-            .map { m -> xmlText(m.value).trim() to heading.containsMatchIn(m.value) }.filter { it.first.isNotEmpty() }.toList()
+        val all = RegexOption.DOT_MATCHES_ALL
+        return Regex("""<w:tbl>.*?</w:tbl>|<w:p[ >].*?</w:p>|<w:p/>""", all).findAll(xml).map { m ->
+            when {
+                // A table comes in as the report writes one (owner, 2026-12-29: a report finished in Word and brought
+                // back keeps its finance tables): one line a row, its cells parted by " | ", a row of one cell a title.
+                m.value.startsWith("<w:tbl>") -> Regex("""<w:tr[ >].*?</w:tr>""", all).findAll(m.value).map { row ->
+                    val cells = Regex("""<w:tc>.*?</w:tc>""", all).findAll(row.value).map { xmlText(it.value).replace('\n', ' ').trim() }.toList()
+                    if (cells.size == 1) cells[0] + " | " else cells.joinToString(" | ")
+                }.filter { it.isNotBlank() }.joinToString("\n") to false
+                // A list item keeps its mark, so it is a list again.
+                m.value.contains("<w:numPr>") && !heading.containsMatchIn(m.value) -> "• " + xmlText(m.value).trim() to false
+                else -> xmlText(m.value).trim() to heading.containsMatchIn(m.value)
+            }
+        }.filter { it.first.isNotEmpty() && it.first != "• " }.toList()
     }
 
     /** The words of a Word document's XML: paragraphs and line breaks as new lines, everything else taken out. */

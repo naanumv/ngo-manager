@@ -3952,3 +3952,8 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
 - Dhivehi corrected (seen in the file): "ނުނިމޭ" (does not end) was used for "not finished" in the report, tasks,
   recitation and finance; "އަދި ނުލިޔެވޭ" (cannot be written) for "not written yet". Now "ނިމިފައެއް ނުވޭ",
   "އަދި ލިޔެފައެއް ނުވޭ", "ފުރިހަމަ ނުވޭ". To tell the translator.
+- Finishing a report outside the app (owner, 08:07): bringing a Word file back now keeps tables (a row a line, cells
+  parted by " | ", a one-cell row a title row) and list items (•), so a report saved from the app, finished in Word
+  or by an assistant and brought back keeps its finance tables; headings the app wrote with "(not finished)" after
+  them still find their section. Checked on the owner's own file from 293: 12 sections found, finance as a table.
+  "Update the part the app filled" (what the owner pressed) replaces only the app's part without asking, as designed.

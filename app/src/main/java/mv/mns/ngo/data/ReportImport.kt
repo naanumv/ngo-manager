@@ -19,7 +19,8 @@ object ReportImport {
         val notMatched = mutableListOf<String>()
         var current: String? = null
         paragraphs.forEach { (text, heading) ->
-            val section = byKey[key(text)]?.takeIf { text.length <= MOST_HEADING }
+            // A heading the app wrote may end with the section's state, "(not finished)": the section's name before it.
+            val section = (byKey[key(text)] ?: STATE_AFTER.find(text)?.let { byKey[key(it.groupValues[1])] })?.takeIf { text.length <= MOST_HEADING }
             when {
                 section != null -> { current = section.id; texts.getOrPut(section.id) { mutableListOf() } }
                 heading -> { current = null; notMatched += text }
@@ -35,6 +36,8 @@ object ReportImport {
         .replace(Regex("""^[\p{Nd}]+([.)\-:]|\s)\s*"""), "")
         .replace(Regex("""[\p{P}\p{S}]"""), " ")
         .replace(Regex("""\s+"""), " ").trim().lowercase(Locale.ROOT)
+
+    private val STATE_AFTER = Regex("""^(.+?)\s*\([^()]*\)\s*$""")
 
     /** Longer than this, a paragraph is words, not a heading, even when it repeats a section's name. */
     private const val MOST_HEADING = 160
