@@ -3995,3 +3995,21 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
   text ("No longer in the group, kept by name" is wrong when it is a spelling); (2) minutes date style: the date is
   written in the app's long English form ("Monday, January 19, 2026"); BVISM writes "19-January-2026": a date style
   in the minutes template.
+
+## 2026-12-29, evening (for the next batch build; translator round 53, 32 texts, before building)
+The owner's 2026 report Word file checked against the 2025 report and the ministry's form: the 12 sections and tables
+are right; owner's record fixes listed in the waiting list (sections 3, 8 empty; section 4 filled before the board
+meetings were recorded; names in Latin letters). App fixes, all on redesign with tests:
+- Report: a long title ending ":" that starts a paragraph is a heading (blocks()); section 12 signers by ReportSigners:
+  one holder per position, the organisation's order, positions ticked off in "Choose what goes in" (SectionRead.Approval,
+  ChooseSigners, key "s:positionId" in leftOut), with the ministry's note about founders; the title takes the
+  organisation's name in the app's language (OrgProfile.nameIn); "Given by well-wishers" replaces "Not for an event".
+- Meetings import: MeetingsImport.check guesses close spellings (ClassAttendanceImport.guess) and takes the person's
+  choices ([chosen], AS_WRITTEN keeps a guest); Check.who lists each name not matched exactly; the page asks "Who is X?".
+- Minutes template dateStyle (DATE_FULL, DATE_DASHES, DATE_PLAIN), saved with the group; Dates.inMinutes.
+- Meeting apologies: meetings/{id}/apologies/{email} (reason, name, at); answered (answer, answeredBy, answeredAt) by
+  those who record, plan or chair; Apology.acceptedKeys pre-marks attendance when recording or starting live.
+- Teachers' requests to be excused: ExcuseRequest.teacher; askTeacherExcuse; only those who look after the class answer
+  (rules); answerable(manages) for counts; TeacherAttendance.withExcused starts a new teachers' day.
+Rules tests 285 pass. Not done: the notification server still tells a class's teachers of a teacher's request.
+Open with the owner: names in two languages; publishing the approved report to every member.
