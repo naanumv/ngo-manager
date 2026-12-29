@@ -248,18 +248,31 @@ internal fun quizSaid(q: Quiz, now: Date, my: Set<String> = emptySet()): String 
     q.status == Quiz.DRAFT -> stringResource(R.string.quiz_status_draft)
     q.resultsOut(now) -> stringResource(R.string.quiz_status_results)
     !q.takesAnswers(now) -> q.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) } ?: stringResource(R.string.quiz_status_ended)
+    // Set to open later: when, so no one opens it to find nothing (reviewer, 2026-12-28: every state said).
+    q.opensAt?.after(now) == true -> stringResource(R.string.quiz_opens_said, timeShown(q.opensAt))
     q.schedule == Quiz.DAILY -> {
         val today = q.questions.firstOrNull { q.openFor(it, now) }
         val next = q.questions.mapNotNull { q.windows[it.id]?.from }.filter { it.after(now) }.minOrNull()
         when {
-            today != null && today.id !in my -> stringResource(R.string.quiz_today_waiting)
+            today != null && today.id !in my -> listOfNotNull(stringResource(R.string.quiz_today_waiting), q.windows[today.id]?.to?.let { timeLeft(it, now) }).joinToString(". ")
             today != null -> stringResource(R.string.quiz_today_done)
             next != null -> stringResource(R.string.quiz_next_on, dayShown(next))
             else -> stringResource(R.string.quiz_status_open)
         }
     }
     else -> listOfNotNull(pluralStringResource(R.plurals.quiz_questions_count, q.questions.size, q.questions.size),
-        q.endsAt?.let { stringResource(R.string.quiz_until, timeShown(it)) }).joinToString(". ")
+        q.endsAt?.let { stringResource(R.string.quiz_until, timeShown(it)) }, q.endsAt?.let { timeLeft(it, now) }).joinToString(". ")
+}
+
+/** Time left before [end], said only on its last day (hours, then minutes), when it helps one hurry. */
+@Composable
+internal fun timeLeft(end: Date, now: Date): String? {
+    val minutes = ((end.time - now.time) / 60_000L).toInt()
+    return when {
+        minutes <= 0 || minutes >= 24 * 60 -> null
+        minutes >= 60 -> pluralStringResource(R.plurals.quiz_hours_left, minutes / 60, minutes / 60)
+        else -> pluralStringResource(R.plurals.quiz_minutes_left, minutes, minutes)
+    }
 }
 
 @Composable
@@ -304,7 +317,9 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
 private fun runSaid(q: Quiz, now: Date): String = when {
     q.status == Quiz.DRAFT -> stringResource(R.string.quiz_status_draft)
     q.resultsOut(now) -> stringResource(R.string.quiz_status_results)
-    !q.takesAnswers(now) -> stringResource(R.string.quiz_status_ended)
+    !q.takesAnswers(now) -> q.resultsAt?.let { stringResource(R.string.quiz_status_ended) + ". " + stringResource(R.string.quiz_results_at, timeShown(it)) }
+        ?: stringResource(R.string.quiz_status_ended)
+    q.opensAt?.after(now) == true -> stringResource(R.string.quiz_opens_said, timeShown(q.opensAt))
     else -> listOfNotNull(stringResource(R.string.quiz_status_open), pluralStringResource(R.plurals.quiz_questions_count, q.questions.size, q.questions.size),
         q.endsAt?.let { stringResource(R.string.quiz_until, timeShown(it)) }).joinToString(". ")
 }
@@ -610,6 +625,9 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     }
     // Once open, its questions stay (answers to them would be lost); new ones may be added and removed.
     val fixed = before?.takeIf { it.status != Quiz.DRAFT }?.questions?.map { it.id }?.toSet().orEmpty()
+    // Each question's options as boxes, empty ones kept while writing (a new question starts with two).
+    fun boxes(id: String): List<String> = options[id]?.split("\n") ?: listOf("", "")
+    fun filled(id: String) = boxes(id).withIndex().filter { it.value.isNotBlank() }
     fun at(day: String, time: String): Date? = runCatching { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).parse("$day ${time.ifBlank { "00:00" }}") }.getOrNull()
     fun quiz() = (before ?: Quiz("", "")).copy(title = title.trim(), about = about.trim(), everyone = everyone, groups = if (everyone) emptyList() else chosen.toList(),
         schedule = schedule, firstDay = if (schedule == Quiz.DAILY) firstDay else "", dayOpens = dayOpens, dayCloses = dayCloses, perDay = perDay,
@@ -621,129 +639,240 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
         questions = ids.map { id ->
             val kind = kinds[id] ?: QuizQuestion.ONE
             QuizQuestion(id, texts[id].orEmpty().trim(), kind,
-                if (kind == QuizQuestion.WRITTEN) emptyList() else options[id].orEmpty().lines().map(String::trim).filter(String::isNotEmpty).take(Quiz.MOST_OPTIONS),
+                if (kind == QuizQuestion.WRITTEN) emptyList() else filled(id).map { it.value.trim() }.take(Quiz.MOST_OPTIONS),
                 points[id]?.toIntOrNull()?.coerceIn(1, 100) ?: 1)
         })
     fun keys() = ids.associateWith { id ->
         val kind = kinds[id] ?: QuizQuestion.ONE
         if (kind == QuizQuestion.WRITTEN) QuizKey(texts = rightTexts[id].orEmpty().lines().map(String::trim).filter(String::isNotEmpty))
-        else QuizKey(picks = rightPicks[id].orEmpty().sorted().let { if (kind == QuizQuestion.ONE) it.take(1) else it })
+        else {
+            // The right ones are kept by their box; the quiz keeps only the filled boxes, so each is counted among those.
+            val boxes = filled(id).map { it.index }
+            QuizKey(picks = rightPicks[id].orEmpty().mapNotNull { b -> boxes.indexOf(b).takeIf { it >= 0 } }.sorted().let { if (kind == QuizQuestion.ONE) it.take(1) else it })
+        }
     }
     val problem = QuizMath.problem(quiz(), keys())
-    Page(top = { QuizHeading(stringResource(if (before == null) R.string.quiz_make else R.string.quiz_change)) }) {
-        notice?.let { StatusText(it.spoken(), it.isError) }
-        SectionTitle(stringResource(R.string.quiz_step_what))
-        TextInput(title, { title = it.take(200) }, stringResource(R.string.quiz_title))
-        TextInput(about, { about = it.take(4000) }, stringResource(R.string.quiz_about), help = stringResource(R.string.quiz_about_help), kind = InputKind.Lines)
-        SectionTitle(stringResource(R.string.quiz_who))
-        // The section's title names the choice: said once, not again as its label (owner, 2026-12-28).
-        RadioChoices(null, listOf(EVERYONE to stringResource(R.string.quiz_for_everyone), SOME to stringResource(R.string.quiz_for_chosen)),
-            if (everyone) EVERYONE else SOME) { everyone = it == EVERYONE }
-        if (!everyone) MultiDropDownChoice(stringResource(R.string.quiz_which_groups), groups.map { it.id to it.name }, chosen) { chosen = it }
-        SectionTitle(stringResource(R.string.quiz_step_how))
-        RadioChoices(null, listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_by_day)), schedule) { schedule = it }
-        // Every time it needs, in one place, then one sentence saying exactly what will happen (owner, 2026-12-28:
-        // "avoid confusion is a very big must").
-        if (schedule == Quiz.DAILY) {
-            DateChoice(stringResource(R.string.quiz_first_day), firstDay.ifBlank { null }) { firstDay = it.orEmpty() }
-            // As many a day as those who run it choose (owner, 2026-12-28), in the order of the questions.
-            TextInput(perDayText, { perDayText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_per_day), kind = InputKind.Number,
-                help = stringResource(R.string.quiz_per_day_help))
-            TimeChoice(stringResource(R.string.quiz_day_opens), dayOpens) { dayOpens = it ?: "00:00" }
-            TimeChoice(stringResource(R.string.quiz_day_closes), dayCloses) { dayCloses = it ?: "23:59" }
-            val windows = QuizMath.dailyWindows(quiz())
+    // The quiz in parts (reviewer, 2026-12-28: not one long form): each part opened from the overview, which says what
+    // each holds and what is still missing; parts not every quiz uses (winners, details asked) stay closed until opened.
+    var part by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastPart by rememberSaveable { mutableStateOf<String?>(null) }
+    fun close() { lastPart = part; part = null }
+    val back: () -> Unit = { if (part?.startsWith(Q_PART) == true) { lastPart = part; part = PART_QUESTIONS } else close() }
+    val shownPart = part
+    if (shownPart != null) BackHandler { back() }
+    when {
+        shownPart == null -> {
+            val q = quiz()
+            val windows = if (q.schedule == Quiz.DAILY) QuizMath.dailyWindows(q) else emptyMap()
             val first = ids.firstOrNull()?.let { windows[it] }
             val last = ids.lastOrNull()?.let { windows[it] }
-            Text(if (first == null || last == null) stringResource(R.string.quiz_by_day_help)
-                else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)),
-                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        } else {
-            RadioChoices(stringResource(R.string.quiz_opens_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_opens_at_once),
-                AT_TIME to stringResource(R.string.quiz_results_at_choice)), opensWhen) { opensWhen = it }
-            if (opensWhen == AT_TIME) {
-                DateChoice(stringResource(R.string.quiz_first_day_to_answer), opensDay.ifBlank { null }) { opensDay = it.orEmpty() }
-                TimeChoice(stringResource(R.string.quiz_first_time_to_answer), opensTime) { opensTime = it ?: "08:00" }
-                at(opensDay, opensTime)?.let { Text(stringResource(R.string.quiz_opens_said, timeShown(it)), style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 4.dp)) }
+            val needing = ids.count { QuizMath.questionProblem(q.questions.first { x -> x.id == it }, keys()[it]) != null }
+            val rows = buildList {
+                add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.cancel), onClick = onBack))
+                notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+                problem?.let { add(ClassicRow.Line("problem", stringResource(R.string.quiz_draft_until, stringResource(it)))) }
+                add(partRow(PART_DETAILS, stringResource(R.string.quiz_step_what), title.ifBlank { null } ?: stringResource(R.string.quiz_part_no_name), title.isBlank()) { part = it })
+                add(partRow(PART_WHO, stringResource(R.string.quiz_who),
+                    if (everyone) stringResource(R.string.quiz_for_everyone) else groups.filter { it.id in chosen }.joinToString(", ") { it.name }.ifBlank { stringResource(R.string.quiz_who_needed) },
+                    !everyone && chosen.isEmpty()) { part = it })
+                add(partRow(PART_SCHEDULE, stringResource(R.string.quiz_step_how),
+                    if (schedule == Quiz.DAILY) { if (first == null || last == null) stringResource(R.string.quiz_first_day_needed)
+                        else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)) }
+                    else listOf(q.opensAt?.let { stringResource(R.string.quiz_opens_said, timeShown(it)) } ?: stringResource(R.string.quiz_opens_at_once),
+                        q.endsAt?.let { stringResource(R.string.quiz_closes_said, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed_choice)).joinToString(" "),
+                    schedule == Quiz.DAILY && firstDay.isBlank()) { part = it })
+                add(partRow(PART_QUESTIONS, stringResource(R.string.quiz_part_questions),
+                    listOfNotNull(pluralStringResource(R.plurals.quiz_questions_count, ids.size, ids.size),
+                        needing.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.quiz_part_questions_missing, it, it) }).joinToString(". "), needing > 0) { part = it })
+                add(partRow(PART_RESULTS, stringResource(R.string.quiz_step_results),
+                    q.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed_choice), false) { part = it })
+                add(partRow(PART_WINNERS, stringResource(R.string.quiz_step_winners),
+                    stringResource(R.string.quiz_part_winners_said, q.winners, stringResource(when (winnersBy) {
+                        Quiz.BY_ANSWERS -> R.string.quiz_by_answers; Quiz.BY_STREAK -> R.string.quiz_by_streak; else -> R.string.quiz_by_points })), false) { part = it })
+                if (formFields.isNotEmpty()) add(partRow(PART_INFO, stringResource(R.string.quiz_step_details),
+                    formFields.filter { it.first in ask }.joinToString(", ") { it.second }.ifBlank { stringResource(R.string.quiz_part_asks_nothing) }, false) { part = it })
+                if (tried && title.isBlank()) add(ClassicRow.Line("title-needed", stringResource(R.string.quiz_title_needed), error = true, live = true))
+                add(ClassicRow.Action("save", stringResource(R.string.quiz_save), ClassicRow.FILLED) { if (!busy) { tried = true; if (title.isNotBlank()) onSave(quiz(), keys()) } })
             }
-            RadioChoices(stringResource(R.string.quiz_closes_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
-                AT_TIME to stringResource(R.string.quiz_results_at_choice)), endsWhen) { endsWhen = it }
-            if (endsWhen == AT_TIME) {
-                DateChoice(stringResource(R.string.quiz_last_day), endsDay.ifBlank { null }) { endsDay = it.orEmpty() }
-                TimeChoice(stringResource(R.string.quiz_last_time), endsTime) { endsTime = it ?: "23:59" }
-                at(endsDay, endsTime)?.let { Text(stringResource(R.string.quiz_closes_said, timeShown(it)), style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 4.dp)) }
-            }
+            ClassicPage(top = { QuizHeading(stringResource(if (before == null) R.string.quiz_make else R.string.quiz_change)) }, rows = rows, focusId = lastPart)
         }
-        ids.toList().forEachIndexed { i, id ->
-            val kind = kinds[id] ?: QuizQuestion.ONE
-            SectionTitle(stringResource(R.string.quiz_question_of, i + 1, ids.size))
-            TextInput(texts[id].orEmpty(), { texts[id] = it.take(500) }, stringResource(R.string.quiz_question_text))
-            DropDownChoice(stringResource(R.string.quiz_answered_how), listOf(QuizQuestion.ONE to stringResource(R.string.quiz_kind_one),
-                QuizQuestion.MANY to stringResource(R.string.quiz_kind_many), QuizQuestion.WRITTEN to stringResource(R.string.quiz_kind_written)), kind) { kinds[id] = it }
-            if (kind == QuizQuestion.WRITTEN) {
-                TextInput(rightTexts[id].orEmpty(), { rightTexts[id] = it.take(1000) }, stringResource(R.string.quiz_right_written),
-                    help = stringResource(R.string.quiz_right_written_help), kind = InputKind.Lines)
-            } else {
-                TextInput(options[id].orEmpty(), { options[id] = it.take(2000) }, stringResource(R.string.quiz_options), help = stringResource(R.string.quiz_options_lines), kind = InputKind.Lines)
-                val opts = options[id].orEmpty().lines().map(String::trim).filter(String::isNotEmpty)
-                if (opts.size >= 2) {
-                    if (kind == QuizQuestion.MANY) {
-                        Text(stringResource(R.string.quiz_right_options), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 4.dp))
-                        Section { opts.forEachIndexed { j, o -> CheckRow(o, null, j in rightPicks[id].orEmpty()) { on -> rightPicks[id] = rightPicks[id].orEmpty().let { if (on) it + j else it - j } } } }
-                    } else DropDownChoice(stringResource(R.string.quiz_right_option), opts.mapIndexed { j, o -> j.toString() to o },
-                        rightPicks[id]?.firstOrNull()?.takeIf { it in opts.indices }?.toString()) { rightPicks[id] = setOf(it.toInt()) }
+        shownPart == PART_QUESTIONS -> {
+            val q = quiz()
+            val rows = buildList {
+                add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.quiz_part_back), onClick = back))
+                moved?.let { (id, _) -> val at = ids.indexOf(id); if (at >= 0) add(ClassicRow.Line("moved", stringResource(R.string.quiz_moved_to, at + 1, ids.size), live = true)) }
+                ids.forEachIndexed { i, id ->
+                    val question = q.questions.first { it.id == id }
+                    val missing = QuizMath.questionProblem(question, keys()[id])
+                    add(ClassicRow.Item(Q_PART + id, stringResource(R.string.quiz_question_of, i + 1, ids.size) + ". " + question.text.ifBlank { stringResource(R.string.quiz_part_no_words) },
+                        listOfNotNull(stringResource(when (question.kind) { QuizQuestion.MANY -> R.string.quiz_kind_many; QuizQuestion.WRITTEN -> R.string.quiz_kind_written; else -> R.string.quiz_kind_one }),
+                            pluralStringResource(R.plurals.quiz_points_count, question.points, question.points), missing?.let { stringResource(it) }).joinToString(". "),
+                        stringResource(R.string.org_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { lastPart = null; part = Q_PART + id })
+                }
+                if (ids.size < Quiz.MOST_QUESTIONS) add(ClassicRow.Action("add", stringResource(R.string.quiz_add_question), ClassicRow.FILLED) {
+                    val id = newId(); ids.add(id); part = Q_PART + id })
+                if (fixed.isEmpty() && ids.size < Quiz.MOST_QUESTIONS) add(ClassicRow.Action("import", stringResource(R.string.quiz_import)) { importing = true })
+            }
+            ClassicPage(top = { QuizHeading(stringResource(R.string.quiz_part_questions)) }, rows = rows, focusId = lastPart)
+        }
+        shownPart.startsWith(Q_PART) -> {
+            val id = shownPart.removePrefix(Q_PART)
+            val i = ids.indexOf(id)
+            if (i < 0) { LaunchedEffect(id) { part = PART_QUESTIONS }; return }
+            QuestionPart(i, ids.size, id, texts, kinds, options, points, rightPicks, rightTexts, busy, canMove = fixed.isEmpty(), canRemove = ids.size > 1 && id !in fixed,
+                onMove = { by -> ids.removeAt(i); ids.add(i + by, id); moved = id to "" },
+                onRemove = { ids.remove(id); lastPart = null; part = PART_QUESTIONS }, onDone = back)
+        }
+        else -> Page(top = { QuizHeading(stringResource(when (shownPart) {
+            PART_DETAILS -> R.string.quiz_step_what; PART_WHO -> R.string.quiz_who; PART_SCHEDULE -> R.string.quiz_step_how
+            PART_RESULTS -> R.string.quiz_step_results; PART_WINNERS -> R.string.quiz_step_winners; else -> R.string.quiz_step_details })) }) {
+            when (shownPart) {
+                PART_DETAILS -> {
+                    TextInput(title, { title = it.take(200) }, stringResource(R.string.quiz_title))
+                    TextInput(about, { about = it.take(4000) }, stringResource(R.string.quiz_about), help = stringResource(R.string.quiz_about_help), kind = InputKind.Lines)
+                }
+                PART_WHO -> {
+                    RadioChoices(null, listOf(EVERYONE to stringResource(R.string.quiz_for_everyone), SOME to stringResource(R.string.quiz_for_chosen)),
+                        if (everyone) EVERYONE else SOME) { everyone = it == EVERYONE }
+                    if (!everyone) MultiDropDownChoice(stringResource(R.string.quiz_which_groups), groups.map { it.id to it.name }, chosen) { chosen = it }
+                }
+                PART_SCHEDULE -> {
+                    RadioChoices(null, listOf(Quiz.ALL_AT_ONCE to stringResource(R.string.quiz_runs_once), Quiz.DAILY to stringResource(R.string.quiz_runs_by_day)), schedule) { schedule = it }
+                    // Every time it needs, in one place, then one sentence saying exactly what will happen (owner, 2026-12-28).
+                    if (schedule == Quiz.DAILY) {
+                        DateChoice(stringResource(R.string.quiz_first_day), firstDay.ifBlank { null }) { firstDay = it.orEmpty() }
+                        TextInput(perDayText, { perDayText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_per_day), kind = InputKind.Number,
+                            help = stringResource(R.string.quiz_per_day_help))
+                        TimeChoice(stringResource(R.string.quiz_day_opens), dayOpens) { dayOpens = it ?: "00:00" }
+                        TimeChoice(stringResource(R.string.quiz_day_closes), dayCloses) { dayCloses = it ?: "23:59" }
+                        val windows = QuizMath.dailyWindows(quiz())
+                        val first = ids.firstOrNull()?.let { windows[it] }
+                        val last = ids.lastOrNull()?.let { windows[it] }
+                        StatusText(if (first == null || last == null) stringResource(R.string.quiz_by_day_help)
+                            else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)), isError = false)
+                        CheckRow(stringResource(R.string.quiz_reveal_each), stringResource(R.string.quiz_reveal_each_help), revealEach) { revealEach = it }
+                    } else {
+                        RadioChoices(stringResource(R.string.quiz_opens_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_opens_at_once),
+                            AT_TIME to stringResource(R.string.quiz_results_at_choice)), opensWhen) { opensWhen = it }
+                        if (opensWhen == AT_TIME) {
+                            DateChoice(stringResource(R.string.quiz_first_day_to_answer), opensDay.ifBlank { null }) { opensDay = it.orEmpty() }
+                            TimeChoice(stringResource(R.string.quiz_first_time_to_answer), opensTime) { opensTime = it ?: "08:00" }
+                            at(opensDay, opensTime)?.let { StatusText(stringResource(R.string.quiz_opens_said, timeShown(it)), isError = false) }
+                        }
+                        RadioChoices(stringResource(R.string.quiz_closes_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
+                            AT_TIME to stringResource(R.string.quiz_results_at_choice)), endsWhen) { endsWhen = it }
+                        if (endsWhen == AT_TIME) {
+                            DateChoice(stringResource(R.string.quiz_last_day), endsDay.ifBlank { null }) { endsDay = it.orEmpty() }
+                            TimeChoice(stringResource(R.string.quiz_last_time), endsTime) { endsTime = it ?: "23:59" }
+                            at(endsDay, endsTime)?.let { StatusText(stringResource(R.string.quiz_closes_said, timeShown(it)), isError = false) }
+                        }
+                    }
+                }
+                PART_RESULTS -> {
+                    RadioChoices(null, listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
+                        AT_TIME to stringResource(R.string.quiz_results_at_choice)), resultsWhen) { resultsWhen = it }
+                    if (resultsWhen == AT_TIME) {
+                        DateChoice(stringResource(R.string.quiz_results_day), resultsDay.ifBlank { null }) { resultsDay = it.orEmpty() }
+                        TimeChoice(stringResource(R.string.quiz_results_time_full), resultsTime) { resultsTime = it ?: "20:00" }
+                    }
+                }
+                PART_WINNERS -> {
+                    DropDownChoice(stringResource(R.string.quiz_winners_by), listOf(Quiz.BY_POINTS to stringResource(R.string.quiz_by_points),
+                        Quiz.BY_ANSWERS to stringResource(R.string.quiz_by_answers), Quiz.BY_STREAK to stringResource(R.string.quiz_by_streak)), winnersBy) { winnersBy = it }
+                    TextInput(winnersText, { winnersText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_winners_count), kind = InputKind.Number,
+                        help = stringResource(R.string.quiz_winners_count_help))
+                    // How a tie is decided, said where winners are chosen (reviewer, 2026-12-28).
+                    StatusText(stringResource(R.string.quiz_ties_said), isError = false)
+                    if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_weekly), stringResource(R.string.quiz_weekly_days_help), weekly) { weekly = it }
+                }
+                else -> {
+                    MultiDropDownChoice(stringResource(R.string.quiz_details_asked), formFields, ask) { ask = it }
+                    Text(stringResource(R.string.quiz_details_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
                 }
             }
-            TextInput(points[id] ?: "1", { points[id] = it.filter(Char::isDigit).take(3) }, stringResource(R.string.quiz_points), kind = InputKind.Number)
-            // Their order is the order they go out in: changed only before it opens (owner, 2026-12-28).
-            if (fixed.isEmpty() && ids.size > 1) {
-                if (i > 0) TextButton(onClick = { ids.removeAt(i); ids.add(i - 1, id); moved = id to "up" }, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_move_up, i + 1)) }
-                if (i < ids.size - 1) TextButton(onClick = { ids.removeAt(i); ids.add(i + 1, id); moved = id to "down" }, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_move_down, i + 1)) }
+            Button(onClick = back, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_part_back)) }
+        }
+    }
+}
+
+/** One part of the quiz on its overview: its name, what it holds now, and whether something is missing. */
+@Composable
+private fun partRow(id: String, name: String, said: String, missing: Boolean, open: (String) -> Unit): ClassicRow.Item =
+    ClassicRow.Item(id, name, if (missing) stringResource(R.string.quiz_part_missing, said) else said, stringResource(R.string.org_open),
+        R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { open(id) }
+
+/**
+ * One question: its words, how it is answered, and its options each in its own box (reviewer, 2026-12-28) with the right
+ * ones ticked, moved and removed one by one; or typed one per line, the quick way. Points, its place, removing it.
+ */
+@Composable
+private fun QuestionPart(i: Int, total: Int, id: String, texts: MutableMap<String, String>, kinds: MutableMap<String, String>,
+                         options: MutableMap<String, String>, points: MutableMap<String, String>, rightPicks: MutableMap<String, Set<Int>>,
+                         rightTexts: MutableMap<String, String>, busy: Boolean, canMove: Boolean, canRemove: Boolean,
+                         onMove: (Int) -> Unit, onRemove: () -> Unit, onDone: () -> Unit) {
+    val kind = kinds[id] ?: QuizQuestion.ONE
+    var asLines by rememberSaveable(id) { mutableStateOf(false) }
+    val boxes = options[id]?.split("\n") ?: listOf("", "")
+    fun setBoxes(list: List<String>) { options[id] = list.joinToString("\n") }
+    val picks = rightPicks[id].orEmpty()
+    fun tick(j: Int, on: Boolean) {
+        rightPicks[id] = if (kind == QuizQuestion.MANY) (if (on) picks + j else picks - j) else (if (on) setOf(j) else emptySet())
+    }
+    Page(top = { QuizHeading(stringResource(R.string.quiz_question_of, i + 1, total)) }) {
+        TextInput(texts[id].orEmpty(), { texts[id] = it.take(500) }, stringResource(R.string.quiz_question_text))
+        DropDownChoice(stringResource(R.string.quiz_answered_how), listOf(QuizQuestion.ONE to stringResource(R.string.quiz_kind_one),
+            QuizQuestion.MANY to stringResource(R.string.quiz_kind_many), QuizQuestion.WRITTEN to stringResource(R.string.quiz_kind_written)), kind) {
+            kinds[id] = it
+            if (it == QuizQuestion.ONE) rightPicks[id] = picks.take(1).toSet()
+        }
+        if (kind == QuizQuestion.WRITTEN) {
+            TextInput(rightTexts[id].orEmpty(), { rightTexts[id] = it.take(1000) }, stringResource(R.string.quiz_right_written),
+                help = stringResource(R.string.quiz_right_written_help), kind = InputKind.Lines)
+        } else if (asLines) {
+            TextInput(boxes.joinToString("\n"), { v -> setBoxes(v.take(2000).split("\n")); rightPicks[id] = picks.filter { it < v.split("\n").size }.toSet() },
+                stringResource(R.string.quiz_options), help = stringResource(R.string.quiz_options_lines), kind = InputKind.Lines)
+            TextButton(onClick = { asLines = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_options_as_boxes)) }
+        } else {
+            SectionTitle(stringResource(R.string.quiz_options))
+            boxes.forEachIndexed { j, o ->
+                TextInput(o, { v -> setBoxes(boxes.toMutableList().also { it[j] = v.replace("\n", " ").take(200) }) }, stringResource(R.string.quiz_option_n, j + 1))
+                CheckRow(stringResource(R.string.quiz_option_right, j + 1), null, j in picks) { on -> tick(j, on) }
+                if (j > 0) TextButton(onClick = {
+                    setBoxes(boxes.toMutableList().also { val t = it[j]; it[j] = it[j - 1]; it[j - 1] = t })
+                    rightPicks[id] = picks.map { when (it) { j -> j - 1; j - 1 -> j; else -> it } }.toSet()
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_option_up, j + 1)) }
+                if (boxes.size > 2) TextButton(onClick = {
+                    setBoxes(boxes.toMutableList().also { it.removeAt(j) })
+                    rightPicks[id] = picks.filter { it != j }.map { if (it > j) it - 1 else it }.toSet()
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_option_remove, j + 1)) }
             }
-            if (ids.size > 1 && id !in fixed) TextButton(onClick = { ids.remove(id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.quiz_remove_question, i + 1))
-            }
+            if (boxes.size < Quiz.MOST_OPTIONS) OutlinedButton(onClick = { setBoxes(boxes + "") }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_option_add)) }
+            TextButton(onClick = { asLines = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_options_as_lines)) }
         }
-        // Said after a move, where it now is.
-        moved?.let { (id, _) -> val at = ids.indexOf(id); if (at >= 0) StatusText(stringResource(R.string.quiz_moved_to, at + 1, ids.size), isError = false) }
-        if (fixed.isEmpty() && ids.size < Quiz.MOST_QUESTIONS) OutlinedButton(onClick = { importing = true }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_import)) }
-        if (ids.size < Quiz.MOST_QUESTIONS) OutlinedButton(onClick = { ids.add(newId()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.quiz_add_question))
+        TextInput(points[id] ?: "1", { points[id] = it.filter(Char::isDigit).take(3) }, stringResource(R.string.quiz_points), kind = InputKind.Number)
+        // Their order is the order they go out in: changed only before it opens (owner, 2026-12-28).
+        if (canMove && total > 1) {
+            if (i > 0) TextButton(onClick = { onMove(-1) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_move_up, i + 1)) }
+            if (i < total - 1) TextButton(onClick = { onMove(1) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_move_down, i + 1)) }
         }
-        SectionTitle(stringResource(R.string.quiz_step_results))
-        RadioChoices(null, listOf(WHEN_CLOSED to stringResource(R.string.quiz_results_when_closed_choice),
-            AT_TIME to stringResource(R.string.quiz_results_at_choice)), resultsWhen) { resultsWhen = it }
-        if (resultsWhen == AT_TIME) {
-            DateChoice(stringResource(R.string.quiz_results_day), resultsDay.ifBlank { null }) { resultsDay = it.orEmpty() }
-            TimeChoice(stringResource(R.string.quiz_results_time_full), resultsTime) { resultsTime = it ?: "20:00" }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_part_back_questions)) }
+        if (canRemove) TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.quiz_remove_question, i + 1), color = MaterialTheme.colorScheme.error)
         }
-        if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_reveal_each), stringResource(R.string.quiz_reveal_each_help), revealEach) { revealEach = it }
-        SectionTitle(stringResource(R.string.quiz_step_winners))
-        DropDownChoice(stringResource(R.string.quiz_winners_by), listOf(Quiz.BY_POINTS to stringResource(R.string.quiz_by_points),
-            Quiz.BY_ANSWERS to stringResource(R.string.quiz_by_answers), Quiz.BY_STREAK to stringResource(R.string.quiz_by_streak)), winnersBy) { winnersBy = it }
-        TextInput(winnersText, { winnersText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.quiz_winners_count), kind = InputKind.Number,
-            help = stringResource(R.string.quiz_winners_count_help))
-        if (schedule == Quiz.DAILY) CheckRow(stringResource(R.string.quiz_weekly), stringResource(R.string.quiz_weekly_days_help), weekly) { weekly = it }
-        if (formFields.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.quiz_step_details))
-            MultiDropDownChoice(stringResource(R.string.quiz_details_asked), formFields, ask) { ask = it }
-            Text(stringResource(R.string.quiz_details_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        }
-        if (tried && title.isBlank()) StatusText(stringResource(R.string.quiz_title_needed), isError = true)
-        problem?.takeIf { title.isNotBlank() }?.let { StatusText(stringResource(R.string.quiz_draft_until, stringResource(it)), isError = false) }
-        Button(onClick = { tried = true; if (title.isNotBlank()) onSave(quiz(), keys()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.quiz_save))
-        }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }
 
 private fun newId(): String = java.util.UUID.randomUUID().toString().take(8)
 
+private const val PART_DETAILS = "part-details"
+private const val PART_WHO = "part-who"
+private const val PART_SCHEDULE = "part-schedule"
+private const val PART_QUESTIONS = "part-questions"
+private const val PART_RESULTS = "part-results"
+private const val PART_WINNERS = "part-winners"
+private const val PART_INFO = "part-info"
+private const val Q_PART = "q-"
 private const val EVERYONE = "everyone"
 private const val SOME = "some"
 private const val WHEN_CLOSED = "closed"

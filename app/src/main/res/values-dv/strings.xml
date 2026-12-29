@@ -7209,7 +7209,6 @@
     <string name="quiz_winners_count">ހޮވާނެ ވަނަތަކުގެ ޢަދަދު</string>
     <string name="quiz_question_text">ސުވާލު</string>
     <string name="quiz_options">ޚިޔާރުތައް</string>
-    <string name="quiz_right_option">ރަނގަޅު ޚިޔާރު</string>
     <string name="quiz_points">ޕޮއިންޓް</string>
     <string name="quiz_remove_question">%1$d ވަނަ ސުވާލު ފޮހެލާ</string>
     <string name="quiz_add_question">ސުވާލެއް އިތުރުކުރޭ</string>
@@ -7351,7 +7350,6 @@
     <string name="quiz_results_when_closed_choice">އަހަރެން ކުއިޒު ބަންދުކުރުމުން</string>
     <string name="quiz_reveal_each">ދުވަސް ނިމުމުން އެ ދުވަހެއްގެ ރަނގަޅު ޖަވާބު ދައްކާ ގޮތަށް</string>
     <string name="quiz_reveal_each_help">ޖަވާބު ދިން މީހުންނަށް، އެމީހުން ދިން ޖަވާބު ރަނގަޅުތޯ ޖެހިގެން އަންނަ ދުވަހު ފެންނާނެއެވެ. އެހެންނަމަވެސް ޕޮއިންޓާއި ވަނަތައް އެނގޭނީ ނަތީޖާއާ އެކީގައެވެ.</string>
-    <string name="quiz_right_options">ރަނގަޅު އިޚްތިޔާރުތައް</string>
     <string name="quiz_right_written">ރަނގަޅު ޖަވާބު</string>
     <string name="quiz_right_written_help">އެ ޖަވާބު ލިޔެވިދާނެ އެހެން ގޮތްތައް، ކޮންމެ ގޮތެއް ވަކި ފޮޅުވަތެއްގައި. ތަންކޮޅެއް ތަފާތުކޮށް ލިޔެފައިވާ ޖަވާބުތައް، ގޮތެއް ނިންމުމަށްޓަކައި ތިބާއަށް ދައްކާނެއެވެ.</string>
     <string name="quiz_runs_once">ހުރިހާ ސުވާލެއް އެއްފަހަރާ</string>

@@ -7228,7 +7228,6 @@
     <string name="quiz_winners_count">How many winners</string>
     <string name="quiz_question_text">The question</string>
     <string name="quiz_options">The options</string>
-    <string name="quiz_right_option">The right option</string>
     <string name="quiz_points">Points</string>
     <string name="quiz_remove_question">Remove question %1$d</string>
     <string name="quiz_add_question">Add a question</string>
@@ -7239,6 +7238,39 @@
     <string name="quiz_question_needed">Add a question.</string>
     <string name="quiz_options_needed">Each question needs its words and at least two options.</string>
     <string name="quiz_answer_needed">Choose the right option of each question.</string>
+    <!-- The quiz made in parts, each opened from one page. -->
+    <string name="quiz_part_questions">Questions</string>
+    <string name="quiz_part_no_name">No name yet</string>
+    <string name="quiz_part_no_words">No words yet</string>
+    <string name="quiz_part_missing">Not finished. %1$s</string>
+    <plurals name="quiz_part_questions_missing">
+        <item quantity="one">%1$d still needs something</item>
+        <item quantity="other">%1$d still need something</item>
+    </plurals>
+    <plurals name="quiz_points_count">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+    <string name="quiz_part_winners_said">%1$d winners, by %2$s</string>
+    <string name="quiz_part_asks_nothing">Nothing asked</string>
+    <string name="quiz_part_back">Done, back to the quiz</string>
+    <string name="quiz_part_back_questions">Done, back to the questions</string>
+    <string name="quiz_ties_said">If two are level, the one with more points comes first, then the one who finished first.</string>
+    <string name="quiz_option_n">Option %1$d</string>
+    <string name="quiz_option_right">Option %1$d is a right answer</string>
+    <string name="quiz_option_up">Move option %1$d up</string>
+    <string name="quiz_option_remove">Remove option %1$d</string>
+    <string name="quiz_option_add">Add an option</string>
+    <plurals name="quiz_hours_left">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
+    <plurals name="quiz_minutes_left">
+        <item quantity="one">%1$d minute left</item>
+        <item quantity="other">%1$d minutes left</item>
+    </plurals>
+    <string name="quiz_options_as_lines">Type all the options instead, one on each line</string>
+    <string name="quiz_options_as_boxes">Show each option in its own box</string>
     <string name="quiz_who_needed">Choose who answers it.</string>
     <string name="history_quiz_saved">%1$s saved the quiz %2$s.</string>
     <string name="history_quiz_opened">%1$s opened the quiz %2$s.</string>
@@ -7358,7 +7390,6 @@
     <string name="quiz_results_when_closed_choice">When I close the quiz</string>
     <string name="quiz_reveal_each">Show each day\'s right answer when the day ends</string>
     <string name="quiz_reveal_each_help">Those who answered see if they were right the next day. The points and winners still come with the results.</string>
-    <string name="quiz_right_options">The right options</string>
     <string name="quiz_right_written">The right answer</string>
     <string name="quiz_right_written_help">Other ways of writing it, one on each line. Answers written a little differently are shown to you to decide.</string>
     <string name="quiz_runs_once">All questions at once</string>

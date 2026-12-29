@@ -233,6 +233,14 @@ object QuizMath {
         ?.let { (h, m) -> (h.toInt() to m.toInt()).takeIf { it.first in 0..23 && it.second in 0..59 } }
 
     /** The reason it cannot be opened yet (a text resource), or null. */
+    /** What one question still needs (its words, two options, its right answer), or null. */
+    fun questionProblem(q: QuizQuestion, k: QuizKey?): Int? = when {
+        q.text.isBlank() || (q.kind != QuizQuestion.WRITTEN && q.options.count(String::isNotBlank) < 2) -> mv.mns.ngo.R.string.quiz_options_needed
+        if (q.kind == QuizQuestion.WRITTEN) k?.texts?.any(String::isNotBlank) != true
+        else k?.picks?.let { p -> p.isNotEmpty() && p.all { it in q.options.indices } && (q.kind == QuizQuestion.MANY || p.size == 1) } != true -> mv.mns.ngo.R.string.quiz_answer_needed
+        else -> null
+    }
+
     fun problem(quiz: Quiz, keys: Map<String, QuizKey>): Int? = when {
         quiz.title.isBlank() -> mv.mns.ngo.R.string.quiz_title_needed
         quiz.questions.isEmpty() -> mv.mns.ngo.R.string.quiz_question_needed

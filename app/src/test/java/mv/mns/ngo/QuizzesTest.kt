@@ -135,6 +135,18 @@ class QuizzesTest {
         assertTrue(rows.toString(), rows[1].startsWith("Braille week. Today's question is waiting for you"))
     }
 
+    /** Every state said in the list: set to open later, and on its last day the time left (reviewer, 2026-12-28). */
+    @Test
+    fun theListSaysWhenAQuizOpensAndTheTimeLeft() {
+        val later = quiz.copy(id = "l", title = "Later", opensAt = Date(now.time + 2 * hour))
+        val closing = quiz.copy(id = "c", title = "Closing", endsAt = Date(now.time + 3 * hour))
+        compose.setContent { NgoTheme { QuizListPage(listOf(later, closing), listOf(later, closing), runs = true, now = now, notice = null, returnTo = null,
+            onOpen = {}, onAnswer = {}, onMake = {}, onBack = {}) } }
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.startsWith("Later. Answers open on") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Closing. 3 questions") && it.contains("3 hours left") })
+    }
+
     /** Owner, 2026-12-28: questions written in a document, read as a teacher writes them. */
     @Test
     fun questionsAreReadFromADocument() {
@@ -203,11 +215,46 @@ class QuizzesTest {
             onSave = { q, _ -> saved = q }, onBack = {}, sharedText = "1. First?\na) Yes *\nb) No\n\n2. Second?\nAnswer: Two") } }
         compose.onNodeWithText("2 questions read.").assertExists()
         compose.onNodeWithText("Add these 2 questions").performScrollTo().performClick()
-        compose.onNodeWithText("Question 2 of 2").performScrollTo().assertExists()
+        // The overview says what each part holds and what is missing.
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { it.startsWith("The quiz") && "Not finished" in it })
+        compose.tapRow("Questions")
+        compose.tapRow("Question 2 of 2. Second?")
         compose.onNodeWithText("Move question 2 up").performScrollTo().performClick()
+        compose.onNodeWithText("Done, back to the questions").performScrollTo().performClick()
         compose.onNodeWithText("Moved. It is now question 1 of 2.").assertExists()
+        compose.tapRow("Done, back to the quiz")
+        compose.tapRow("The quiz")
         compose.type("Title", "Braille week")
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Done, back to the quiz").performScrollTo().performClick()
+        compose.tapRow("Save")
         assertEquals(listOf("Second?", "First?"), saved!!.questions.map { it.text })
+    }
+
+    /** Options each in their own box: the right one ticked, moved and removed, and the right answer follows its option. */
+    @Test
+    fun optionsAreWrittenInBoxesAndTheRightOneFollowsWhenMoved() {
+        var saved: Pair<Quiz, Map<String, QuizKey>>? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.quizzes.QuizFormPage(null, emptyMap(), emptyList(), emptyList(), busy = false, notice = null,
+            onSave = { q, k -> saved = q to k }, onBack = {}) } }
+        compose.tapRow("The quiz")
+        compose.type("Title", "Dots")
+        compose.onNodeWithText("Done, back to the quiz").performScrollTo().performClick()
+        compose.tapRow("Questions")
+        compose.tapRow("Question 1 of 1")
+        compose.type("The question", "How many dots?")
+        compose.type("Option 1", "4")
+        compose.type("Option 2", "6")
+        compose.onNodeWithText("Add an option").performScrollTo().performClick()
+        compose.type("Option 3", "8")
+        compose.onNodeWithText("Option 2 is a right answer").performScrollTo().performClick()
+        compose.onNodeWithText("Move option 2 up").performScrollTo().performClick()
+        compose.onNodeWithText("Remove option 3").performScrollTo().performClick()
+        compose.onNodeWithText("Done, back to the questions").performScrollTo().performClick()
+        compose.tapRow("Done, back to the quiz")
+        compose.tapRow("Save")
+        val (q, k) = saved!!
+        assertEquals(listOf("6", "4"), q.questions.single().options)
+        assertEquals(listOf(0), k.values.single().picks)
+        assertNull(QuizMath.problem(q, k))
     }
 }
