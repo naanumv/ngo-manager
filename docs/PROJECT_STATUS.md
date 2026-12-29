@@ -3976,3 +3976,4 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
   English), not asked again.
 - Asked, not built (needs agreeing): a name in each language for committees, teams and other records, as the member
   form has (owner's idea, 29 Dec).
+- TEST BUILD 296 (main c8d0307): 1050 app tests; APK signer checked.
