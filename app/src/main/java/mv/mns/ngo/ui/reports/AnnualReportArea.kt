@@ -88,6 +88,8 @@ private sealed interface Place {
     data class Format(val year: String? = null) : Place
     data class FormatSection(val year: String?, val id: String?) : Place
     data class Paste(val year: String?) : Place
+    /** A report written in Word, brought in section by section. */
+    data class ImportWord(val year: String) : Place
     /** How the official report's pages look: colours, and words, pictures and drawings on the cover or every page. */
     data object Design : Place
 }
@@ -232,7 +234,27 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 onSection = { id -> returnTo = id; go(Place.Section(r.year, id)) },
                 onRead = { returnTo = "read"; go(Place.Read(r.year)) },
                 onFormat = if (canEdit) ({ returnTo = "format"; go(Place.Format(r.year)) }) else null,
+                onImport = if (canEdit) ({ returnTo = "import"; go(Place.ImportWord(r.year)) }) else null,
                 onBack = { returnTo = r.year; go(Place.Years) })
+        }
+        is Place.ImportWord -> {
+            val r = list.firstOrNull { it.year == shown.year }
+            if (r == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            BackHandler(enabled = !busy) { go(Place.Report(r.year)) }
+            ReportImportPage(r, busy, notice, onPut = { texts ->
+                // Each section saved as any section is: only over the words it holds now, never over someone else's
+                // saved meanwhile; stops at the first that cannot be saved, saying so, with those before it kept.
+                run(R.string.reports_import_done, {
+                    var result: ActionResult = ActionResult.Done
+                    for ((id, words) in texts) {
+                        val section = r.sections.firstOrNull { it.id == id } ?: continue
+                        result = source.saveWords(orgId, r.year, id, r.text(id), words, actor)
+                        if (result !is ActionResult.Done) break
+                        source.noteWritten(orgId, r.year, section, actor)
+                    }
+                    result
+                }) { returnTo = "import"; place = Place.Report(r.year) }
+            }, onBack = { go(Place.Report(r.year)) })
         }
         is Place.Section -> {
             val r = list.firstOrNull { it.year == shown.year }
@@ -418,7 +440,7 @@ private fun ChooseLoading(failed: Boolean, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ReportHeading(text: String) {
+internal fun ReportHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
@@ -499,7 +521,9 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
 internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, returnTo: String?,
                        /** Who else is working on a section now. */
                        busyWith: (String) -> List<mv.mns.ngo.data.ReportPresence>,
-                       onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?, onBack: () -> Unit) {
+                       onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?,
+                       /** Bringing in a report written in Word; null for those who only read. */
+                       onImport: (() -> Unit)? = null, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
     val notYet = stringResource(R.string.reports_not_written)
     val done = stringResource(R.string.reports_section_done)
@@ -530,6 +554,7 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
                 .filter { it.isNotBlank() }.joinToString(". "), open,
                 if (s.id in r.done) R.drawable.ic_action_done else R.drawable.ic_action_edit, accent) { onSection(s.id) })
         }
+        onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.reports_import_heading), onClick = it)) }
         onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_this_format), onClick = it)) }
         add(ClassicRow.Action("back", stringResource(R.string.reports_back), onClick = onBack))
     }

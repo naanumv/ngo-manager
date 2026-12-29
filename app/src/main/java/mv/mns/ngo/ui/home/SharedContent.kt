@@ -82,6 +82,20 @@ object SharedContent {
         }
     }
 
+    /**
+     * A Word file's paragraphs, each with whether it is a heading (a Heading or Title style, or an outline level as Word's
+     * navigation pane shows), for bringing in a report section by section; null when it is not a Word file.
+     */
+    fun docxParagraphs(bytes: ByteArray): List<Pair<String, Boolean>>? {
+        val xml = ZipInputStream(bytes.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.firstOrNull { it.name == "word/document.xml" } ?: return null
+            zip.readBytes().toString(Charsets.UTF_8)
+        }
+        val heading = Regex("""<w:pStyle w:val="(?i:heading|title)[^"]*"|<w:outlineLvl w:val="[0-8]"""")
+        return Regex("""<w:p[ >].*?</w:p>|<w:p/>""", RegexOption.DOT_MATCHES_ALL).findAll(xml)
+            .map { m -> xmlText(m.value).trim() to heading.containsMatchIn(m.value) }.filter { it.first.isNotEmpty() }.toList()
+    }
+
     /** The words of a Word document's XML: paragraphs and line breaks as new lines, everything else taken out. */
     fun xmlText(xml: String): String = xml
         .replace(Regex("</w:p>"), "\n").replace(Regex("<w:br[^>]*/>"), "\n").replace(Regex("<w:tab[^>]*/>"), "\t")

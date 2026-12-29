@@ -1,0 +1,41 @@
+package mv.mns.ngo.data
+
+import java.util.Locale
+
+/**
+ * Bringing a report written in Word into the year's report (owner, 2026-12-29), section by section: a paragraph that
+ * names one of the report's sections (as the format names it, numbered or not) begins that section, and the paragraphs
+ * under it are its words. Headings that name no section are listed, with their words left out, so nothing is put in the
+ * wrong place unseen; what comes before the first section (a cover, a title) is left out.
+ */
+object ReportImport {
+    /** What a file says: each section's words found (by section id), headings matching no section, sections not found. */
+    data class Read(val texts: Map<String, String>, val notMatched: List<String>, val notFound: List<String>)
+
+    /** [paragraphs]: each paragraph's words and whether Word marks it a heading. */
+    fun read(paragraphs: List<Pair<String, Boolean>>, sections: List<ReportSection>): Read {
+        val byKey = sections.associateBy { key(it.title) }
+        val texts = linkedMapOf<String, MutableList<String>>()
+        val notMatched = mutableListOf<String>()
+        var current: String? = null
+        paragraphs.forEach { (text, heading) ->
+            val section = byKey[key(text)]?.takeIf { text.length <= MOST_HEADING }
+            when {
+                section != null -> { current = section.id; texts.getOrPut(section.id) { mutableListOf() } }
+                heading -> { current = null; notMatched += text }
+                else -> current?.let { texts.getValue(it) += text }
+            }
+        }
+        val found = texts.filterValues { it.isNotEmpty() }.mapValues { it.value.joinToString("\n\n") }
+        return Read(found, notMatched, sections.filter { it.id !in found }.map { it.id })
+    }
+
+    /** A heading as compared: its numbering ("4.", "4)", "٤-") and punctuation taken off, spaces made one, any case. */
+    internal fun key(text: String): String = text.trim()
+        .replace(Regex("""^[\p{Nd}]+([.)\-:]|\s)\s*"""), "")
+        .replace(Regex("""[\p{P}\p{S}]"""), " ")
+        .replace(Regex("""\s+"""), " ").trim().lowercase(Locale.ROOT)
+
+    /** Longer than this, a paragraph is words, not a heading, even when it repeats a section's name. */
+    private const val MOST_HEADING = 160
+}
