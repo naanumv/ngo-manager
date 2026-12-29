@@ -87,7 +87,7 @@ internal fun SharePlacePage(m: Membership, actor: Actor, shared: SharedContent.S
         when {
             step == STEP_GROUP -> {
                 add(ClassicRow.Heading("h-group", stringResource(R.string.share_which_group)))
-                groups.forEach { g -> add(ClassicRow.Item("g-${g.id}", g.name, null, open) {
+                groups.forEach { g -> add(ClassicRow.Item("g-${g.id}", g.shownName, null, open) {
                     if (notices) step = "$STEP_HOW:${g.id}" else onPlace(SharePlace.Note(g.id))
                 }) }
             }
@@ -99,7 +99,7 @@ internal fun SharePlacePage(m: Membership, actor: Actor, shared: SharedContent.S
             }
             step == STEP_MEETING -> {
                 add(ClassicRow.Heading("h-meeting", stringResource(R.string.share_which_group)))
-                plansIn.forEach { g -> add(ClassicRow.Item("m-${g.id}", g.name, null, open) { onPlace(SharePlace.MeetingLink(g.id)) }) }
+                plansIn.forEach { g -> add(ClassicRow.Item("m-${g.id}", g.shownName, null, open) { onPlace(SharePlace.MeetingLink(g.id)) }) }
             }
             step == STEP_CLASS -> {
                 add(ClassicRow.Heading("h-class", stringResource(R.string.share_as_class_link)))

@@ -152,7 +152,7 @@ fun LiveMeetingArea(
 
     if (m == null) {
         BackHandler(onBack = onBack)
-        ClassicPage(top = { Heading(stringResource(R.string.live_heading, group.name)) }, rows = listOfNotNull(
+        ClassicPage(top = { Heading(stringResource(R.string.live_heading, group.shownName)) }, rows = listOfNotNull(
             ClassicRow.Line("loading", problem?.let { stringResource(it) } ?: stringResource(R.string.working), error = problem != null, live = true),
             ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack)))
         return
@@ -471,7 +471,7 @@ fun LiveMeetingArea(
         }
         add(ClassicRow.Action("back", stringResource(R.string.live_leave), ClassicRow.QUIET, onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.live_heading, group.name)) }, rows = rows)
+    ClassicPage(top = { Heading(stringResource(R.string.live_heading, group.shownName)) }, rows = rows)
 }
 
 /** "Present", "Came late", "Sent apologies", "Absent", "Not marked yet". */

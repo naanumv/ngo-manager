@@ -468,7 +468,7 @@ fun MeetingsArea(
             }
             val decisionsHeading = stringResource(R.string.minutes_heading_decisions)
             val discussedHeading = stringResource(R.string.discussed_heading)
-            val heading = stringResource(R.string.meeting_heading, group.name)
+            val heading = stringResource(R.string.meeting_heading, group.shownName)
             fun draft() = mv.mns.ngo.data.ActivityRules.fromMeeting(meeting, group.id, heading, peopleAt(meeting), decisionsHeading, discussedHeading)
             val toActivities = when {
                 onToActivity != null -> ActivityLink(inActivities, onAdd = { onToActivity(meeting, draft()) })
@@ -482,7 +482,7 @@ fun MeetingsArea(
             // Once approved, those who do not record it read it as its minutes. Whoever may add activities still finds
             // "Add to Activities" there (owner, 2026-12-27: the owner, not the committee's minute taker, never saw it).
             if (meeting.held && meeting.approved && !rights.canRecord) {
-                MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() },
+                MinutesPage(stringResource(R.string.meeting_heading, group.shownName), minutesOf(meeting, outside = false), null, onBack = { closeAll() },
                     first = activityRow(meeting, toActivities, busy), headings = template.headings)
                 return
             }
@@ -645,7 +645,7 @@ fun MeetingsArea(
             else -> R.drawable.ic_tool_groups to STATE_PLANNED
         }
         // The meeting's own name first; without one, its kind.
-        return ClassicRow.Item(m.id, m.title.ifBlank { stringResource(R.string.meeting_heading, group.name) },
+        return ClassicRow.Item(m.id, m.title.ifBlank { stringResource(R.string.meeting_heading, group.shownName) },
             detail.ifEmpty { null }, openLabel, sign, colour) { notice = null; isNew = false; form = null; open = m }
     }
     // A shared link (owner, 2026-12-16): the new meeting's form opens once, online, with it as its link.
@@ -770,7 +770,7 @@ fun MeetingsArea(
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_group), onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.meetings_heading, group.name)) }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { Heading(stringResource(R.string.meetings_heading, group.shownName)) }, rows = rows, focusId = returnTo)
 }
 
 /**
@@ -838,7 +838,7 @@ internal fun MeetingView(
     }
     if (reading) {
         BackHandler { reading = false }
-        MinutesPage(stringResource(R.string.meeting_heading, group.name), minutes(),
+        MinutesPage(stringResource(R.string.meeting_heading, group.shownName), minutes(),
             if (meeting.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false },
             headings = minutesTemplateOf(group.minutesTemplate, group.offerAbstain).headings)
         return
@@ -891,7 +891,7 @@ internal fun MeetingView(
                 val came = meeting.present.count { k -> own.any { it.first == k } }
                 val needed = meeting.neededOf(g.id, g.quorum, own.size)
                 quorumLine(came, needed)?.let { line ->
-                    Triple(g, if (jointGroups.isEmpty()) line else stringResource(R.string.meeting_joint_group_line, g.name,
+                    Triple(g, if (jointGroups.isEmpty()) line else stringResource(R.string.meeting_joint_group_line, g.shownName,
                         sentences(listOf(stringResource(R.string.meeting_present_count, came, own.size), line))), came >= needed)
                 }
             }
@@ -1030,7 +1030,7 @@ private fun NoticeView(
         }
         add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.meeting_notice_heading, group.name)) }, rows = rows)
+    ClassicPage(top = { Heading(stringResource(R.string.meeting_notice_heading, group.shownName)) }, rows = rows)
 }
 
 /** "Cancelled: no quorum" before its date, "Not held: ..." after; null when it was not called off. */
@@ -1325,7 +1325,7 @@ internal fun MeetingPage(
     if (reading) {
         val shown = current()
         BackHandler { reading = false }
-        MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(shown),
+        MinutesPage(stringResource(R.string.meeting_heading, group.shownName), minutesOf(shown),
             if (shown.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false },
             headings = minutesTemplateOf(group.minutesTemplate, group.offerAbstain).headings)
         return
@@ -1368,7 +1368,7 @@ internal fun MeetingPage(
         PART_FOLLOW_UPS -> stringResource(R.string.follow_ups_heading)
         else -> null
     }
-    key(part) { Page(top = { Heading(partName?.let { stringResource(R.string.meeting_part_heading, group.name, it) } ?: stringResource(when {
+    key(part) { Page(top = { Heading(partName?.let { stringResource(R.string.meeting_part_heading, group.shownName, it) } ?: stringResource(when {
         mode == FORM_ASK -> R.string.meeting_ask_heading
         held -> R.string.meeting_heading
         else -> R.string.meeting_plan_heading
@@ -1483,8 +1483,8 @@ internal fun MeetingPage(
             if (official) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DropDownChoice(stringResource(R.string.meeting_audience), mv.mns.ngo.ui.access.audienceChoices(), audience, edit) { audience = it }
-                Text(if (audience == Meeting.EVERYONE) stringResource(R.string.meeting_audience_everyone_help, group.name)
-                    else stringResource(R.string.meeting_audience_group_help, group.name), style = MaterialTheme.typography.bodyLarge,
+                Text(if (audience == Meeting.EVERYONE) stringResource(R.string.meeting_audience_everyone_help, group.shownName)
+                    else stringResource(R.string.meeting_audience_group_help, group.shownName), style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
         }
@@ -1544,7 +1544,7 @@ internal fun MeetingPage(
                         val here = its.count { it.first in present }
                         val needed = current().neededOf(g.id, g.quorum, its.size)
                         quorumLine(here, needed)?.let { line ->
-                            StatusText(if (committees.size > 1) stringResource(R.string.meeting_joint_group_line, g.name, line) else line,
+                            StatusText(if (committees.size > 1) stringResource(R.string.meeting_joint_group_line, g.shownName, line) else line,
                                 isError = here < needed, Modifier.padding(horizontal = 16.dp), live = false)
                         }
                     }
@@ -2042,7 +2042,7 @@ fun SharedMeetingsArea(
     BackHandler(onBack = onBack)
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
-        add(ClassicRow.Line("intro", stringResource(R.string.meetings_shared_intro, group.name)))
+        add(ClassicRow.Line("intro", stringResource(R.string.meetings_shared_intro, group.shownName)))
         val p = problem
         val loaded = list
         when {
@@ -2059,7 +2059,7 @@ fun SharedMeetingsArea(
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_group), onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.meetings_heading, group.name)) }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { Heading(stringResource(R.string.meetings_heading, group.shownName)) }, rows = rows, focusId = returnTo)
 }
 
 /** "7 of 9 present. 3 decisions." */

@@ -106,7 +106,7 @@ internal fun MeetingsImportPage(
         return
     }
     val paragraph = Modifier.padding(horizontal = 4.dp)
-    Page(top = { Heading(stringResource(R.string.meetings_import_heading, group.name)) }) {
+    Page(top = { Heading(stringResource(R.string.meetings_import_heading, group.shownName)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
         Text(stringResource(R.string.meetings_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         SectionTitle(stringResource(R.string.import_prepare_heading))
@@ -118,7 +118,7 @@ internal fun MeetingsImportPage(
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
         // The group's own people are those present in the sample, so it imports as it is.
         mv.mns.ngo.ui.FileGuide(mv.mns.ngo.data.ImportSamples.meetings(people.map { it.second }), "Meetings",
-            stringResource(R.string.meetings_import_heading, group.name))
+            stringResource(R.string.meetings_import_heading, group.shownName))
 
         SectionTitle(stringResource(R.string.import_add_heading))
         if (fileName == null) {
@@ -244,5 +244,5 @@ internal fun MeetingImportsPage(
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_meetings), onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.meetings_imports_heading, group.name)) }, rows = rows, focusId = asking?.let { "s-$it" })
+    ClassicPage(top = { Heading(stringResource(R.string.meetings_imports_heading, group.shownName)) }, rows = rows, focusId = asking?.let { "s-$it" })
 }

@@ -214,6 +214,9 @@ data class Group(
     /** Its name in [language] ([OtherNames]), else its main name. */
     fun nameIn(language: String): String = OtherNames.shown(name, names, language)
 
+    /** Its name as shown on screen: in the app's language when given. Never saved (the main name is [name]). */
+    val shownName: String get() = nameIn(mv.mns.ngo.Languages.current())
+
     /**
      * The kinds its meetings may be (reviewer, 2026-12-21): as chosen, or by its place: the general assembly ordinary,
      * special and annual general; a main committee ordinary and special; a group under another just "Meeting", so no

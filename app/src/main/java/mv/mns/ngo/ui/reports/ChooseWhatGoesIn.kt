@@ -642,7 +642,7 @@ internal fun ChooseMeetings(current: SectionChoices, meetings: List<Pair<mv.mns.
     val rows = buildList {
         if (meetings.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_meetings_none), tone = ClassicRow.EMPTY))
         meetings.forEach { (group, list) ->
-            add(ClassicRow.Heading("g-${group.id}", pluralStringResource(R.plurals.reports_fill_group_meetings, list.size, group.name, list.size).trimEnd('.', ':')))
+            add(ClassicRow.Heading("g-${group.id}", pluralStringResource(R.plurals.reports_fill_group_meetings, list.size, group.shownName, list.size).trimEnd('.', ':')))
             list.forEach { m ->
                 add(ClassicRow.Toggle(m.key, stringResource(R.string.choose_meeting_on, Dates.shown(m.date)),
                     pluralStringResource(R.plurals.choose_decisions_count, m.decisions.size, m.decisions.size), m.key !in c.leftOut) { saver.write(c.toggled(m.key, it)) })

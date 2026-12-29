@@ -264,7 +264,7 @@ fun AccessEditScreen(
     // Each permission the position or a group gives, with where it comes from (said on its tick box).
     val given = linkedMapOf<String, String>()
     fromPosition?.let { p -> val why = stringResource(R.string.access_from_position, p.name); p.permissions.forEach { given.getOrPut(it) { why } } }
-    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.name); g.permissionsOf(asChosen).forEach { given.getOrPut(it) { why } } }
+    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.shownName); g.permissionsOf(asChosen).forEach { given.getOrPut(it) { why } } }
     val chosen = (given.keys + extras).distinct()
     val emailFocus = remember { InputFocus() }
     // Someone who is not an owner may look at an owner's entry but not change it (the rules agree).

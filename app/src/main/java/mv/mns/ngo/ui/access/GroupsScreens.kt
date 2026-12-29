@@ -110,7 +110,7 @@ fun GroupsScreen(
             val open = groups.count { !it.closed }
             add(ClassicRow.Heading("count", pluralStringResource(R.plurals.groups_count, open, open)))
             Group.inLadderOrder(groups).forEach { (group, _) ->
-                add(ClassicRow.Item(group.id, group.name, listOfNotNull(youServe.takeIf { group.id in mine },
+                add(ClassicRow.Item(group.id, group.shownName, listOfNotNull(youServe.takeIf { group.id in mine },
                     groupDetail(group, groups, counts[group.id] ?: group.people.size)).joinToString(". "), openLabel) { onOpen(group) })
             }
         }
@@ -1049,7 +1049,7 @@ internal fun GroupView(
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_groups), ClassicRow.QUIET, onClick = onBack))
     }
-    ClassicPage(top = { Heading(group.name) }, rows = rows, focusId = focusId)
+    ClassicPage(top = { Heading(group.shownName) }, rows = rows, focusId = focusId)
 }
 
 /** Who is in a group, each with their place in it ("Ali Sameem, Naibu raees"). */
@@ -1061,7 +1061,7 @@ internal fun GroupPeoplePage(group: Group, people: List<Pair<String, String?>>, 
         people.forEachIndexed { index, (name, position) -> add(ClassicRow.Line("p$index", listOfNotNull(name, position).joinToString(", "))) }
         add(ClassicRow.Action("back", stringResource(R.string.group_back_to_group), onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.group_people_heading, group.name)) }, rows = rows)
+    ClassicPage(top = { Heading(stringResource(R.string.group_people_heading, group.shownName)) }, rows = rows)
 }
 
 /** The group page's buttons, so focus returns to the one used. */
