@@ -3984,3 +3984,14 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
   live (MeetingRights.titles, myChairName). Other names (prepared by, asked by, votes) stay names only.
 - TEST BUILD 297 (main): 1051 app tests; APK signer checked. Owner (13:03): no more one-fix builds; explain each
   finding first, gather fixes and waiting items, and build them together.
+
+## 29 Dec 2026, 13:30: board minutes compared with the transcripts (noted, not built)
+- 2026/01 (recorded by hand): decision 1's box also holds decision 2's words (pasted twice): the owner removes them.
+  Chair "Hussain Shareef" without the position: chosen before 297; to choose again. Closing note not yet added.
+- 2026/02 (imported): reads as the transcript. But "Sibugathullah Ahmed" and "Shafiyya Hussain" did not match the
+  records ("Sibqathulla Ahmed", "Shafiyya") and came in as typed names; "Mohamed Sadhaam" also not found.
+- Noted for the next batch: (1) importing meetings: a name not found is matched by the person to one of the group's
+  people (closest names offered first), or kept as a former member only when they say so, never silently as typed
+  text ("No longer in the group, kept by name" is wrong when it is a spelling); (2) minutes date style: the date is
+  written in the app's long English form ("Monday, January 19, 2026"); BVISM writes "19-January-2026": a date style
+  in the minutes template.
