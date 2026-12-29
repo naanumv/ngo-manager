@@ -3982,3 +3982,5 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
 - A chair is written with the position they hold here (owner: "Raees Hussain Shareef"): a group position, or the
   organisation position that brings them in; in the chair list of a recorded meeting and when a meeting is started
   live (MeetingRights.titles, myChairName). Other names (prepared by, asked by, votes) stay names only.
+- TEST BUILD 297 (main): 1051 app tests; APK signer checked. Owner (13:03): no more one-fix builds; explain each
+  finding first, gather fixes and waiting items, and build them together.
