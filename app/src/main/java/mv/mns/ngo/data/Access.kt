@@ -50,6 +50,11 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     /** The annual report (owner, 2026-11-02): read each year's report; make it (write, fill, set the format). */
     ViewReports("reports.view", PermissionArea.Reports, R.string.perm_reports_view_title, R.string.perm_reports_view_description),
     EditReports("reports.edit", PermissionArea.Reports, R.string.perm_reports_edit_title, R.string.perm_reports_edit_description),
+    /**
+     * Reading the annual reports published to members (owner, 2026-12-29: given to the general assembly): the draft for
+     * the general meeting, then the approved report; never the report while it is being written. In "See annual reports".
+     */
+    ReadPublishedReports("reports.published", PermissionArea.Reports, R.string.perm_reports_published_title, R.string.perm_reports_published_description),
     PostNotices("notices.post", PermissionArea.Notices, R.string.perm_notices_post_title, R.string.perm_notices_post_description),
     /**
      * Posting on the board one kind of notice only (owner, 2026-12-19: as committees choose theirs; class openings only
@@ -121,6 +126,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         RecordFinance -> listOf(ViewFinance, ExportFinance)
         ApproveFinance, ManageBudgets, SetUpFinance, ExportFinance -> listOf(ViewFinance)
         EditReports -> listOf(ViewReports)
+        ViewReports -> listOf(ReadPublishedReports)
         ManageAccess -> listOf(ViewAccess)
         ManageClasses -> listOf(ViewClasses)
         PostNotices -> listOf(SeeNoticeResponses, PostAnnouncements, PostForms, PostClassOpenings)

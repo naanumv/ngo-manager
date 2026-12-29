@@ -384,6 +384,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                     ?.nameIn(titleLanguage)?.let { value = it }
             }
             ReadPage(r, shownName, mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
+                publishing = if (canEdit) Publishing(orgId, actor, myName) else null,
                 standing = mv.mns.ngo.data.ReportStanding.of(r, approvedOn), onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
@@ -773,10 +774,13 @@ internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bu
 private class DocWords(val title: String, val marker: String?, val notFinished: String, val notWritten: String, val coverTitle: String,
                        val registration: String?, val pdf: AnnualReportPdf.Words, val rtl: Boolean)
 
+/** What publishing to members needs: where, who, and the name said with it. */
+internal class Publishing(val orgId: String, val actor: Actor, val myName: String)
+
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
 private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign,
-                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit) {
+                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit, publishing: Publishing? = null) {
     val draft = standing is mv.mns.ngo.data.ReportStanding.Draft
     val context = LocalContext.current
     // The document's own words are in the report's language, and it reads right to left when that is Dhivehi
@@ -826,6 +830,37 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
         pdfBytes = null
     }
     val lines = parts.flatMap { (heading, words) -> listOf(heading) + words.lines().map { spokenLine(it) } }
+    // Publishing to members (owner, 2026-12-29): the words as they read now, as the draft the executive committee passed
+    // or, once the general meeting approved it, as the approved report; published again to replace, or taken back.
+    val publishRows = publishing?.let { p ->
+        val source = remember { mv.mns.ngo.data.PublishedReportsSource() }
+        val published by androidx.compose.runtime.produceState<mv.mns.ngo.data.PublishedReport?>(null, p.orgId, r.year) {
+            source.watchAll(p.orgId).collect { a -> a.getOrNull()?.let { all -> value = all.firstOrNull { it.year == r.year } } }
+        }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val approvedNow = !draft
+        fun run(done: Int, action: suspend () -> mv.mns.ngo.data.ActionResult) {
+            scope.launch {
+                status = when (val result = action()) {
+                    mv.mns.ngo.data.ActionResult.Done -> done
+                    is mv.mns.ngo.data.ActionResult.Problem -> result.message
+                }
+            }
+        }
+        buildList {
+            add(ClassicRow.Heading("h-publish", stringResource(R.string.reports_publish_heading)))
+            add(ClassicRow.Line("published", published?.let { stageWords(it) } ?: stringResource(R.string.reports_not_published),
+                tone = if (published == null) ClassicRow.PLAIN else if (published!!.approved) ClassicRow.GOOD else ClassicRow.WAIT))
+            add(ClassicRow.Action("publish", stringResource(if (approvedNow) R.string.reports_publish_approved else R.string.reports_publish_draft)) {
+                val copy = mv.mns.ngo.data.PublishedReport(r.year, if (approvedNow) mv.mns.ngo.data.PublishedReport.APPROVED else mv.mns.ngo.data.PublishedReport.DRAFT,
+                    title, marker.orEmpty(), parts, mv.mns.ngo.data.Conditions.today(), p.myName)
+                run(R.string.reports_published_done) { source.publish(p.orgId, copy, p.actor) }
+            })
+            if (published != null) add(ClassicRow.Action("unpublish", stringResource(R.string.reports_unpublish), ClassicRow.REMOVES) {
+                run(R.string.reports_unpublished_done) { source.withdraw(p.orgId, r.year) }
+            })
+        }
+    }.orEmpty()
     mv.mns.ngo.ui.meetings.MinutesPage(title, lines, marker, onBack = onBack,
         // A draft is saved and shared as a draft (reviewer, 2026-12-28: it said "official" before approval).
         first = ClassicRow.Action("save-pdf", stringResource(if (draft) R.string.reports_save_draft_pdf else R.string.reports_save_pdf), ClassicRow.FILLED) {
@@ -835,7 +870,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
             ClassicRow.Action("share-pdf", stringResource(if (draft) R.string.reports_share_draft_pdf else R.string.reports_share_pdf)) {
                 pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
             },
-            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.docx") }),
+            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.docx") }) + publishRows,
         backLabel = stringResource(R.string.reports_back_to_report))
     status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }
 }

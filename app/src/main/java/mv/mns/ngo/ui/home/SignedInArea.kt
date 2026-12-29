@@ -491,6 +491,9 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
         mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = { sharedReport = null; leaveTool() }, myName = person.name?.ifBlank { null } ?: actor.email,
             startShared = sharedReport)
+    } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ReadPublishedReports.id)) {
+        // Members given only the published reports read those, never the one being written (owner, 2026-12-29).
+        mv.mns.ngo.ui.reports.PublishedReportsArea(current.orgId, current.name.orEmpty(), onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_NOTICES && current.has(mv.mns.ngo.data.Feature.Notices)) {
         // From Home's "Notices", the notice opens first, and Back returns to Home.
         key(noticeStart) {
@@ -673,6 +676,9 @@ fun SignedInArea(
                         else emptyList()
                     },
                     classesWaiting = {
+                        // An annual report published to members, until opened (owner, 2026-12-29).
+                        (if (current.has(mv.mns.ngo.data.Feature.Reports) && (current.can(Permission.ReadPublishedReports.id) || current.can(Permission.ViewReports.id)))
+                            mv.mns.ngo.ui.reports.publishedReportRows(current.orgId, onOpen = { tool = TOOL_REPORTS }) else emptyList()) +
                         if (current.has(mv.mns.ngo.data.Feature.Classes)) {
                                 // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
                                 mv.mns.ngo.ui.classes.excusesWaitingRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
@@ -890,7 +896,7 @@ private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>
     tool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail, m.has(mv.mns.ngo.data.Feature.Inventory), m.has(mv.mns.ngo.data.Feature.Inventory))
     tool(TOOL_QUIZZES, R.string.quizzes_heading, R.string.quizzes_entry_detail, m.has(mv.mns.ngo.data.Feature.Quizzes), m.has(mv.mns.ngo.data.Feature.Quizzes))
     tool(TOOL_MESSAGES, R.string.messages_heading, R.string.messages_entry_detail, m.has(mv.mns.ngo.data.Feature.Messages), m.has(mv.mns.ngo.data.Feature.Messages))
-    tool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail, m.has(mv.mns.ngo.data.Feature.Reports), m.can(Permission.ViewReports.id))
+    tool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail, m.has(mv.mns.ngo.data.Feature.Reports), m.can(Permission.ViewReports.id) || m.can(Permission.ReadPublishedReports.id))
     tool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail, m.has(mv.mns.ngo.data.Feature.Policies), m.has(mv.mns.ngo.data.Feature.Policies))
     tool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail, true, canSeeAccess(m))
     tool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail, true, m.can(Permission.ViewHistory.id))

@@ -2604,6 +2604,31 @@ describe("annual report: who is working where", () => {
   });
 });
 
+describe("annual reports published to members", () => {
+  it("those who make reports publish; those given the published reports read them, never the report being written", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["reports.view", "reports.edit", "reports.published"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["reports.published"] });
+      await setDoc(doc(db, `organizations/${ORG}/annualReports/2026`), { year: "2026", sections: [], texts: {}, updatedBy: "seed", updatedAt: new Date() });
+    });
+    const copy = (person, extra = {}) => ({ year: "2026", stage: "draft", title: "BVISM annual report 2026", marker: "Draft",
+      parts: [{ heading: "1. About", words: "Words" }], publishedOn: "2027-01-20", publishedBy: "Treasurer", ...stamp(person), ...extra });
+    const at = `organizations/${ORG}/publishedReports/2026`;
+    await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer)));
+    await assertSucceeds(getDoc(doc(as(member), at)));
+    // The member reads the published copy only, never the report being written, and never publishes.
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/annualReports/2026`)));
+    await assertFails(setDoc(doc(as(member), at), copy(member)));
+    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "final" })));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/publishedReports/2025`), copy(treasurer)));
+    await assertFails(getDoc(doc(as(stranger), at)));
+    await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "approved", marker: "" })));
+    await assertFails(deleteDoc(doc(as(member), at)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), at)));
+  });
+});
+
 describe("finance papers", () => {
   const paper = (person, extra = {}) => ({ kind: "bill", type: "application/pdf", name: "bill.pdf", size: 1000, pieces: 1, entry: "e1",
     request: "", requestBy: "", addedByName: "Someone", addedOn: "2026-11-14", ...stamp(person), ...extra });
@@ -4880,7 +4905,9 @@ describe("the organisation's profile (2026-12-20)", () => {
     await give(member.email, ["org.manage"]);
     await assertSucceeds(setDoc(doc(as(member), P), words(member, { names: { en: "Blind and Visually Impaired Society of Maldives", dv: "ބީވިސަމް" }, shortName: "BVISM" })));
     await assertSucceeds(setDoc(doc(as(member), P), words(member), { merge: true }));
-    await assertFails(setDoc(doc(as(member), P), words(member, { names: { fr: "Société" } })));
+    // Any language the app may add (owner, 2026-12-29), a few at most.
+    await assertSucceeds(setDoc(doc(as(member), P), words(member, { names: { en: "BVISM", fr: "Société" } })));
+    await assertFails(setDoc(doc(as(member), P), words(member, { names: Object.fromEntries([...Array(13).keys()].map((i) => ["l" + i, "x"])) })));
     await assertFails(setDoc(doc(as(member), P), words(member, { names: { en: "x".repeat(151) } })));
     await assertFails(setDoc(doc(as(member), P), words(member, { shortName: "x".repeat(21) })));
     await assertFails(setDoc(doc(as(member), P), words(member, { names: "BVISM" })));

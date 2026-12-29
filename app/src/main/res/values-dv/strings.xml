@@ -7712,7 +7712,7 @@
     <string name="apology_from">%1$s: %2$s. %3$s</string>
     <string name="apology_waiting">ޖަވާބެއްގެ އިންތިޒާރުގައި.</string>
     <string name="apology_accepted">ޤަބޫލުކޮށްފި.</string>
-    <string name="apology_declined">ޤަބޫލެއް ނުކުރޭ.</string>
+    <string name="apology_declined">ޤަބޫލެއް ނުކުރެވުނު.</string>
     <string name="apology_change">ސަބަބު ބަދަލުކުރޭ</string>
     <string name="apology_withdraw">ސަލާމް އަނބުރާ ގެންދޭ</string>
     <string name="apology_accept">%1$s ގެ ސަލާމް ޤަބޫލުކުރޭ</string>
@@ -7725,7 +7725,7 @@
     <string name="apology_sent">ސަލާމް ފޮނުވިއްޖެ.</string>
     <string name="apology_withdrawn">ސަލާމް އަނބުރާ ގެންގޮސްފި.</string>
     <string name="apology_accepted_done">ސަލާމް ޤަބޫލުކޮށްފި.</string>
-    <string name="apology_declined_done">ސަލާމް ޤަބޫލެއް ނުކުރޭ.</string>
+    <string name="apology_declined_done">ސަލާމް ޤަބޫލެއް ނުކުރެވުނު.</string>
     <string name="class_excuse_ask_help_teacher">%1$s ކްލާހަށް ކިޔަވައިދޭން ނާދެވޭ ދުވަސް ޚިޔާރުކުރުމަށްފަހު، ސަބަބު ބަޔާންކުރާށެވެ. ކްލާސް ބަލަހައްޓާ ފަރާތްތަކަށް މިކަން އެނގޭނެއެވެ. އަދި އެ ފަރާތުން މިތަނުން ޖަވާބުދީ، ކްލާސް ނަގައިދޭނެ އެހެން މީހަކު ހަމަޖައްސާނެއެވެ.</string>
     <string name="class_excuse_teacher">%1$s، މުދައްރިސް</string>
     <string name="class_excuse_teacher_answered_by">މުދައްރިސުންގެ ސަލާމަށް ޖަވާބުދޭނީ ކްލާސް ބަލަހައްޓާ ފަރާތްތަކުންނެވެ.</string>
@@ -7734,7 +7734,7 @@
     <string name="reports_fill_given_generally">ހެޔޮއެދޭ ފަރާތްތަކުން ދީފައިވާ</string>
     <string name="reports_fill_founders_note">ނޯޓް: ހިންގާ ކޮމިޓީއެއް މިނިސްޓްރީގައި ރަޖިސްޓްރީކޮށްފައި ނުވާނަމަ، މިބައިގައި ސޮއިކުރައްވާނީ މުއައްސިސުންނެވެ.</string>
     <string name="choose_signers_intro">ރިޕޯޓުގައި ސޮއިކުރާނީ ކޮން ބައެއްކަން. މިނިސްޓްރީގެ ފޯމުގައި ވަނީ ހަތަރު މަޤާމެކެވެ: ރައީސް، ނައިބު ރައީސް، ސެކްރެޓަރީ އަދި ޚަޒާންދާރު. ސޮއިނުކުރާ މަޤާމުތަކުގެ ފާހަގަ ފިލުވާލާށެވެ.</string>
-    <string name="choose_signers_none">އެއްވެސް މަޤާމެއްގައި އަދި އެކަކުވެސް ނެތް.</string>
+    <string name="choose_signers_none">އެކަނި މީހަކު ހުރި އެއްވެސް މަޤާމެއް އަދި ނެތް.</string>
     <plurals name="choose_summary_signers">
         <item quantity="one">ސޮއިކުރާނީ %d މަޤާމަކުންނެވެ.</item>
         <item quantity="other">ސޮއިކުރާނީ %d މަޤާމަކުންނެވެ.</item>

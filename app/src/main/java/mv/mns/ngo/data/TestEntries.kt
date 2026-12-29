@@ -254,7 +254,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.FINANCE_BUDGETS -> ids("$o/budgets")
             TestPiece.FINANCE_CONTACTS -> ids("$o/contacts")
             // Who was working on each report goes with it.
-            TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports").flatMap { ids("${it.path}/presence") + it }
+            TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports").flatMap { ids("${it.path}/presence") + it } + ids("$o/publishedReports")
             TestPiece.CLASSES -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/classes").flatMap { wholeClass(it) }
             // Rewritten, or chosen one by one (see [clear]).
             TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS, TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS, TestPiece.TEST_CLASSES -> emptyList()

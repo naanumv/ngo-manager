@@ -2594,6 +2594,16 @@ service cloud.firestore {
           allow delete: if (member(org) && reader == myEmail()) || clearingTests(org);
         }
       }
+      // Annual reports published to members (owner, 2026-12-29): a copy of the words as passed (the draft for the general
+      // meeting, then the approved report), read by those given "Read published annual reports" and those who see reports;
+      // published again, or taken back, by those who make reports.
+      match /publishedReports/{year} {
+        allow read: if member(org) && (can(org, 'reports.published') || can(org, 'reports.view'));
+        allow create, update: if stamped() && can(org, 'reports.edit') && request.resource.data.year == year
+          && request.resource.data.stage in ['draft', 'approved'] && request.resource.data.title is string
+          && request.resource.data.parts is list && request.resource.data.parts.size() <= 40;
+        allow delete: if can(org, 'reports.edit') || clearingTests(org);
+      }
       // Published finance summaries (owner, 2026-12-18: money levels): a year's or an event's totals, never entries, names
       // or receipts, for those given "See finance summaries" (and everyone who sees finance). Published, and withdrawn,
       // by those who approve money or set up finance, each with its history entry. One per year or event (republishing

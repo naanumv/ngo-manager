@@ -93,4 +93,36 @@ class DocxTest {
         val finance = paragraphs.first { it.first.contains("982,453.63") }.first
         assertTrue(finance, finance.lines().size > 10 && finance.lines().all { " | " in it || it.endsWith("|") })
     }
+
+    @Test
+    fun dhivehiWordsAreInFarumaAndEnglishIsNot() {
+        // Owner, 2026-12-29: the Word file in Faruma, Dhivehi's official font.
+        val doc = parts(Docx.fromHtml(reportDocument("ބީވީއައިއެސްއެމް 2026", listOf("1. ޖަމްޢިއްޔާ" to "ރިޕޯޓް\n\nIn English"))))["word/document.xml"]!!
+        fun runOf(text: String) = doc.substring(0, doc.indexOf(">$text</w:t>")).substringAfterLast("<w:r>")
+        assertTrue(runOf("ރިޕޯޓް"), runOf("ރިޕޯޓް").startsWith("<w:rPr><w:rFonts w:ascii=\"Faruma\" w:hAnsi=\"Faruma\" w:cs=\"Faruma\"/>"))
+        assertTrue(runOf("ރިޕޯޓް").contains("<w:rtl/><w:cs/></w:rPr>"))
+        assertTrue(runOf("In English"), "Faruma" !in runOf("In English"))
+    }
+
+    @Test
+    fun namesInOtherLanguagesAreKeptAndShown() {
+        val names = mv.mns.ngo.data.OtherNames.write(mapOf("dv" to " ރައީސް ", "en" to "", "hi" to "अध्यक्ष"))
+        assertEquals(mapOf("dv" to "ރައީސް", "hi" to "अध्यक्ष"), names)
+        val p = mv.mns.ngo.data.Position("pres", "President", emptyList(), names = names)
+        assertEquals("ރައީސް", p.nameIn("dv"))
+        assertEquals("President", p.nameIn("en"))
+        assertEquals(names, mv.mns.ngo.data.OtherNames.read(names + ("x" to 3)))
+        val g = mv.mns.ngo.data.Group("exec", "Executive committee", names = mapOf("dv" to "ހިންގާ ކޮމިޓީ"))
+        assertEquals("ހިންގާ ކޮމިޓީ", mv.mns.ngo.data.GroupsSource.read("exec", mv.mns.ngo.data.GroupsSource.write(g, emptyList())).nameIn("dv"))
+        val b = mv.mns.ngo.data.Budget("b", "Awareness trip", names = mapOf("dv" to "ހޭލުންތެރިކުރުމުގެ ދަތުރު"))
+        assertEquals("ހޭލުންތެރިކުރުމުގެ ދަތުރު", mv.mns.ngo.data.FinanceSource.readBudget("b", mv.mns.ngo.data.FinanceSource.writeBudget(b)).nameIn("dv"))
+    }
+
+    @Test
+    fun aPublishedReportIsKeptAsPublished() {
+        val r = mv.mns.ngo.data.PublishedReport("2026", mv.mns.ngo.data.PublishedReport.APPROVED, "BVISM 2026", "", listOf("1. About" to "Words"), "2027-02-14", "Naanu")
+        assertEquals(r, mv.mns.ngo.data.PublishedReportsSource.read("2026", mv.mns.ngo.data.PublishedReportsSource.write(r)))
+        // Anything but approved reads as the draft.
+        assertEquals(mv.mns.ngo.data.PublishedReport.DRAFT, mv.mns.ngo.data.PublishedReportsSource.read("2026", mapOf("stage" to "x")).stage)
+    }
 }
