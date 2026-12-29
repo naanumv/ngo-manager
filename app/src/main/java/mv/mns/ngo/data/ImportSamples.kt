@@ -84,10 +84,10 @@ object ImportSamples {
     fun meetings(people: List<String>): List<List<String>> {
         val names = people.take(3).ifEmpty { listOf(PERSON_A, PERSON_B, PERSON_C) }
         return listOf(MeetingsImport.COLUMN_NAMES,
-            listOf("13/02/2025", "16:00", "17:30", "3", names.first(), names.joinToString(", "),
+            listOf("13/02/2025", "16:00", "17:30", "3", names.first(), names.joinToString(", "), "",
                 "1: Plans for the awareness walk\n2: Next year's budget",
                 "1: The walk is held on 8 March, proposed by ${names.first()}, seconded by ${names.last()}.",
-                "More volunteers are needed for the walk."))
+                "More volunteers are needed for the walk.", "The meeting cost nothing."))
     }
 
     /** Class attendance as a register: a Name column, then one column for each day, each cell P or A. */

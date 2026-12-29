@@ -75,7 +75,7 @@ fun OrgProfileArea(membership: Membership, actor: Actor, onBack: () -> Unit, sou
     val scope = rememberCoroutineScope()
     val shown = profile
     if (editing && canChange && shown != null) {
-        OrgProfileEditPage(shown, busy, notice,
+        OrgProfileEditPage(shown.withRegisteredName(membership.name.orEmpty()), busy, notice,
             onSave = { changed ->
                 busy = true; notice = null
                 scope.launch {

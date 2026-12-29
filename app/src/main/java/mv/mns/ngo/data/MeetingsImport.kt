@@ -21,9 +21,12 @@ object MeetingsImport {
     const val AGENDA = "Agenda"
     const val DECISIONS = "Decisions"
     const val NOTES = "Notes"
+    /** Who sent apologies, and the closing line (owner, 2026-12-29: old minutes carry both, and read as written). */
+    const val APOLOGIES = "Apologies"
+    const val CLOSING = "Closing note"
 
     /** The columns it reads, in the order shown and copied. */
-    val COLUMN_NAMES = listOf(DATE, START, END, NUMBER, CHAIR, PRESENT, AGENDA, DECISIONS, NOTES)
+    val COLUMN_NAMES = listOf(DATE, START, END, NUMBER, CHAIR, PRESENT, APOLOGIES, AGENDA, DECISIONS, NOTES, CLOSING)
 
     /** Other names the same columns have in old sheets (lower case). */
     private val ALIASES = mapOf(
@@ -35,7 +38,9 @@ object MeetingsImport {
         PRESENT to listOf("present", "attendance", "attended", "who came", "members present"),
         AGENDA to listOf("agenda"),
         DECISIONS to listOf("decisions", "decided", "resolutions", "decisions passed", "passed"),
-        NOTES to listOf("notes", "minutes", "other notes")
+        NOTES to listOf("notes", "minutes", "other notes"),
+        APOLOGIES to listOf("apologies", "sent apologies", "salaamugai", "absent with apologies"),
+        CLOSING to listOf("closing note", "closing", "closing line", "cost")
     )
 
     /** Columns form exports add that are not part of a meeting: left out without asking. */
@@ -103,6 +108,7 @@ object MeetingsImport {
             val agenda = numbered(cell(AGENDA))
             val present = names(cell(PRESENT))
             val keys = present.map { byName[simple(it)] ?: it }
+            val apologies = names(cell(APOLOGIES)).map { byName[simple(it)] ?: it }.filter { it !in keys }
             val decisions = numbered(cell(DECISIONS)).mapIndexed { i, text ->
                 val (proposer, seconder) = proposers(text)
                 Decision(Decision.newId(), text, agendaItem = if (i < agenda.size) i else -1, proposedBy = proposer, secondedBy = seconder)
@@ -116,8 +122,9 @@ object MeetingsImport {
                 id = newId(), date = date, time = time, endTime = time(cell(END)).orEmpty(), number = cell(NUMBER),
                 chair = cell(CHAIR), held = true, official = true, audience = audience,
                 agenda = agenda, present = keys.distinct(), total = keys.distinct().size, decisions = decisions, minutes = cell(NOTES),
+                apologies = apologies.distinct(), closingNote = cell(CLOSING),
                 status = Meeting.APPROVED, imported = true, importId = importId, importedOn = today, recordedAs = asWritten
-            ), present.filter { byName[simple(it)] == null })
+            ), (present + names(cell(APOLOGIES))).filter { byName[simple(it)] == null }.distinct())
         }
         return Check(ready, problems, emptyList(), unknown, duplicates)
     }
@@ -151,10 +158,10 @@ object MeetingsImport {
 
     /**
      * Who proposed and who seconded a decision, when its words say so: "proposed by X, seconded by Y", or as old
-     * Dhivehi minutes write it, "hushaelhumaki (X) husha alhaa (Y)". Otherwise "" (never guessed).
+     * Dhivehi minutes write it, "hushaelhumaki (X) husha alhaa (Y)" (or "hushahelhumakee (X) hushahalhaa (Y)"). Otherwise "" (never guessed).
      */
     fun proposers(text: String): Pair<String, String> {
-        Regex("hushaa?\\s*elhumak[ie]+\\s*\\(([^)]+)\\)[^(]*\\(([^)]+)\\)", RegexOption.IGNORE_CASE).find(text)?.let {
+        Regex("husha+h?\\s*elhumak[ie]+\\s*\\(([^)]+)\\)[^(]*\\(([^)]+)\\)", RegexOption.IGNORE_CASE).find(text)?.let {
             return it.groupValues[1].trim() to it.groupValues[2].trim()
         }
         val by = Regex("proposed by\\s+([^,.;()]+)", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.trim().orEmpty()
@@ -185,7 +192,7 @@ object MeetingsImport {
      * The group's held meetings as a file this import reads back (owner, 2026-11-12: a backup, or moving to another
      * organisation), oldest first. [nameOf]: a person's name by their key (someone kept by name is their own key).
      * Agenda and decisions are numbered "1: ... 2: ..."; who proposed and seconded is added to a decision when its
-     * words do not already say it. What a file cannot hold stays out: lateness and apologies, votes, follow-ups.
+     * words do not already say it. What a file cannot hold stays out: lateness, votes, follow-ups.
      */
     fun asFile(meetings: List<Meeting>, nameOf: (String) -> String): List<List<String>> {
         fun numberedCell(items: List<String>) = items.mapIndexed { i, t -> "${i + 1}: $t" }.joinToString("\n")
@@ -196,7 +203,7 @@ object MeetingsImport {
                 else d.text + " (" + by.joinToString(", ") + ")"
             }
             listOf(m.date, m.time, m.endTime, m.number, m.chair, m.present.joinToString(", ") { nameOf(it) },
-                numberedCell(m.agenda), numberedCell(decisions), m.minutes)
+                m.apologies.joinToString(", ") { nameOf(it) }, numberedCell(m.agenda), numberedCell(decisions), m.minutes, m.closingNote)
         }
         return listOf(COLUMN_NAMES) + rows
     }

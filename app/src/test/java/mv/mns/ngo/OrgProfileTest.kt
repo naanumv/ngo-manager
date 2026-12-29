@@ -115,4 +115,15 @@ class OrgProfileTest {
         compose.onNodeWithText("BVISM").assertExists()
         compose.onNodeWithText("Blind and visually impaired society of maldives BVISM").assertDoesNotExist()
     }
+
+    /** The name given at registration is already in its language's box, never asked again (owner, 2026-12-29). */
+    @Test
+    fun theRegisteredNameIsAlreadyInItsBox() {
+        val en = mv.mns.ngo.data.OrgProfile().withRegisteredName("Blind and visually impaired society of maldives BVISM")
+        org.junit.Assert.assertEquals(mapOf("en" to "Blind and visually impaired society of maldives BVISM"), en.names)
+        org.junit.Assert.assertEquals(mapOf("dv" to "ބީވީއައިއެސްއެމް"), mv.mns.ngo.data.OrgProfile().withRegisteredName("ބީވީއައިއެސްއެމް").names)
+        // A name already typed there is kept.
+        val typed = mv.mns.ngo.data.OrgProfile(names = mapOf("en" to "BVISM Maldives"))
+        org.junit.Assert.assertEquals(typed, typed.withRegisteredName("Blind and visually impaired society"))
+    }
 }

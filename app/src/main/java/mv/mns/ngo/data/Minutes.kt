@@ -124,7 +124,12 @@ object Minutes {
                         if (p.heading.isNotBlank()) add(p.heading)
                         shown.forEachIndexed { index, d ->
                             add("${index + 1}. ${d.text}")
-                            add(how(template, d, meeting.present.size) + if (!d.shared) " " + template.kept else "")
+                            // A decision brought in from old minutes is read as it was written, its vote in its own words
+                            // (owner, 2026-12-29): no sentence is added unless its way was recorded since.
+                            val asWritten = meeting.imported && d.how == Decision.BY_ALL
+                            val said = if (asWritten) "" else how(template, d, meeting.present.size)
+                            val line = listOf(said, if (!d.shared) template.kept else "").filter { it.isNotBlank() }.joinToString(" ")
+                            if (line.isNotEmpty()) add(line)
                         }
                     }
                 }

@@ -37,6 +37,17 @@ data class OrgProfile(
     val isEmpty: Boolean get() = listOf(otherNames, mission, vision, founded, registration, address, contacts, shortName).all { it.isBlank() } &&
         achievements.isEmpty() && names.values.all { it.isBlank() }
 
+    /**
+     * The name given when the organisation was registered, already in its language's box when that box is empty
+     * (owner, 2026-12-29: the profile asked again for a name already given): Thaana letters are Dhivehi, others English.
+     */
+    fun withRegisteredName(registered: String): OrgProfile {
+        val name = registered.trim()
+        if (name.isEmpty() || names.values.any { it.trim() == name }) return this
+        val language = if (name.any { it in '\u0780'..'\u07BF' }) "dv" else "en"
+        return if (names[language].isNullOrBlank()) copy(names = names + (language to name)) else this
+    }
+
     /** Its name in [language], or null when not given. */
     fun nameIn(language: String): String? = names[language]?.trim()?.ifEmpty { null }
 

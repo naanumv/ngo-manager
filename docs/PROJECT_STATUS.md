@@ -3965,3 +3965,14 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
   rest (filled after the result is put in), so BVISM's "passed by a majority of 5 of the 9 who voted" and its own
   words when a vote fails are both written right. Template values for BVISM's board minutes given to the owner.
 - TEST BUILD 295 (main ac9d59b): 1048 app tests; APK signer checked.
+
+## 29 Dec 2026, 10:30 (for build 296)
+- Past meetings from a sheet: new columns Apologies and Closing note (also written when the meetings are saved as a
+  file). A decision brought in from old minutes is read as written: no template sentence is added after it (before,
+  "everyone agreed" was added after words that already said how it was voted), unless its way is recorded since.
+  "hushahelhumakee (X) hushahalhaa (Y)" is read as proposer and seconder too. BVISM board meetings 2026/01 and 2026/02
+  made into a sheet from the owner's transcripts (BoardMeetingsImportTest writes it; checked read back).
+- Organisation profile: the name given at registration is already in its language's box (Thaana: Dhivehi, else
+  English), not asked again.
+- Asked, not built (needs agreeing): a name in each language for committees, teams and other records, as the member
+  form has (owner's idea, 29 Dec).
