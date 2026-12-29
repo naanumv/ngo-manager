@@ -4028,3 +4028,9 @@ Open with the owner: names in two languages; publishing the approved report to e
   general assembly; PublishedReportsArea lists years, each section read paragraph by paragraph, PDF and Word; Home shows
   a new or republished report until it is opened on that phone. No notification server change (none needed).
 Rules tests 286 pass.
+
+## TEST BUILD 298 (2026-12-29, main efe3404): rounds 53, 54, 55 in. Who is this? in meetings import, minutes date style,
+teachers' excuses, meeting apologies, report signers and members' published reports, names in any language, Faruma in
+Word; from the reviewer's 288 review: Learning on Tools, shorter Home card, category pages, figure cards wrap evenly,
+chat laid out as a messaging app. docs/PRODUCT_QUALITY_STANDARD.md added (reviewer's standard, kept permanently).
+App tests 1,062 pass; rules 286 pass and installed (run 227). APK signer SHA-256 9ecbaa45...caefdb checked.
