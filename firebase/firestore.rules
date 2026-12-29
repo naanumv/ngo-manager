@@ -1412,6 +1412,15 @@ service cloud.firestore {
           function meetingNow() {
             return get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data;
           }
+          // Checking oneself in at a live meeting (AGM, 2026-12-29): one's own record, never the meeting's, so a hall checking
+          // in at once never queue on one record; the one running it marks them present from these. Only someone of the
+          // group, for themselves, while it is live, with the server's time.
+          match /checkins/{email} {
+            allow read: if email == myEmail() || (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
+            allow delete: if clearingTests(org);
+            allow create, update: if email == myEmail() && member(org) && inGroup(group) && meetingNow().get('live', false) == true
+              && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+          }
           // Who has voted: written only together with the vote itself (auditor, round 4), one more on the secret count, or
           // one more numbered ballot.
           match /voters/{voter} {

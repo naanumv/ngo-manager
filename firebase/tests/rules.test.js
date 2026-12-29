@@ -1515,6 +1515,25 @@ describe("groups", () => {
     await assertFails(cast(treasurer, "v1", "for"));
   });
 
+  it("at a live meeting each person of the group checks only themselves in, on their own record, while it is live", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-10-27", held: false, present: [], decisions: [], live: true });
+    });
+    const base = `organizations/${ORG}/groups/board/meetings/m1/checkins`;
+    await assertSucceeds(setDoc(doc(as(member), `${base}/${member.email}`), { at: serverTimestamp() }));
+    // Never for someone else, never with a time of one's own or anything more, never from outside the group.
+    await assertFails(setDoc(doc(as(member), `${base}/${treasurer.email}`), { at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), { at: new Date() }));
+    await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), { at: serverTimestamp(), present: true }));
+    await assertFails(setDoc(doc(as(owner), `${base}/${owner.email}`), { at: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(as(member), `${base}/${member.email}`)));
+    // Once it has ended, nobody checks in.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board/meetings/m1`), { live: false }));
+    await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), { at: serverTimestamp() }));
+  });
+
   it("a vote takes only the choices it offers: its options, and Abstain only when offered", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

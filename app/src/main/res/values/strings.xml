@@ -1280,6 +1280,9 @@
     <string name="live_mark_absent">Absent</string>
     <string name="live_mark_not_marked">Not marked yet</string>
     <string name="live_attendance">Attendance: %1$d present, %2$d late, %3$d apologies, %4$d absent, %5$d not marked</string>
+    <string name="live_check_in">I am here</string>
+    <string name="live_checked_in">You are checked in.</string>
+    <string name="live_checked_in_waiting">You are checked in. You will show as present in a moment.</string>
     <string name="live_mark_rest_present">Mark everyone not yet marked as present</string>
     <string name="live_vote_new">Start a vote</string>
     <string name="live_vote_about">What the vote is about</string>

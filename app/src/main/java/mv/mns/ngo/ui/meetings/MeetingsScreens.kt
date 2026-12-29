@@ -47,6 +47,7 @@ import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.FollowUp
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.neededOf
 import mv.mns.ngo.data.MeetingNotice
 import mv.mns.ngo.data.MeetingsImport
 import mv.mns.ngo.data.MeetingsSource
@@ -105,8 +106,7 @@ internal fun sentences(parts: List<String>): String = parts.map { it.trim().trim
 
 /** "Quorum met: 30 present, 26 needed", or not met; null when the group has no quorum. */
 @Composable
-private fun quorumLine(group: Group, present: Int, total: Int): String? {
-    val needed = group.quorum.needed(total)
+internal fun quorumLine(present: Int, needed: Int): String? {
     if (needed <= 0) return null
     return stringResource(if (present >= needed) R.string.meeting_quorum_met else R.string.meeting_quorum_not_met, present, needed)
 }
@@ -360,6 +360,8 @@ fun MeetingsArea(
         LiveMeetingArea(orgId, group, id, (people + jointPeople(liveJoint)).distinctBy { it.first },
             liveJoint.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.fold(emails) { all, g -> emailsOf(g) + all }, rights, actor, ::outsideOf,
             nextNumber = { m -> Meeting.nextNumber(meetings, m.date) },
+            quorums = (listOf(group to people) + liveJoint.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.map { g -> g to peopleOf(g) })
+                .associate { (g, its) -> g.id to g.quorum.needed(its.size) }.filterValues { it > 0 },
             onBack = { returnTo = id; liveOf = null }, source = source,
             committees = if (liveJoint.isEmpty()) emptyList() else listOf(Triple(group.id, group.name, people.map { it.first }.toSet())) +
                 liveJoint.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }.map { g -> Triple(g.id, g.name, peopleOf(g).map { it.first }.toSet()) })
@@ -574,7 +576,7 @@ fun MeetingsArea(
             val committees = listOf(group) + m.jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }
             val short = committees.mapNotNull { g ->
                 val own = membersAt(m, g)
-                val needed = g.quorum.needed(own.size)
+                val needed = m.neededOf(g.id, g.quorum, own.size)
                 if (needed <= 0) null else g to (m.present.count { k -> own.any { it.first == k } } >= needed)
             }
             when {
@@ -845,8 +847,8 @@ internal fun MeetingView(
             val quorums = committees.mapNotNull { g ->
                 val own = membersOf(g)
                 val came = meeting.present.count { k -> own.any { it.first == k } }
-                val needed = g.quorum.needed(own.size)
-                quorumLine(g, came, own.size)?.let { line ->
+                val needed = meeting.neededOf(g.id, g.quorum, own.size)
+                quorumLine(came, needed)?.let { line ->
                     Triple(g, if (jointGroups.isEmpty()) line else stringResource(R.string.meeting_joint_group_line, g.name,
                         sentences(listOf(stringResource(R.string.meeting_present_count, came, own.size), line))), came >= needed)
                 }
@@ -1163,6 +1165,9 @@ internal fun MeetingPage(
     val edit = !busy
     val presentPeople = people.filter { it.first in present }
 
+    /** How many each committee taking part needs present now, out of its people. */
+    fun quorumsNow(): Map<String, Int> = (listOf(group to groupPeople) + jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }
+        .map { g -> g to jointPeople(listOf(g.id)) }).associate { (g, its) -> g.id to g.quorum.needed(its.size) }.filterValues { it > 0 }
     /** The meeting as it stands on this page. */
     fun current() = meeting.copy(kind = kind, held = held, date = date, time = time.trim(), endTime = if (held) endTime.trim() else "",
         number = number.trim(), title = title.trim(), agenda = Meeting.lines(agenda),
@@ -1174,7 +1179,9 @@ internal fun MeetingPage(
         closingNote = closingNote.trim(), followUps = followUps.map { f -> if (f.decision.isEmpty() || decisions.any { it.id == f.decision }) f else f.copy(decision = "") }, corrections = corrections,
         official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
-        total = if (held) groupPeople.size else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs))
+        total = if (held) groupPeople.size else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs),
+        // Kept once held; worked out from each committee's quorum on the day it is first recorded as held.
+        quorums = if (!held) emptyMap() else meeting.quorums.takeIf { meeting.held && it.isNotEmpty() } ?: quorumsNow())
     /** Puts a saved meeting's values on the page (opening it, or taking in someone else's change). */
     fun load(m: Meeting) {
         kind = m.kind; held = m.held; date = m.date; time = m.time; endTime = m.endTime; number = m.number; title = m.title
@@ -1424,9 +1431,10 @@ internal fun MeetingPage(
                         .map { g -> g to jointPeople(listOf(g.id)) }
                     committees.forEach { (g, its) ->
                         val here = its.count { it.first in present }
-                        quorumLine(g, here, its.size)?.let { line ->
+                        val needed = current().neededOf(g.id, g.quorum, its.size)
+                        quorumLine(here, needed)?.let { line ->
                             StatusText(if (committees.size > 1) stringResource(R.string.meeting_joint_group_line, g.name, line) else line,
-                                isError = here < g.quorum.needed(its.size), Modifier.padding(horizontal = 16.dp), live = false)
+                                isError = here < needed, Modifier.padding(horizontal = 16.dp), live = false)
                         }
                     }
                     if (presentPeople.isNotEmpty()) {

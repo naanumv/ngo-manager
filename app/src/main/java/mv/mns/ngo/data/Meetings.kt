@@ -61,6 +61,11 @@ data class Meeting(
     val audience: String = ONLY_GROUP,
     /** How many were in the group when it was recorded (for "7 of 9 present"); 0 when not known. */
     val total: Int = 0,
+    /**
+     * How many each committee (by id) needed present, kept when it was held (reviewer, 2026-12-28): a committee changing
+     * its quorum later never changes whether a past meeting had one. Empty for meetings from before (counted as now).
+     */
+    val quorums: Map<String, Int> = emptyMap(),
     /** Its number among the group's official meetings of the year, "2026/01". */
     val number: String = "",
     /** When it ended, "10:22", or "". */
@@ -441,6 +446,9 @@ data class FollowUp(val id: String, val what: String, val who: String = "", val 
  * How many of a group must be present for its decisions to count. [percent]: [value] is a share
  * of everyone in the group ("half": 50); otherwise a number of people. 0: no quorum is set.
  */
+/** How many [groupId] needed present at [m]: as kept when it was held, else from its quorum now out of [total]. */
+fun Meeting.neededOf(groupId: String, quorum: Quorum, total: Int): Int = quorums[groupId] ?: quorum.needed(total)
+
 data class Quorum(val value: Int = 0, val percent: Boolean = true) {
     /** How many must be present out of [total]; 0 when no quorum is set. */
     fun needed(total: Int): Int = when {
@@ -753,6 +761,22 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             snapshot.documents.mapNotNull { it.getString("choice") }
         }
 
+    /**
+     * Checks this person in at a live meeting: their own record under it, never the meeting's (AGM, 2026-12-29), so a
+     * hall of people checking in at once never queue on one record. The one running it marks them present from these.
+     */
+    suspend fun checkIn(orgId: String, groupId: String, meetingId: String, actor: Actor): ActionResult = try {
+        meetings(orgId, groupId).document(meetingId).collection("checkins").document(actor.email)
+            .set(mapOf("at" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Who has checked themselves in at a meeting (emails), live. */
+    fun watchCheckIns(orgId: String, groupId: String, meetingId: String): Flow<Result<Set<String>>> =
+        meetings(orgId, groupId).document(meetingId).collection("checkins").watch { snapshot -> snapshot.documents.map { it.id }.toSet() }
+
     /** Who has voted in [voteId] (emails), not how. */
     fun watchVoters(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<Set<String>>> =
         meetings(orgId, groupId).document(meetingId).collection("voters").whereEqualTo("vote", voteId).watch { snapshot ->
@@ -943,7 +967,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "minutes" to m.minutes,
             "followUps" to m.followUps.map { mapOf("id" to it.id, "what" to it.what, "who" to it.who, "due" to it.due, "done" to it.done,
                 "decision" to it.decision) },
-            "official" to m.official, "link" to m.link, "where" to m.where, "audience" to m.audience, "total" to m.total,
+            "official" to m.official, "link" to m.link, "where" to m.where, "audience" to m.audience, "total" to m.total, "quorums" to m.quorums,
             "number" to m.number, "endTime" to m.endTime, "chair" to m.chair, "late" to m.late, "apologies" to m.apologies,
             "closingNote" to m.closingNote, "status" to m.status, "approvers" to m.approvers, "approvalsNeeded" to m.approvalsNeeded,
             "approvals" to m.approvals, "corrections" to m.corrections.map { writeCorrection(it) },
@@ -1037,6 +1061,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 where = d["where"] as? String ?: "",
                 audience = d["audience"] as? String ?: Meeting.ONLY_GROUP,
                 total = int(d["total"]),
+                quorums = (d["quorums"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? Number)?.let { key to it.toInt() } } }.toMap(),
                 number = d["number"] as? String ?: "",
                 endTime = d["endTime"] as? String ?: "",
                 chair = d["chair"] as? String ?: "",

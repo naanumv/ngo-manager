@@ -15,6 +15,7 @@ import mv.mns.ngo.data.MinutesTemplate
 import mv.mns.ngo.data.TemplatePart
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Quorum
+import mv.mns.ngo.data.neededOf
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.Vote
 import mv.mns.ngo.data.VoteOption
@@ -35,6 +36,17 @@ class MeetingsTest {
         // A share is rounded up: half of 7 is 4 people.
         assertEquals(4, Quorum(50).needed(7))
         assertEquals(5, Quorum(5, percent = false).needed(300))
+    }
+
+    /** A quorum kept when held stays the meeting's, whatever the committee's quorum becomes (reviewer, 2026-12-28). */
+    @Test
+    fun aHeldMeetingKeepsTheQuorumItHad() {
+        val held = Meeting("m1", "2026-03-01", held = true, total = 9, quorums = mapOf("board" to 5))
+        assertEquals(held, MeetingsSource.read("m1", MeetingsSource.write(held)))
+        // The board now asks for every member: the meeting still needed 5.
+        assertEquals(5, held.neededOf("board", Quorum(100), 9))
+        // From before quorums were kept: counted as now.
+        assertEquals(9, held.copy(quorums = emptyMap()).neededOf("board", Quorum(100), 9))
     }
 
     @Test

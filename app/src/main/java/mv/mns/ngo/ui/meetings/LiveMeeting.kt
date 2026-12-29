@@ -83,7 +83,9 @@ fun LiveMeetingArea(
     onBack: () -> Unit,
     source: MeetingsSource = MeetingsSource(),
     /** At a joint meeting: each committee (id to name) with its people's keys, for a vote of one committee's members. */
-    committees: List<Triple<String, String, Set<String>>> = emptyList()
+    committees: List<Triple<String, String, Set<String>>> = emptyList(),
+    /** How many each committee (by id) needs present now; kept with the meeting when it ends. */
+    quorums: Map<String, Int> = emptyMap()
 ) {
     var meeting by remember { mutableStateOf<Meeting?>(null) }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -113,6 +115,11 @@ fun LiveMeetingArea(
     LaunchedEffect(openVote?.id) {
         voters = emptySet()
         openVote?.let { v -> source.watchVoters(orgId, group.id, meetingId, v.id).collect { answer -> answer.getOrNull()?.let { voters = it } } }
+    }
+    // Those who checked themselves in (emails), each on their own record (see MeetingsSource.checkIn).
+    var checkedIn by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(meetingId) {
+        source.watchCheckIns(orgId, group.id, meetingId).collect { answer -> answer.getOrNull()?.let { checkedIn = it } }
     }
     LaunchedEffect(openVote?.id) {
         choices = emptyList()
@@ -151,6 +158,15 @@ fun LiveMeetingArea(
         return
     }
     val canMark = runs || (group.minuteTakersMarkAttendance && rights.isMinuteTaker)
+    // The one running it marks those who checked themselves in, still unmarked, as present: from one phone only, all in
+    // one step, so a hall checking in at once never fights over the meeting's record (AGM, 2026-12-29).
+    val keyOfEmail = emails.entries.associate { (k, e) -> e to k }
+    val toMark = if (runs) checkedIn.mapNotNull { keyOfEmail[it] }.filter { k -> m.markOf(k) == Meeting.NOT_MARKED && people.any { it.first == k } } else emptyList()
+    LaunchedEffect(toMark) {
+        // Quietly, without holding the runner's buttons or clearing what they were just told; tried again on the next check-in.
+        if (toMark.isNotEmpty() && m.live) source.changeLive(orgId, group, meetingId, actor) { now ->
+            toMark.filter { now.markOf(it) == Meeting.NOT_MARKED }.fold(now) { acc, k -> acc.marked(k, Meeting.PRESENT, emails) } }
+    }
     val canDecide = runs || rights.isMinuteTaker
     val myKey = emails.entries.firstOrNull { it.value == rights.myEmail }?.key
     val presentPeople = people.filter { it.first in m.present }
@@ -324,6 +340,24 @@ fun LiveMeetingArea(
         val counts = people.groupingBy { m.markOf(it.first) }.eachCount()
         add(ClassicRow.Heading("h-attendance", stringResource(R.string.live_attendance, counts[Meeting.PRESENT] ?: 0, counts[Meeting.LATE] ?: 0,
             counts[Meeting.APOLOGIES] ?: 0, counts[Meeting.ABSENT] ?: 0, counts[Meeting.NOT_MARKED] ?: 0)))
+        // Checking oneself in: anyone of the group who uses the app and is not marked yet (AGM, 2026-12-29).
+        if (myKey != null && m.live && people.any { it.first == myKey }) when {
+            m.markOf(myKey) != Meeting.NOT_MARKED -> Unit
+            rights.myEmail in checkedIn -> add(ClassicRow.Line("checked-in", stringResource(R.string.live_checked_in_waiting)))
+            else -> add(ClassicRow.Action("check-in", stringResource(R.string.live_check_in), ClassicRow.FILLED, enabled = !busy) {
+                act(R.string.live_checked_in, { source.checkIn(orgId, group.id, meetingId, actor) })
+            })
+        }
+        // Whether enough are here, as it changes: each committee's own at a joint meeting (counted from its people).
+        val counted = if (committees.isEmpty()) listOf(Triple(group.id, group.name, people.map { it.first }.toSet())) else committees
+        counted.forEach { (id, name, keys) ->
+            val needed = quorums[id] ?: 0
+            val here = keys.count { it in m.present }
+            quorumLine(here, needed)?.let { line ->
+                add(ClassicRow.Line("quorum-$id", if (committees.isEmpty()) line else stringResource(R.string.meeting_joint_group_line, name, line),
+                    tone = if (here >= needed) ClassicRow.GOOD else ClassicRow.WARN))
+            }
+        }
         if (canMark && (counts[Meeting.NOT_MARKED] ?: 0) > 0) {
             add(ClassicRow.Action("all-present", stringResource(R.string.live_mark_rest_present), enabled = !busy) {
                 change { now -> people.map { it.first }.filter { now.markOf(it) == Meeting.NOT_MARKED }.fold(now) { acc, key -> acc.marked(key, Meeting.PRESENT, emails) } }
@@ -427,7 +461,7 @@ fun LiveMeetingArea(
                     ending = false
                     change(R.string.live_ended_done, history = "meeting.ended") { now ->
                         val ended = now.copy(live = false, held = true, endTime = clockNow(), runner = "", runnerName = "", openVote = "",
-                            openVoteEnds = 0, votes = now.votes.map { it.copy(open = false) }, total = people.size,
+                            openVoteEnds = 0, votes = now.votes.map { it.copy(open = false) }, total = people.size, quorums = quorums,
                             status = if (rights.noApproval) Meeting.APPROVED else Meeting.DRAFT)
                         if (ended.official && ended.number.isBlank()) ended.copy(number = nextNumber(ended)) else ended
                     }
