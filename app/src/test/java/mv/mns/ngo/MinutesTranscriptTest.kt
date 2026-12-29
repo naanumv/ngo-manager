@@ -81,4 +81,17 @@ class MinutesTranscriptTest {
             "Jalsaa beyvvumah Google Meet ah evves varakah faisa haradheh nuve eve."
         ), lines)
     }
+
+    /** The result's own words may hold numbers: passed by a majority, or not passed, each said as the organisation says it. */
+    @Test
+    fun theResultSaysHowManyWhetherItPassedOrNot() {
+        val t = template.copy(byVote = "Mi hushahelhumakee ([proposer]) hushahalhaa ([seconder]) thaaeedhu koffaivaa hushahelhumekeve. [result]",
+            passed = "Mi hushahelhun faasvefaivanee vote gai baiverivi [voted] menbarunge therein [for] menbarunge aglabiyyathunneve.",
+            notPassed = "Mi hushahelhu vote gai baiverivi [voted] menbarunge therein [against] menbarun dhekolhah vote dhinumun faasnuvee eve.")
+        val yes = Decision("y", "A", how = Decision.BY_VOTE, proposedBy = "Sibugathullah Ahmed", secondedBy = "Aiminath Ali", inFavour = 5, abstained = 4)
+        assertEquals("Mi hushahelhumakee (Sibugathullah Ahmed) hushahalhaa (Aiminath Ali) thaaeedhu koffaivaa hushahelhumekeve. " +
+            "Mi hushahelhun faasvefaivanee vote gai baiverivi 9 menbarunge therein 5 menbarunge aglabiyyathunneve.", Minutes.how(t, yes, 10))
+        val no = yes.copy(inFavour = 2, against = 6, abstained = 1)
+        assertEquals(true, Minutes.how(t, no, 10).endsWith("vote gai baiverivi 9 menbarunge therein 6 menbarun dhekolhah vote dhinumun faasnuvee eve."))
+    }
 }

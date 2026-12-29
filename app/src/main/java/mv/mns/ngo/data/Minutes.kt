@@ -151,11 +151,12 @@ object Minutes {
 
     /** How [d] was reached, in the template's sentence, with names and numbers filled in. */
     fun how(template: MinutesTemplate, d: Decision, present: Int): String = when (d.how) {
-        Decision.BY_VOTE -> fill(template.byVote, mapOf(
+        // The result's own words first, so they may hold numbers too (owner, 2026-12-29, BVISM's minutes: "passed by a
+        // majority of [for] of the [voted] who voted", and other words when it did not pass).
+        Decision.BY_VOTE -> fill(fill(template.byVote, mapOf("[result]" to if (d.passed) template.passed else template.notPassed)), mapOf(
             "[proposer]" to d.proposedBy.ifBlank { "—" }, "[seconder]" to d.secondedBy.ifBlank { "—" },
             "[for]" to d.inFavour.toString(), "[against]" to d.against.toString(), "[abstained]" to d.abstained.toString(),
-            "[voted]" to d.voted.toString(), "[present]" to present.toString(),
-            "[result]" to if (d.passed) template.passed else template.notPassed))
+            "[voted]" to d.voted.toString(), "[present]" to present.toString()))
         // "Team A (proposed by Ali), Team B"; "Team A 5, Team B 3".
         Decision.BY_CHOICE -> fill(template.byChoice, mapOf(
             "[options]" to d.options.joinToString(", ") { o -> if (o.proposedBy.isBlank()) o.text else "${o.text} (${o.proposedBy})" },
