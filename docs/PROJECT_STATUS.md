@@ -3900,3 +3900,7 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
   screen reader moving onto the keyboard's keys looks the same to the app as leaving the box, so a guess could close
   the keyboard while typing; pages already close it when they open, and the keyboard's Done closes it. Muting a chat
   needs the notification server to know who muted what: after 31 December.
+
+## TEST BUILD 292 (2026-12-29, main 7394ab3): round 51 in (44 texts; corrected: "not finished", the number of winners,
+options typed one per line). App tests 1034 pass; rules 283 pass, installed by run 226. APK signer SHA-256
+9ecbaa45...caefdb checked. Owner: closing the keyboard with Done or by leaving the page is fine (no other change).
