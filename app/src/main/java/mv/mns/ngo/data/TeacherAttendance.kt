@@ -22,6 +22,11 @@ object TeacherAttendance {
         teachersExcused = if (mark == ClassAttendanceImport.EXCUSED) s.teachersExcused + key else s.teachersExcused - key,
         teachersAbsent = if (mark == ClassAttendanceImport.ABSENT) s.teachersAbsent + key else s.teachersAbsent - key)
 
+    /** A new day [s] starting with the teachers whose request to be excused on its date was accepted (still changeable). */
+    fun withExcused(s: ClassSession, accepted: List<ExcuseRequest>): ClassSession =
+        accepted.filter { it.teacher && it.status == ExcuseRequest.ACCEPTED && it.date == s.date && markOf(it.key, s) == null }
+            .fold(s) { d, e -> marked(d, e.key, ClassAttendanceImport.EXCUSED) }
+
     /**
      * [s] as saved by [email] at [now]: when its teachers' marks differ from [before] (the day as it was; null for a new
      * one), it is signed by them; otherwise it keeps who marked it before.

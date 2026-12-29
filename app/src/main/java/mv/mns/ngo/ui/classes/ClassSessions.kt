@@ -216,7 +216,7 @@ internal fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Clas
     // A new day starts with those whose request to be excused was accepted for it, with their reason; still the
     // teacher's to change (one who comes after all is marked present).
     if (existing == null) androidx.compose.runtime.LaunchedEffect(date) {
-        accepted.filter { it.date == date && it.key !in present && inClass.any { s -> s.key == it.key } }.forEach { e ->
+        accepted.filter { !it.teacher && it.date == date && it.key !in present && inClass.any { s -> s.key == it.key } }.forEach { e ->
             excused = excused + e.key; away = away - e.key
             if (reasons[e.key].isNullOrBlank()) reasons = reasons + (e.key to e.reason)
         }
@@ -646,7 +646,9 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
                                    /** Days holding only the teachers' attendance may be moved to another date (those who look after the class). */
                                    moves: Boolean = false,
                                    /** Opens this person's own record as a student of the class; null when they are not one. */
-                                   onMine: (() -> Unit)? = null) {
+                                   onMine: (() -> Unit)? = null,
+                                   /** Requests to be excused: a new day starts with the teachers whose request for it was accepted. */
+                                   accepted: List<mv.mns.ngo.data.ExcuseRequest> = emptyList()) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var date by rememberSaveable(c.id) { mutableStateOf(Conditions.today()) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
@@ -682,7 +684,7 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
         else sessions?.firstOrNull { it.id == open }
     if (open != null && session != null && marks) {
         val isNew = sessions?.none { it.id == session.id } ?: true
-        var day by remember(session.id) { mutableStateOf(session) }
+        var day by remember(session.id, session.date) { mutableStateOf(if (isNew) TeacherAttendance.withExcused(session, accepted) else session) }
         // A day holding only the teachers' attendance, written on the wrong date, is moved to its own by those who look
         // after the class (owner, 2026-12-07: "2 November" was 22 November): to a day the class meets; when the class has
         // a day there already, its teachers' marks join that day and this one goes.

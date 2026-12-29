@@ -3273,6 +3273,20 @@ describe("classes", () => {
     await assertFails(deleteDoc(doc(as(member), at)));
   });
 
+  it("a teacher asks to be excused; only those who look after the class answer it (owner, 2026-12-29)", async () => {
+    const ask = (person, extra = {}) => ({ date: "2026-12-08", reason: "Workshop", key: "t:1", name: "Teacher", email: person.email, status: "asked",
+      answer: "", answeredBy: "", askedOn: "2026-12-04", teacher: true, ...stamp(person), ...extra });
+    const at = `${path}/excuses/t1`;
+    await assertSucceeds(setDoc(doc(as(treasurer), at), ask(treasurer)));
+    // A student cannot ask as a teacher, nor a teacher as a student without the student's key.
+    await assertFails(setDoc(doc(as(member), `${path}/excuses/t2`), ask(member)));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/excuses/t3`), ask(treasurer, { teacher: false })));
+    // The teacher never answers a teacher's request, their own included; the one who looks after the class does.
+    await assertFails(updateDoc(doc(as(treasurer), at), { status: "accepted", answer: "", answeredBy: "Teacher", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(owner), at), { status: "accepted", answer: "Cover arranged", answeredBy: "Owner", ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(treasurer), at), ask(treasurer, { reason: "Other" })));
+  });
+
   it("lots drawn for places: by those who manage classes, read by everyone in classes, never changed", async () => {
     const draw = (person, extra = {}) => ({ among: ["c1/m:1", "c1/m:2"], order: ["c1/m:2", "c1/m:1"], by: person.email, byEmail: person.email,
       on: "2026-12-20", ...stamp(person), ...extra });

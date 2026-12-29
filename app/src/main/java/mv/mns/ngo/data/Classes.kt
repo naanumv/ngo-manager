@@ -507,7 +507,9 @@ object ClassJoins {
  * after all is marked present).
  */
 data class ExcuseRequest(val id: String, val date: String, val reason: String, val key: String, val name: String, val email: String,
-                         val status: String = ASKED, val answer: String = "", val answeredBy: String = "", val askedOn: String = "") {
+                         val status: String = ASKED, val answer: String = "", val answeredBy: String = "", val askedOn: String = "",
+                         /** Asked by one of its teachers (owner, 2026-12-29): answered by those who look after the class, who arrange cover. */
+                         val teacher: Boolean = false) {
     companion object {
         const val ASKED = "asked"
         const val ACCEPTED = "accepted"
@@ -516,6 +518,9 @@ data class ExcuseRequest(val id: String, val date: String, val reason: String, v
 
         fun newId(): String = "exc" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
+
+    /** Waiting for this person's answer: a teacher's request only for those who look after the class ([manages]). */
+    fun answerable(manages: Boolean): Boolean = status == ASKED && (!teacher || manages)
 }
 
 /**

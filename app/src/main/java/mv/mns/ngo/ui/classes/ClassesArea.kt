@@ -195,7 +195,9 @@ private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit
     // the teachers' days, and requests to be excused, each opening where it is done. Students see their next classes.
     val kept = running.filter { c -> c.joinedInto == null && !c.finished && c.students.none { it.email == actor.email && it.leftOn.isEmpty() } &&
         roleIn(c, membership, me, groups.orEmpty()).let { it == ClassRole.MANAGER || it == ClassRole.TEACHER } }
-    val attention = rememberAttention(orgId, kept, source, clockDay, entries, rememberChanges(orgId, kept, source))
+    val attention = rememberAttention(orgId, kept, source, clockDay, entries, rememberChanges(orgId, kept, source)) { c ->
+        roleIn(c, membership, me, groups.orEmpty()) == ClassRole.MANAGER
+    }
     // Class managers' figures (owner, 2026-12-26): teachers and students once each, members told apart, as cards.
     val rosters = if (manages) rememberRosters(orgId, running.filter { it.joinedInto == null }, source) else emptyMap()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / (mv.mns.ngo.ui.Display.textScale * it.fontScale) >= 340 }
@@ -310,7 +312,9 @@ internal data class Attention(val cls: SchoolClass, val page: String, val count:
 /** Days not marked (the last 4 weeks, as the reminders), the teachers' days, and requests to be excused, for [classes]. */
 @Composable
 private fun rememberAttention(orgId: String, classes: List<SchoolClass>, source: ClassesSource, today: String,
-                              entries: List<mv.mns.ngo.data.CalendarEntry>, changes: Map<String, List<mv.mns.ngo.data.ClassChange>>): List<Attention> {
+                              entries: List<mv.mns.ngo.data.CalendarEntry>, changes: Map<String, List<mv.mns.ngo.data.ClassChange>>,
+                              /** Whether this person looks after the class: only they answer its teachers' requests. */
+                              manages: (SchoolClass) -> Boolean): List<Attention> {
     var days by remember(orgId) { mutableStateOf<Map<String, List<mv.mns.ngo.data.ClassSession>>>(emptyMap()) }
     var excuses by remember(orgId) { mutableStateOf<Map<String, Int>>(emptyMap()) }
     classes.forEach { c ->
@@ -318,7 +322,7 @@ private fun rememberAttention(orgId: String, classes: List<SchoolClass>, source:
             LaunchedEffect(c.id) { source.watchSessions(orgId, c.id, withTeachersOnly = true).collect { a -> a.getOrNull()?.let { days = days + (c.id to it) } } }
             LaunchedEffect(c.id) {
                 source.watchExcuses(orgId, c.id).collect { a ->
-                    a.getOrNull()?.let { list -> excuses = excuses + (c.id to list.count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }) }
+                    a.getOrNull()?.let { list -> excuses = excuses + (c.id to list.count { it.answerable(manages(c)) }) }
                 }
             }
         }
@@ -458,6 +462,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val keepsNow = keeps && !ended
     // Requests to be excused (owner, 2026-12-03), for its teachers and those who look after it.
     var excuses by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ExcuseRequest>?>(null) }
+    // The teacher's own request being changed (null: a new one).
+    var teacherExcuse by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(c.id, keeps) { if (keeps) source.watchExcuses(orgId, c.id).collect { a -> a.getOrNull()?.let { excuses = it } } }
     // Its days changed and the academic calendar, for its next class and its changes page.
     val changes = rememberChanges(orgId, listOf(c), source)[c.id]
@@ -629,12 +635,36 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             val marks = if (c.teacherMarkers.isNotEmpty()) actor.email in c.teacherMarkers else role == ClassRole.MANAGER && mine == null && !learnsHere
             // A class joined into another keeps its teachers' days to fill in, as its students' past days are (owner,
             // 2026-12-22: the teachers' attendance brought in again for every class, the combined one too).
-            TeacherAttendanceArea(orgId, c, allDays, actor, source, onBack = leave, marks = marks,
+            TeacherAttendanceArea(orgId, c, allDays, actor, source, onBack = leave, marks = marks, accepted = excuses.orEmpty(),
                 onlyOf = mine.takeIf { role == ClassRole.TEACHER }, imports = role == ClassRole.MANAGER && !learnsHere && c.attendanceImport,
                 moves = role == ClassRole.MANAGER && !learnsHere)
             return
         }
-        PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
+        PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave,
+            manages = role == ClassRole.MANAGER); return }
+        PAGE_TEACHER_EXCUSE -> {
+            // A teacher asks to be excused (owner, 2026-12-29), or changes or takes back one not answered yet.
+            val editing = excuses.orEmpty().firstOrNull { it.id == teacherExcuse }
+            val nextDay = mv.mns.ngo.data.ClassCalendar.next(clockDay, "00:00", listOf(c), entries, changes?.let { mapOf(c.id to it) } ?: emptyMap())[c.id]?.date ?: clockDay
+            fun run(done: Int, action: suspend () -> ActionResult) {
+                busy = true; onNotice(null)
+                scope.launch {
+                    when (val r = action()) {
+                        ActionResult.Done -> { close(PAGE_TEACHER_EXCUSE); onNotice(Notice(done, isError = false)) }
+                        is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                    }
+                    busy = false
+                }
+            }
+            AskExcusePage(c, editing, editing?.date ?: nextDay, busy, notice,
+                onAsk = { date, reason -> run(R.string.class_excuse_sent) {
+                    source.askTeacherExcuse(orgId, c, editing?.id ?: mv.mns.ngo.data.ExcuseRequest.newId(), date, reason, editing?.askedOn.orEmpty(), actor)
+                } },
+                onWithdraw = editing?.takeIf { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }?.let { e -> { run(R.string.class_excuse_withdrawn) {
+                    source.withdrawExcuse(orgId, c, e, actor) } } },
+                onBack = leave, teacher = true)
+            return
+        }
         PAGE_LINK -> {
             LinkPage(c, busy, notice, start = startLink, onSave = { link ->
                 busy = true; onNotice(null)
@@ -790,8 +820,22 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             add(go(PAGE_GIVE, R.drawable.ic_action_edit, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         // Students asking to be excused, those waiting said (owner, 2026-12-03).
         if (keepsNow) {
-            val waiting = excuses.orEmpty().count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
+            val waiting = excuses.orEmpty().count { it.answerable(role == ClassRole.MANAGER) }
             add(go(PAGE_EXCUSES, R.drawable.ic_tool_notices, pluralStringResource(R.plurals.class_excuses_open, waiting, waiting), waiting > 0) { page = PAGE_EXCUSES; onNotice(null) })
+        }
+        // A teacher asks to be excused from a class they teach, as students do (owner, 2026-12-29); those who look after
+        // the class answer and arrange cover. Their own requests, and how each stands, under it.
+        if (role == ClassRole.TEACHER && keepsNow) {
+            val mine = excuses.orEmpty().filter { it.teacher && it.email.equals(actor.email, ignoreCase = true) && it.date >= today }
+            add(go(PAGE_TEACHER_EXCUSE, R.drawable.ic_tool_notices, stringResource(R.string.class_excuse_ask)) {
+                teacherExcuse = null; page = PAGE_TEACHER_EXCUSE; onNotice(null)
+            })
+            mine.forEach { e ->
+                add(ClassicRow.Item("te-${e.id}", excuseWords(e, withName = false), null,
+                    if (e.status == mv.mns.ngo.data.ExcuseRequest.ASKED) stringResource(R.string.class_excuse_change) else null) {
+                    if (e.status == mv.mns.ngo.data.ExcuseRequest.ASKED) { teacherExcuse = e.id; page = PAGE_TEACHER_EXCUSE; onNotice(null) }
+                })
+            }
         }
         // Days cancelled, moved or added, counted (owner, 2026-12-03).
         if (!ended) add(go(PAGE_CHANGES, R.drawable.ic_tool_tasks, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
@@ -854,6 +898,7 @@ private const val PAGE_CHANGES = "changes"
 private const val PAGE_JOIN = "join"
 private const val PAGE_CARD_DESIGN = "cardDesign"
 private const val PAGE_EXCUSES = "excuses"
+private const val PAGE_TEACHER_EXCUSE = "teacherExcuse"
 private const val PAGE_MINE = "mine"
 private const val PAGE_GIVE = "give"
 /** The pages opened from the class's settings, which go back there. */

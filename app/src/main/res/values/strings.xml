@@ -4679,6 +4679,11 @@
     <string name="class_day_in">%1$s (in %2$s)</string>
     <string name="class_excuse_heading">Asking to be excused</string>
     <string name="class_excuse_ask">Ask to be excused from a class</string>
+    <string name="class_excuse_ask_help_teacher">Choose the day you cannot teach %1$s and say why. Those who look after the class are told, answer here and arrange someone to take the class.</string>
+    <string name="class_excuse_teacher">%1$s, teacher</string>
+    <string name="class_excuse_teacher_answered_by">A teacher\'s request is answered by those who look after the class.</string>
+    <string name="class_excuse_answer_help_teacher">The teacher reads this with your answer, such as who will take the class.</string>
+    <string name="class_excuse_change">Change or take back</string>
     <string name="class_excuse_ask_help">Choose the day you cannot come to %1$s and say why. Your teacher is told and answers here.</string>
     <string name="class_excuse_reason">Why</string>
     <string name="class_excuse_send">Send</string>

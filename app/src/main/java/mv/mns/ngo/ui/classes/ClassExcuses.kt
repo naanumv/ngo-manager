@@ -42,7 +42,7 @@ import mv.mns.ngo.ui.spoken
 /** "Tuesday, 8 Dec 2026: sick. Accepted: get well soon." */
 @Composable
 internal fun excuseWords(e: ExcuseRequest, withName: Boolean): String = listOfNotNull(
-    if (withName) e.name else null,
+    if (withName) (if (e.teacher) stringResource(R.string.class_excuse_teacher, e.name) else e.name) else null,
     stringResource(R.string.calendar_day_said, Dates.shown(e.date), e.reason),
     stringResource(when (e.status) {
         ExcuseRequest.ACCEPTED -> R.string.class_excuse_accepted
@@ -57,7 +57,9 @@ internal fun excuseWords(e: ExcuseRequest, withName: Boolean): String = listOfNo
  */
 @Composable
 internal fun AskExcusePage(c: SchoolClass, existing: ExcuseRequest?, startDate: String, busy: Boolean, notice: Notice?,
-                           onAsk: (date: String, reason: String) -> Unit, onWithdraw: (() -> Unit)?, onBack: () -> Unit) {
+                           onAsk: (date: String, reason: String) -> Unit, onWithdraw: (() -> Unit)?, onBack: () -> Unit,
+                           /** Asked by a teacher: those who look after the class answer (and arrange cover). */
+                           teacher: Boolean = false) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: startDate) }
     var reason by rememberSaveable { mutableStateOf(existing?.reason.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }
@@ -73,7 +75,7 @@ internal fun AskExcusePage(c: SchoolClass, existing: ExcuseRequest?, startDate: 
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
             notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
         }
-        Text(stringResource(R.string.class_excuse_ask_help, c.name), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Text(stringResource(if (teacher) R.string.class_excuse_ask_help_teacher else R.string.class_excuse_ask_help, c.name), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         Section {
             DateChoice(stringResource(R.string.class_change_day), date, enabled = !busy) { picked -> picked?.let { date = it } }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -97,7 +99,9 @@ internal fun AskExcusePage(c: SchoolClass, existing: ExcuseRequest?, startDate: 
  * its own page (accepted, that day's marking starts the student as excused with the reason).
  */
 @Composable
-internal fun ExcusesArea(orgId: String, c: SchoolClass, requests: List<ExcuseRequest>?, actor: Actor, source: ClassesSource, onBack: () -> Unit) {
+internal fun ExcusesArea(orgId: String, c: SchoolClass, requests: List<ExcuseRequest>?, actor: Actor, source: ClassesSource, onBack: () -> Unit,
+                         /** Looks after the class: only they answer its teachers' requests (a teacher reads them). */
+                         manages: Boolean = true) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -129,17 +133,21 @@ internal fun ExcusesArea(orgId: String, c: SchoolClass, requests: List<ExcuseReq
             Text(excuseWords(one, withName = false), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
             if (one.answeredBy.isNotBlank()) Text(stringResource(R.string.class_excuse_answered_by, one.answeredBy), style = MaterialTheme.typography.bodyLarge,
                 modifier = paragraph)
-            Section {
-                Column(Modifier.padding(16.dp)) {
-                    TextInput(answer, { answer = it }, stringResource(R.string.class_excuse_answer), enabled = !busy,
-                        help = stringResource(R.string.class_excuse_answer_help))
+            if (one.teacher && !manages) Text(stringResource(R.string.class_excuse_teacher_answered_by), style = MaterialTheme.typography.bodyLarge,
+                modifier = paragraph)
+            else {
+                Section {
+                    Column(Modifier.padding(16.dp)) {
+                        TextInput(answer, { answer = it }, stringResource(R.string.class_excuse_answer), enabled = !busy,
+                            help = stringResource(if (one.teacher) R.string.class_excuse_answer_help_teacher else R.string.class_excuse_answer_help))
+                    }
                 }
-            }
-            Button(onClick = { decide(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.class_excuse_accept))
-            }
-            OutlinedButton(onClick = { decide(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.class_excuse_decline))
+                Button(onClick = { decide(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.class_excuse_accept))
+                }
+                OutlinedButton(onClick = { decide(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.class_excuse_decline))
+                }
             }
             OutlinedButton(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_back)) }
         }

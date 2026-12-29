@@ -127,4 +127,22 @@ class TeacherAttendanceTest {
         // A new day with no teachers marked is signed by nobody.
         assertEquals("", TeacherAttendance.signed(ClassSession("b", "2026-12-08"), null, "marker@x.mv", 9).teachersMarkedBy)
     }
+
+    @Test
+    fun aTeachersAcceptedRequestStartsTheirNewDayAsOnLeave() {
+        // Owner, 2026-12-29: teachers ask to be excused as students do; those who look after the class answer.
+        val asked = mv.mns.ngo.data.ExcuseRequest("e1", "2027-01-10", "Workshop", "t:a", "Abdhuh", "a@x.mv", teacher = true)
+        val accepted = asked.copy(status = mv.mns.ngo.data.ExcuseRequest.ACCEPTED)
+        val student = accepted.copy(id = "e2", key = "t:s", teacher = false)
+        val day = TeacherAttendance.withExcused(ClassSession("d", "2027-01-10"), listOf(accepted, student, asked.copy(id = "e3", key = "t:b")))
+        assertEquals(setOf("t:a"), day.teachersExcused)
+        // Another day, or a teacher already marked, is left as it is.
+        assertTrue(TeacherAttendance.withExcused(ClassSession("d", "2027-01-11"), listOf(accepted)).teachersExcused.isEmpty())
+        assertEquals(setOf("t:a"), TeacherAttendance.withExcused(ClassSession("d", "2027-01-10", teachersPresent = setOf("t:a")), listOf(accepted)).teachersPresent)
+        // Only those who look after the class answer a teacher's request; a student's, its teachers too.
+        assertTrue(asked.answerable(manages = true) && !asked.answerable(manages = false))
+        assertTrue(asked.copy(teacher = false).answerable(manages = false))
+        // Kept when saved and read back.
+        assertTrue(mv.mns.ngo.data.ClassesSource.readExcuse("e1", mv.mns.ngo.data.ClassesSource.writeExcuse(asked)).teacher)
+    }
 }

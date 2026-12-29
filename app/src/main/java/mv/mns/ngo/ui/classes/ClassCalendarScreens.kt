@@ -709,7 +709,7 @@ fun excusesWaitingRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (S
     classes.forEach { c ->
         key(c.id) {
             LaunchedEffect(c.id) {
-                source.watchExcuses(orgId, c.id).collect { a -> a.getOrNull()?.let { l -> waiting = waiting + (c.id to l.count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }) } }
+                source.watchExcuses(orgId, c.id).collect { a -> a.getOrNull()?.let { l -> waiting = waiting + (c.id to l.count { it.answerable(manages || actor.email in c.keepers) }) } }
             }
         }
     }

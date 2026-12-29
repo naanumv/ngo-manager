@@ -469,6 +469,20 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             ActionResult.Done
         }
 
+    /**
+     * One of the class's teachers asks to be excused on [date] (owner, 2026-12-29), as students do; who they are is the
+     * class's own record of its teachers. Those who look after the class answer and arrange cover.
+     */
+    suspend fun askTeacherExcuse(orgId: String, c: SchoolClass, id: String, date: String, reason: String, askedOn: String, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            val me = c.teachers.first { it.email.equals(actor.email, ignoreCase = true) }
+            val e = ExcuseRequest(id, date, reason, me.key, me.name.ifBlank { actor.email }, actor.email,
+                askedOn = askedOn.ifEmpty { Conditions.today() }, teacher = true)
+            excuses(orgId, c.id).document(id).set(writeExcuse(e) + stamp(actor)).await()
+            Push.tell(orgId, Push.CLASS_EXCUSE, c.id, id)
+            ActionResult.Done
+        }
+
     /** A student takes back a request not answered yet. */
     suspend fun withdrawExcuse(orgId: String, c: SchoolClass, e: ExcuseRequest, actor: Actor): ActionResult = attempt(orgId, actor) {
         excuses(orgId, c.id).document(e.id).delete().await()
@@ -825,12 +839,12 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             Signature.read(d["marked"]))
 
         fun writeExcuse(e: ExcuseRequest): Map<String, Any> = mapOf("date" to e.date, "reason" to e.reason.trim(), "key" to e.key, "name" to e.name,
-            "email" to e.email, "status" to e.status, "answer" to e.answer.trim(), "answeredBy" to e.answeredBy, "askedOn" to e.askedOn)
+            "email" to e.email, "status" to e.status, "answer" to e.answer.trim(), "answeredBy" to e.answeredBy, "askedOn" to e.askedOn, "teacher" to e.teacher)
 
         fun readExcuse(id: String, d: Map<String, Any?>) = ExcuseRequest(id, d["date"] as? String ?: "", d["reason"] as? String ?: "",
             d["key"] as? String ?: "", d["name"] as? String ?: "", d["email"] as? String ?: "",
             (d["status"] as? String)?.takeIf { it in ExcuseRequest.STATUSES } ?: ExcuseRequest.ASKED, d["answer"] as? String ?: "",
-            d["answeredBy"] as? String ?: "", d["askedOn"] as? String ?: "")
+            d["answeredBy"] as? String ?: "", d["askedOn"] as? String ?: "", d["teacher"] == true)
 
         private fun writeJoin(j: ClassJoin) = mapOf("classId" to j.classId, "name" to j.name, "on" to j.on, "keys" to j.keys)
         private fun readJoin(m: Map<*, *>) = (m["classId"] as? String)?.let { id -> ClassJoin(id, m["name"] as? String ?: "", m["on"] as? String ?: "",

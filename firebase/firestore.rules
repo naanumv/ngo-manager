@@ -3028,18 +3028,27 @@ service cloud.firestore {
           allow delete: if ((teaches() || keeps()) && !learnsNow()) || clearingTests(org);
         }
         // A student asks to be excused from a coming class (owner, 2026-12-03); its teachers or those who look after it
-        // answer. The student sees and changes only their own, and only while it is not answered.
+        // answer. The student sees and changes only their own, and only while it is not answered. A teacher asks the same
+        // way (owner, 2026-12-29), marked as a teacher's: only those who look after the class answer it (they arrange cover).
         match /excuses/{excuse} {
-          function validAsk() {
+          function asked() {
             let d = request.resource.data;
             return d.email == myEmail() && d.status == 'asked' && d.answer == '' && d.answeredBy == ''
-              && d.date is string && d.date.size() == 10 && d.reason is string && d.reason.size() > 0 && d.reason.size() <= 500
-              && d.key == get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)/mine/$(myEmail())).data.key && stamped();
+              && d.date is string && d.date.size() == 10 && d.reason is string && d.reason.size() > 0 && d.reason.size() <= 500 && stamped();
+          }
+          function validAsk() {
+            return asked() && request.resource.data.get('teacher', false) == false
+              && request.resource.data.key == get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)/mine/$(myEmail())).data.key;
+          }
+          function validTeacherAsk() {
+            return asked() && request.resource.data.teacher == true && request.resource.data.key is string && request.resource.data.key.size() <= 100;
           }
           allow read: if (resource.data.email == myEmail() && learns()) || teaches() || keeps() || watches();
-          allow create: if learns() && validAsk();
-          allow update: if (resource.data.email == myEmail() && resource.data.status == 'asked' && learns() && validAsk())
-            || ((teaches() || keeps()) && !learnsNow() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer', 'answeredBy', 'updatedBy', 'updatedAt'])
+          allow create: if (learns() && validAsk()) || (teaches() && validTeacherAsk());
+          allow update: if (resource.data.email == myEmail() && resource.data.status == 'asked'
+                && ((learns() && validAsk()) || (teaches() && resource.data.get('teacher', false) == true && validTeacherAsk())))
+            || ((resource.data.get('teacher', false) == true ? keeps() : (teaches() || keeps())) && !learnsNow()
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer', 'answeredBy', 'updatedBy', 'updatedAt'])
                 && request.resource.data.status in ['accepted', 'declined'] && stamped());
           allow delete: if (resource.data.email == myEmail() && resource.data.status == 'asked') || keeps() || clearingTests(org);
         }
