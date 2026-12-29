@@ -694,10 +694,13 @@ class ReportPeopleSource(private val people: PeopleSource = PeopleSource(), priv
  * an email for a name: a holder not in the members register is left for the committee to write in.
  */
 object ReportSigners {
-    fun of(h: OfficeHolders?, positionOrder: List<String>): List<OfficeHolder> {
+    /** The key a position is ticked off by in "Choose what goes in" (the ministry's form has four: president, vice, secretary, treasurer). */
+    fun key(positionId: String) = "s:$positionId"
+
+    fun of(h: OfficeHolders?, positionOrder: List<String>, leftOut: Set<String> = emptySet()): List<OfficeHolder> {
         val now = h?.now.orEmpty().filter { !it.name.contains('@') }
         val shared = now.groupBy { it.positionId }.filterValues { it.size > 1 }.keys
-        return now.filter { it.positionId !in shared }
+        return now.filter { it.positionId !in shared && key(it.positionId) !in leftOut }
             .sortedBy { positionOrder.indexOf(it.positionId).let { i -> if (i < 0) Int.MAX_VALUE else i } }
     }
 }

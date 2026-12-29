@@ -2777,6 +2777,12 @@
     <string name="reports_fill_position">Position</string>
     <string name="reports_fill_name">Name</string>
     <string name="reports_fill_signature">Signature</string>
+    <string name="choose_signers_intro">Who signs the report. The ministry\'s form has four: the president, the vice president, the secretary and the treasurer. Untick the positions that do not sign.</string>
+    <string name="choose_signers_none">No position is held by one person yet.</string>
+    <plurals name="choose_summary_signers">
+        <item quantity="one">%d position signs.</item>
+        <item quantity="other">%d positions sign.</item>
+    </plurals>
     <string name="reports_fill_founders_note">Note: if no executive committee is registered with the ministry, the founders sign this part.</string>
     <string name="reports_fill_prepared">Prepared by</string>
     <string name="reports_fill_checked">Checked by</string>

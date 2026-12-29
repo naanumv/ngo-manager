@@ -357,5 +357,8 @@ class AnnualReportTest {
         // Additional members (a shared position) and holders known only by email are left out.
         assertEquals(listOf("D", "F", "E", "B"), signing.map { it.name })
         assertTrue(mv.mns.ngo.data.ReportSigners.of(null, emptyList()).isEmpty())
+        // Untick positions that do not sign (the ministry's form has four rows).
+        assertEquals(listOf("D", "B"), mv.mns.ngo.data.ReportSigners.of(holders, listOf("president", "vice", "secretary", "treasurer"),
+            setOf(mv.mns.ngo.data.ReportSigners.key("vice"), mv.mns.ngo.data.ReportSigners.key("secretary"))).map { it.name })
     }
 }

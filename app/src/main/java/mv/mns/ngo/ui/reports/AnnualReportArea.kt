@@ -356,6 +356,10 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                         }
                     }
                     ReportKind.PLANS -> ChoosePlans(r.choices(s.id), save, onBack = back)
+                    ReportKind.APPROVAL -> when (val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)) {
+                        is SectionRead.Approval -> ChooseSigners(r.choices(s.id), mv.mns.ngo.data.ReportSigners.of(read.holders, read.order), save, onBack = back)
+                        else -> ChooseLoading(read == SectionRead.Failed, back)
+                    }
                     else -> LaunchedEffect(Unit) { back() }
                 }
             }
@@ -1177,6 +1181,9 @@ private fun chooseSummary(s: ReportSection, c: mv.mns.ngo.data.SectionChoices, a
         pluralStringResource(R.plurals.choose_summary_left_out, c.leftOut.size, c.leftOut.size)
     ReportKind.MEMBERS -> if (read !is SectionRead.Members || !membership.can(Permission.ViewPeople.id)) null else
         pluralStringResource(R.plurals.choose_summary_left_out, c.leftOut.size, c.leftOut.size)
+    // Who signs: as many as the ministry's form has rows for, chosen by position.
+    ReportKind.APPROVAL -> if (read !is SectionRead.Approval) null else
+        mv.mns.ngo.data.ReportSigners.of(read.holders, read.order, c.leftOut).size.let { pluralStringResource(R.plurals.choose_summary_signers, it, it) }
     ReportKind.FINANCE -> if (!membership.can(Permission.ViewFinance.id)) null else stringResource(R.string.choose_summary_finance, when (c.groupBy) {
         mv.mns.ngo.data.SectionChoices.BY_PROGRAMME -> stringResource(R.string.choose_by_programme)
         mv.mns.ngo.data.SectionChoices.BY_KIND -> stringResource(R.string.choose_by_kind)
@@ -1200,6 +1207,8 @@ internal sealed interface SectionRead {
     data class Members(val changes: mv.mns.ngo.data.MemberChanges) : SectionRead
     data class Committee(val year: mv.mns.ngo.data.CommitteeYear) : SectionRead
     data class Lines(val lines: List<String>) : SectionRead
+    /** The approval: the meetings that may approve the report, who holds each position, and the positions' order. */
+    data class Approval(val meetings: List<mv.mns.ngo.data.Meeting>, val holders: mv.mns.ngo.data.OfficeHolders?, val order: List<String>) : SectionRead
 }
 
 /** Reads [s]'s data once per year and section into [cache] (meetings, members, committees, approval). */
@@ -1240,8 +1249,8 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
                 }
                 ReportKind.APPROVAL -> {
                     val positions = runCatching { mv.mns.ngo.data.PositionsSource().watchList(orgId).first().getOrThrow() }.getOrDefault(emptyList())
-                    SectionRead.Lines(approvalLines(context, (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString()))
-                        .flatMap { it.meetings }, year, holders(), positions.map { it.id }))
+                    SectionRead.Approval((source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString()))
+                        .flatMap { it.meetings }, holders(), positions.map { it.id })
                 }
                 else -> SectionRead.Nothing
             }
@@ -1262,6 +1271,7 @@ private fun readFill(read: SectionRead, choices: mv.mns.ngo.data.SectionChoices,
         is SectionRead.Members -> Filled.Ready(memberLines(context, read.changes, choices))
         is SectionRead.Committee -> Filled.Ready(committeeWords(context, read.year, year))
         is SectionRead.Lines -> Filled.Ready(read.lines)
+        is SectionRead.Approval -> Filled.Ready(approvalLines(context, read.meetings, year, read.holders, read.order, choices.leftOut))
     }
 }
 
@@ -1420,7 +1430,7 @@ internal fun reportApproval(meetings: List<mv.mns.ngo.data.Meeting>, year: Strin
  * after it), a table to sign for each office holder, and "Prepared by" and "Checked by" to sign.
  */
 internal fun approvalLines(context: android.content.Context, meetings: List<mv.mns.ngo.data.Meeting>, year: String, h: mv.mns.ngo.data.OfficeHolders?,
-                           positionOrder: List<String> = emptyList()): List<String> {
+                           positionOrder: List<String> = emptyList(), leftOut: Set<String> = emptySet()): List<String> {
     val agm = reportMeeting(meetings, year)
     fun s(id: Int) = context.getString(id)
     return buildList {
@@ -1435,7 +1445,7 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
                 approval.inFavour + approval.against + approval.abstained, approval.inFavour, approval.against, approval.abstained)
             else -> context.getString(R.string.reports_fill_approved_at, reportDate(context, agm.date), agm.present.size)
         })
-        val signing = mv.mns.ngo.data.ReportSigners.of(h, positionOrder)
+        val signing = mv.mns.ngo.data.ReportSigners.of(h, positionOrder, leftOut)
         if (signing.isNotEmpty()) {
             add("")
             add("${s(R.string.reports_fill_position)} | ${s(R.string.reports_fill_name)} | ${s(R.string.reports_fill_signature)}")

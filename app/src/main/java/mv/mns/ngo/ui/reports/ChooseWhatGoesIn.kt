@@ -673,6 +673,24 @@ internal fun ChooseMembers(year: String, current: SectionChoices, changes: mv.mn
 }
 
 /**
+ * Who signs the report (owner's 2026 report: the ministry's form has four rows, president, vice president, secretary
+ * and treasurer; BVISM has more single positions): each holder ticked in or off by their position.
+ */
+@Composable
+internal fun ChooseSigners(current: SectionChoices, signers: List<mv.mns.ngo.data.OfficeHolder>, save: ChoiceSave, onBack: () -> Unit) {
+    val saver = rememberChoiceSaver(current, save)
+    val c = saver.shown
+    val rows = buildList {
+        if (signers.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_signers_none), tone = ClassicRow.EMPTY))
+        signers.forEach { h ->
+            val key = mv.mns.ngo.data.ReportSigners.key(h.positionId)
+            add(ClassicRow.Toggle(key, h.position, h.name, key !in c.leftOut) { saver.write(c.toggled(key, it)) })
+        }
+    }
+    TickPage(stringResource(R.string.choose_heading), saver, stringResource(R.string.choose_signers_intro), rows, onBack)
+}
+
+/**
  * Finance: for each kind of money received, each giver on its own line (sponsors), one line with how many gave
  * (many small gifts), or each event with its total (a sausage sizzle, a chocolate day); and how the money spent is grouped.
  */
