@@ -3964,3 +3964,4 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
 - Minutes: a vote's result words ([result], passed or not passed) may now hold [voted], [for], [against] and the
   rest (filled after the result is put in), so BVISM's "passed by a majority of 5 of the 9 who voted" and its own
   words when a vote fails are both written right. Template values for BVISM's board minutes given to the owner.
+- TEST BUILD 295 (main ac9d59b): 1048 app tests; APK signer checked.
