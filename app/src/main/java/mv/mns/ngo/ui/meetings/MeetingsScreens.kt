@@ -308,7 +308,7 @@ fun MeetingsArea(
         pending = null
     }
 
-    fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, peopleAt(m).toMap(), Dates::full, outside,
+    fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, peopleAt(m).toMap(), Dates.inMinutes(template.dateStyle), outside,
         tasks?.tasks.orEmpty().filter { it.source?.meeting == m.id }, together = togetherWords(m))
     /** What those outside the group get of [m]: who came by name, and once approved its shared decisions and minutes. */
     // Those present are the group's people by key; a past meeting brought in may also name people no longer in it.
@@ -421,9 +421,10 @@ fun MeetingsArea(
         val keeper = otherGroups.firstOrNull { it.id == j.from }
         val m = kept
         MinutesPage(stringResource(R.string.meeting_heading, j.fromName),
-            if (m == null) listOf(stringResource(R.string.working)) else Minutes.write(minutesTemplateOf(keeper?.minutesTemplate, keeper?.offerAbstain ?: true),
-                m, j.fromName, ((keeper?.let(peopleOf) ?: emptyList()) + jointPeople(m.jointWith - group.id) + people).distinctBy { it.first }.toMap(),
-                Dates::full, outside = false, together = togetherWords(m)),
+            if (m == null) listOf(stringResource(R.string.working)) else minutesTemplateOf(keeper?.minutesTemplate, keeper?.offerAbstain ?: true).let { kt ->
+                Minutes.write(kt, m, j.fromName, ((keeper?.let(peopleOf) ?: emptyList()) + jointPeople(m.jointWith - group.id) + people).distinctBy { it.first }.toMap(),
+                    Dates.inMinutes(kt.dateStyle), outside = false, together = togetherWords(m))
+            },
             if (m == null || m.approved) null else stringResource(R.string.minutes_draft_note), onBack = { returnTo = "j-${j.id}"; jointOpen = null },
             extra = listOfNotNull(onCommitteeNote?.let { write -> committeeNoteRow(group.name) {
                 write(j.from, m?.let { meetingName(it) } ?: listOf(Dates.shown(j.date), j.title).filter { it.isNotBlank() }.joinToString(", "), j.id)

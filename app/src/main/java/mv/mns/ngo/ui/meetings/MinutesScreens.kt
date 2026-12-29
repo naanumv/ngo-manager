@@ -139,7 +139,7 @@ fun MinutesTemplateArea(
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val sample = sampleMeeting(sampleNames)
     val names = sample.present.associateWith { it } + sample.apologies.associateWith { it }
-    fun written(template: MinutesTemplate) = Minutes.write(template, sample, groupName, names, Dates::full, outside = false)
+    fun written(template: MinutesTemplate) = Minutes.write(template, sample, groupName, names, Dates.inMinutes(template.dateStyle), outside = false)
     val titleWords = listOf("[group]" to stringResource(R.string.minutes_word_group), "[number]" to stringResource(R.string.minutes_word_number),
         "[title]" to stringResource(R.string.minutes_word_title))
     val voteWords = listOf("[proposer]" to stringResource(R.string.minutes_word_proposer), "[seconder]" to stringResource(R.string.minutes_word_seconder),
@@ -192,6 +192,17 @@ fun MinutesTemplateArea(
                             }
                         } }
                     }
+                }
+                PART_DATE -> {
+                    // Each way shown with the sample meeting's own date, so the choice is heard as it will read.
+                    val styles = listOf(MinutesTemplate.DATE_FULL, MinutesTemplate.DATE_DASHES, MinutesTemplate.DATE_PLAIN)
+                    Section {
+                        Column(Modifier.padding(16.dp)) {
+                            mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.minutes_template_dates),
+                                styles.map { it to Dates.inMinutes(it)(sample.date) }, t.dateStyle) { t = t.copy(dateStyle = it) }
+                        }
+                    }
+                    PartPreview(listOf(Dates.inMinutes(t.dateStyle)(sample.date)))
                 }
                 PART_TITLE -> {
                     Section {
@@ -254,6 +265,7 @@ fun MinutesTemplateArea(
         add(ClassicRow.Item(PART_PARTS, stringResource(R.string.minutes_template_parts), stringResource(R.string.minutes_template_parts_in_use,
             t.parts.count { it.on }, t.parts.size), openLabel) { part = PART_PARTS })
         add(ClassicRow.Item(PART_TITLE, stringResource(R.string.minutes_template_title), t.title, openLabel) { part = PART_TITLE })
+        add(ClassicRow.Item(PART_DATE, stringResource(R.string.minutes_template_dates), Dates.inMinutes(t.dateStyle)(sample.date), openLabel) { part = PART_DATE })
         add(ClassicRow.Item(PART_VOTE, stringResource(R.string.minutes_template_by_vote), t.byVote, openLabel) { part = PART_VOTE })
         add(ClassicRow.Item(PART_CHOICE, stringResource(R.string.minutes_template_by_choice), t.byChoice, openLabel) { part = PART_CHOICE })
         add(ClassicRow.Item(PART_AGREED, stringResource(R.string.minutes_template_agreed), "${t.byAll} ${t.byMost}", openLabel) { part = PART_AGREED })
@@ -324,6 +336,7 @@ private fun WordsInput(value: String, onChange: (String) -> Unit, label: String,
 private fun templatePartTitle(part: String): Int = when (part) {
     PART_PARTS -> R.string.minutes_template_parts
     PART_TITLE -> R.string.minutes_template_title
+    PART_DATE -> R.string.minutes_template_dates
     PART_VOTE -> R.string.minutes_template_by_vote
     PART_CHOICE -> R.string.minutes_template_by_choice
     PART_AGREED -> R.string.minutes_template_agreed
@@ -332,6 +345,7 @@ private fun templatePartTitle(part: String): Int = when (part) {
 
 private const val PART_PARTS = "parts"
 private const val PART_TITLE = "title"
+private const val PART_DATE = "date"
 private const val PART_VOTE = "vote"
 private const val PART_AGREED = "agreed"
 private const val PART_CHOICE = "choice"

@@ -336,4 +336,26 @@ class AnnualReportTest {
         // Words with no blank lines: each line is one.
         assertEquals("• One\n• Two changed", mv.mns.ngo.ui.reports.Paragraphs.changed("• One\n• Two", 1, "• Two changed"))
     }
+
+    @Test
+    fun aLongTitleStartingAParagraphIsAHeading() {
+        // Owner's 2026 report: long activity titles with their words straight under them came out as plain paragraphs.
+        val title = "Disability law amendment: meetings with the parliament committee and the ministry on the changes we asked for:"
+        val html = reportDocument("Report", listOf("7. Activities" to "$title\nWe met three times.\n\nA middle line\n$title"))
+        assertTrue(html.contains("<h4>$title</h4><p>We met three times.</p>"))
+        // Inside a paragraph a long line stays words.
+        assertTrue(html.contains("A middle line"))
+        assertEquals(1, Regex("<h4>").findAll(html).count())
+    }
+
+    @Test
+    fun theReportIsSignedByOneHolderOfEachPositionInOrder() {
+        fun h(pos: String, name: String) = mv.mns.ngo.data.OfficeHolder("$name@x", pos, pos.uppercase(), name)
+        val holders = mv.mns.ngo.data.OfficeHolders(listOf(h("member", "A"), h("treasurer", "B"), h("member", "C"), h("president", "D"),
+            h("secretary", "E"), h("vice", "F"), mv.mns.ngo.data.OfficeHolder("g@x", "auditor", "AUDITOR", "g@x")))
+        val signing = mv.mns.ngo.data.ReportSigners.of(holders, listOf("president", "vice", "secretary", "treasurer", "member"))
+        // Additional members (a shared position) and holders known only by email are left out.
+        assertEquals(listOf("D", "F", "E", "B"), signing.map { it.name })
+        assertTrue(mv.mns.ngo.data.ReportSigners.of(null, emptyList()).isEmpty())
+    }
 }

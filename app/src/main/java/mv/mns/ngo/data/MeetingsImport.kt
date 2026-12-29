@@ -51,6 +51,11 @@ object MeetingsImport {
 
     data class Check(
         val ready: List<Row>,
+        /**
+         * Each name in the file that is not written exactly as a person of the group, with who it is taken to be: a close
+         * spelling guessed (hand-written names vary, owner 2026-12-29), the person chosen, or null (kept as written).
+         */
+        val who: List<Pair<String, String?>> = emptyList(),
         val problems: List<ImportProblem>,
         /** Columns it needs and did not find (only the date is needed). */
         val missing: List<String>,
@@ -63,7 +68,8 @@ object MeetingsImport {
     /**
      * Reads [table] (its first row with a date column names the columns). [people]: the group's people (key, name);
      * [existing]: its meetings; [columns]: unknown columns the person matched (name as written, lower case -> one
-     * of [COLUMN_NAMES], or "" to leave it out); [audience]: who outside the group reads them (the group's choice).
+     * of [COLUMN_NAMES], or "" to leave it out); [audience]: who outside the group reads them (the group's choice);
+     * [chosen]: who a name is, as the person chose (by its simple form; [AS_WRITTEN] keeps it as written).
      */
     fun check(
         table: List<List<String>>,
@@ -73,7 +79,8 @@ object MeetingsImport {
         today: String,
         audience: String,
         newId: () -> String,
-        columns: Map<String, String> = emptyMap()
+        columns: Map<String, String> = emptyMap(),
+        chosen: Map<String, String> = emptyMap()
     ): Check {
         fun heading(cell: String): String? {
             val name = cell.trim().lowercase(Locale.ROOT)
@@ -81,7 +88,7 @@ object MeetingsImport {
             return ALIASES.entries.firstOrNull { name in it.value }?.key
         }
         val start = table.take(20).indexOfFirst { row -> row.any { heading(it) == DATE } }
-        if (start < 0) return Check(emptyList(), emptyList(), listOf(DATE), emptyList(), emptyList())
+        if (start < 0) return Check(emptyList(), emptyList(), emptyList(), listOf(DATE), emptyList(), emptyList())
         val header = table[start]
         val at = header.mapIndexedNotNull { i, cell -> heading(cell)?.let { it to i } }.toMap()
         val unknown = header.filter { cell -> cell.isNotBlank() && heading(cell) == null && cell.trim().lowercase(Locale.ROOT) !in columns &&
@@ -90,7 +97,16 @@ object MeetingsImport {
         val problems = mutableListOf<ImportProblem>()
         val duplicates = mutableListOf<Int>()
         val byName = people.associate { (key, name) -> simple(name) to key }
-        table.drop(start + 1).forEachIndexed { index, row ->
+        // Every name in the file not written exactly as one of the group: a close spelling is guessed, the person checks.
+        val rows = table.drop(start + 1)
+        fun column(row: List<String>, c: String) = at[c]?.let { row.getOrNull(it) }.orEmpty()
+        val unclear = rows.flatMap { names(column(it, PRESENT)) + names(column(it, APOLOGIES)) }
+            .distinctBy { simple(it) }.filter { byName[simple(it)] == null }
+        val guessed = ClassAttendanceImport.guess(unclear, people.map { (key, name) -> ClassPerson(key, name) })
+        val who = unclear.associate { n -> simple(n) to (chosen[simple(n)] ?: guessed[n]) }
+        /** The person's key, or the name as written when it is no one of the group. */
+        fun keyOf(name: String) = byName[simple(name)] ?: who[simple(name)]?.takeIf { it != AS_WRITTEN } ?: name
+        rows.forEachIndexed { index, row ->
             val line = start + index + 2
             if (row.all { it.isBlank() }) return@forEachIndexed
             fun cell(column: String) = at[column]?.let { row.getOrNull(it) }.orEmpty().trim()
@@ -107,8 +123,8 @@ object MeetingsImport {
             }
             val agenda = numbered(cell(AGENDA))
             val present = names(cell(PRESENT))
-            val keys = present.map { byName[simple(it)] ?: it }
-            val apologies = names(cell(APOLOGIES)).map { byName[simple(it)] ?: it }.filter { it !in keys }
+            val keys = present.map(::keyOf)
+            val apologies = names(cell(APOLOGIES)).map(::keyOf).filter { it !in keys }
             val decisions = numbered(cell(DECISIONS)).mapIndexed { i, text ->
                 val (proposer, seconder) = proposers(text)
                 Decision(Decision.newId(), text, agendaItem = if (i < agenda.size) i else -1, proposedBy = proposer, secondedBy = seconder)
@@ -124,13 +140,16 @@ object MeetingsImport {
                 agenda = agenda, present = keys.distinct(), total = keys.distinct().size, decisions = decisions, minutes = cell(NOTES),
                 apologies = apologies.distinct(), closingNote = cell(CLOSING),
                 status = Meeting.APPROVED, imported = true, importId = importId, importedOn = today, recordedAs = asWritten
-            ), (present + names(cell(APOLOGIES))).filter { byName[simple(it)] == null }.distinct())
+            ), (present + names(cell(APOLOGIES))).filter { keyOf(it) == it && byName[simple(it)] == null }.distinct())
         }
-        return Check(ready, problems, emptyList(), unknown, duplicates)
+        return Check(ready, unclear.map { it to who[simple(it)]?.takeIf { k -> k != AS_WRITTEN } }, problems, emptyList(), unknown, duplicates)
     }
 
+    /** Chosen for a name that is no one of the group (a guest): kept as written. */
+    const val AS_WRITTEN = "-"
+
     /** A name as compared: lower case, single spaces. */
-    private fun simple(name: String) = name.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+    fun simple(name: String) = name.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
 
     /** Those present, one each: separated by commas (also the Arabic comma), semicolons or new lines. */
     fun names(cell: String): List<String> = cell.split(',', '،', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }

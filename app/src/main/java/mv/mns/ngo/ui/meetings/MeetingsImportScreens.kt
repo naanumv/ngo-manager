@@ -73,6 +73,8 @@ internal fun MeetingsImportPage(
     var table by remember { mutableStateOf<List<List<String>>?>(null) }
     var status by remember { mutableStateOf<Int?>(null) }
     var columnsMatched by remember { mutableStateOf(mapOf<String, String>()) }
+    // Who each name is, as chosen here (by its simple form).
+    var whoChosen by remember { mutableStateOf(mapOf<String, String>()) }
     // A meeting opened to read as it will be kept, and the row to come back to.
     var reading by remember { mutableStateOf<MeetingsImport.Row?>(null) }
     var backTo by remember { mutableStateOf<Int?>(null) }
@@ -90,7 +92,8 @@ internal fun MeetingsImportPage(
     val ids = remember { mutableMapOf<Int, String>() }
     fun checked(cols: Map<String, String>) = table?.let { t ->
         var row = 0
-        MeetingsImport.check(t, people, existing, importId, today, group.meetingsAudience, newId = { ids.getOrPut(row++) { newId() } }, columns = cols)
+        MeetingsImport.check(t, people, existing, importId, today, group.meetingsAudience, newId = { ids.getOrPut(row++) { newId() } }, columns = cols,
+            chosen = whoChosen)
     }
     val check = checked(columnsMatched)
     val unknownColumns = checked(emptyMap())?.unknownColumns.orEmpty()
@@ -152,6 +155,24 @@ internal fun MeetingsImportPage(
             if (c.missing.isNotEmpty()) {
                 StatusText(stringResource(R.string.finance_import_missing, c.missing.joinToString(", ")), isError = true, paragraph)
                 return@let
+            }
+            // Each name not written exactly as one of the group: a close spelling chosen already (check it), the others
+            // chosen here, closest first; a guest is kept as written (owner, 2026-12-29: the members import asks this too).
+            if (c.who.isNotEmpty()) {
+                SectionTitle(stringResource(R.string.class_import_who))
+                Text(stringResource(R.string.meetings_import_who_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                val asWritten = stringResource(R.string.meetings_import_keep_as_written)
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        c.who.forEach { (name, key) ->
+                            val closest = people.sortedByDescending { mv.mns.ngo.data.ClassAttendanceImport.closeness(name, it.second) }
+                            DropDownChoice(stringResource(R.string.import_fix_who_is, name),
+                                closest + (MeetingsImport.AS_WRITTEN to asWritten), key ?: MeetingsImport.AS_WRITTEN, !busy) { chosen ->
+                                whoChosen = whoChosen + (MeetingsImport.simple(name) to chosen)
+                            }
+                        }
+                    }
+                }
             }
             StatusText(pluralStringResource(R.plurals.meetings_import_ready, c.ready.size, c.ready.size), isError = false, paragraph)
             if (c.problems.isNotEmpty()) mv.mns.ngo.ui.members.ProblemRows(c.problems)

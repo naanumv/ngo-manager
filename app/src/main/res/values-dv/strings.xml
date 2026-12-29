@@ -2760,7 +2760,6 @@
     <string name="finance_held_why">ބޭންކުން %1$s ހިފަހައްޓާތީ އެ ފައިސާ ބޭނުމެއް ނުކުރެވޭނެ. އެއީ މިހާރުވެސް ޖަމްޢިއްޔާގެ ފައިސާ، ހޭދައެއް ނޫން.</string>
     <string name="choose_by_event">ކޮންމެ އިވެންޓެއް އޭގެ ޖުމްލައާއެކު</string>
     <string name="finance_well_wisher">ހެޔޮއެދޭ ފަރާތެއް</string>
-    <string name="reports_fill_not_for_event">އިވެންޓަކަށް ނޫން</string>
     <string name="finance_contact_well_wisher">ރިޕޯޓުތަކުގައި ހެޔޮއެދޭ ފަރާތެއްގެ ގޮތުގައި ދައްކާ</string>
     <string name="finance_contact_well_wisher_help">ރިޕޯޓުތަކުގައި މީނާގެ ނަން ނުފެންނާނެ؛ ހެޔޮއެދޭ ފަރާތެއް ކަމަށް ބުނެވޭނެ. ފޮތުގައި ނަން ހުންނާނެ.</string>
     <plurals name="reports_fill_sales">

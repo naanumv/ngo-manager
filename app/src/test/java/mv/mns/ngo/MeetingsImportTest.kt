@@ -100,4 +100,22 @@ class MeetingsImportTest {
         // Already in the group: not brought in twice.
         assertEquals(listOf(2), MeetingsImport.check(file, people, listOf(held), "i", "2026-11-12", Meeting.EVERYONE, newId = { "x" }).duplicates)
     }
+
+    @Test
+    fun aCloseSpellingIsTakenAndOthersAreAsked() {
+        // Owner's 2026/02 import: "Sibugathullah Ahmed" came in as typed text though he is in the committee.
+        val people = listOf("m:1" to "Sibugathulla Ahmed", "m:2" to "Shafiya Hussain", "m:3" to "Mohamed Saddam", "m:4" to "Hussain Shareef")
+        val table = listOf(listOf("Date", "Present", "Apologies"),
+            listOf("05/01/2026", "Hussain Shareef, Sibugathullah Ahmed, Visitor Ali", "Shafiyya Hussain"))
+        val c = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" })
+        assertEquals(listOf("Sibugathullah Ahmed" to "m:1", "Visitor Ali" to null, "Shafiyya Hussain" to "m:2"), c.who)
+        assertEquals(listOf("m:4", "m:1", "Visitor Ali"), c.ready.single().meeting.present)
+        assertEquals(listOf("m:2"), c.ready.single().meeting.apologies)
+        assertEquals(listOf("Visitor Ali"), c.ready.single().notInGroup)
+        // The person corrects a guess and keeps another as written.
+        val chosen = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" },
+            chosen = mapOf("sibugathullah ahmed" to MeetingsImport.AS_WRITTEN, "visitor ali" to "m:3"))
+        assertEquals(listOf("m:4", "Sibugathullah Ahmed", "m:3"), chosen.ready.single().meeting.present)
+        assertEquals(listOf("Sibugathullah Ahmed"), chosen.ready.single().notInGroup)
+    }
 }

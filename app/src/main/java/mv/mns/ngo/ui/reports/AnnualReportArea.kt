@@ -372,7 +372,13 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                     if (reportApproval(meetings, r.year) != null) reportMeeting(meetings, r.year)?.date.orEmpty() else ""
                 }.getOrDefault("")
             }
-            ReadPage(r, membership.name.orEmpty(), mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
+            // The report is written in the app's language, so its title takes the organisation's name in that language
+            // when the profile has one (owner's 2026 report: a Dhivehi report titled with the English name).
+            val shownName by androidx.compose.runtime.produceState(membership.name.orEmpty(), orgId) {
+                runCatching { mv.mns.ngo.data.OrgProfileSource().watch(orgId).first().getOrNull() }.getOrNull()
+                    ?.nameIn(mv.mns.ngo.Languages.current())?.let { value = it }
+            }
+            ReadPage(r, shownName, mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
                 standing = mv.mns.ngo.data.ReportStanding.of(r, approvedOn), onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
@@ -890,7 +896,8 @@ private fun blocks(words: String): String {
     val all = words.lines().map { it.trim() }
     all.forEachIndexed { i, line ->
         // A line on its own between empty lines (owner's 2026 report: "1. Laws, policies and national plans").
-        val alone = (i == 0 || all[i - 1].isEmpty()) && (i == all.lastIndex || all[i + 1].isEmpty())
+        val starts = i == 0 || all[i - 1].isEmpty()
+        val alone = starts && (i == all.lastIndex || all[i + 1].isEmpty())
         when {
             line.isEmpty() -> flush()
             TABLE.containsMatchIn(line) -> { if (rows.isEmpty()) flush(); rows += line.split(TABLE).map { it.trim() } }
@@ -898,7 +905,9 @@ private fun blocks(words: String): String {
             // A numbered group's name standing alone is a heading over the smaller ones under it, so the parts of a long
             // section are found by heading in Word, as in the ministry's reports.
             alone && GROUP.matches(line) && line.length <= 160 && !line.endsWith(".") -> { flush(); out.append("<h3>").append(esc(line)).append("</h3>") }
-            line.endsWith(":") && (line.length <= 80 || (alone && line.length <= 160)) -> { flush(); out.append("<h4>").append(esc(line)).append("</h4>") }
+            // A title ending in ":" heads what follows: short anywhere, longer when it starts a paragraph (owner's 2026
+            // report: long activity titles with their words straight under them came out as plain paragraphs).
+            line.endsWith(":") && (line.length <= 80 || (starts && line.length <= 160)) -> { flush(); out.append("<h4>").append(esc(line)).append("</h4>") }
             else -> { if (paragraph.isEmpty()) flush(); paragraph += line }
         }
     }
@@ -1229,8 +1238,11 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
                     val days = all.associate { c -> c.id to runCatching { classes.watchSessions(orgId, c.id).first().getOrThrow() }.getOrNull() }
                     SectionRead.Lines(classLines(context, mv.mns.ngo.data.ClassesInYear.of(year, all, days)))
                 }
-                ReportKind.APPROVAL -> SectionRead.Lines(approvalLines(context,
-                    (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString())).flatMap { it.meetings }, year, holders()))
+                ReportKind.APPROVAL -> {
+                    val positions = runCatching { mv.mns.ngo.data.PositionsSource().watchList(orgId).first().getOrThrow() }.getOrDefault(emptyList())
+                    SectionRead.Lines(approvalLines(context, (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString()))
+                        .flatMap { it.meetings }, year, holders(), positions.map { it.id }))
+                }
                 else -> SectionRead.Nothing
             }
         }.getOrElse { SectionRead.Failed }
@@ -1407,7 +1419,8 @@ internal fun reportApproval(meetings: List<mv.mns.ngo.data.Meeting>, year: Strin
  * Approval: the annual general meeting after the year that approves the report (or a line to complete
  * after it), a table to sign for each office holder, and "Prepared by" and "Checked by" to sign.
  */
-internal fun approvalLines(context: android.content.Context, meetings: List<mv.mns.ngo.data.Meeting>, year: String, h: mv.mns.ngo.data.OfficeHolders?): List<String> {
+internal fun approvalLines(context: android.content.Context, meetings: List<mv.mns.ngo.data.Meeting>, year: String, h: mv.mns.ngo.data.OfficeHolders?,
+                           positionOrder: List<String> = emptyList()): List<String> {
     val agm = reportMeeting(meetings, year)
     fun s(id: Int) = context.getString(id)
     return buildList {
@@ -1422,12 +1435,14 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
                 approval.inFavour + approval.against + approval.abstained, approval.inFavour, approval.against, approval.abstained)
             else -> context.getString(R.string.reports_fill_approved_at, reportDate(context, agm.date), agm.present.size)
         })
-        if (!h?.now.isNullOrEmpty()) {
+        val signing = mv.mns.ngo.data.ReportSigners.of(h, positionOrder)
+        if (signing.isNotEmpty()) {
             add("")
             add("${s(R.string.reports_fill_position)} | ${s(R.string.reports_fill_name)} | ${s(R.string.reports_fill_signature)}")
-            // Never an email for a name: holders not in the members register are left for the committee to write in.
-            h!!.now.filter { !it.name.contains('@') }.forEach { add("${it.position} | ${it.name} | ") }
+            signing.forEach { add("${it.position} | ${it.name} | ") }
         }
+        // The ministry's form says who signs when no committee is registered (owner's 2025 report, under the table).
+        add(s(R.string.reports_fill_founders_note))
         add("")
         add("${s(R.string.reports_fill_prepared)} | ${s(R.string.reports_fill_checked)}")
         listOf(R.string.reports_fill_signature_line, R.string.reports_fill_name_line, R.string.reports_fill_position_line, R.string.reports_fill_date_line)
@@ -1447,7 +1462,8 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>, c: m
     val context = LocalContext.current
     val others = stringResource(R.string.reports_fill_others)
     val wellWisher = stringResource(R.string.finance_well_wisher)
-    val notForEvent = stringResource(R.string.reports_fill_not_for_event)
+    // Gifts not tied to an event, as the 2025 report said them ("given by well-wishers"), not "not for an event".
+    val notForEvent = stringResource(R.string.reports_fill_given_generally)
     val otherSpending = stringResource(R.string.reports_fill_other_spending)
     val total = stringResource(R.string.reports_fill_total)
     val amount = stringResource(R.string.reports_fill_amount)

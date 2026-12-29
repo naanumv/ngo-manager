@@ -25,7 +25,9 @@ data class MinutesTemplate(
      */
     val byChoice: String = "",
     /** Said as [chosen] when two or more options share the most votes. */
-    val tie: String = ""
+    val tie: String = "",
+    /** How dates are written ([DATE_FULL], [DATE_DASHES], [DATE_PLAIN]): BVISM writes "19-January-2026" (owner, 2026-12-29). */
+    val dateStyle: String = DATE_FULL
 ) {
     /** Its parts' headings, so a reading page can show them as headings. */
     val headings: Set<String> get() = parts.map { it.heading.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -43,6 +45,12 @@ data class MinutesTemplate(
     companion object {
         const val TITLE = "title"
         const val DATE = "date"
+        /** "Monday, 19 January 2026". */
+        const val DATE_FULL = ""
+        /** "19-January-2026". */
+        const val DATE_DASHES = "dashes"
+        /** "19 January 2026". */
+        const val DATE_PLAIN = "plain"
         const val BEGAN = "began"
         const val ENDED = "ended"
         const val PLACE = "place"

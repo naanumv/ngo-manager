@@ -1080,6 +1080,7 @@
     <string name="minutes_template_down">Move %1$s down</string>
     <string name="minutes_template_up_short">Move up</string>
     <string name="minutes_template_down_short">Move down</string>
+    <string name="minutes_template_dates">How dates are written</string>
     <string name="minutes_template_title">The title</string>
     <string name="minutes_template_by_vote">A decision by vote</string>
     <string name="minutes_template_by_choice">A choice between options</string>
@@ -2754,6 +2755,7 @@
     <string name="reports_fill_position">Position</string>
     <string name="reports_fill_name">Name</string>
     <string name="reports_fill_signature">Signature</string>
+    <string name="reports_fill_founders_note">Note: if no executive committee is registered with the ministry, the founders sign this part.</string>
     <string name="reports_fill_prepared">Prepared by</string>
     <string name="reports_fill_checked">Checked by</string>
     <string name="reports_fill_signature_line">Signature:</string>
@@ -3016,7 +3018,7 @@
     <string name="choose_by_event">Each event with its total</string>
     <string name="choose_event_givers">Each event, with each giver named under it</string>
     <string name="finance_well_wisher">A well-wisher</string>
-    <string name="reports_fill_not_for_event">Not for an event</string>
+    <string name="reports_fill_given_generally">Given by well-wishers</string>
     <string name="finance_contact_well_wisher">Show as a well-wisher in reports</string>
     <string name="finance_contact_well_wisher_help">Their name never appears in reports; they are said as a well-wisher. The books keep the name.</string>
     <plurals name="reports_fill_sales">
@@ -4745,6 +4747,8 @@
     <string name="class_many_days">Participation can be given for many recorded days at once</string>
     <string name="class_many_days_help">For days kept before this app, for example. Off, each day is marked on its own day, as usual.</string>
     <string name="class_import_leave_out">Leave out: not in this class</string>
+    <string name="meetings_import_who_intro">Names in the file that are not written exactly as someone in the group. A very close spelling is chosen already: check it. Choose the others; the closest names come first.</string>
+    <string name="meetings_import_keep_as_written">Not in the group: keep the name as written</string>
     <string name="class_import_who">Who is who</string>
     <string name="class_import_who_intro">Each name in the file and the student it is. The same name, or a very close spelling, is chosen already: check it. Choose the others; the closest names come first.</string>
     <string name="class_import_name_is">%1$s is</string>

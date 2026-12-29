@@ -437,6 +437,18 @@ class MeetingsTest {
     }
 
     @Test
+    fun minutesWriteDatesInTheTemplatesStyle() {
+        // BVISM's minutes: "19-January-2026" (owner, 2026-12-29); kept when saved, full by default.
+        assertEquals("19-January-2026", mv.mns.ngo.ui.Dates.inMinutes("2026-01-19", MinutesTemplate.DATE_DASHES, false))
+        assertEquals("19-ޖެނުއަރީ-2026", mv.mns.ngo.ui.Dates.inMinutes("2026-01-19", MinutesTemplate.DATE_DASHES, true))
+        assertEquals("19 January 2026", mv.mns.ngo.ui.Dates.inMinutes("2026-01-19", MinutesTemplate.DATE_PLAIN, false))
+        assertTrue(mv.mns.ngo.ui.Dates.inMinutes("2026-01-19", MinutesTemplate.DATE_FULL, false).startsWith("Monday"))
+        val g = Group("g", "Board", minutesTemplate = template.copy(dateStyle = MinutesTemplate.DATE_DASHES))
+        assertEquals(MinutesTemplate.DATE_DASHES, GroupsSource.read("g", GroupsSource.write(g, emptyList())).minutesTemplate?.dateStyle)
+        assertEquals(MinutesTemplate.DATE_FULL, GroupsSource.read("g", GroupsSource.write(g.copy(minutesTemplate = template), emptyList())).minutesTemplate?.dateStyle)
+    }
+
+    @Test
     fun aRoleCanGoToAWholePositionOrToOneOfItsHolders_whileTheyHoldIt() {
         val ali = Places.holder("pos_extra", "ali@x.mv")
         assertTrue(Places.fills(listOf("pos_extra"), "pos_extra", "anyone@x.mv"))

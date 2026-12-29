@@ -602,7 +602,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
                 "title" to t.title, "byVote" to t.byVote, "byAll" to t.byAll, "byMost" to t.byMost,
-                "passed" to t.passed, "notPassed" to t.notPassed, "kept" to t.kept, "byChoice" to t.byChoice, "tie" to t.tie) },
+                "passed" to t.passed, "notPassed" to t.notPassed, "kept" to t.kept, "byChoice" to t.byChoice, "tie" to t.tie, "dateStyle" to t.dateStyle) },
             // Kept flat for the database rules: who records its meetings, by email (group
             // positions) and by organisation position.
             // A whole organisation position goes in ...Positions; one holder of it in ...Holders as
@@ -701,7 +701,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                         },
                         title = text("title"), byVote = text("byVote"), byAll = text("byAll"), byMost = text("byMost"),
                         passed = text("passed"), notPassed = text("notPassed"), kept = text("kept"),
-                        byChoice = text("byChoice"), tie = text("tie"))
+                        byChoice = text("byChoice"), tie = text("tie"),
+                        dateStyle = text("dateStyle").takeIf { it in listOf(MinutesTemplate.DATE_DASHES, MinutesTemplate.DATE_PLAIN) } ?: MinutesTemplate.DATE_FULL)
                 },
                 past = maps(d["past"]).map { p ->
                     PastPerson(p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String ?: "",

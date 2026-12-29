@@ -145,6 +145,19 @@ object Dates {
         if (dhivehi) dv(date, withDay = true) else DateFormat.getDateInstance(DateFormat.FULL).format(date)
     }.getOrDefault(value)
 
+    /** How minutes write a stored date, in the template's [style] (MinutesTemplate.DATE_*). */
+    fun inMinutes(style: String): (String) -> String = { value -> inMinutes(value, style, dhivehi()) }
+
+    internal fun inMinutes(value: String, style: String, dhivehi: Boolean): String {
+        if (style == mv.mns.ngo.data.MinutesTemplate.DATE_FULL) return full(value, dhivehi)
+        return runCatching {
+            val c = Calendar.getInstance().apply { time = stored().parse(value)!! }
+            val month = if (dhivehi) DV_MONTHS[c.get(Calendar.MONTH)] else SimpleDateFormat("MMMM", Locale.getDefault()).format(c.time)
+            val sep = if (style == mv.mns.ngo.data.MinutesTemplate.DATE_DASHES) "-" else " "
+            "${c.get(Calendar.DAY_OF_MONTH)}$sep$month$sep${c.get(Calendar.YEAR)}"
+        }.getOrDefault(value)
+    }
+
     /** "7 ޑިސެމްބަރު 2026", or with the day of the week first: "ހޯމަ، 7 ޑިސެމްބަރު 2026". */
     private fun dv(date: java.util.Date, withDay: Boolean): String {
         val c = Calendar.getInstance().apply { time = date }

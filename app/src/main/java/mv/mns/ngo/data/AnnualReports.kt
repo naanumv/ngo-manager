@@ -687,6 +687,21 @@ class ReportPeopleSource(private val people: PeopleSource = PeopleSource(), priv
     suspend fun officeHolders(orgId: String): OfficeHolders = holders.watchAll(orgId).first().getOrThrow()
 }
 
+/**
+ * Who signs the report, as the ministry's form has it (owner's 2026 report: all 11 committee members came in a random
+ * order, "additional member" first): the holder of each position held by one person, in the organisation's order of
+ * positions (president first, as set up); positions shared by several (additional members) sign only by hand. Never
+ * an email for a name: a holder not in the members register is left for the committee to write in.
+ */
+object ReportSigners {
+    fun of(h: OfficeHolders?, positionOrder: List<String>): List<OfficeHolder> {
+        val now = h?.now.orEmpty().filter { !it.name.contains('@') }
+        val shared = now.groupBy { it.positionId }.filterValues { it.size > 1 }.keys
+        return now.filter { it.positionId !in shared }
+            .sortedBy { positionOrder.indexOf(it.positionId).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+    }
+}
+
 /** One seat in a committee as the report says it: the position ("" none) and who holds it. */
 data class CommitteeSeat(val position: String, val name: String)
 
