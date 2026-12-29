@@ -3,6 +3,7 @@ package mv.mns.ngo
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.data.ChatMessage
@@ -126,7 +127,7 @@ class MessagesTest {
         compose.tapRow("Reply")
         compose.onNodeWithText("Replying to Aminath: Meet at 7654321").assertExists()
         compose.type("Your message", "Coming")
-        compose.onNodeWithText("Send").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Send").performScrollTo().performClick()
         assertEquals("Coming" to m, sent)
     }
 
@@ -137,7 +138,7 @@ class MessagesTest {
             busy = false, notice = null, stateOf = { null }, seenBy = { null }, onSend = { text, _, done -> sent = text; done() }, onBack = {}) } }
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Aminath: Salaam.", substring = true)).assertExists()
         compose.type("Your message", "Wa alaikum salaam")
-        compose.onNodeWithText("Send").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Send").performScrollTo().performClick()
         assertEquals("Wa alaikum salaam", sent)
         compose.waitForIdle()
         assertEquals("", compose.field("Your message").text.toString())

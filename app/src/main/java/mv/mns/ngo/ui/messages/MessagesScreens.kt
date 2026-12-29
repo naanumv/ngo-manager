@@ -17,9 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -201,8 +206,15 @@ internal fun ChatPage(
     }
     val today = stringResource(R.string.messages_today)
     val yesterday = stringResource(R.string.messages_yesterday)
+    // As messaging apps are laid out (reviewer, 2026-12-29: not a long form): the way back at the top, as on the chats
+    // list, then whose chat it is; the box with its send button at the bottom, side by side.
     Page(top = {
         Column(Modifier.padding(horizontal = 4.dp)) {
+            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(painterResource(R.drawable.ic_action_back), contentDescription = null, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.messages_back), style = MaterialTheme.typography.titleMedium)
+            }
             Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
@@ -230,10 +242,16 @@ internal fun ChatPage(
         }
         // A message that could not go stays in the box, said so beside it (reviewer, 2026-12-28: a failed send and a way to retry).
         if (notice?.isError == true && text.isNotBlank()) StatusText(stringResource(R.string.messages_not_sent), isError = true)
-        TextInput(text, { text = it.take(MessageRules.MOST_TEXT) }, stringResource(R.string.messages_box), kind = InputKind.Lines, focus = boxFocus)
-        Button(onClick = { val t = text.trim(); if (t.isNotEmpty()) onSend(t, replyTo) { text = ""; replyTo = null } }, enabled = !busy && text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.messages_send)) }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.messages_back)) }
+        val send = { val t = text.trim(); if (t.isNotEmpty()) onSend(t, replyTo) { text = ""; replyTo = null } }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                TextInput(text, { text = it.take(MessageRules.MOST_TEXT) }, stringResource(R.string.messages_box), kind = InputKind.Lines, focus = boxFocus)
+            }
+            // Round, beside the box, as messaging apps have it; named "Send" for screen readers, greyed until there is text.
+            FilledIconButton(onClick = send, enabled = !busy && text.isNotBlank(), modifier = Modifier.padding(bottom = 4.dp).size(56.dp)) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.messages_send))
+            }
+        }
     }
 }
 
