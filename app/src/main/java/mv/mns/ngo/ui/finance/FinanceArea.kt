@@ -661,7 +661,8 @@ fun FinanceArea(
                 onAdd = { go(Place.BudgetEdit(null)) },
                 onMakeBudget = if (canBudget && mv.mns.ngo.data.FinanceMath.eventNames(all, budgets).isNotEmpty())
                     ({ returnTo = "make-budget"; go(Place.MakeBudget) }) else null,
-                onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
+                onYear = { y -> returnTo = "year"; go(Place.BudgetYear(y)) },
+                thisYear = today.take(4),
                 suggestions = if (canBudget) suggestions.size else 0,
                 nextYear = nextYear,
                 onSuggestions = { returnTo = "suggestions"; go(Place.Suggestions) },

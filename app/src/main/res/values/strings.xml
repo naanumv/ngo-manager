@@ -2385,7 +2385,6 @@
     <string name="finance_decision_none_found">No shared decisions yet.</string>
     <string name="finance_decision_words">%1$s, %2$s: %3$s</string>
     <string name="finance_open_meeting">Open the meeting</string>
-    <string name="finance_budgets_year">Budgets for the year</string>
     <string name="finance_budgets_year_heading">Budgets in %1$s</string>
     <string name="finance_year_choice">Year</string>
     <string name="finance_budgets_year_none">No budgets in this year.</string>
@@ -2628,7 +2627,7 @@
     <string name="perm_reports_published_description">Read the annual reports published to members: the draft for the general meeting, then the approved report. Not a report while it is being written.</string>
     <string name="reports_published_failed">The published reports could not be read. Check the internet and open them again.</string>
     <string name="reports_published_none">No annual report has been published to members yet.</string>
-    <string name="reports_published_as">%1$s. Published to members on %2$s.</string>
+    <string name="reports_published_version">%1$s. Version %3$d, published to members on %2$s.</string>
     <string name="reports_stage_draft">Draft for the general meeting</string>
     <string name="reports_stage_approved">Approved by the general meeting</string>
     <string name="reports_published_sections">Its sections</string>
@@ -2703,6 +2702,7 @@
     <string name="reports_save">Save</string>
     <string name="reports_file_title">%1$s annual report %2$s</string>
     <string name="reports_saved">Saved.</string>
+    <string name="reports_more_ways">Save, share and publish</string>
     <string name="reports_save_word">Save as a Word file</string>
     <string name="reports_save_pdf">Save the official report as a PDF</string>
     <string name="reports_design">Design the report\'s pages</string>
@@ -3917,6 +3917,15 @@
     <string name="note_share_here">Share here</string>
     <string name="note_share_group_heading">Share %1$s</string>
     <string name="note_changed_meanwhile">Someone changed this paragraph meanwhile. Open it again to see their words.</string>
+    <string name="finance_budgets_which_year">Year</string>
+    <string name="finance_year_next">next year</string>
+    <string name="finance_year_this">this year</string>
+    <string name="finance_year_last">last year</string>
+    <plurals name="finance_year_budgets">
+        <item quantity="one">%1$s: %2$d budget</item>
+        <item quantity="other">%1$s: %2$d budgets</item>
+    </plurals>
+    <string name="finance_budgets_year_of">The year %1$s at a glance</string>
     <string name="finance_budgets_export">Export the budgets to import again (a backup)</string>
     <string name="finance_budgets_export_file">Budgets to import again, %1$s.xlsx</string>
     <string name="meetings_export">Export the meetings to import again (a backup)</string>
@@ -7247,6 +7256,11 @@
     <string name="inventory_activity_none">None</string>
     <string name="inventory_date">Date</string>
     <string name="inventory_save_move">Record it</string>
+    <plurals name="inventory_lose_ask">
+        <item quantity="one">Record %1$s as lost, damaged or used up? It comes off the count, and this is kept in the history.</item>
+        <item quantity="other">Record %1$s as lost, damaged or used up? They come off the count, and this is kept in the history.</item>
+    </plurals>
+    <string name="inventory_lose_yes">Yes, record it</string>
     <string name="inventory_count_wrong">Write how many, as a whole number.</string>
     <string name="inventory_holder_needed">Choose who keeps them.</string>
     <string name="inventory_more_than_held">That is more than they keep.</string>
@@ -7379,6 +7393,7 @@
     <string name="history_quiz_saved">%1$s saved the quiz %2$s.</string>
     <string name="history_quiz_opened">%1$s opened the quiz %2$s.</string>
     <string name="history_quiz_closed">%1$s closed the quiz %2$s and gave its results.</string>
+    <string name="history_quiz_details_removed">%1$s removed the details people gave for the quiz %2$s.</string>
     <string name="feature_messages">Messages</string>
     <string name="feature_messages_description">Private messages between people, as the organisation and its committees allow, and a chat in each committee or team that turns it on.</string>
     <string name="perm_area_messages">Messages</string>
@@ -7461,7 +7476,15 @@
     </plurals>
     <string name="quiz_details_asked">Details asked</string>
     <string name="quiz_details_first">Fill in your details above first.</string>
-    <string name="quiz_details_help">Filled in from each person\'s member record. They can correct them before sending their first answer.</string>
+    <string name="quiz_details_help">None are asked unless you choose them here. Each person sees them filled in from their member record and can correct them before their first answer; their record itself is not changed. Only those who run quizzes see what was given: never with the results or the winners. Once the quiz is closed, remove them when they are no longer needed.</string>
+    <string name="quiz_your_details_why">Asked by those who run this quiz. Only they see them, never with the results or the winners. Changing them here does not change your member record.</string>
+    <string name="quiz_details_remove">Remove the details people gave</string>
+    <plurals name="quiz_details_remove_ask">
+        <item quantity="one">Remove the details given by %d person? Their answers and the results stay. This cannot be undone.</item>
+        <item quantity="other">Remove the details given by %d people? Their answers and the results stay. This cannot be undone.</item>
+    </plurals>
+    <string name="quiz_details_remove_yes">Yes, remove the details</string>
+    <string name="quiz_details_removed">The details people gave are removed.</string>
     <string name="quiz_fig_to_check">To check</string>
     <string name="quiz_fig_your_place">Your place</string>
     <string name="quiz_first_day">The first day</string>
@@ -7587,7 +7610,11 @@
     <string name="me_settings_and_account">Settings and account</string>
     <string name="quiz_day_opens">Each question opens at</string>
     <string name="quiz_day_closes">Each question closes at</string>
-    <string name="quiz_daily_said">The first question opens on %1$s and closes on %2$s. The last of the %3$d questions closes on %4$s.</string>
+    <string name="quiz_daily_said_one">The question opens on %1$s and closes on %2$s.</string>
+    <plurals name="quiz_daily_said_many">
+        <item quantity="one">The first question opens on %1$s and closes on %2$s. The last question closes on %4$s.</item>
+        <item quantity="other">The first question opens on %1$s and closes on %2$s. The last of the %3$d questions closes on %4$s.</item>
+    </plurals>
     <string name="quiz_closes_how">When answers close</string>
     <string name="quiz_last_day">Last day to answer</string>
     <string name="quiz_last_time">Last time to answer</string>
@@ -7684,13 +7711,13 @@
         <item quantity="one">%1$s and %2$d more</item>
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
-    <string name="inventory_link_names">Link names to People</string>
+    <string name="inventory_link_names">Keepers written as names</string>
     <plurals name="inventory_link_names_count">
-        <item quantity="one">%1$d keeper is a written name, not someone in People yet</item>
-        <item quantity="other">%1$d keepers are written names, not people in People yet</item>
+        <item quantity="one">%1$d keeper, such as a place or a team. Link it if it is someone in People</item>
+        <item quantity="other">%1$d keepers, such as places or teams. Link any who are people in People</item>
     </plurals>
-    <string name="inventory_link_names_help">These keepers were written as names, for example when earlier records were brought in. If one of them is someone in People, link them: what the name keeps then belongs to that person, who can also record their own movements. A place or a team, such as the office store, can stay as it is.</string>
-    <string name="inventory_link_none">Every keeper is linked.</string>
+    <string name="inventory_link_names_help">These keepers are written as names: places and teams, such as the office store, are kept this way and need nothing more. If one of them is someone in People, you can link them: what the name keeps then belongs to that person, who can also record their own movements.</string>
+    <string name="inventory_link_none">No keepers are written as names.</string>
     <string name="inventory_link_keeps">Keeps: %1$s</string>
     <string name="inventory_link_who">Who is %1$s?</string>
     <string name="inventory_link_one_help">Choose who %1$s is in People: a member, a guest, a student or anyone else there. Nobody new is added.</string>

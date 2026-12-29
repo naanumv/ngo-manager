@@ -55,14 +55,14 @@ fun PublishedReportsArea(orgId: String, orgName: String, onBack: () -> Unit, sou
 
 /** "Draft for the general meeting. Published to members on 12 Feb 2027." */
 @Composable
-internal fun stageWords(r: PublishedReport): String = stringResource(R.string.reports_published_as,
-    stringResource(if (r.approved) R.string.reports_stage_approved else R.string.reports_stage_draft), Dates.shown(r.publishedOn))
+internal fun stageWords(r: PublishedReport): String = stringResource(R.string.reports_published_version,
+    stringResource(if (r.approved) R.string.reports_stage_approved else R.string.reports_stage_draft), Dates.shown(r.publishedOn), r.version)
 
 /** One published year: how it stands, its sections, and the report to save or share as PDF or Word. */
 @Composable
 private fun PublishedReportPage(orgId: String, orgName: String, r: PublishedReport, onBack: () -> Unit) {
     val context = LocalContext.current
-    LaunchedEffect(r.year, r.stage, r.publishedOn) { SeenPublished.mark(context, orgId, r) }
+    LaunchedEffect(r.year, r.stage, r.publishedOn, r.version) { SeenPublished.mark(context, orgId, r) }
     var section by rememberSaveable(r.year) { mutableStateOf<Int?>(null) }
     var backFrom by rememberSaveable(r.year) { mutableStateOf<String?>(null) }
     section?.let { i ->
@@ -116,7 +116,7 @@ private fun PublishedReportPage(orgId: String, orgName: String, r: PublishedRepo
 /** Which published reports this phone has opened: the year, its stage and the day published (published again: new). */
 private object SeenPublished {
     private fun prefs(context: android.content.Context) = context.getSharedPreferences("published_reports_seen", android.content.Context.MODE_PRIVATE)
-    fun key(orgId: String, r: PublishedReport) = "$orgId/${r.year}/${r.stage}/${r.publishedOn}"
+    fun key(orgId: String, r: PublishedReport) = "$orgId/${r.year}/${r.stage}/${r.publishedOn}/${r.version}"
     fun seen(context: android.content.Context, orgId: String, r: PublishedReport) = prefs(context).getBoolean(key(orgId, r), false)
     fun mark(context: android.content.Context, orgId: String, r: PublishedReport) = prefs(context).edit().putBoolean(key(orgId, r), true).apply()
 }

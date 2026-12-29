@@ -2047,7 +2047,8 @@ service cloud.firestore {
           match /private/{doc} {
             allow read: if email == myEmail() || can(org, 'quizzes.manage');
             allow write: if email == myEmail() && member(org) && stamped() && asksMe(quizAt()) && quizAt().status == 'open';
-            allow delete: if clearingTests(org);
+            // Details asked of those answering are kept only while needed: those who run it remove them once it is closed.
+            allow delete: if clearingTests(org) || (can(org, 'quizzes.manage') && quizAt().status == 'closed');
           }
         }
       }
@@ -2601,7 +2602,10 @@ service cloud.firestore {
         allow read: if member(org) && (can(org, 'reports.published') || can(org, 'reports.view'));
         allow create, update: if stamped() && can(org, 'reports.edit') && request.resource.data.year == year
           && request.resource.data.stage in ['draft', 'approved'] && request.resource.data.title is string
-          && request.resource.data.parts is list && request.resource.data.parts.size() <= 40;
+          && request.resource.data.parts is list && request.resource.data.parts.size() <= 40
+          // Each publishing a new version, counting up (reviewer, 2026-12-30); copies published before versions had none.
+          && (!('version' in request.resource.data) || (request.resource.data.version is int
+            && request.resource.data.version > (resource == null ? 0 : resource.data.get('version', 0))));
         allow delete: if can(org, 'reports.edit') || clearingTests(org);
       }
       // Published finance summaries (owner, 2026-12-18: money levels): a year's or an event's totals, never entries, names

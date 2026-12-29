@@ -323,6 +323,7 @@ fun historySentence(entry: HistoryEntry): String {
         "quiz.saved" -> stringResource(R.string.history_quiz_saved, who, about)
         "quiz.opened" -> stringResource(R.string.history_quiz_opened, who, about)
         "quiz.closed" -> stringResource(R.string.history_quiz_closed, who, about)
+        "quiz.detailsRemoved" -> stringResource(R.string.history_quiz_details_removed, who, about)
         "inventory.changed" -> stringResource(R.string.history_inventory_changed, who, about)
         "inventory.moved" -> stringResource(R.string.history_inventory_moved, who, about)
         "inventory.linked" -> stringResource(R.string.history_inventory_linked, who, about)

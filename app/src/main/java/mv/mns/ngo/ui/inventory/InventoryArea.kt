@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -385,9 +386,11 @@ internal fun ThingPage(
         if (records || held > 0) {
             val holders = if (records) thing.counts.isNotEmpty() else true
             if (holders) {
+                // One main action, then the everyday one, then the rest lighter, the loss last and marked as taking away
+                // (reviewer, 2026-12-30: several full-width buttons of equal weight).
                 add(ClassicRow.Action(ThingMove.GIVEN, stringResource(R.string.inventory_give), if (records) ClassicRow.OUTLINED else ClassicRow.FILLED, enabled = !busy) { onMove(ThingMove.GIVEN) })
-                add(ClassicRow.Action(ThingMove.PASSED, stringResource(R.string.inventory_pass), enabled = !busy) { onMove(ThingMove.PASSED) })
-                add(ClassicRow.Action(ThingMove.LOST, stringResource(R.string.inventory_lose), enabled = !busy) { onMove(ThingMove.LOST) })
+                add(ClassicRow.Action(ThingMove.PASSED, stringResource(R.string.inventory_pass), ClassicRow.QUIET, enabled = !busy) { onMove(ThingMove.PASSED) })
+                add(ClassicRow.Action(ThingMove.LOST, stringResource(R.string.inventory_lose), ClassicRow.REMOVES, enabled = !busy) { onMove(ThingMove.LOST) })
             }
         }
         add(ClassicRow.Heading("h-holders", stringResource(R.string.inventory_holders)))
@@ -581,6 +584,8 @@ internal fun MovePage(
     var date by rememberSaveable { mutableStateOf(today) }
     var note by rememberSaveable { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
+    // A loss is asked once more before it is recorded (reviewer, 2026-12-30): it takes things off the count.
+    var confirming by remember { mutableStateOf(false) }
     // Members to choose from (where one may list them), else the thing's holders; anyone else is typed.
     val memberChoices = (persons?.map { it.id to it.name } ?: holders.filterNot { it.startsWith(Thing.OTHER) }.map { it to nameOf(it) })
     val someoneElse = SOMEONE_ELSE to stringResource(R.string.inventory_someone_else)
@@ -632,10 +637,20 @@ internal fun MovePage(
         DateChoice(stringResource(R.string.inventory_date), date) { date = it ?: today }
         TextInput(note, { note = it.take(2000) }, stringResource(R.string.inventory_note), kind = InputKind.Lines)
         if (tried && wrong != null) StatusText(stringResource(wrong), isError = true)
-        Button(onClick = { tried = true; if (wrong == null) onSave(move) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.inventory_save_move))
+        if (confirming && wrong == null) {
+            StatusText(pluralStringResource(R.plurals.inventory_lose_ask, move.count, countSaid(thing, move.count)), isError = false)
+            Button(onClick = { confirming = false; onSave(move) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)) {
+                Text(stringResource(R.string.inventory_lose_yes))
+            }
+            OutlinedButton(onClick = { confirming = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_send_not_yet)) }
+        } else {
+            Button(onClick = { tried = true; if (wrong == null) { if (kind == ThingMove.LOST) confirming = true else onSave(move) } }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.inventory_save_move))
+            }
+            OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
         }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }
 

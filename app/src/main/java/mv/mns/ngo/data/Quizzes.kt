@@ -340,6 +340,17 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         Push.tell(orgId, Push.QUIZ, "closed", quiz.id)
     }
 
+    /**
+     * The details asked of those who answered [quiz] (ID card, address and the like) removed once it is closed and they
+     * are no longer needed (reviewer, 2026-12-30: how long they are kept); answers and results stay.
+     */
+    suspend fun removeDetails(orgId: String, quiz: Quiz, emails: List<String>, actor: Actor): ActionResult = attempt {
+        emails.map { it.lowercase() }.distinct().chunked(400).forEach { part ->
+            db.batch().apply { part.forEach { delete(answers(orgId, quiz.id).document(it).collection("private").document("details")) } }.commit().await()
+        }
+        db.collection("organizations/$orgId/auditLog").document().set(historyEntry(actor, "member", "quiz.detailsRemoved", quiz.title)).await()
+    }
+
     /** A written answer decided right or wrong by those who run it. */
     suspend fun mark(orgId: String, quiz: String, email: String, question: String, right: Boolean, actor: Actor): ActionResult = attempt {
         keys(orgId, quiz).document(MARKS).set(mapOf(email to mapOf(question to right), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),

@@ -691,6 +691,19 @@ describe("members and permissions", () => {
     await assertSucceeds(getDoc(doc(as(member), `${q}/private/a`)));
     await assertSucceeds(getDocs(collection(as(member), `${q}/answers`)));
     await assertFails(give(member, "c"));
+    // Details asked of those answering (reviewer, 2026-12-30): their own and those who run it read them; removed only
+    // by those who run it, and only once the quiz is closed.
+    const details = `${q}/answers/${member.email}/private/details`;
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), details), { values: { island: "Hithadhoo" }, updatedBy: "seed", updatedAt: new Date() });
+    });
+    await assertSucceeds(getDoc(doc(as(member), details)));
+    await assertSucceeds(getDoc(doc(as(owner), details)));
+    await assertFails(getDoc(doc(as(treasurer), details)));
+    await assertFails(deleteDoc(doc(as(owner), details)));
+    await assertSucceeds(updateDoc(doc(as(owner), q), { status: "closed", ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(member), details)));
+    await assertSucceeds(deleteDoc(doc(as(owner), details)));
   });
 
   it("inventory: keepers record everything; a member holding some gives out, passes on or loses only what they hold (owner, 2026-12-28)", async () => {
@@ -2624,6 +2637,12 @@ describe("annual reports published to members", () => {
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/publishedReports/2025`), copy(treasurer)));
     await assertFails(getDoc(doc(as(stranger), at)));
     await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "approved", marker: "" })));
+    // Versions count up (reviewer, 2026-12-30); a copy from before versions is version 1 by default.
+    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 0 })));
+    await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 2 })));
+    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 2 })));
+    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: "3" })));
+    await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "approved", marker: "", version: 3 })));
     await assertFails(deleteDoc(doc(as(member), at)));
     await assertSucceeds(deleteDoc(doc(as(treasurer), at)));
   });

@@ -2144,7 +2144,6 @@
     <string name="finance_decision_none_found">އަދި ހިއްސާކުރެވިފައިވާ ނިންމުމެއް ނެތް.</string>
     <string name="finance_decision_words">%1$s، %2$s: %3$s</string>
     <string name="finance_open_meeting">ބައްދަލުވުން ހުޅުވުމަށް</string>
-    <string name="finance_budgets_year">އަހަރުގެ ބަޖެޓުތައް</string>
     <string name="finance_budgets_year_heading">%1$s ގެ ބަޖެޓުތައް</string>
     <string name="finance_year_choice">އަހަރު</string>
     <string name="finance_budgets_year_none">މި އަހަރު އެއްވެސް ބަޖެޓެއް ނެތް.</string>
@@ -7315,7 +7314,6 @@
     </plurals>
     <string name="quiz_details_asked">ހޯދަން ބޭނުންވާ މަޢުލޫމާތު</string>
     <string name="quiz_details_first">ފުރަތަމަ މަތީގައިވާ ތިބާގެ މަޢުލޫމާތު ފުރާލާ.</string>
-    <string name="quiz_details_help">ފުރާފައިވަނީ ކޮންމެ މީހެއްގެވެސް މެންބަރު ރެކޯޑުންނެވެ. ފުރަތަމަ ޖަވާބު ފޮނުވުމުގެ ކުރިން، މި މަޢުލޫމާތު ރަނގަޅުކުރެވިދާނެއެވެ.</string>
     <string name="quiz_fig_to_check">ޗެކްކުރަން ހުރި ބައި</string>
     <string name="quiz_fig_your_place">ތިބާގެ ވަނަ</string>
     <string name="quiz_first_day">ފުރަތަމަ ދުވަސް</string>
@@ -7441,7 +7439,6 @@
     <string name="me_settings_and_account">ސެޓިންގްސް އަދި އެކައުންޓް</string>
     <string name="quiz_day_opens">ކޮންމެ ސުވާލެއް ހުޅުވޭނީ</string>
     <string name="quiz_day_closes">ކޮންމެ ސުވާލެއް ބަންދުވާނީ</string>
-    <string name="quiz_daily_said">ފުރަތަމަ ސުވާލު ހުޅުވޭނީ %1$s ގައެވެ. އަދި ބަންދުވާނީ %2$s ގައެވެ. %3$d ސުވާލުގެ ތެރެއިން އެންމެ ފަހު ސުވާލު ބަންދުވާނީ %4$s ގައެވެ.</string>
     <string name="quiz_closes_how">ޖަވާބު ބަލައިގަތުން ބަންދުވާނެ ވަގުތު</string>
     <string name="quiz_last_day">ޖަވާބު ދެވޭނެ އެންމެ ފަހު ދުވަސް</string>
     <string name="quiz_last_time">ޖަވާބު ދެވޭނެ އެންމެ ފަހު ގަޑި</string>
@@ -7552,13 +7549,6 @@
         <item quantity="one">%1$s އަދި އިތުރު %2$d މީހެއް</item>
         <item quantity="other">%1$s އަދި އިތުރު %2$d މީހުން</item>
     </plurals>
-    <string name="inventory_link_names">ނަންތައް \"މީހުން\" އާ ގުޅުވާ</string>
-    <plurals name="inventory_link_names_count">
-        <item quantity="one">%1$d މީހެއްގެ ނަން އޮތީ ހަމައެކަނި ލިޔެވިފައެވެ. އަދި \"މީހުން\" ގެ ތެރެއަކު ނެތެވެ.</item>
-        <item quantity="other">%1$d މީހެއްގެ ނަން އޮތީ ހަމައެކަނި ލިޔެވިފައެވެ. އަދި \"މީހުން\" ގެ ތެރެއަކު ނެތެވެ.</item>
-    </plurals>
-    <string name="inventory_link_names_help">މިއީ ކުރީގެ ރެކޯޑުތައް އެތެރެކުރިއިރު ފަދަ ވަގުތުތަކުގައި، ހަމައެކަނި ނަން ލިޔެފައިވާ މީހުންނެވެ. އޭގެ ތެރޭގައި \"މީހުން\" ގެ ލިސްޓުގައި ހިމެނޭ މީހަކު ހުރިނަމަ، އެމީހަކާ ގުޅުވާލާށެވެ: އޭރުން އެ ނަމުގެ ދަށުގައިވާ ތަކެތި ބެލެވޭނީ އެމީހަކު ބަލަހައްޓާ ތަކެތީގެ ގޮތުގައެވެ. އަދި އެމީހަކަށް އަމިއްލައަށް އެ ތަކެތީގެ ރެކޯޑުތައްވެސް ބެލެހެއްޓޭނެއެވެ. އޮފީހުގެ ގުދަން ފަދަ ތަނެއް ނުވަތަ ޓީމެއް ނަމަ، ބަދަލެއް ނުގެނެސް ބެހެއްޓިދާނެއެވެ.</string>
-    <string name="inventory_link_none">ހުރިހާ ނަމެއް ވަނީ ގުޅުވާލެވިފައެވެ.</string>
     <string name="inventory_link_keeps">ބަލަހައްޓަނީ: %1$s</string>
     <string name="inventory_link_who">%1$s އަކީ ކާކު؟</string>
     <string name="inventory_link_one_help">\"މީހުން\" ގެ ތެރެއިން %1$s އަކީ ކާކުކަން ޚިޔާރުކުރޭ: އެއީ މެންބަރެއް، މެހެމާނެއް، ދަރިވަރެއް ނުވަތަ އެ ލިސްޓުގައިވާ އެހެން މީހެކެވެ. މުޅިން އަލަށް އެއްވެސް މީހަކު އިތުރެއް ނުވާނެއެވެ.</string>
@@ -7751,7 +7741,6 @@
     <string name="reports_unpublished_done">މެންބަރުންނަށް ނުފެންނަ ގޮތް ހަދައިފި.</string>
     <string name="reports_stage_draft">ޢާންމު ޖަލްސާގެ ޑްރާފްޓް</string>
     <string name="reports_stage_approved">ޢާންމު ޖަލްސާއިން ފާސްކޮށްފައި</string>
-    <string name="reports_published_as">%1$s. މެންބަރުންނަށް ޢާންމުކުރީ %2$s ގައި.</string>
     <string name="reports_published_none">އަދި އެއްވެސް އަހަރީ ރިޕޯޓެއް މެންބަރުންނަށް ޢާންމުކޮށްފައެއް ނެތް.</string>
     <string name="reports_published_failed">ޢާންމުކޮށްފައިވާ ރިޕޯޓުތައް ކިޔޭ ގޮތެއް ނުވި. އިންޓަނެޓް ޗެކްކުރުމަށްފަހު އަލުން ހުޅުވާލާ.</string>
     <string name="reports_published_sections">ރިޕޯޓުގެ ބައިތައް</string>

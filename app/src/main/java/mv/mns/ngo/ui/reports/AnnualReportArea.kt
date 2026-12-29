@@ -853,7 +853,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
                 tone = if (published == null) ClassicRow.PLAIN else if (published!!.approved) ClassicRow.GOOD else ClassicRow.WAIT))
             add(ClassicRow.Action("publish", stringResource(if (approvedNow) R.string.reports_publish_approved else R.string.reports_publish_draft)) {
                 val copy = mv.mns.ngo.data.PublishedReport(r.year, if (approvedNow) mv.mns.ngo.data.PublishedReport.APPROVED else mv.mns.ngo.data.PublishedReport.DRAFT,
-                    title, marker.orEmpty(), parts, mv.mns.ngo.data.Conditions.today(), p.myName)
+                    title, marker.orEmpty(), parts, mv.mns.ngo.data.Conditions.today(), p.myName, version = (published?.version ?: 0) + 1)
                 run(R.string.reports_published_done) { source.publish(p.orgId, copy, p.actor) }
             })
             if (published != null) add(ClassicRow.Action("unpublish", stringResource(R.string.reports_unpublish), ClassicRow.REMOVES) {
@@ -866,11 +866,14 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
         first = ClassicRow.Action("save-pdf", stringResource(if (draft) R.string.reports_save_draft_pdf else R.string.reports_save_pdf), ClassicRow.FILLED) {
             pdf()?.let { pdfBytes = it; savePdf.launch("$title.pdf") } ?: run { status = R.string.export_failed }
         },
-        extra = listOf(
+        // One main action above the words; the other ways to save, share and publish after them, together under their own
+        // heading (reviewer, 2026-12-30: several large buttons stood above the report itself).
+        after = listOf(
+            ClassicRow.Heading("h-file", stringResource(R.string.reports_more_ways)),
             ClassicRow.Action("share-pdf", stringResource(if (draft) R.string.reports_share_draft_pdf else R.string.reports_share_pdf)) {
                 pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
             },
-            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.docx") }) + publishRows,
+            ClassicRow.Action("save", stringResource(R.string.reports_save_word), ClassicRow.QUIET) { save.launch("$title.docx") }) + publishRows,
         backLabel = stringResource(R.string.reports_back_to_report))
     status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }
 }

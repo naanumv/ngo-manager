@@ -79,7 +79,7 @@ internal fun budgetStates(lines: List<mv.mns.ngo.data.EntryLine>, budgets: List<
 internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canManage: Boolean, returnTo: String?,
                          /** Events and projects named in entries without a budget of their own: each has a report too. */
                          others: List<String>,
-                         onBudget: (String) -> Unit, onOther: (String) -> Unit, onAdd: () -> Unit, onYear: () -> Unit, onBack: () -> Unit,
+                         onBudget: (String) -> Unit, onOther: (String) -> Unit, onAdd: () -> Unit, onYear: (String) -> Unit, onBack: () -> Unit,
                          /** Opens a programme's report (its budgets together). */
                          onProgramme: (String) -> Unit = {},
                          /** Making an event name already in the books a budget (those who manage budgets; null: not offered). */
@@ -87,8 +87,25 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
                          /** How many activities held every year are not planned for [nextYear] yet (0: not offered). */
                          suggestions: Int = 0, nextYear: String = "", onSuggestions: () -> Unit = {},
                          /** The budgets as a file to import again (those who plan budgets or may take finance out; null: not offered). */
-                         onExport: (() -> Unit)? = null, busy: Boolean = false, notice: Notice? = null) {
+                         onExport: (() -> Unit)? = null, busy: Boolean = false, notice: Notice? = null,
+                         /** This year ("2026"): shown first; next year's plans and earlier years are chosen from a list. */
+                         thisYear: String = "") {
     val openLabel = stringResource(R.string.org_open)
+    // One year at a time (owner, 2026-12-30: next year's plans, this year's running budgets and last year's together on
+    // one page were too much): this year first, or the newest when this year has none; the others a choice away.
+    val yearOf = { b: Budget -> b.from.take(4).ifBlank { b.to.take(4) } }
+    val years = budgets.map(yearOf).filter { it.isNotBlank() }.distinct().sortedDescending()
+    var year by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val shownYear = year.takeIf { it in years } ?: thisYear.takeIf { it in years } ?: years.firstOrNull().orEmpty()
+    val inYear = budgets.filter { yearOf(it) == shownYear || (yearOf(it).isBlank() && shownYear == years.firstOrNull()) }
+    val nextWord = stringResource(R.string.finance_year_next)
+    val thisWord = stringResource(R.string.finance_year_this)
+    val lastWord = stringResource(R.string.finance_year_last)
+    val yearLabels = years.map { y ->
+        val n = budgets.count { yearOf(it) == y }
+        val which = thisYear.toIntOrNull()?.let { t -> when (y.toIntOrNull()) { t + 1 -> nextWord; t -> thisWord; t - 1 -> lastWord; else -> null } }
+        y to androidx.compose.ui.res.pluralStringResource(R.plurals.finance_year_budgets, n, listOfNotNull(y, which).joinToString(", "), n)
+    }
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
@@ -99,10 +116,11 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
         if (onExport != null && budgets.isNotEmpty()) add(ClassicRow.Action("export", stringResource(R.string.finance_budgets_export), enabled = !busy, onClick = onExport))
         if (suggestions > 0) add(ClassicRow.Action("suggestions",
             pluralStringResource(R.plurals.plan_suggestions_open, suggestions, nextYear, suggestions), onClick = onSuggestions))
-        if (budgets.isNotEmpty()) add(ClassicRow.Action("year", stringResource(R.string.finance_budgets_year), onClick = onYear))
+        if (years.size > 1) add(ClassicRow.Choice("which-year", stringResource(R.string.finance_budgets_which_year), yearLabels, shownYear) { year = it })
+        if (budgets.isNotEmpty()) add(ClassicRow.Action("year", stringResource(R.string.finance_budgets_year_of, shownYear.ifBlank { thisYear }), onClick = { onYear(shownYear.ifBlank { thisYear }) }))
         if (budgets.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_none), tone = ClassicRow.EMPTY))
         // Programmes first: each a series of budgets reported together.
-        val byProgramme = budgets.filter { it.programme.isNotBlank() }.groupBy { it.programme }
+        val byProgramme = inYear.filter { it.programme.isNotBlank() }.groupBy { it.programme }
         if (byProgramme.isNotEmpty()) {
             add(ClassicRow.Heading("h-programmes", stringResource(R.string.finance_programmes)))
             byProgramme.toSortedMap(String.CASE_INSENSITIVE_ORDER).forEach { (p, list) ->
@@ -111,7 +129,7 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
             }
             add(ClassicRow.Heading("h-budgets", stringResource(R.string.finance_budgets_each)))
         }
-        budgets.sortedWith(compareBy<Budget> { it.closed }.thenByDescending { it.from }).forEach { b ->
+        inYear.sortedWith(compareBy<Budget> { it.closed }.thenByDescending { it.from }).forEach { b ->
             add(ClassicRow.Item(b.id, b.name, listOfNotNull(
                 stringResource(if (b.kind == Budget.ANNUAL) R.string.finance_budget_annual else R.string.finance_budget_event),
                 planWords(b.total, FinanceMath.spent(b, all)),

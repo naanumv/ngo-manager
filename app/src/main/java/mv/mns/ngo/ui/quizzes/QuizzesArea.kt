@@ -202,6 +202,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                         run(R.string.quiz_opened) { source.open(orgId, q.copy(everyone = everyone), emails, actor) }
                     },
                     onClose = { run(R.string.quiz_closed) { source.close(orgId, q, actor) } },
+                    onRemoveDetails = { run(R.string.quiz_details_removed) { source.removeDetails(orgId, q, answers.map { it.email }, actor) } },
                     onAnswerIt = { returnTo = ANSWER; go(Place.Answer(q.id)) },
                     onResults = { returnTo = RESULTS; go(Place.Results(q.id)) },
                     onCheck = { returnTo = CHECK; go(Place.Check(q.id)) },
@@ -353,6 +354,8 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
         if (quiz.resultsOut(now)) Button(onClick = onResults, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_see_results)) }
         if (needsDetails && quiz.takesAnswers(now)) {
             SectionTitle(stringResource(R.string.quiz_your_details))
+            // Why they are asked and who sees them, before anything is given (reviewer, 2026-12-30).
+            Text(stringResource(R.string.quiz_your_details_why), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
             Section {
                 details.forEachIndexed { i, (id, label, fromRecord) ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -488,8 +491,9 @@ private fun measureSaid(quiz: Quiz, s: QuizStanding): String = when (quiz.winner
 internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, keys: Map<String, QuizKey>, marks: Map<String, Map<String, Boolean>>, groups: List<Group>,
                          myEmail: String, now: Date, busy: Boolean, notice: Notice?, returnTo: String?,
                          onChange: () -> Unit, onOpenIt: () -> Unit, onClose: () -> Unit, onAnswerIt: () -> Unit,
-                         onResults: () -> Unit, onCheck: () -> Unit, onBack: () -> Unit) {
+                         onResults: () -> Unit, onCheck: () -> Unit, onBack: () -> Unit, onRemoveDetails: () -> Unit = {}) {
     var closing by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val toCheck = writtenToCheck(quiz, keys, answers, marks)
     ClassicPage(top = { QuizHeading(quiz.title) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
@@ -527,6 +531,15 @@ internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, keys: Map<String
             add(ClassicRow.Heading("h-questions", stringResource(R.string.quiz_how_questions_went)))
             QuizMath.rightShare(quiz, keys, answers, marks).forEachIndexed { i, (gave, share) ->
                 add(ClassicRow.Line("share-$i", stringResource(R.string.quiz_question_went, i + 1, quiz.questions[i].text, gave, share)))
+            }
+        }
+        // Details asked (ID card, address): kept with the quiz, seen only by those who run it, removed by them once closed.
+        if (quiz.status == Quiz.CLOSED && quiz.ask.isNotEmpty() && answers.isNotEmpty()) {
+            if (!removing) add(ClassicRow.Action("remove-details", stringResource(R.string.quiz_details_remove), ClassicRow.REMOVES, enabled = !busy) { removing = true })
+            else {
+                add(ClassicRow.Line("remove-details-ask", pluralStringResource(R.plurals.quiz_details_remove_ask, answers.size, answers.size), live = true))
+                add(ClassicRow.Action("remove-details-yes", stringResource(R.string.quiz_details_remove_yes), ClassicRow.DANGER, enabled = !busy) { removing = false; onRemoveDetails() })
+                add(ClassicRow.Action("remove-details-no", stringResource(R.string.quiz_send_not_yet), ClassicRow.QUIET) { removing = false })
             }
         }
         if (quiz.status != Quiz.CLOSED) add(ClassicRow.Action(CHANGE, stringResource(R.string.quiz_change), ClassicRow.QUIET, enabled = !busy, onClick = onChange))
@@ -692,7 +705,7 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
                     !everyone && chosen.isEmpty()) { part = it })
                 add(partRow(PART_SCHEDULE, stringResource(R.string.quiz_step_how),
                     if (schedule == Quiz.DAILY) { if (first == null || last == null) stringResource(R.string.quiz_first_day_needed)
-                        else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)) }
+                        else dailySaid(timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)) }
                     else mv.mns.ngo.ui.meetings.sentences(listOf(q.opensAt?.let { stringResource(R.string.quiz_opens_said, timeShown(it)) } ?: stringResource(R.string.quiz_opens_at_once),
                         q.endsAt?.let { stringResource(R.string.quiz_closes_said, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed_choice))),
                     schedule == Quiz.DAILY && firstDay.isBlank()) { part = it })
@@ -766,7 +779,7 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
                         val first = ids.firstOrNull()?.let { windows[it] }
                         val last = ids.lastOrNull()?.let { windows[it] }
                         StatusText(if (first == null || last == null) stringResource(R.string.quiz_by_day_help)
-                            else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)), isError = false)
+                            else dailySaid(timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)), isError = false)
                         CheckRow(stringResource(R.string.quiz_reveal_each), stringResource(R.string.quiz_reveal_each_help), revealEach) { revealEach = it }
                     } else {
                         RadioChoices(stringResource(R.string.quiz_opens_how), listOf(WHEN_CLOSED to stringResource(R.string.quiz_opens_at_once),
@@ -816,7 +829,18 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
 @Composable
 private fun partRow(id: String, name: String, said: String, missing: Boolean, open: (String) -> Unit): ClassicRow.Item =
     ClassicRow.Item(id, name, if (missing) stringResource(R.string.quiz_part_missing, said) else said, stringResource(R.string.org_open),
-        R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { open(id) }
+        partIcon(id), QUIZ_COLOUR) { open(id) }
+
+/** Each part its own picture (reviewer, 2026-12-30: all seven were the same quiz picture), so they are told apart at a glance. */
+private fun partIcon(id: String): Int = when (id) {
+    PART_DETAILS -> R.drawable.ic_action_edit
+    PART_WHO -> R.drawable.ic_tool_people
+    PART_SCHEDULE -> R.drawable.ic_part_schedule
+    PART_RESULTS -> R.drawable.ic_tool_reports
+    PART_WINNERS -> R.drawable.ic_part_winners
+    PART_INFO -> R.drawable.ic_set_privacy
+    else -> R.drawable.ic_tool_quizzes
+}
 
 /**
  * One question: its words, how it is answered, and its options each in its own box (reviewer, 2026-12-28) with the right
@@ -895,3 +919,12 @@ private const val SOME = "some"
 private const val WHEN_CLOSED = "closed"
 private const val AT_TIME = "time"
 private const val QUIZ_COLOUR = 0xFF7B3FA0.toInt()
+
+/**
+ * A question a day said in one sentence or two (reviewer, 2026-12-30: "the last of the 1 questions", and with one
+ * question its closing said twice): one question opens and closes; more say the first and when the last closes.
+ */
+@Composable
+private fun dailySaid(firstOpens: String, firstCloses: String, count: Int, lastCloses: String): String =
+    if (count <= 1 || firstCloses == lastCloses) stringResource(R.string.quiz_daily_said_one, firstOpens, firstCloses)
+    else pluralStringResource(R.plurals.quiz_daily_said_many, count, firstOpens, firstCloses, count, lastCloses)

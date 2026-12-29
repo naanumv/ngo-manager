@@ -21,7 +21,12 @@ data class PublishedReport(
     /** Each section: its numbered heading and its words. */
     val parts: List<Pair<String, String>>,
     val publishedOn: String,
-    val publishedBy: String
+    val publishedBy: String,
+    /**
+     * Which time this year was published, counting up (reviewer, 2026-12-30: published drafts versioned): members and the
+     * general meeting can say which version they read and approved; a change after publishing is a new version.
+     */
+    val version: Int = 1
 ) {
     val approved: Boolean get() = stage == APPROVED
 
@@ -59,12 +64,12 @@ class PublishedReportsSource(private val db: FirebaseFirestore = FirebaseFiresto
     companion object {
         fun write(r: PublishedReport): Map<String, Any> = mapOf("year" to r.year, "stage" to r.stage, "title" to r.title, "marker" to r.marker,
             "parts" to r.parts.take(PublishedReport.MOST_PARTS).map { (h, w) -> mapOf("heading" to h, "words" to w) },
-            "publishedOn" to r.publishedOn, "publishedBy" to r.publishedBy)
+            "publishedOn" to r.publishedOn, "publishedBy" to r.publishedBy, "version" to r.version.toLong())
 
         fun read(id: String, d: Map<String, Any?>) = PublishedReport(id,
             (d["stage"] as? String)?.takeIf { it == PublishedReport.APPROVED } ?: PublishedReport.DRAFT,
             d["title"] as? String ?: "", d["marker"] as? String ?: "",
             (d["parts"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { (it["heading"] as? String ?: "") to (it["words"] as? String ?: "") },
-            d["publishedOn"] as? String ?: "", d["publishedBy"] as? String ?: "")
+            d["publishedOn"] as? String ?: "", d["publishedBy"] as? String ?: "", ((d["version"] as? Number)?.toInt() ?: 1).coerceAtLeast(1))
     }
 }
