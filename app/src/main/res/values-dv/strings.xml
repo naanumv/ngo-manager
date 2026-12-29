@@ -7739,4 +7739,23 @@
         <item quantity="one">ސޮއިކުރާނީ %d މަޤާމަކުންނެވެ.</item>
         <item quantity="other">ސޮއިކުރާނީ %d މަޤާމަކުންނެވެ.</item>
     </plurals>
+    <string name="other_names_add">އެހެން ބަސްބަހުން ކިޔާ ނަން އިތުރުކުރޭ</string>
+    <string name="perm_reports_published_title">މެންބަރުންނަށް ޢާންމުކޮށްފައިވާ އަހަރީ ރިޕޯޓުތައް ކިޔުން</string>
+    <string name="perm_reports_published_description">މެންބަރުންނަށް ޢާންމުކޮށްފައިވާ އަހަރީ ރިޕޯޓުތައް ކިޔުން: ޢާންމު ޖަލްސާއަށް ތައްޔާރުކުރި ޑްރާފްޓް އަދި ފާސްކުރި ރިޕޯޓު. ލިޔަމުންދާ ވަގުތު ރިޕޯޓެއް ނުފެންނާނެއެވެ.</string>
+    <string name="reports_publish_heading">މެންބަރުންނަށް ޢާންމުކުރުން</string>
+    <string name="reports_not_published">މެންބަރުންނަށް އަދި ޢާންމެއް ނުކުރޭ.</string>
+    <string name="reports_publish_draft">ޢާންމު ޖަލްސާގެ ޑްރާފްޓެއްގެ ގޮތުގައި މެންބަރުންނަށް ޢާންމުކުރޭ</string>
+    <string name="reports_publish_approved">ފާސްކުރި ރިޕޯޓު މެންބަރުންނަށް ޢާންމުކުރޭ</string>
+    <string name="reports_unpublish">މެންބަރުންނަށް ނުފެންނަ ގޮތް ހަދާ</string>
+    <string name="reports_published_done">މެންބަރުންނަށް ޢާންމުކޮށްފި. އެއްވެސް ބަދަލެއް ގެނެސްފިނަމަ އަލުން ޢާންމުކުރާށެވެ.</string>
+    <string name="reports_unpublished_done">މެންބަރުންނަށް ނުފެންނަ ގޮތް ހަދައިފި.</string>
+    <string name="reports_stage_draft">ޢާންމު ޖަލްސާގެ ޑްރާފްޓް</string>
+    <string name="reports_stage_approved">ޢާންމު ޖަލްސާއިން ފާސްކޮށްފައި</string>
+    <string name="reports_published_as">%1$s. މެންބަރުންނަށް ޢާންމުކުރީ %2$s ގައި.</string>
+    <string name="reports_published_none">އަދި އެއްވެސް އަހަރީ ރިޕޯޓެއް މެންބަރުންނަށް ޢާންމުކޮށްފައެއް ނެތް.</string>
+    <string name="reports_published_failed">ޢާންމުކޮށްފައިވާ ރިޕޯޓުތައް ކިޔޭ ގޮތެއް ނުވި. އިންޓަނެޓް ޗެކްކުރުމަށްފަހު އަލުން ހުޅުވާލާ.</string>
+    <string name="reports_published_sections">ރިޕޯޓުގެ ބައިތައް</string>
+    <string name="reports_published_files">ރައްކާކުރޭ ނުވަތަ ޙިއްޞާކުރޭ</string>
+    <string name="reports_published_back">އަނބުރާ ރިޕޯޓުތަކަށް</string>
+    <string name="reports_published_new">%1$s ވަނަ އަހަރުގެ އަހަރީ ރިޕޯޓު ޢާންމުކޮށްފި: %2$s</string>
 </resources>

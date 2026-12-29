@@ -169,9 +169,13 @@ internal object SettingColour {
     const val SETTINGS = 0xFF455A64.toInt()
 }
 
-/** Tools, grouped by what they are for (redesign, 2026-12-20): people, work, information, and running the organisation. */
+/**
+ * Tools, grouped by what they are for (redesign, 2026-12-20): people, learning (classes and quizzes, reviewer
+ * 2026-12-29), work, information, and running the organisation.
+ */
 private fun toolGroup(id: String): Int = when (id) {
-    "people", "members", "groups", "classes", "quizzes" -> R.string.tools_group_people
+    "people", "members", "groups" -> R.string.tools_group_people
+    "classes", "quizzes" -> R.string.tools_group_learning
     "activities", "tasks", "finance", "fees", "inventory" -> R.string.tools_group_work
     "notices", "notes", "policies", "reports", "messages" -> R.string.tools_group_information
     else -> R.string.tools_group_running
@@ -184,7 +188,7 @@ private fun toolGroup(id: String): Int = when (id) {
 @Composable
 fun ToolsPage(tools: List<HomeTool>, orgName: String, onOrgProfile: (() -> Unit)?, focusTool: String? = null) {
     val open = stringResource(R.string.org_open)
-    val groups = listOf(R.string.tools_group_people, R.string.tools_group_work, R.string.tools_group_information, R.string.tools_group_running)
+    val groups = listOf(R.string.tools_group_people, R.string.tools_group_learning, R.string.tools_group_work, R.string.tools_group_information, R.string.tools_group_running)
     val rows = buildList {
         groups.forEach { group ->
             val inGroup = tools.filter { toolGroup(it.id) == group }

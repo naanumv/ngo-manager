@@ -174,7 +174,13 @@ fun OrganisationHomeScreen(
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val rows = buildList {
         val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
-        val about = listOfNotNull(myPosition, myGroups.takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(" · ")
+        // The position and at most two committees, then how many more (reviewer, 2026-12-29: the card grew long for someone
+        // in many committees); the full list is on their profile, one tap away.
+        val groupsSaid = when {
+            myGroups.size <= 2 -> myGroups.joinToString(", ").ifBlank { null }
+            else -> pluralStringResource(R.plurals.home_groups_more, myGroups.size - 2, myGroups.take(2).joinToString(", "), myGroups.size - 2)
+        }
+        val about = listOfNotNull(myPosition, groupsSaid).joinToString(" · ")
             .ifBlank { roleText(membership.owner) }
         if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, SettingColour.PERSON, onProfile))
         else add(ClassicRow.Line("signed-in", "$name. $about"))

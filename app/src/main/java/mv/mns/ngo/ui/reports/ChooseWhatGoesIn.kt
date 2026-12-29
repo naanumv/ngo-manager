@@ -489,28 +489,51 @@ private fun CategoriesPage(items: List<SortItem>, c: SectionChoices, problem: In
                            onRename: (String) -> Unit, onMove: (String, Int) -> Unit, onMerge: (String, String) -> Unit,
                            onRemove: (String) -> Unit, onBack: () -> Unit) {
     var removing by remember { mutableStateOf<String?>(null) }
+    // One row per category, its own controls on its own page (reviewer, 2026-12-29: repeated move and manage buttons
+    // under every category took the whole screen); a category renamed or moved comes back to its row.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var backTo by rememberSaveable { mutableStateOf<String?>(null) }
     val rename = stringResource(R.string.choose_rename)
+    val i = c.categories.indexOfFirst { it.id == open }
+    if (i >= 0) {
+        val cat = c.categories[i]
+        val n = items.count { c.categoryOf(it.key)?.id == cat.id }
+        val close = { backTo = cat.id; open = null; removing = null }
+        androidx.activity.compose.BackHandler(onBack = close)
+        val rows = buildList {
+            problem?.let { add(ClassicRow.Line("status", stringResource(it), error = true, live = true)) }
+            add(ClassicRow.Line("count", stringResource(R.string.choose_category_place, i + 1, c.categories.size) + " " +
+                pluralStringResource(R.plurals.choose_activities_count, n, n)))
+            add(ClassicRow.Action("rename", rename, ClassicRow.FILLED) { onRename(cat.id) })
+            if (i > 0) add(ClassicRow.Action("up", stringResource(R.string.reports_move_up, cat.name)) { onMove(cat.id, -1) })
+            if (i < c.categories.lastIndex) add(ClassicRow.Action("down", stringResource(R.string.reports_move_down, cat.name)) { onMove(cat.id, 1) })
+            // Two names for one area: everything under this one goes under the other, and this one is taken away.
+            val others = c.categories.filter { it.id != cat.id }
+            if (others.isNotEmpty()) add(ClassicRow.Choice("merge", stringResource(R.string.choose_merge_into, cat.name),
+                listOf("" to stringResource(R.string.field_not_chosen)) + others.map { it.id to it.name }, "") { into ->
+                    if (into.isNotEmpty()) { open = null; backTo = into; onMerge(cat.id, into) } })
+            add(ClassicRow.Divider("d-remove"))
+            if (removing == cat.id) {
+                add(ClassicRow.Line("sure", pluralStringResource(R.plurals.choose_remove_sure, n, cat.name, n), error = true, live = true))
+                add(ClassicRow.Action("yes", stringResource(R.string.choose_remove_yes, cat.name), ClassicRow.DANGER) { removing = null; open = null; onRemove(cat.id) })
+                add(ClassicRow.Action("keep", stringResource(R.string.choose_remove_keep)) { removing = null })
+            } else add(ClassicRow.Action("remove", stringResource(R.string.choose_remove, cat.name), ClassicRow.REMOVES) { removing = cat.id })
+            add(ClassicRow.Action("back", stringResource(R.string.choose_back_to_categories), onClick = close))
+        }
+        ClassicPage(top = { ChoiceHeading(cat.name) }, rows = rows, focusId = if (removing == cat.id) "sure" else null)
+        return
+    }
+    val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         problem?.let { add(ClassicRow.Line("status", stringResource(it), error = true, live = true)) }
         add(ClassicRow.Line("intro", stringResource(R.string.choose_categories_intro)))
-        c.categories.forEachIndexed { i, cat ->
+        c.categories.forEachIndexed { n0, cat ->
             val n = items.count { c.categoryOf(it.key)?.id == cat.id }
-            add(ClassicRow.Item(cat.id, "${i + 1}. ${cat.name}", pluralStringResource(R.plurals.choose_activities_count, n, n), rename) { onRename(cat.id) })
-            if (i > 0) add(ClassicRow.Action("up-${cat.id}", stringResource(R.string.reports_move_up, cat.name)) { onMove(cat.id, -1) })
-            if (i < c.categories.lastIndex) add(ClassicRow.Action("down-${cat.id}", stringResource(R.string.reports_move_down, cat.name)) { onMove(cat.id, 1) })
-            // Two names for one area: everything under this one goes under the other, and this one is taken away.
-            val others = c.categories.filter { it.id != cat.id }
-            if (others.isNotEmpty()) add(ClassicRow.Choice("merge-${cat.id}", stringResource(R.string.choose_merge_into, cat.name),
-                listOf("" to stringResource(R.string.field_not_chosen)) + others.map { it.id to it.name }, "") { into -> if (into.isNotEmpty()) onMerge(cat.id, into) })
-            if (removing == cat.id) {
-                add(ClassicRow.Line("sure-${cat.id}", pluralStringResource(R.plurals.choose_remove_sure, n, cat.name, n), error = true, live = true))
-                add(ClassicRow.Action("yes-${cat.id}", stringResource(R.string.choose_remove_yes, cat.name), ClassicRow.DANGER) { removing = null; onRemove(cat.id) })
-                add(ClassicRow.Action("keep-${cat.id}", stringResource(R.string.choose_remove_keep)) { removing = null })
-            } else add(ClassicRow.Action("remove-${cat.id}", stringResource(R.string.choose_remove, cat.name)) { removing = cat.id })
+            add(ClassicRow.Item(cat.id, "${n0 + 1}. ${cat.name}", pluralStringResource(R.plurals.choose_activities_count, n, n), openWord) { open = cat.id })
         }
         add(ClassicRow.Action("back", stringResource(R.string.choose_back_to_list), onClick = onBack))
     }
-    ClassicPage(top = { ChoiceHeading(stringResource(R.string.choose_categories)) }, rows = rows, focusId = removing?.let { "sure-$it" } ?: returnTo)
+    ClassicPage(top = { ChoiceHeading(stringResource(R.string.choose_categories)) }, rows = rows, focusId = backTo ?: returnTo)
 }
 
 /**
