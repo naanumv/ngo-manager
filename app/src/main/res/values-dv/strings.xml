@@ -7758,4 +7758,11 @@
     <string name="reports_published_files">ރައްކާކުރޭ ނުވަތަ ޙިއްޞާކުރޭ</string>
     <string name="reports_published_back">އަނބުރާ ރިޕޯޓުތަކަށް</string>
     <string name="reports_published_new">%1$s ވަނަ އަހަރުގެ އަހަރީ ރިޕޯޓު ޢާންމުކޮށްފި: %2$s</string>
+    <string name="tools_group_learning">އުނގެނުން</string>
+    <plurals name="home_groups_more">
+        <item quantity="one">%1$s އަދި އިތުރު %2$d ކޮމިޓީ</item>
+        <item quantity="other">%1$s އަދި އިތުރު %2$d ކޮމިޓީ</item>
+    </plurals>
+    <string name="choose_category_place">ރިޕޯޓުގައިވާ %2$d ބައިގެ ތެރެއިން %1$d ވަނަ ބައި.</string>
+    <string name="choose_back_to_categories">އަނބުރާ ބައިތަކަށް</string>
 </resources>

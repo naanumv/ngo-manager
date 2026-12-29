@@ -125,4 +125,14 @@ class DocxTest {
         // Anything but approved reads as the draft.
         assertEquals(mv.mns.ngo.data.PublishedReport.DRAFT, mv.mns.ngo.data.PublishedReportsSource.read("2026", mapOf("stage" to "x")).stage)
     }
+
+    @Test
+    fun figureCardsWrapEvenlyInsteadOfBreakingWords() {
+        // Screenshot, 2026-12-29: four inventory figures across at 400 dp broke "keeping" in the middle.
+        val inventory = listOf("Kinds of things", "Pieces in all", "People keeping them", "Places and teams")
+        assertEquals(2, mv.mns.ngo.ui.figuresPerLine(inventory, 400, 1f))
+        assertEquals(1, mv.mns.ngo.ui.figuresPerLine(inventory, 400, 2f))
+        assertEquals(4, mv.mns.ngo.ui.figuresPerLine(inventory, 840, 1f))
+        assertEquals(3, mv.mns.ngo.ui.figuresPerLine(listOf("Present", "Discussed", "Decisions"), 400, 1f))
+    }
 }

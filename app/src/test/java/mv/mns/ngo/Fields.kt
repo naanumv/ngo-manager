@@ -109,8 +109,15 @@ private fun readRow(view: View): String = when {
     tilesIn(view).isNotEmpty() -> tilesIn(view).joinToString(", ") { it.text.toString() }
     // A row said as one item (a money entry): what screen readers say.
     view is ViewGroup && view.contentDescription != null -> view.contentDescription.toString()
-    view is ViewGroup -> (view.getChildAt(0) as android.widget.TextView).text.toString()
+    // The first words in it (figures come in lines of cards: the first card's).
+    view is ViewGroup -> firstText(view)?.text?.toString().orEmpty()
     else -> readText(view)
+}
+
+private fun firstText(view: View): android.widget.TextView? = when (view) {
+    is android.widget.TextView -> view
+    is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { firstText(view.getChildAt(it)) }
+    else -> null
 }
 
 private fun readText(view: View): String = when (view) {

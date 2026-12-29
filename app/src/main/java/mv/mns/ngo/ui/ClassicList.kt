@@ -461,6 +461,20 @@ private class FlowLine(context: Context) : ViewGroup(context) {
  * own words first, then all are given the tallest's height. A filler for missing columns is left as it is, so a short
  * last line keeps its tiles' height (2026-12-20: sizing to the line made them vanish).
  */
+/**
+ * How many figure cards go in a line: as many as give each card room for its longest word (about 8 dp a letter plus its
+ * padding, at the text size in use), then spread evenly: four become two and two, never three and one.
+ */
+internal fun figuresPerLine(labels: List<String>, screenWidthDp: Int, textScale: Float): Int {
+    val count = labels.size
+    if (count <= 1) return 1
+    val longest = labels.flatMap { it.split(' ') }.maxOfOrNull { it.length } ?: 0
+    val card = (maxOf(100, longest * 8 + 44) * textScale.coerceAtLeast(1f))
+    val fit = ((screenWidthDp - 32) / card).toInt().coerceIn(1, count)
+    val lines = (count + fit - 1) / fit
+    return (count + lines - 1) / lines
+}
+
 private class EvenLine(context: Context) : android.widget.LinearLayout(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -948,21 +962,33 @@ private class RowsAdapter : BaseAdapter() {
         return box
     }
 
-    /** Key figures in cards, side by side, all as tall as the tallest; built afresh only when they change. */
+    /**
+     * Key figures in cards, side by side, all as tall as the tallest; built afresh only when they change. As many in a
+     * line as fit whole words (reviewer and screenshots, 2026-12-29: four across at 400 dp broke "keeping" mid-word),
+     * spread evenly over the lines (four become two and two, never three and one); at large text, one under another.
+     */
     private fun figures(convertView: View?, parent: ViewGroup, row: ClassicRow.Figures, look: Look): View {
         val context = parent.context
         val d = context.resources.displayMetrics.density
         val key = listOf(row, look)
-        val line = convertView as? EvenLine ?: EvenLine(context).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
+        val config = context.resources.configuration
+        val perLine = figuresPerLine(row.figures.map { it.label }, config.screenWidthDp, look.scale * config.fontScale)
+        val block = convertView as? android.widget.LinearLayout ?: android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
         }
-        if (line.tag == key) return line
-        line.tag = key
-        line.removeAllViews()
-        row.figures.forEach { f ->
+        if (block.tag == listOf(key, perLine)) return block
+        block.tag = listOf(key, perLine)
+        block.removeAllViews()
+        row.figures.chunked(perLine).forEach { part ->
+        val line = EvenLine(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        block.addView(line, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        part.forEach { f ->
             val (back, words, dim) = when {
                 look.strong -> Triple(look.card, look.text, look.text)
                 row.main -> Triple(look.primary, look.onPrimary, look.onPrimary)
@@ -1000,7 +1026,10 @@ private class RowsAdapter : BaseAdapter() {
                 setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
             })
         }
-        return line
+        // A short last line keeps the others' card width, so cards line up in columns.
+        repeat(perLine - part.size) { line.addView(android.widget.Space(context), android.widget.LinearLayout.LayoutParams(0, 0, 1f)) }
+        }
+        return block
     }
 
     /** One line of tiles. Built afresh only when its tiles or columns change, so a tile in focus is not announced again. */
