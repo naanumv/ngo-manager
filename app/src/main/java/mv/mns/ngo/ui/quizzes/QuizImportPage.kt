@@ -66,7 +66,7 @@ internal fun QuizImportPage(shared: String?, busy: Boolean, onAdd: (QuizImport.R
         SectionTitle(stringResource(R.string.import_add_heading))
         fileName?.let { Text(stringResource(R.string.import_file_name, it), style = MaterialTheme.typography.bodyLarge, modifier = paragraph) }
         Button(onClick = { chooseFile.launch(arrayOf("text/plain", SharedContent.DOCX, "application/octet-stream")) }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_file)) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_document)) }
         TextInput(text, { text = it; read = null }, stringResource(R.string.quiz_import_paste), kind = InputKind.Lines, enabled = !busy)
         status?.let { StatusText(stringResource(it), isError = true, paragraph) }
         OutlinedButton(onClick = { read = QuizImport.read(text, ::newQuestionId) }, enabled = !busy && text.isNotBlank(),

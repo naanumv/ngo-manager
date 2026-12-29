@@ -786,7 +786,7 @@ private fun SortingListPage(year: String, activities: List<Activity>, problem: I
         mv.mns.ngo.ui.SectionTitle(stringResource(R.string.import_add_heading))
         fileName?.let { Text(stringResource(R.string.import_file_name, it), style = MaterialTheme.typography.bodyLarge, modifier = paragraph) }
         Button(onClick = { chooseFile.launch(arrayOf("text/plain", mv.mns.ngo.ui.home.SharedContent.DOCX, "application/octet-stream")) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_file)) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_document)) }
         mv.mns.ngo.ui.TextInput(text, { text = it; read = null }, stringResource(R.string.choose_sorting_list_paste), kind = mv.mns.ngo.ui.InputKind.Lines)
         if (unreadable) mv.mns.ngo.ui.StatusText(stringResource(R.string.import_file_unreadable), isError = true, paragraph)
         OutlinedButton(onClick = { read = SortingList.read(text, activities) }, enabled = text.isNotBlank(),

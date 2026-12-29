@@ -693,8 +693,8 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
                 add(partRow(PART_SCHEDULE, stringResource(R.string.quiz_step_how),
                     if (schedule == Quiz.DAILY) { if (first == null || last == null) stringResource(R.string.quiz_first_day_needed)
                         else stringResource(R.string.quiz_daily_said, timeShown(first.from), timeShown(first.to), ids.size, timeShown(last.to)) }
-                    else listOf(q.opensAt?.let { stringResource(R.string.quiz_opens_said, timeShown(it)) } ?: stringResource(R.string.quiz_opens_at_once),
-                        q.endsAt?.let { stringResource(R.string.quiz_closes_said, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed_choice)).joinToString(" "),
+                    else mv.mns.ngo.ui.meetings.sentences(listOf(q.opensAt?.let { stringResource(R.string.quiz_opens_said, timeShown(it)) } ?: stringResource(R.string.quiz_opens_at_once),
+                        q.endsAt?.let { stringResource(R.string.quiz_closes_said, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed_choice))),
                     schedule == Quiz.DAILY && firstDay.isBlank()) { part = it })
                 add(partRow(PART_QUESTIONS, stringResource(R.string.quiz_part_questions),
                     listOfNotNull(pluralStringResource(R.plurals.quiz_questions_count, ids.size, ids.size),
@@ -702,8 +702,10 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
                 add(partRow(PART_RESULTS, stringResource(R.string.quiz_step_results),
                     q.resultsAt?.let { stringResource(R.string.quiz_results_at, timeShown(it)) } ?: stringResource(R.string.quiz_results_when_closed_choice), false) { part = it })
                 add(partRow(PART_WINNERS, stringResource(R.string.quiz_step_winners),
+                    // The choice's name read inside a sentence: "by the most points".
                     stringResource(R.string.quiz_part_winners_said, q.winners, stringResource(when (winnersBy) {
-                        Quiz.BY_ANSWERS -> R.string.quiz_by_answers; Quiz.BY_STREAK -> R.string.quiz_by_streak; else -> R.string.quiz_by_points })), false) { part = it })
+                        Quiz.BY_ANSWERS -> R.string.quiz_by_answers; Quiz.BY_STREAK -> R.string.quiz_by_streak; else -> R.string.quiz_by_points })
+                        .replaceFirstChar { it.lowercase() }), false) { part = it })
                 if (formFields.isNotEmpty()) add(partRow(PART_INFO, stringResource(R.string.quiz_step_details),
                     formFields.filter { it.first in ask }.joinToString(", ") { it.second }.ifBlank { stringResource(R.string.quiz_part_asks_nothing) }, false) { part = it })
                 if (tried && title.isBlank()) add(ClassicRow.Line("title-needed", stringResource(R.string.quiz_title_needed), error = true, live = true))

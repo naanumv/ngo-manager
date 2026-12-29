@@ -44,7 +44,7 @@ internal fun ReportImportPage(r: AnnualReport, busy: Boolean, notice: Notice?, o
         if (unreadable) add(ClassicRow.Line("unreadable", stringResource(R.string.reports_import_unreadable), error = true, live = true))
         add(ClassicRow.Line("how", stringResource(R.string.reports_import_how)))
         fileName?.let { add(ClassicRow.Line("file", stringResource(R.string.import_file_name, it))) }
-        add(ClassicRow.Action("choose", stringResource(if (read == null) R.string.import_choose_file else R.string.reports_import_other_file),
+        add(ClassicRow.Action("choose", stringResource(if (read == null) R.string.import_choose_word else R.string.reports_import_other_file),
             if (read == null) ClassicRow.FILLED else ClassicRow.OUTLINED, enabled = !busy) { chooseFile.launch(arrayOf(SharedContent.DOCX)) })
         read?.let { found ->
             val replacing = found.texts.count { (id, words) -> r.text(id).isNotBlank() && r.text(id).trim() != words.trim() }

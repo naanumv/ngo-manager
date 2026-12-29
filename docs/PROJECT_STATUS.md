@@ -3904,3 +3904,17 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
 ## TEST BUILD 292 (2026-12-29, main 7394ab3): round 51 in (44 texts; corrected: "not finished", the number of winners,
 options typed one per line). App tests 1034 pass; rules 283 pass, installed by run 226. APK signer SHA-256
 9ecbaa45...caefdb checked. Owner: closing the keyboard with Done or by leaving the page is fine (no other change).
+
+## 29 Dec 2026, morning (for build 293; translator round 52, 8 texts, before building)
+- Quizzes: the answer page in two parts: "To answer now" (each open question with the time left) and "Your answers so
+  far" (each answer, right or not once shown; questions whose time is up). Quiz form wording: "...open the quiz.
+  Answers close on..." (a full stop was missing) and "by the most points" (no capital inside the sentence).
+- Tasks: the form in parts (The task, When); steps, repeating and priority folded under "More choices" until wanted,
+  open from the start when the task already uses one.
+- The button to choose a document said "Choose an Excel or CSV file" on the quiz questions, sorting list and report
+  pages, which take Word or text files: now "Choose a Word or text file" / "Choose a Word file".
+- Pictures for the reviewer: ScreenshotsTest draws the newest screens light, dark and largest text, in English and
+  Dhivehi (app/build/shots/screens); docs/SCREENS.md lists every screen and the states all screens show (written from
+  the code by docs/tools/screens.py). Found by the pictures: the two wording slips and the file button above.
+- Tests: 1038 app tests pass (CertificatesTest passes alone; flaky in the full run as before), apart from the
+  translation check that waits for round 52.

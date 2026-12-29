@@ -705,6 +705,9 @@
     <string name="import_columns_copied">Column names copied. Paste them in the first row of your spreadsheet.</string>
     <string name="import_add_heading">2. Add the table</string>
     <string name="import_choose_file">Choose an Excel or CSV file</string>
+    <!-- For documents (questions, sorting lists, a report), not tables: the button above names Excel and CSV. -->
+    <string name="import_choose_document">Choose a Word or text file</string>
+    <string name="import_choose_word">Choose a Word file</string>
     <string name="import_paste">Or paste the rows here</string>
     <string name="import_paste_help">Copy the rows from your spreadsheet, including the row of column names.</string>
     <string name="import_file_name">File: %1$s</string>

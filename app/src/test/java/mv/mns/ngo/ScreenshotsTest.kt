@@ -1,0 +1,87 @@
+package mv.mns.ngo
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import mv.mns.ngo.data.AnnualReport
+import mv.mns.ngo.data.Quiz
+import mv.mns.ngo.data.QuizAnswer
+import mv.mns.ngo.data.QuizGiven
+import mv.mns.ngo.data.QuizQuestion
+import mv.mns.ngo.data.ReportSection
+import mv.mns.ngo.data.Thing
+import mv.mns.ngo.ui.Display
+import mv.mns.ngo.ui.inventory.InventoryListPage
+import mv.mns.ngo.ui.quizzes.AnswerPage
+import mv.mns.ngo.ui.quizzes.QuizFormPage
+import mv.mns.ngo.ui.reports.ReportImportPage
+import mv.mns.ngo.ui.theme.NgoTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Date
+
+/**
+ * Pictures of the newest screens for the reviewer (2026-12-29): light and dark, English and Dhivehi, and the largest
+ * text, written to app/build/shots/screens. Each picture is also a check that the screen draws without failing.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w400dp-h860dp-xxhdpi")
+class ScreenshotsTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val now = Date(1_800_000_000_000L)
+    private val questions = listOf(QuizQuestion("a", "How many dots in a Braille cell?", QuizQuestion.ONE, listOf("4", "6", "8")),
+        QuizQuestion("b", "Which are senses?", QuizQuestion.MANY, listOf("Touch", "Hearing", "Speed"), points = 2))
+    private val quiz = Quiz("q", "Braille week", status = Quiz.OPEN, questions = questions, endsAt = Date(now.time + 3 * 3_600_000L))
+    private val things = listOf(Thing("l", "Laptop", single = true, serial = "LT-02", counts = mapOf("p1" to 1), names = mapOf("p1" to "Ali Amjad")),
+        Thing("c", "White canes", unit = "pieces", counts = mapOf("x:store" to 12, "p2" to 3), names = mapOf("x:store" to "Office store", "p2" to "Aisha")))
+    private val report = AnnualReport("2025", listOf(ReportSection("a", "About the association"), ReportSection("b", "Activities of the year")))
+
+    private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
+        "quiz-form" to { QuizFormPage(quiz.copy(status = Quiz.DRAFT), emptyMap(), emptyList(), emptyList(), busy = false, notice = null, onSave = { _, _ -> }, onBack = {}) },
+        "quiz-answer" to { AnswerPage(quiz, QuizAnswer("me@x.mv", "Me", mapOf("b" to QuizGiven(listOf(0, 1)))), emptyMap(), now, emptyList(),
+            busy = false, notice = null, onSend = { _, _, _ -> }, onResults = {}, onBack = {}) },
+        "inventory" to { InventoryListPage(things, null, seesAll = true, records = true, problem = null, notice = null, returnTo = null,
+            onOpen = {}, onAdd = {}, onImport = null, onBack = {}) },
+        "report-from-word" to { ReportImportPage(report, busy = false, notice = null, onPut = {}, onBack = {}) })
+
+    private fun shoot(language: String) {
+        var screen by mutableStateOf(screens.first())
+        var dark by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        // Each screen made afresh, as when the app opens it.
+        compose.setContent { NgoTheme(dark = dark) { androidx.compose.runtime.key(screen.first) { screen.second() } } }
+        val folder = File("build/shots/screens").apply { mkdirs() }
+        for (shown in screens) for (look in listOf("light", "dark", "large")) {
+            dark = look == "dark"
+            Display.setTextScale(compose.activity, if (look == "large") Display.TEXT_SCALES.max() else 1f)
+            screen = shown
+            // Two frames: the change is composed in the first and drawn (lists included) by the second.
+            repeat(2) { compose.mainClock.advanceTimeBy(1_000); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+            // The window as drawn, so the lists (Android views inside the page) are in the picture too.
+            val root = compose.activity.window.decorView
+            val picture = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
+            root.draw(android.graphics.Canvas(picture))
+            FileOutputStream(File(folder, "${shown.first}-$language-$look.png")).use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        Display.setTextScale(compose.activity, 1f)
+    }
+
+    @Test
+    fun englishScreens() = shoot("en")
+
+    @Test
+    @Config(qualifiers = "dv-w400dp-h860dp-xxhdpi")
+    fun dhivehiScreens() = shoot("dv")
+}
