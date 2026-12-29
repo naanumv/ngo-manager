@@ -75,6 +75,8 @@ private sealed interface Place {
     data class Answer(val id: String) : Place
     data class Results(val id: String) : Place
     data class Check(val id: String) : Place
+    /** Seeing it as those answering will, before it opens: nothing is sent. */
+    data class Preview(val id: String) : Place
 }
 
 /**
@@ -157,7 +159,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                 sharedText = startShared?.second?.takeIf { before == null && !sharedUsed }.also { sharedUsed = true })
         }
         else -> {
-            val id = when (shown) { is Place.Answer -> shown.id; is Place.Results -> shown.id; is Place.Run -> shown.id; is Place.Check -> shown.id; else -> "" }
+            val id = when (shown) { is Place.Answer -> shown.id; is Place.Results -> shown.id; is Place.Run -> shown.id; is Place.Check -> shown.id; is Place.Preview -> shown.id; else -> "" }
             // The quiz itself, live: a question put right while it is read shows at once.
             var quiz by remember(id) { mutableStateOf(listed(id)) }
             LaunchedEffect(id) { source.watchOne(orgId, id).collect { r -> r.getOrNull()?.let { quiz = it } } }
@@ -189,6 +191,15 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                         onSend = { question, given, values -> run(R.string.quiz_answer_sent) { source.answer(orgId, q, question, given, myName, values, actor) } },
                         onResults = { go(Place.Results(id)) }, onBack = back)
                 }
+                is Place.Preview -> {
+                    // As those answering will see it (reviewer, 2026-12-30), every question open at once so each can be
+                    // read; sending only says it is a preview.
+                    val details = rememberDetailsAsked(membership, actor, q.ask)
+                    var said by remember(id) { mutableStateOf<Notice?>(Notice(R.string.quiz_preview_said, isError = false)) }
+                    AnswerPage(q.copy(status = Quiz.OPEN, windows = emptyMap(), opensAt = null, endsAt = null, resultsAt = null), null, emptyMap(), now, details,
+                        false, said, onSend = { _, _, _ -> said = Notice(R.string.quiz_preview_not_sent, isError = false) }, onResults = {},
+                        onBack = { returnTo = PREVIEW; go(Place.Run(id)) })
+                }
                 is Place.Results -> QuizResultsPage(q, keys, answers, marks, my, actor.email.lowercase(), now, onBack = back)
                 is Place.Check -> CheckWrittenPage(q, keys, answers, marks, busy, notice,
                     onMark = { email, question, right -> run(R.string.quiz_marked) { source.mark(orgId, q.id, email, question, right, actor) } },
@@ -204,6 +215,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                     onClose = { run(R.string.quiz_closed) { source.close(orgId, q, actor) } },
                     onRemoveDetails = { run(R.string.quiz_details_removed) { source.removeDetails(orgId, q, answers.map { it.email }, actor) } },
                     onAnswerIt = { returnTo = ANSWER; go(Place.Answer(q.id)) },
+                    onPreview = { returnTo = PREVIEW; go(Place.Preview(q.id)) },
                     onResults = { returnTo = RESULTS; go(Place.Results(q.id)) },
                     onCheck = { returnTo = CHECK; go(Place.Check(q.id)) },
                     onBack = { returnTo = q.id; go(Place.List) })
@@ -215,6 +227,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
 private const val MAKE = "make"
 private const val CHANGE = "change"
 private const val ANSWER = "answer"
+private const val PREVIEW = "preview"
 private const val RESULTS = "results"
 private const val CHECK = "check"
 
@@ -491,7 +504,7 @@ private fun measureSaid(quiz: Quiz, s: QuizStanding): String = when (quiz.winner
 internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, keys: Map<String, QuizKey>, marks: Map<String, Map<String, Boolean>>, groups: List<Group>,
                          myEmail: String, now: Date, busy: Boolean, notice: Notice?, returnTo: String?,
                          onChange: () -> Unit, onOpenIt: () -> Unit, onClose: () -> Unit, onAnswerIt: () -> Unit,
-                         onResults: () -> Unit, onCheck: () -> Unit, onBack: () -> Unit, onRemoveDetails: () -> Unit = {}) {
+                         onResults: () -> Unit, onCheck: () -> Unit, onBack: () -> Unit, onRemoveDetails: () -> Unit = {}, onPreview: () -> Unit = {}) {
     var closing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val toCheck = writtenToCheck(quiz, keys, answers, marks)
@@ -514,6 +527,7 @@ internal fun QuizRunPage(quiz: Quiz, answers: List<QuizAnswer>, keys: Map<String
             Quiz.DRAFT -> {
                 problem?.let { add(ClassicRow.Line("problem", stringResource(R.string.quiz_draft_until, stringResource(it)), tone = ClassicRow.WARN)) }
                 add(ClassicRow.Action("open-it", stringResource(R.string.quiz_open_it), ClassicRow.FILLED, enabled = !busy && problem == null, onClick = onOpenIt))
+                add(ClassicRow.Action(PREVIEW, stringResource(R.string.quiz_preview), enabled = !busy && quiz.questions.isNotEmpty(), onClick = onPreview))
             }
             Quiz.OPEN -> {
                 if (quiz.asks(myEmail) && quiz.takesAnswers(now)) add(ClassicRow.Action(ANSWER, stringResource(R.string.quiz_answer_open), ClassicRow.FILLED, onClick = onAnswerIt))

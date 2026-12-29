@@ -268,6 +268,14 @@ object Notifications {
             .setPriority(if (shown.channel == IMPORTANT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setContentIntent(open)
             .setAutoCancel(true)
+            // On a locked phone set to hide private content, only that something came, never its words (reviewer,
+            // 2026-12-30: notification privacy): messages, money and members' details are the organisation's own.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(NotificationCompat.Builder(context, shown.channel)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(shown.orgName.ifBlank { context.getString(R.string.app_name) })
+                .setContentText(context.getString(R.string.notify_hidden))
+                .build())
             .apply {
                 // Joined straight from the notification (owner, 2026-12-03), in the meeting's own app.
                 if (shown.link.isNotEmpty()) addAction(0, shown.linkLabel, PendingIntent.getActivity(context, shown.key.hashCode() + 1,

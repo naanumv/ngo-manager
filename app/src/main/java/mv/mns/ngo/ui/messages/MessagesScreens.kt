@@ -357,6 +357,8 @@ internal fun MessageOptionsPage(m: ChatMessage, mine: Boolean, state: MessageSta
             add(ClassicRow.Action("copy-$l", stringResource(R.string.messages_copy_link, l), ClassicRow.QUIET) { copy(l) })
         }
         state?.let { add(ClassicRow.Line("state", stateSaid(it))) }
+        // What the small marks beside one's messages mean (reviewer, 2026-12-30), said where one looks at how a message stands.
+        if (mine) add(ClassicRow.Line("ticks", stringResource(R.string.messages_ticks_meaning)))
         seenBy?.let { readers ->
             add(ClassicRow.Heading("h-seen", if (readers.isEmpty()) stringResource(R.string.messages_seen_by_none)
                 else pluralStringResource(R.plurals.messages_seen_by, readers.size, readers.size)))

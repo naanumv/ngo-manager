@@ -2462,6 +2462,7 @@
     <string name="notify_channel_important">Important</string>
     <string name="notify_channel_important_about">Approvals waiting for you, answers to your entries and requests for money, and meetings, with sound.</string>
     <string name="notify_channel_quiet">Updates</string>
+    <string name="notify_hidden">Something new. Unlock your phone to read it.</string>
     <string name="notify_channel_quiet_about">Member details to check, answers to your suggested changes and meetings to record, without sound.</string>
     <string name="notify_type_transfer">A transfer</string>
     <string name="notify_entry_waiting">Waiting for your approval</string>
@@ -7314,6 +7315,9 @@
     <string name="quiz_result_open">See the result</string>
     <string name="quiz_question_of">Question %1$d of %2$d</string>
     <string name="quiz_answered_so_far">Answered %1$d of %2$d</string>
+    <string name="quiz_preview">See it as those answering will</string>
+    <string name="quiz_preview_said">A preview: this is the quiz as those answering will see it, every question shown at once. Nothing you choose is sent.</string>
+    <string name="quiz_preview_not_sent">A preview: nothing was sent.</string>
     <string name="quiz_send_not_yet">Not yet</string>
     <string name="quiz_you_did_not_answer">You did not answer this quiz.</string>
     <string name="quiz_fig_your_score">Your score</string>
@@ -7640,6 +7644,7 @@
     </plurals>
     <string name="messages_sent_at">Sent %1$s</string>
     <string name="messages_received_at">Received %1$s</string>
+    <string name="messages_ticks_meaning">The marks beside your messages: one tick, sent; two ticks, it reached their phone; two coloured ticks, seen. In a committee chat, the number after the ticks is how many have seen it.</string>
     <string name="messages_state_sending">Sending</string>
     <string name="messages_state_sent">Sent</string>
     <string name="messages_state_delivered">Delivered</string>
