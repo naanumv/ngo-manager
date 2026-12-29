@@ -257,8 +257,13 @@ data class Budget(
      */
     val programme: String = "",
     /** Changes to the whole plan after it was first approved, oldest first. */
-    val changes: List<BudgetChange> = emptyList()
+    val changes: List<BudgetChange> = emptyList(),
+    /** Its name in other languages ([OtherNames]), so a Dhivehi report names it in Dhivehi. */
+    val names: Map<String, String> = emptyMap()
 ) {
+    /** Its name in [language], else its main name. */
+    fun nameIn(language: String): String = OtherNames.shown(name, names, language)
+
     /** A line's plan after the moves in and out of it. */
     fun planned(lineId: String): Long = (lines.firstOrNull { it.id == lineId }?.planned ?: 0) +
         moves.filter { it.to == lineId }.sumOf { it.amount } - moves.filter { it.from == lineId }.sumOf { it.amount }
@@ -1629,7 +1634,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         }
 
         fun writeBudget(b: Budget): Map<String, Any?> = mapOf(
-            "name" to b.name, "kind" to b.kind, "from" to b.from, "to" to b.to,
+            "name" to b.name, "names" to OtherNames.write(b.names), "kind" to b.kind, "from" to b.from, "to" to b.to,
             "lines" to b.lines.map { mapOf("id" to it.id, "name" to it.name, "kind" to it.kind, "amount" to it.amount,
                 "count" to it.count, "times" to it.times, "each" to it.each, "unit" to it.unit, "timesUnit" to it.timesUnit) },
             "moves" to b.moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to it.reason, "by" to it.by, "date" to it.date) },
@@ -1656,7 +1661,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 quarters = (d["quarters"] as? List<*>).orEmpty().map { long(it) }.takeIf { it.size == 4 }.orEmpty(),
                 programme = d["programme"] as? String ?: "",
                 changes = maps("changes").map { BudgetChange(text(it, "date"), text(it, "by"), long(it["before"]), long(it["after"]),
-                    text(it, "decision"), text(it, "meeting")) })
+                    text(it, "decision"), text(it, "meeting")) },
+                names = OtherNames.read(d["names"]))
         }
 
         private fun writeRule(r: ApprovalRule) = mapOf("on" to r.on, "from" to r.from, "needed" to r.needed)

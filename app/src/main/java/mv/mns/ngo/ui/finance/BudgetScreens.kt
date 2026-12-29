@@ -370,6 +370,7 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                             prefill: Budget? = null) {
     val seed = start ?: prefill
     var name by rememberSaveable { mutableStateOf(seed?.name.orEmpty()) }
+    var names by remember { mutableStateOf(seed?.names.orEmpty()) }
     var programme by rememberSaveable { mutableStateOf(seed?.programme.orEmpty()) }
     var kind by rememberSaveable { mutableStateOf(seed?.kind ?: Budget.EVENT) }
     var from by rememberSaveable { mutableStateOf(seed?.from?.ifEmpty { null } ?: Conditions.today()) }
@@ -447,7 +448,7 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
             name.isBlank() -> part = PART_ABOUT
             amountValue == null || !quartersOk || overPassed -> part = PART_MONEY
             !linesOk -> part = PART_LINES
-            else -> onSave(Budget(start?.id ?: Budget.newId(), name.trim(), kind, from, to,
+            else -> onSave(Budget(start?.id ?: Budget.newId(), name.trim(), kind, from, to, names = names,
                 lines = if (split) made.filterNotNull() else emptyList(),
                 // Moves belong to lines; a budget planned as one total has none.
                 moves = if (split) start?.moves.orEmpty() else emptyList(),
@@ -552,6 +553,7 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                             TextInput(name, { name = it }, stringResource(R.string.finance_budget_name), kind = InputKind.Words, enabled = !busy,
                                 help = stringResource(R.string.finance_budget_name_help),
                                 error = if (checked && name.isBlank()) stringResource(R.string.finance_error_budget_name) else null)
+                            mv.mns.ngo.ui.OtherNamesInput(names, { names = it }, enabled = !busy)
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         DropDownChoice(stringResource(R.string.finance_budget_kind), listOf(Budget.EVENT to stringResource(R.string.finance_budget_event),

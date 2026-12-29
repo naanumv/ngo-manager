@@ -9,7 +9,12 @@ import mv.mns.ngo.R
 import java.util.UUID
 
 /** A position inside a group (Chair, Secretary, Student representative), with what it can do in the app. */
-data class GroupPosition(val id: String, val name: String, val permissions: List<String> = emptyList()) {
+data class GroupPosition(val id: String, val name: String, val permissions: List<String> = emptyList(),
+                         /** Its name in other languages ([OtherNames]). */
+                         val names: Map<String, String> = emptyMap()) {
+    /** Its name in [language], else its main name. */
+    fun nameIn(language: String): String = OtherNames.shown(name, names, language)
+
     companion object {
         fun newId(): String = "gp" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -202,8 +207,13 @@ data class Group(
      * with its chairs.
      */
     val taskGivers: String = if (allMembers) NoticeAudience.CHAIRS else NoticeAudience.EVERYONE_IN,
-    val taskGiverPlaces: List<String> = emptyList()
+    val taskGiverPlaces: List<String> = emptyList(),
+    /** Its name in other languages ([OtherNames]). */
+    val names: Map<String, String> = emptyMap()
 ) {
+    /** Its name in [language] ([OtherNames]), else its main name. */
+    fun nameIn(language: String): String = OtherNames.shown(name, names, language)
+
     /**
      * The kinds its meetings may be (reviewer, 2026-12-21): as chosen, or by its place: the general assembly ordinary,
      * special and annual general; a main committee ordinary and special; a group under another just "Meeting", so no
@@ -558,10 +568,10 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
 
     internal companion object {
         fun write(g: Group, orgPositions: List<Position>): Map<String, Any?> = mapOf(
-            "name" to g.name, "purpose" to g.purpose, "parent" to g.parent, "ancestors" to g.ancestors,
+            "name" to g.name, "names" to OtherNames.write(g.names), "purpose" to g.purpose, "parent" to g.parent, "ancestors" to g.ancestors,
             "temporary" to g.temporary, "endsOn" to g.endsOn, "closed" to g.closed,
             "permissions" to g.permissions,
-            "positions" to g.positions.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions) },
+            "positions" to g.positions.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions, "names" to OtherNames.write(it.names)) },
             "people" to g.people.map {
                 mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since,
                     "personId" to it.personId)
@@ -632,6 +642,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             return Group(
                 id = id,
                 name = d["name"] as? String ?: "",
+                names = OtherNames.read(d["names"]),
                 purpose = d["purpose"] as? String ?: "",
                 parent = d["parent"] as? String,
                 ancestors = strings(d["ancestors"]),
@@ -640,7 +651,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 closed = d["closed"] == true,
                 permissions = strings(d["permissions"]),
                 positions = maps(d["positions"]).mapNotNull { p ->
-                    (p["id"] as? String)?.let { GroupPosition(it, p["name"] as? String ?: "", strings(p["permissions"])) }
+                    (p["id"] as? String)?.let { GroupPosition(it, p["name"] as? String ?: "", strings(p["permissions"]), OtherNames.read(p["names"])) }
                 },
                 people = maps(d["people"]).mapNotNull { p ->
                     (p["key"] as? String)?.let {

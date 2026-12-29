@@ -24,8 +24,13 @@ data class Position(
      * group's set-up alone decides, and may choose otherwise.
      */
     val chairsMeetings: Boolean = false,
-    val plansMeetings: Boolean = false
+    val plansMeetings: Boolean = false,
+    /** Its name in other languages ([OtherNames]): "ރައީސް" beside "President". */
+    val names: Map<String, String> = emptyMap()
 ) {
+    /** Its name in [language], else its main name. */
+    fun nameIn(language: String): String = OtherNames.shown(name, names, language)
+
     companion object {
         fun newId(): String = "pos" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -45,7 +50,7 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         return (snapshot.get("positions") as? List<Map<String, Any?>>).orEmpty().mapNotNull {
             val id = it["id"] as? String ?: return@mapNotNull null
             Position(id, it["name"] as? String ?: "", (it["permissions"] as? List<*>).orEmpty().filterIsInstance<String>(),
-                it["chairsMeetings"] == true, it["plansMeetings"] == true)
+                it["chairsMeetings"] == true, it["plansMeetings"] == true, OtherNames.read(it["names"]))
         }
     }
 
@@ -84,7 +89,7 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             if (Conflicts.positions(stored, before, expected, versions)) throw AccessConflict()
             tx.set(doc(orgId), mapOf(
                 "positions" to after.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions,
-                    "chairsMeetings" to it.chairsMeetings, "plansMeetings" to it.plansMeetings) },
+                    "chairsMeetings" to it.chairsMeetings, "plansMeetings" to it.plansMeetings, "names" to OtherNames.write(it.names)) },
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))

@@ -138,9 +138,13 @@ object Docx {
             p.append("</w:pPr>")
             words.forEach { r ->
                 p.append("<w:r><w:rPr>")
+                // Thaana in Faruma, Dhivehi's official font, named on the run itself (owner, 2026-12-29) so Word never
+                // falls back to another font for it; rFonts comes first, as Word's order of run settings asks.
+                if (thaana(r.text)) p.append("<w:rFonts w:ascii=\"Faruma\" w:hAnsi=\"Faruma\" w:cs=\"Faruma\"/>")
                 if (r.bold) p.append("<w:b/><w:bCs/>")
                 r.colour?.let { p.append("<w:color w:val=\"$it\"/>") }
                 if (rightToLeft(r.text) || (bidi && !leftToRight(r.text))) p.append("<w:rtl/>")
+                if (thaana(r.text)) p.append("<w:cs/>")
                 p.append("</w:rPr>")
                 if (r.breakBefore) p.append("<w:br/>")
                 p.append("<w:t xml:space=\"preserve\">").append(esc(r.text)).append("</w:t></w:r>")
@@ -155,6 +159,7 @@ object Docx {
     }
 
     private fun rightToLeft(s: String) = s.any { it in '\u0780'..'\u07BF' || it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
+    private fun thaana(s: String) = s.any { it in '\u0780'..'\u07BF' }
     private fun leftToRight(s: String) = s.any { it in 'A'..'Z' || it in 'a'..'z' }
 
     private fun unescape(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")

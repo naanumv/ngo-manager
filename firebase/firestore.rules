@@ -497,7 +497,9 @@ service cloud.firestore {
           return request.resource.data.name is string
             && request.resource.data.name.size() > 0
             && request.resource.data.status in ['active', 'archived']
-            && request.resource.data.get('values', {}) is map;
+            && request.resource.data.get('values', {}) is map
+            // Their name in other languages (owner, 2026-12-29), a few at most.
+            && request.resource.data.get('names', {}) is map && request.resource.data.get('names', {}).size() <= 12;
         }
 
         allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
@@ -1602,7 +1604,7 @@ service cloud.firestore {
                   && request.resource.data.keys().hasOnly(['otherNames', 'mission', 'vision', 'founded', 'registration', 'address', 'contacts',
                        'achievements', 'counts', 'updatedBy', 'updatedAt', 'names', 'shortName'])
                   // Its name in each of the app's languages, and a short name for Home (2026-12-21).
-                  && request.resource.data.get('names', {}) is map && request.resource.data.get('names', {}).keys().hasOnly(['en', 'dv'])
+                  && request.resource.data.get('names', {}) is map && request.resource.data.get('names', {}).size() <= 12
                   && request.resource.data.get('names', {}).get('en', '') is string && request.resource.data.get('names', {}).get('en', '').size() <= 150
                   && request.resource.data.get('names', {}).get('dv', '') is string && request.resource.data.get('names', {}).get('dv', '').size() <= 150
                   && request.resource.data.get('shortName', '') is string && request.resource.data.get('shortName', '').size() <= 20

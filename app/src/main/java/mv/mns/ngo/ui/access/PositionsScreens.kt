@@ -130,6 +130,7 @@ fun PositionEditScreen(
     var chosen by rememberSaveable { mutableStateOf(existing?.permissions.orEmpty()) }
     var chairs by rememberSaveable { mutableStateOf(existing?.chairsMeetings ?: false) }
     var plans by rememberSaveable { mutableStateOf(existing?.plansMeetings ?: false) }
+    var names by remember { mutableStateOf(existing?.names.orEmpty()) }
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     val nameFocus = remember { InputFocus() }
@@ -142,7 +143,7 @@ fun PositionEditScreen(
         }
         if (nameError != null) nameFocus.request()
         // Spaces tidied ("Hingaa  secretary" typed with two), so the name reads cleanly in letters and reports.
-        else onSave(Position(existing?.id ?: Position.newId(), name.trim().replace(Regex("\\s+"), " "), Permission.withIncluded(chosen), chairs, plans))
+        else onSave(Position(existing?.id ?: Position.newId(), name.trim().replace(Regex("\\s+"), " "), Permission.withIncluded(chosen), chairs, plans, names))
     }
 
     val atTop = notice?.text in SAID_AT_TOP
@@ -155,6 +156,7 @@ fun PositionEditScreen(
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.position_name),
                     error = nameError?.let { stringResource(it) }, help = stringResource(R.string.position_name_help),
                     enabled = !busy, focus = nameFocus)
+                mv.mns.ngo.ui.OtherNamesInput(names, { names = it }, enabled = !busy)
             }
         }
         SectionTitle(stringResource(R.string.position_permissions_heading))

@@ -34,8 +34,13 @@ data class Person(
      * report counts joining and leaving by these, never by when a record was typed in or imported.
      */
     val joinedOn: String = "",
-    val leftOn: String = ""
-)
+    val leftOn: String = "",
+    /** Their name in other languages ([OtherNames]), so a Dhivehi report writes it in Thaana. */
+    val names: Map<String, String> = emptyMap()
+) {
+    /** Their name in [language], else the name as recorded. */
+    fun nameIn(language: String): String = OtherNames.shown(name, names, language)
+}
 
 /**
  * One step in a member's membership history. [change] is "joined", "left", "rejoined", "changed",
@@ -114,7 +119,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         leftReason = doc.getString("leftReason"),
         listValues = valuesOf(doc),
         joinedOn = doc.getString("joinedOn").orEmpty(),
-        leftOn = doc.getString("leftOn").orEmpty()
+        leftOn = doc.getString("leftOn").orEmpty(),
+        names = OtherNames.read(doc.get("names"))
     )
 
     /**
@@ -173,7 +179,9 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         joinedOn: String = before?.joinedOn.orEmpty(),
         leftOn: String = before?.leftOn.orEmpty(),
         /** A new member's id when it is chosen beforehand (an approved application keeps its own). */
-        newId: String? = null
+        newId: String? = null,
+        /** Their name in other languages; kept as it was when not given. */
+        names: Map<String, String> = before?.names.orEmpty()
     ): ActionResult = attempt(orgId, actor) {
         val reason = leftReason.takeIf { !current }
         val ref = if (before == null) (newId?.let { people(orgId).document(it) } ?: people(orgId).document()) else people(orgId).document(before.id)
@@ -215,6 +223,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         batch
             .set(ref, mapOf(
                 "name" to name.trim(),
+                "names" to OtherNames.write(names),
                 "status" to if (current) "active" else "archived",
                 "leftReason" to reason,
                 "joinedOn" to joinedOn,

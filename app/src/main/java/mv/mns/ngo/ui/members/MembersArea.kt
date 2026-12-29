@@ -556,6 +556,7 @@ fun MembersArea(
             // The built-in dates: a new member joins today unless changed; leaving is today when first marked as former.
             val today = mv.mns.ngo.data.Conditions.today()
             var joinedOn by remember(shown) { mutableStateOf(shown.person?.joinedOn ?: today) }
+            var names by remember(shown) { mutableStateOf(shown.person?.names.orEmpty()) }
             var leftOn by remember(shown) { mutableStateOf(shown.person?.leftOn?.ifEmpty { null } ?: today) }
             MemberEditScreen(
                 form = form,
@@ -575,20 +576,21 @@ fun MembersArea(
                         val newId = source.newId(orgId)
                         addChecked(name, answers, newId, R.string.member_added,
                             { source.save(orgId, form, null, beforeAnswers, name, current, answers, everyone, actor, leftReason,
-                                joinedOn = joinedOn, leftOn = if (current) "" else leftOn, newId = newId) }) { place = Place.List }
+                                joinedOn = joinedOn, leftOn = if (current) "" else leftOn, newId = newId, names = names) }) { place = Place.List }
                     }
                     else run(
                         R.string.access_saved,
                         { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor, leftReason,
-                            joinedOn = joinedOn, leftOn = if (current) "" else leftOn) }
+                            joinedOn = joinedOn, leftOn = if (current) "" else leftOn, names = names) }
                     ) {
                         place = Place.Details(shown.person.copy(name = name.trim(), current = current, leftReason = leftReason.takeIf { !current },
-                            joinedOn = joinedOn, leftOn = if (current) "" else leftOn))
+                            joinedOn = joinedOn, leftOn = if (current) "" else leftOn, names = mv.mns.ngo.data.OtherNames.write(names)))
                     }
                 },
                 onCancel = back,
                 joinedOn = joinedOn, leftOn = leftOn,
-                onDates = { j, l -> joinedOn = j; leftOn = l }
+                onDates = { j, l -> joinedOn = j; leftOn = l },
+                names = names, onNames = { names = it }
             )
             SameInGroupsAsked()
         }

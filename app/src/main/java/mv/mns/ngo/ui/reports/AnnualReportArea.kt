@@ -378,9 +378,10 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             }
             // The report is written in the app's language, so its title takes the organisation's name in that language
             // when the profile has one (owner's 2026 report: a Dhivehi report titled with the English name).
-            val shownName by androidx.compose.runtime.produceState(membership.name.orEmpty(), orgId) {
+            val titleLanguage = LocalReportLanguage.current.ifEmpty { mv.mns.ngo.Languages.current() }
+            val shownName by androidx.compose.runtime.produceState(membership.name.orEmpty(), orgId, titleLanguage) {
                 runCatching { mv.mns.ngo.data.OrgProfileSource().watch(orgId).first().getOrNull() }.getOrNull()
-                    ?.nameIn(mv.mns.ngo.Languages.current())?.let { value = it }
+                    ?.nameIn(titleLanguage)?.let { value = it }
             }
             ReadPage(r, shownName, mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
                 standing = mv.mns.ngo.data.ReportStanding.of(r, approvedOn), onBack = { go(Place.Report(r.year)) })
@@ -1152,7 +1153,7 @@ private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.Sec
         d.entries == null || d.settings == null -> Filled.Loading
         // The year's statement as tables, worked out from the approved entries (totals always add up).
         else -> Filled.Ready(statementLines(mv.mns.ngo.data.YearStatements.of(year, d.settings.accounts, d.entries, d.budgets.orEmpty(),
-            choices.groupBy.ifEmpty { mv.mns.ngo.data.SectionChoices.BY_BUDGET }), choices))
+            choices.groupBy.ifEmpty { mv.mns.ngo.data.SectionChoices.BY_BUDGET }, reportTag()), choices))
     }
     ReportKind.PLANS -> when {
         !membership.can(Permission.ViewFinance.id) -> Filled.NotAllowed(R.string.perm_finance_view_title)
@@ -1228,6 +1229,7 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
         val people = mv.mns.ngo.data.ReportPeopleSource()
         // Office holders are readable by everyone in the organisation; a failure only leaves them out.
         suspend fun holders() = runCatching { people.officeHolders(orgId) }.getOrNull()
+        val lang = context.resources.configuration.locales[0].language
         cache[key] = runCatching {
             when (s.kind) {
                 ReportKind.MEETINGS -> {
@@ -1237,7 +1239,8 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
                 // Office holders of the organisation belong to the section about all committees only.
                 ReportKind.COMMITTEE -> {
                     val positions = runCatching { mv.mns.ngo.data.PositionsSource().watchList(orgId).first().getOrThrow() }.getOrDefault(emptyList())
-                    SectionRead.Committee(mv.mns.ngo.data.CommitteeYears.of(year, source.groups(orgId), holders(), positions, s.group))
+                    SectionRead.Committee(mv.mns.ngo.data.CommitteeYears.of(year, source.groups(orgId), holders(), positions, s.group,
+                        lang, people.register(orgId)))
                 }
                 ReportKind.MEMBERS -> SectionRead.Members(people.changes(orgId, year))
                 // Each class's days read on their own: one that cannot be read leaves only its days out.
@@ -1249,8 +1252,13 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
                 }
                 ReportKind.APPROVAL -> {
                     val positions = runCatching { mv.mns.ngo.data.PositionsSource().watchList(orgId).first().getOrThrow() }.getOrDefault(emptyList())
+                    // Who signs, named in the report's language where a name in it is given (owner, 2026-12-29).
+                    val register = people.register(orgId)
+                    val named = holders()?.let { h -> h.copy(now = h.now.map { o -> o.copy(
+                        position = positions.firstOrNull { it.id == o.positionId }?.nameIn(lang) ?: o.position,
+                        name = o.memberId?.let { register[it] }?.nameIn(lang) ?: o.name) }) }
                     SectionRead.Approval((source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString()))
-                        .flatMap { it.meetings }, holders(), positions.map { it.id })
+                        .flatMap { it.meetings }, named, positions.map { it.id })
                 }
                 else -> SectionRead.Nothing
             }
@@ -1286,7 +1294,8 @@ internal fun meetingLines(context: android.content.Context, years: List<mv.mns.n
     reportMeetings(context, years).flatMap { (group, all) ->
         val chosen = all.filter { it.key !in c.leftOut }
         buildList {
-            add(context.resources.getQuantityString(R.plurals.reports_fill_group_meetings, chosen.size, group.name, chosen.size))
+            add(context.resources.getQuantityString(R.plurals.reports_fill_group_meetings, chosen.size,
+                group.nameIn(context.resources.configuration.locales[0].language), chosen.size))
             chosen.forEachIndexed { i, m ->
                 val decisions = m.decisions.filter { it.first !in c.leftOut }.map { it.second }
                 add("")
@@ -1377,16 +1386,18 @@ internal fun memberLines(context: android.content.Context, all: mv.mns.ngo.data.
     fun heading(text: String, empty: Boolean) = if (empty) text.trimEnd(':') + "." else text
     val number = context.getString(R.string.reports_fill_member_number)
     val name = context.getString(R.string.reports_fill_name)
+    // Names as given in the report's language (owner, 2026-12-29), else as recorded.
+    val lang = context.resources.configuration.locales[0].language
     add(heading(context.resources.getQuantityString(R.plurals.reports_fill_joined, joined.size, joined.size), joined.isEmpty()))
-    if (joined.any { it.number.isNotEmpty() }) { add("$number | $name"); joined.forEach { add("${it.number} | ${it.name}") } }
-    else joined.forEach { add("• ${it.name}") }
+    if (joined.any { it.number.isNotEmpty() }) { add("$number | $name"); joined.forEach { add("${it.number} | ${it.nameIn(lang)}") } }
+    else joined.forEach { add("• ${it.nameIn(lang)}") }
     add("")
     add(heading(context.resources.getQuantityString(R.plurals.reports_fill_left, left.size, left.size), left.isEmpty()))
     fun why(m: mv.mns.ngo.data.ReportMember) = m.reason?.takeIf { it.isNotBlank() }?.let { reasonWords(context, it) }.orEmpty()
     if (left.any { it.number.isNotEmpty() }) {
         add("$number | $name | ${context.getString(R.string.reports_fill_reason)}")
-        left.forEach { add("${it.number} | ${it.name} | ${why(it)}") }
-    } else left.forEach { add("• " + if (why(it).isEmpty()) it.name else "${it.name} (${why(it)})") }
+        left.forEach { add("${it.number} | ${it.nameIn(lang)} | ${why(it)}") }
+    } else left.forEach { add("• " + if (why(it).isEmpty()) it.nameIn(lang) else "${it.nameIn(lang)} (${why(it)})") }
     add("")
     add(context.resources.getQuantityString(R.plurals.reports_fill_members_now, all.now, all.now))
 }
@@ -1546,13 +1557,14 @@ private fun planLines(plans: List<Budget>, currency: String, byProgramme: Boolea
     fun money(v: Long) = if (v == 0L) "" else "${Money.shown(v)} $currency".trim()
     fun quarter(b: Budget, q: Int) = b.quarters.getOrNull(q) ?: 0L
     val groups = plans.sortedBy { it.from }.groupBy { if (byProgramme) it.programme.trim() else "" }.toList().sortedBy { it.first.isBlank() }
+    val lang = reportTag()
     return buildList {
         add(proposed)
         add("")
         add(head.joinToString(" | "))
         groups.forEach { (programme, list) ->
             if (groups.size > 1 || programme.isNotBlank()) add("${programme.ifBlank { otherPlans }} | ")
-            list.forEach { b -> add((listOf(b.name) + (0..3).map { money(quarter(b, it)) } + money(b.total)).joinToString(" | ")) }
+            list.forEach { b -> add((listOf(b.nameIn(lang)) + (0..3).map { money(quarter(b, it)) } + money(b.total)).joinToString(" | ")) }
         }
         add((listOf(head[5]) + (0..3).map { q -> money(plans.sumOf { quarter(it, q) }) } + money(plans.sumOf { it.total })).joinToString(" | "))
     }
@@ -1648,3 +1660,7 @@ private fun ParagraphsPage(title: String, text: String, canEdit: Boolean, busy: 
     }
     ClassicPage(top = { ReportHeading(title) }, rows = rows, focusId = lastEdited?.let { "p$it" })
 }
+
+/** The language the report's words are being made in (the one [inReportLanguage] chose), for names given in it. */
+@Composable
+private fun reportTag(): String = LocalContext.current.resources.configuration.locales[0].language

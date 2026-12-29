@@ -487,6 +487,9 @@ fun MemberEditScreen(
     joinedOn: String = "",
     leftOn: String = "",
     onDates: ((joinedOn: String, leftOn: String) -> Unit)? = null,
+    /** Their name in other languages, kept by the caller with the rest (null: not asked, as in a member's own changes). */
+    names: Map<String, String> = emptyMap(),
+    onNames: ((Map<String, String>) -> Unit)? = null,
     /** A new member's name to start from (an application being approved). */
     startName: String = "",
     /** The heading and the add button's words, when not the usual ones (approving an application). */
@@ -583,6 +586,7 @@ fun MemberEditScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
                     kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
+                onNames?.let { mv.mns.ngo.ui.OtherNamesInput(names, it, enabled = !busy) }
             }
         }
         if (onDates != null) {

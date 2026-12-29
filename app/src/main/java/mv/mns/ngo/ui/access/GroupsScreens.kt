@@ -328,6 +328,7 @@ fun GroupPage(
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             TextInput(draft.name, { draft = draft.copy(name = it); nameError = null }, stringResource(R.string.group_name),
                                 error = nameError?.let { stringResource(it) }, help = stringResource(R.string.group_name_help), enabled = edit, focus = nameFocus)
+                            mv.mns.ngo.ui.OtherNamesInput(draft.names, { draft = draft.copy(names = it) }, enabled = edit)
                             TextInput(draft.purpose, { draft = draft.copy(purpose = it) }, stringResource(R.string.group_description),
                                 kind = InputKind.Lines, help = stringResource(R.string.group_description_help), enabled = edit)
                         }
@@ -1099,6 +1100,7 @@ private fun GroupPositionPage(
     onCancel: () -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(position.name) }
+    var names by remember { mutableStateOf(position.names) }
     var chosen by rememberSaveable { mutableStateOf(position.permissions) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     val focus = remember { InputFocus() }
@@ -1109,6 +1111,7 @@ private fun GroupPositionPage(
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.position_name),
                     error = nameError?.let { stringResource(it) }, help = stringResource(R.string.group_position_name_help),
                     focus = focus)
+                mv.mns.ngo.ui.OtherNamesInput(names, { names = it })
             }
         }
         SectionTitle(stringResource(R.string.position_permissions_heading))
@@ -1119,7 +1122,7 @@ private fun GroupPositionPage(
                 others.any { it.name.trim().equals(name.trim(), ignoreCase = true) } -> R.string.error_position_exists
                 else -> null
             }
-            if (nameError != null) focus.request() else onSave(position.copy(name = name.trim().replace(Regex("\\s+"), " "), permissions = Permission.withIncluded(chosen)))
+            if (nameError != null) focus.request() else onSave(position.copy(name = name.trim().replace(Regex("\\s+"), " "), names = names, permissions = Permission.withIncluded(chosen)))
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_done)) }
         if (position.name.isNotBlank()) {
             OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

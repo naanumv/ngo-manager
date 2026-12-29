@@ -36,14 +36,16 @@ object YearStatements {
      * kind ([SectionChoices.BY_KIND]: each kind's title is the kind, its rows what it was spent for).
      */
     fun of(year: String, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>,
-           spendBy: String = SectionChoices.BY_BUDGET): List<YearStatement> =
+           spendBy: String = SectionChoices.BY_BUDGET,
+           /** The report's language: budgets named in it where a name in it is given. */
+           language: String = ""): List<YearStatement> =
         accounts.groupBy { it.currency }.map { (currency, group) ->
             val ids = group.map { it.id }.toSet()
             val mine = entries.filter { it.account in ids || it.toAccount in ids }
             val r = FinanceMath.yearReport(year, group, mine)
             val inYear = mine.filter { it.status == FinanceEntry.APPROVED && it.account in ids && it.date >= "$year-01-01" && it.date <= "$year-12-31" }
             fun lines(vararg types: String) = inYear.filter { it.type in types }.flatMap { e -> e.lines.map { e to it } }
-            val budgetName = budgets.associate { it.id to it.name }
+            val budgetName = budgets.associate { it.id to it.nameIn(language) }
             val budgetProgramme = budgets.associate { it.id to it.programme.trim() }
             fun forWhat(l: EntryLine) = budgetName[l.budget] ?: l.reportedFor
             val income = lines(FinanceEntry.IN).groupBy { it.second.kind }.map { (kind, found) ->
