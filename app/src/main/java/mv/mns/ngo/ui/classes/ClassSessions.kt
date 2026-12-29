@@ -220,6 +220,9 @@ internal fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Clas
             excused = excused + e.key; away = away - e.key
             if (reasons[e.key].isNullOrBlank()) reasons = reasons + (e.key to e.reason)
         }
+        // Teachers whose request for the day was accepted start on leave, for those who mark the teachers here.
+        accepted.filter { it.teacher && it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED && it.date == date && teacherMarks[it.key] == null }
+            .forEach { e -> teacherMarks = teacherMarks + (e.key to ClassAttendanceImport.EXCUSED) }
     }
     var confirming by rememberSaveable { mutableStateOf(false) }
     // A day from the timetable starts on its students; another day starts on its date and topic.
