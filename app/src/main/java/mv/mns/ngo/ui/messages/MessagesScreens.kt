@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.foundation.layout.Spacer
@@ -63,7 +64,6 @@ import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
-import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -206,9 +206,10 @@ internal fun ChatPage(
     }
     val today = stringResource(R.string.messages_today)
     val yesterday = stringResource(R.string.messages_yesterday)
-    // As messaging apps are laid out (reviewer, 2026-12-29: not a long form): the way back at the top, as on the chats
-    // list, then whose chat it is; the box with its send button at the bottom, side by side.
-    Page(top = {
+    // As messaging apps are laid out (reviewer, 2026-12-29 and 30): the way back at the top, as on the chats list, then
+    // whose chat it is; the messages scrolling on their own, newest at the bottom; the box with its round send button
+    // kept at the bottom of the screen (right above the keyboard when it is open), never partway up under the messages.
+    val top: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.padding(horizontal = 4.dp)) {
             TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_action_back), contentDescription = null, modifier = Modifier.size(22.dp))
@@ -218,38 +219,61 @@ internal fun ChatPage(
             Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-    }) {
-        notice?.let { StatusText(it.spoken(), it.isError) }
-        if (messages.isEmpty()) Text(stringResource(R.string.messages_chat_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        var lastDay = ""
-        messages.forEach { m ->
-            // Each day marked once, as chats do: Today, Yesterday, or its date.
-            val day = dayOf(m.at)
-            if (day.isNotEmpty() && day != lastDay) {
-                lastDay = day
-                Text(daySaid(m.at, today, yesterday), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), textAlign = TextAlign.Center)
+    }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Opened at the newest; a message arriving moves the list to it only when the newest was already in view, so
+    // reading back through older messages is never interrupted.
+    LaunchedEffect(messages.size) {
+        val lastShown = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        val total = list.layoutInfo.totalItemsCount
+        if (messages.isNotEmpty() && (total == 0 || lastShown >= total - 3)) list.scrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1))
+    }
+    mv.mns.ngo.ui.PageFrame(top) { modifier ->
+        Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth(), state = list,
+                verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)) {
+                notice?.let { n -> item("notice") { StatusText(n.spoken(), n.isError) } }
+                if (messages.isEmpty()) item("empty") {
+                    Text(stringResource(R.string.messages_chat_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                var lastDay = ""
+                messages.forEach { m ->
+                    // Each day marked once, as chats do: Today, Yesterday, or its date.
+                    val day = dayOf(m.at)
+                    if (day.isNotEmpty() && day != lastDay) {
+                        lastDay = day
+                        item("day-$day") {
+                            Text(daySaid(m.at, today, yesterday), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), textAlign = TextAlign.Center)
+                        }
+                    }
+                    item(m.id) {
+                        Bubble(m, m.by == me, if (m.by == me) youWord else m.byName.ifBlank { m.by }, group,
+                            if (m.by == me) stateOf(m) else null, if (m.by == me) seenBy(m)?.size else null,
+                            focus = backTo == m.id, turn = turn) { chosen = m }
+                    }
+                }
             }
-            Bubble(m, m.by == me, if (m.by == me) youWord else m.byName.ifBlank { m.by }, group,
-                if (m.by == me) stateOf(m) else null, if (m.by == me) seenBy(m)?.size else null,
-                focus = backTo == m.id, turn = turn) { chosen = m }
-        }
-        replyTo?.let { r ->
-            // What the next message answers, said before the box; and a way to leave it.
-            Text(stringResource(R.string.messages_replying, r.byName.ifBlank { r.by }, r.text), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
-            TextButton(onClick = { replyTo = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.messages_cancel_reply)) }
-        }
-        // A message that could not go stays in the box, said so beside it (reviewer, 2026-12-28: a failed send and a way to retry).
-        if (notice?.isError == true && text.isNotBlank()) StatusText(stringResource(R.string.messages_not_sent), isError = true)
-        val send = { val t = text.trim(); if (t.isNotEmpty()) onSend(t, replyTo) { text = ""; replyTo = null } }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                TextInput(text, { text = it.take(MessageRules.MOST_TEXT) }, stringResource(R.string.messages_box), kind = InputKind.Lines, focus = boxFocus)
-            }
-            // Round, beside the box, as messaging apps have it; named "Send" for screen readers, greyed until there is text.
-            FilledIconButton(onClick = send, enabled = !busy && text.isNotBlank(), modifier = Modifier.padding(bottom = 4.dp).size(56.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.messages_send))
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                replyTo?.let { r ->
+                    // What the next message answers, said before the box; and a way to leave it.
+                    Text(stringResource(R.string.messages_replying, r.byName.ifBlank { r.by }, r.text), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+                    TextButton(onClick = { replyTo = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.messages_cancel_reply)) }
+                }
+                // A message that could not go stays in the box, said so beside it (reviewer, 2026-12-28: a failed send and a way to retry).
+                if (notice?.isError == true && text.isNotBlank()) StatusText(stringResource(R.string.messages_not_sent), isError = true)
+                val send = { val t = text.trim(); if (t.isNotEmpty()) onSend(t, replyTo) { text = ""; replyTo = null } }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // A long message grows the box up to a few lines, then scrolls inside it, so the list keeps its room.
+                    Box(Modifier.weight(1f).heightIn(max = 220.dp)) {
+                        TextInput(text, { text = it.take(MessageRules.MOST_TEXT) }, stringResource(R.string.messages_box), kind = InputKind.Lines, focus = boxFocus)
+                    }
+                    // Round, beside the box, as messaging apps have it; named "Send" for screen readers, greyed until there is text.
+                    FilledIconButton(onClick = send, enabled = !busy && text.isNotBlank(), modifier = Modifier.padding(bottom = 4.dp).size(56.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.messages_send))
+                    }
+                }
             }
         }
     }

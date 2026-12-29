@@ -369,6 +369,11 @@ class ScreenshotsTest {
             returnTo = null, onOpen = {}, onNew = {}, onSettings = {}, onBack = {}) } }
         shot("67 Messages")
     }
+    @Test fun n08b_messages_none() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.messages.MessagesListPage(emptyList(), "me@x.mv", canStart = true, managesOrg = true, notice = null,
+            returnTo = null, onOpen = {}, onNew = {}, onSettings = {}, onBack = {}) } }
+        shot("67b Messages, none yet")
+    }
     @Test fun n09_chat() {
         val now = java.util.Date()
         val msgs = listOf(mv.mns.ngo.data.ChatMessage("1", "a@x.mv", "Aminath", "Salaam everyone. The camp is on Friday, call 7654321 for transport.", now),

@@ -665,7 +665,8 @@ fun FinanceArea(
                 suggestions = if (canBudget) suggestions.size else 0,
                 nextYear = nextYear,
                 onSuggestions = { returnTo = "suggestions"; go(Place.Suggestions) },
-                onExport = if (!canBudget) null else ({
+                // Those who plan budgets or may take finance out (owner, 2026-12-30: recording finance, he found no export).
+                onExport = if (!canBudget && !canExport) null else ({
                     busy = true
                     notice = null
                     scope.launch {

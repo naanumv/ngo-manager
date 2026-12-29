@@ -1241,11 +1241,14 @@ private class RowsAdapter : BaseAdapter() {
         val row = rows[position]
         val first = position == 0 || !together(rows[position - 1], row)
         val last = position == rows.lastIndex || !together(row, rows[position + 1])
-        // A highlight's own soft colour and edge (in high contrast, the page's colour and a stronger edge).
+        // A highlight's own soft colour and edge (in high contrast, the page's colour and a stronger edge). Waiting and
+        // nothing-yet are states, not warnings (reviewer, 2026-12-30: an empty chats list looked like a problem in amber):
+        // a plain card of their own, their sign and words saying it.
         val (fill, edge) = (row as? ClassicRow.Line)?.takeIf { isHighlight(it) }?.let { l -> when {
             l.error -> look.errorBack to look.onErrorBack
             l.tone == ClassicRow.GOOD -> look.goodBack to look.good
-            else -> look.warnBack to look.warn
+            l.tone == ClassicRow.WARN -> look.warnBack to look.warn
+            else -> look.card to null
         } } ?: (look.card to null)
         val side = (12 * d).toInt()
         val gapTop = if (first) (6 * d).toInt() else 0
