@@ -353,7 +353,7 @@
     <string name="letter_saved">Letter saved. It opens in Word and Google Docs.</string>
     <string name="letter_ref">No. %1$s</string>
     <string name="letter_date">Date: %1$s</string>
-    <string name="letter_file_name">Letter %2$s for %1$s.doc</string>
+    <string name="letter_file_name">Letter %2$s for %1$s.docx</string>
     <plurals name="letters_issued">
         <item quantity="one">Letters issued (%d)</item>
         <item quantity="other">Letters issued (%d)</item>
@@ -2010,7 +2010,7 @@
     <string name="report_save">Save as a document</string>
     <string name="report_copied">Report copied. Paste it where you need it.</string>
     <string name="report_saved">Report saved. It opens in Word and Google Docs.</string>
-    <string name="report_file_name">%1$s activities report.doc</string>
+    <string name="report_file_name">%1$s activities report.docx</string>
     <plurals name="member_activities">
         <item quantity="one">Activities taken part in (%d)</item>
         <item quantity="other">Activities taken part in (%d)</item>
@@ -2620,6 +2620,9 @@
     <string name="reports_in_progress">Being written</string>
     <string name="reports_sections">Sections</string>
     <!-- A report written in Word brought in, section by section (owner, 2026-12-29). -->
+    <string name="reports_adopt">Use the organisation\'s format for this report</string>
+    <string name="reports_adopt_help">This report was started with other sections. Its sections become the organisation\'s, in its order and with its names. What is already written is kept: each section\'s words go to the section with the same name or the same kind, and a section with words that fits none stays at the end.</string>
+    <string name="reports_adopted">This report now uses the organisation\'s format. What was written is kept.</string>
     <string name="reports_import_heading">Bring in a report written in Word</string>
     <string name="reports_import_how">Choose the Word file. Each heading that names a section of this report starts that section, and the words under it go in. You will see what was found before anything is saved.</string>
     <string name="reports_import_unreadable">This file could not be read. Choose a Word file (.docx).</string>
@@ -6920,6 +6923,7 @@
     <string name="group_meeting_kinds">Kinds of meeting</string>
     <string name="group_meeting_kinds_help">With one kind, the question is not asked when a meeting is set up.</string>
     <string name="reports_meetings_whose">Whose meetings</string>
+    <string name="reports_meetings_assembly">The general assembly\'s meetings (general meetings)</string>
     <string name="reports_meetings_main">Main committees only</string>
     <string name="reports_meetings_all">All groups</string>
     <string name="reports_meetings_chosen">Chosen groups</string>

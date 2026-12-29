@@ -4,6 +4,7 @@ import mv.mns.ngo.data.ReportImport
 import mv.mns.ngo.data.ReportSection
 import mv.mns.ngo.ui.home.SharedContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -37,5 +38,32 @@ class ReportImportTest {
             ZipOutputStream(out).use { z -> z.putNextEntry(ZipEntry("word/document.xml")); z.write(xml.toByteArray()); z.closeEntry() }
         }.toByteArray()
         assertEquals(listOf("Activities of the year" to true, "Camps & walks." to false), SharedContent.docxParagraphs(bytes))
+    }
+
+    /** The 2026 report started with 9 sections, brought to the ministry's 12 without losing a word (owner, 2026-12-29). */
+    @Test
+    fun aReportTakesTheFormatAndKeepsEveryWord() {
+        val old = listOf(ReportSection("o1", "About the organisation", mv.mns.ngo.data.ReportKind.ORGANISATION),
+            ReportSection("o3", "Our work this year", mv.mns.ngo.data.ReportKind.ACTIVITIES),
+            ReportSection("o7", "Finance", mv.mns.ngo.data.ReportKind.FINANCE),
+            ReportSection("o2", "A message from the president"), ReportSection("ox", "Thanks"))
+        val format = listOf(ReportSection("f1", "About the association", mv.mns.ngo.data.ReportKind.ORGANISATION),
+            ReportSection("f3", "Statement by a leader"), ReportSection("f7", "What was done", mv.mns.ngo.data.ReportKind.ACTIVITIES),
+            ReportSection("f10", "Finance details", mv.mns.ngo.data.ReportKind.FINANCE))
+        val texts = mapOf("o3" to "Camps", "o7" to "Money", "ox" to "To our volunteers")
+        val now = mv.mns.ngo.data.ReportFormat.adopted(old, format, texts)
+        // The format's names and order; the old ids kept where the kind matches, so words, choices and "done" stay.
+        assertEquals(listOf("About the association", "Statement by a leader", "What was done", "Finance details", "Thanks"), now.map { it.title })
+        assertEquals(listOf("o1", "o3", "o7"), listOf(now[0].id, now[2].id, now[3].id))
+        // An empty old section that fits nothing goes; one with words stays at the end.
+        assertTrue(now.none { it.id == "o2" })
+    }
+
+    /** Main committees leave out the general assembly, whose meetings are the general meetings. */
+    @Test
+    fun generalMeetingsAreTheAssemblysAndMainCommitteesLeaveItOut() {
+        val groups = listOf(mv.mns.ngo.data.Group("ex", "Executive committee"), mv.mns.ngo.data.Group("ga", "General Assembly", allMembers = true))
+        assertEquals(setOf("ex"), ReportSection("s", "Meetings", mv.mns.ngo.data.ReportKind.MEETINGS, scope = ReportSection.MAIN).meetingGroups(groups))
+        assertEquals(setOf("ga"), ReportSection("s", "General meetings", mv.mns.ngo.data.ReportKind.MEETINGS, scope = ReportSection.ASSEMBLY).meetingGroups(groups))
     }
 }

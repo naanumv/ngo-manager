@@ -392,6 +392,17 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 onPaste = { go(Place.Paste(shown.year)) },
                 onSaveStarter = { saveSections(null, orgFormat.sections) {} },
                 onDesign = if (shown.year == null) ({ go(Place.Design) }) else null,
+                onAdopt = shown.year?.let { year -> list.firstOrNull { it.year == year } }
+                    ?.takeIf { r -> format != null && r.sections.map { it.title to it.kind } != orgFormat.sections.map { it.title to it.kind } }
+                    ?.let { r -> {
+                        val sections = ReportFormat.adopted(r.sections, orgFormat.sections, r.texts)
+                        // The format's language comes with it when the report has none of its own yet.
+                        run(R.string.reports_adopted, {
+                            val saved = source.saveSections(orgId, r.year, sections, actor)
+                            if (saved is ActionResult.Done && r.language.isBlank() && orgFormat.language.isNotBlank())
+                                source.saveLanguage(orgId, r.year, orgFormat.language, actor) else saved
+                        }) { returnTo = null }
+                    } },
                 onBack = back)
         }
         is Place.Design -> {
@@ -466,7 +477,7 @@ private fun starterFormat(language: String): ReportFormat = inReportLanguage(lan
         ReportKind.PLANS to R.string.reports_ministry_11,
         ReportKind.APPROVAL to R.string.reports_ministry_12
     ).mapIndexed { i, (kind, title) ->
-        ReportSection("starter$i", stringResource(title), kind, scope = if (i == 3) ReportSection.MAIN else "")
+        ReportSection("starter$i", stringResource(title), kind, scope = when (i) { 3 -> ReportSection.MAIN; 7 -> ReportSection.ASSEMBLY; else -> "" })
     }, language)
 }
 
@@ -787,10 +798,10 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
         (if (draft && s.id !in r.done) "$heading (${words.notFinished})" else heading) to r.text(s.id).ifBlank { words.notWritten }
     }
     var status by remember { mutableStateOf<Int?>(null) }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mv.mns.ngo.ui.home.SharedContent.DOCX)) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         status = runCatching {
-            context.contentResolver.openOutputStream(uri)!!.use { it.write(reportDocument(title, parts, marker).toByteArray(Charsets.UTF_8)) }
+            context.contentResolver.openOutputStream(uri)!!.use { it.write(mv.mns.ngo.data.Docx.fromHtml(reportDocument(title, parts, marker))) }
         }.fold({ R.string.reports_saved }, { R.string.export_failed })
     }
     // The official document (owner, 2026-12-20): cover, contents with pages, each section on its own pages, numbered.
@@ -813,7 +824,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
             ClassicRow.Action("share-pdf", stringResource(if (draft) R.string.reports_share_draft_pdf else R.string.reports_share_pdf)) {
                 pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
             },
-            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.doc") }),
+            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.docx") }),
         backLabel = stringResource(R.string.reports_back_to_report))
     status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }
 }
@@ -823,6 +834,7 @@ internal fun spokenLine(line: String): String =
     if (TABLE.containsMatchIn(line)) line.split(TABLE).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ") else line
 
 /** Parts of a table row: " | " between them (typed or filled by the app). */
+private val GROUP = Regex("^[0-9]+[.)]\\s+\\S.*")
 private val TABLE = Regex("\\s\\|\\s?|\\s?\\|\\s")
 
 /**
@@ -838,7 +850,7 @@ internal fun reportDocument(title: String, parts: List<Pair<String, String>>, dr
     val rtl = all.any { it in '\u0780'..'\u07BF' || it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
     val font = if (rtl) "Faruma, 'MV Boli', Arial" else "Calibri, Arial"
     val style = "body{font-family:$font;font-size:12pt}h1{text-align:center;text-decoration:underline;font-size:16pt}" +
-        "h2{text-decoration:underline;font-size:14pt}h3{font-size:12pt;margin-bottom:2pt}" +
+        "h2{text-decoration:underline;font-size:14pt}h3{font-size:13pt;margin-bottom:2pt}h4{font-size:12pt;margin-bottom:2pt}" +
         "table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4pt;vertical-align:top}"
     return "<html${if (rtl) " dir=\"rtl\"" else ""}><head><meta charset=\"utf-8\"><title>${esc(title)}</title><style>$style</style></head>" +
         "<body${if (rtl) " dir=\"rtl\"" else ""}><h1>${esc(title)}</h1>" +
@@ -875,13 +887,18 @@ private fun blocks(words: String): String {
         }
         paragraph.clear(); items.clear(); rows.clear()
     }
-    words.lines().forEach { raw ->
-        val line = raw.trim()
+    val all = words.lines().map { it.trim() }
+    all.forEachIndexed { i, line ->
+        // A line on its own between empty lines (owner's 2026 report: "1. Laws, policies and national plans").
+        val alone = (i == 0 || all[i - 1].isEmpty()) && (i == all.lastIndex || all[i + 1].isEmpty())
         when {
             line.isEmpty() -> flush()
             TABLE.containsMatchIn(line) -> { if (rows.isEmpty()) flush(); rows += line.split(TABLE).map { it.trim() } }
             line.startsWith("•") || line.startsWith("- ") -> { if (items.isEmpty()) flush(); items += line.removePrefix("•").removePrefix("- ").trim() }
-            line.endsWith(":") && line.length <= 80 -> { flush(); out.append("<h3>").append(esc(line)).append("</h3>") }
+            // A numbered group's name standing alone is a heading over the smaller ones under it, so the parts of a long
+            // section are found by heading in Word, as in the ministry's reports.
+            alone && GROUP.matches(line) && line.length <= 160 && !line.endsWith(".") -> { flush(); out.append("<h3>").append(esc(line)).append("</h3>") }
+            line.endsWith(":") && (line.length <= 80 || (alone && line.length <= 160)) -> { flush(); out.append("<h4>").append(esc(line)).append("</h4>") }
             else -> { if (paragraph.isEmpty()) flush(); paragraph += line }
         }
     }
@@ -893,7 +910,9 @@ private fun blocks(words: String): String {
 @Composable
 private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Boolean, busy: Boolean, notice: Notice?, returnTo: String?,
                        onSection: (String?) -> Unit, onMove: (String, Int) -> Unit, onPaste: () -> Unit, onSaveStarter: () -> Unit,
-                       onDesign: (() -> Unit)? = null, onBack: () -> Unit, language: String = "", onLanguage: (String) -> Unit = {}) {
+                       onDesign: (() -> Unit)? = null, onBack: () -> Unit, language: String = "", onLanguage: (String) -> Unit = {},
+                       /** A year's report whose sections differ from the organisation's format: bring them to it. */
+                       onAdopt: (() -> Unit)? = null) {
     val change = stringResource(R.string.access_change)
     val rows = buildList {
         when {
@@ -909,6 +928,10 @@ private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Bool
             add(ClassicRow.Action("use-starter", stringResource(R.string.reports_format_use_starter), ClassicRow.FILLED, enabled = !busy, onClick = onSaveStarter))
         } else {
             add(ClassicRow.Action("add", stringResource(R.string.reports_format_add), ClassicRow.FILLED, enabled = !busy) { onSection(null) })
+        }
+        onAdopt?.let {
+            add(ClassicRow.Line("adopt-help", stringResource(R.string.reports_adopt_help)))
+            add(ClassicRow.Action("adopt", stringResource(R.string.reports_adopt), ClassicRow.FILLED, enabled = !busy, onClick = it))
         }
         add(ClassicRow.Action("paste", stringResource(R.string.reports_format_paste), enabled = !busy, onClick = onPaste))
         onDesign?.let { add(ClassicRow.Action("design", stringResource(R.string.reports_design), enabled = !busy, onClick = it)) }
@@ -964,6 +987,7 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
             if (kind == ReportKind.MEETINGS) {
                 DropDownChoice(stringResource(R.string.reports_meetings_whose), listOf(
                     ReportSection.MAIN to stringResource(R.string.reports_meetings_main),
+                    ReportSection.ASSEMBLY to stringResource(R.string.reports_meetings_assembly),
                     ReportSection.ALL to stringResource(R.string.reports_meetings_all),
                     ReportSection.CHOSEN to stringResource(R.string.reports_meetings_chosen)), scope, !busy) { scope = it }
                 if (scope == ReportSection.CHOSEN) {

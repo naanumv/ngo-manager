@@ -274,10 +274,10 @@ fun ReportScreen(all: List<Activity>, kinds: List<String>, orgName: String, onBa
     val title = stringResource(R.string.report_title, orgName, Dates.shown(from), Dates.shown(to))
     val text = (listOf(title, "") + lines.map { "• $it" }).joinToString("\n")
 
-    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mv.mns.ngo.ui.home.SharedContent.DOCX)) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         status = runCatching {
-            context.contentResolver.openOutputStream(uri)!!.use { it.write(wordDocument(title, lines).toByteArray(Charsets.UTF_8)) }
+            context.contentResolver.openOutputStream(uri)!!.use { it.write(mv.mns.ngo.data.Docx.fromHtml(wordDocument(title, lines))) }
         }.fold({ R.string.report_saved }, { R.string.export_failed })
     }
     val copy = { clipboard.setText(AnnotatedString(text)); status = R.string.report_copied }
@@ -438,7 +438,7 @@ private fun PartPage(
 }
 
 /**
- * The report as a simple document Word and Google Docs open (HTML saved as .doc): a real heading
+ * The report as a simple document Word and Google Docs open (a real .docx, from this page: Docx): a real heading
  * and a real list, so screen readers in those apps read its structure.
  */
 internal fun wordDocument(title: String, lines: List<String>): String {

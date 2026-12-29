@@ -69,7 +69,7 @@ class AnnualReportTest {
     @Test
     fun theWordFileHasListsTablesAndSmallHeadings() {
         val html = reportDocument("Report", listOf("1. Meetings" to "Meeting 1:\nDate: 27 Jan 2025\nDecisions:\n• Hold the AGM\n• Budget 40,000\n\nMoney received | Amount\n1. Sponsorship | \nDhiraagu | 30,000.00 MVR\nTotal | 30,000.00 MVR"))
-        assertTrue(html.contains("<h3>Meeting 1:</h3><p>Date: 27 Jan 2025</p><h3>Decisions:</h3><ul><li>Hold the AGM</li><li>Budget 40,000</li></ul>"))
+        assertTrue(html.contains("<h4>Meeting 1:</h4><p>Date: 27 Jan 2025</p><h4>Decisions:</h4><ul><li>Hold the AGM</li><li>Budget 40,000</li></ul>"))
         assertTrue(html.contains("<tr><th>Money received</th><th>Amount</th></tr>"))
         // A row with only its first part is a group title across the table.
         assertTrue(html.contains("<tr><td colspan=\"2\"><b>1. Sponsorship</b></td></tr>"))
@@ -288,7 +288,9 @@ class AnnualReportTest {
             mv.mns.ngo.data.Group("w", "Working group", parent = "ex"))
         fun section(scope: String = "", group: String = "", chosen: List<String> = emptyList()) =
             ReportSection("s", "Meetings", ReportKind.MEETINGS, group = group, scope = scope, groups = chosen)
-        assertEquals(setOf("ga", "ex"), section(ReportSection.MAIN).meetingGroups(groups))
+        // Main committees leave out the general assembly (2026-12-29: the ministry asks for its meetings apart, as general meetings).
+        assertEquals(setOf("ex"), section(ReportSection.MAIN).meetingGroups(groups))
+        assertEquals(setOf("ga"), section(ReportSection.ASSEMBLY).meetingGroups(groups))
         assertEquals(null, section(ReportSection.ALL).meetingGroups(groups))
         assertEquals(setOf("w"), section(ReportSection.CHOSEN, chosen = listOf("w")).meetingGroups(groups))
         assertEquals(null, section().meetingGroups(groups))

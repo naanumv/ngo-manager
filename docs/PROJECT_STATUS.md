@@ -3918,3 +3918,22 @@ options typed one per line). App tests 1034 pass; rules 283 pass, installed by r
   the code by docs/tools/screens.py). Found by the pictures: the two wording slips and the file button above.
 - Tests: 1038 app tests pass (CertificatesTest passes alone; flaky in the full run as before), apart from the
   translation check that waits for round 52.
+
+## 29 Dec 2026, mid-morning (for build 293; round 52 now 12 texts)
+- Real Word files. Cause of "file type not supported" (owner's assistant refused the 2026 draft): every "Word" save
+  (annual report, notes and quiet posts, activities report, letters) wrote a web page named .doc; Word opens it, other
+  apps do not. Now Docx.fromHtml makes a real .docx from the same pages: Word's heading styles (Title, Heading 1-3),
+  real tables (heading row repeats, spanning rows), bullet lists, red draft marker, each paragraph and table right to
+  left only when its words are Thaana (an English finance table in a Dhivehi report was mirrored). Checked by opening
+  the files with python-docx and LibreOffice, including the owner's own draft.
+- Every shared file now ends as its kind does (ShareFile.withExtension): the annual report's shared PDF had no ".pdf".
+  Spreadsheets were already real .xlsx (opened with openpyxl); CSV already starts with the UTF-8 mark.
+- Word report structure: a numbered group name standing alone (the 7 activity groups) is a heading over the activity
+  titles under it (h3 over h4); an activity title ending in ":" on its own line is a heading up to 160 letters (long
+  ones were plain paragraphs).
+- A year's report started with other sections: "Use the organisation's format for this report" brings it to the
+  format (the ministry's 12), keeping words, choices and "done" by same name or same kind (ReportFormat.adopted); the
+  format's language comes too when the report has none. The owner's 2026 report had 9 sections.
+- Meetings sections: "Main committees" leaves out the general assembly; a new choice, the general assembly's meetings
+  (ASSEMBLY), is the starter's section 8 (general meetings). A format saved before keeps section 8 as it was: change
+  it once in the format.

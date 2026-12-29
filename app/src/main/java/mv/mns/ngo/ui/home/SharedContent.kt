@@ -91,7 +91,8 @@ object SharedContent {
             generateSequence { zip.nextEntry }.firstOrNull { it.name == "word/document.xml" } ?: return null
             zip.readBytes().toString(Charsets.UTF_8)
         }
-        val heading = Regex("""<w:pStyle w:val="(?i:heading|title)[^"]*"|<w:outlineLvl w:val="[0-8]"""")
+        // Only top headings start a part (Title, Heading 1, outline level 1); smaller headings inside a section are its words.
+        val heading = Regex("""<w:pStyle w:val="(?i:title|heading ?1)"|<w:outlineLvl w:val="0"""")
         return Regex("""<w:p[ >].*?</w:p>|<w:p/>""", RegexOption.DOT_MATCHES_ALL).findAll(xml)
             .map { m -> xmlText(m.value).trim() to heading.containsMatchIn(m.value) }.filter { it.first.isNotEmpty() }.toList()
     }

@@ -352,7 +352,7 @@
     <string name="letter_saved">ސިޓީ ރައްކާވެއްޖެ. ވޯޑާއި ގޫގުލް ޑޮކްސްގައި ހުޅުވޭނެ.</string>
     <string name="letter_ref">ނަންބަރު %1$s</string>
     <string name="letter_date">ތާރީޚު: %1$s</string>
-    <string name="letter_file_name">%1$s އަށް %2$s ސިޓީ.doc</string>
+    <string name="letter_file_name">%1$s އަށް %2$s ސިޓީ.docx</string>
     <plurals name="letters_issued">
         <item quantity="one">ނެރުނު ސިޓީ (%d)</item>
         <item quantity="other">ނެރުނު ސިޓީ (%d)</item>
@@ -1793,7 +1793,7 @@
     <string name="report_save">ޑޮކިއުމެންޓެއްގެ ގޮތުގައި ރައްކާ ކުރޭ</string>
     <string name="report_copied">ރިޕޯޓް ކޮޕީ ކުރެވިއްޖެ. ބޭނުންވާ ތަނެއްގައި ޕޭސްޓް ކުރޭ.</string>
     <string name="report_saved">ރިޕޯޓް ރައްކާ ކުރެވިއްޖެ. ވޯޑް އަދި ގޫގަލް ޑޮކްސްގައި ހުޅުވޭނެ.</string>
-    <string name="report_file_name">%1$s activities report.doc</string>
+    <string name="report_file_name">%1$s activities report.docx</string>
     <plurals name="member_activities">
         <item quantity="one">ބައިވެރިވި ހަރަކާތްތައް (%d)</item>
         <item quantity="other">ބައިވެރިވި ހަރަކާތްތައް (%d)</item>

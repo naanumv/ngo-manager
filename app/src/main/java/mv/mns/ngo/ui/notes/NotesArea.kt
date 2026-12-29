@@ -347,8 +347,8 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         // Shared as text, a Word file or a PDF (owner, 2026-12-27), the files with the organisation's letterhead.
         add(ClassicRow.Action("share", stringResource(R.string.note_share_text)) { share(context, note) })
         add(ClassicRow.Action("share-word", stringResource(R.string.note_share_word)) {
-            notice = mv.mns.ngo.ui.ShareFile.share(context, noteWord(note, orgName).toByteArray(Charsets.UTF_8), fileNameOf(note) + ".doc",
-                "application/msword")
+            notice = mv.mns.ngo.ui.ShareFile.share(context, mv.mns.ngo.data.Docx.fromHtml(noteWord(note, orgName)), fileNameOf(note) + ".docx",
+                mv.mns.ngo.ui.home.SharedContent.DOCX)
         })
         add(ClassicRow.Action("share-pdf", stringResource(R.string.note_share_pdf)) {
             // The organisation's look read when asked for, so the note's page itself never waits for it.

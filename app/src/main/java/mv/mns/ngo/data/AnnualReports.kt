@@ -37,7 +37,9 @@ data class ReportSection(val id: String, val title: String, val kind: String = R
      * saved before keeps its meaning: [group] empty is every group, otherwise that one.
      */
     fun meetingGroups(all: List<Group>): Set<String>? = when (scope) {
-        MAIN -> all.filter { it.parent == null }.map { it.id }.toSet()
+        // Main committees: those at the top, not a general assembly of all members (its meetings are general meetings).
+        MAIN -> all.filter { it.parent == null && !it.allMembers }.map { it.id }.toSet()
+        ASSEMBLY -> all.filter { it.allMembers }.map { it.id }.toSet()
         ALL -> null
         CHOSEN -> groups.toSet()
         else -> if (group.isEmpty()) null else setOf(group)
@@ -45,6 +47,8 @@ data class ReportSection(val id: String, val title: String, val kind: String = R
 
     companion object {
         const val MAIN = "main"
+        /** The general assembly (a group of all members): the ministry's "general meetings held" (2026-12-29). */
+        const val ASSEMBLY = "assembly"
         const val ALL = "all"
         const val CHOSEN = "chosen"
 
@@ -106,6 +110,24 @@ data class ReportFormat(val sections: List<ReportSection>, val language: String 
          * association"); numbers and bullets at the start are taken off. Each starts as written;
          * the kind is chosen afterwards.
          */
+        /**
+         * A report started with older sections, brought to [format] (owner, 2026-12-29: the 2026 report had 9 sections,
+         * the format 12) without losing a word: each of the format's sections takes over the report's section with the
+         * same title, or else the first of the same kind that fills itself (activities, finance...), keeping its id, so
+         * its words, choices and "done" stay; the rest of the format's sections come in new; a section of the report
+         * matching none is kept at the end when it holds words ([texts]), and left out when empty.
+         */
+        fun adopted(report: List<ReportSection>, format: List<ReportSection>, texts: Map<String, String>): List<ReportSection> {
+            fun key(t: String) = t.trim().replace(Regex("^[0-9]+[.)]?\\s*"), "").lowercase()
+            val left = report.toMutableList()
+            val taken = format.map { f ->
+                val same = left.firstOrNull { key(it.title) == key(f.title) }
+                    ?: left.firstOrNull { it.kind == f.kind && f.kind != ReportKind.WRITTEN }
+                if (same == null) f.copy(id = ReportSection.newId()) else { left.remove(same); f.copy(id = same.id) }
+            }
+            return taken + left.filter { texts[it.id].orEmpty().isNotBlank() }
+        }
+
         fun fromHeadings(text: String): ReportFormat = ReportFormat(text.lines()
             .map { it.trim().replace(Regex("^([0-9]+[.)]?|[-•*])\\s*"), "").trim() }
             .filter { it.isNotEmpty() }

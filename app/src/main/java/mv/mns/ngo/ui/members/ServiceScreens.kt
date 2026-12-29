@@ -190,13 +190,13 @@ fun ServiceArea(
     var saving by remember { mutableStateOf<Letter?>(null) }
     val signatures = look.signers.mapNotNull { id -> positions.firstOrNull { it.id == id } }
         .map { p -> p.name to holders.now.filter { it.positionId == p.id }.joinToString(", ") { it.name } }
-    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mv.mns.ngo.ui.home.SharedContent.DOCX)) { uri ->
         val letter = saving ?: return@rememberLauncherForActivityResult
         if (uri == null) return@rememberLauncherForActivityResult
         notice = runCatching {
             context.contentResolver.openOutputStream(uri)!!.use {
-                it.write(letterDocument(withLetterhead(orgLook).letterhead, look.closing, letter, signatures, context.getString(R.string.letter_ref, letter.number),
-                    context.getString(R.string.letter_date, Dates.shown(letter.issuedOn))).toByteArray(Charsets.UTF_8))
+                it.write(mv.mns.ngo.data.Docx.fromHtml(letterDocument(withLetterhead(orgLook).letterhead, look.closing, letter, signatures, context.getString(R.string.letter_ref, letter.number),
+                    context.getString(R.string.letter_date, Dates.shown(letter.issuedOn)))))
             }
         }.fold({ Notice(R.string.letter_saved, isError = false) }, { Notice(R.string.export_failed) })
     }
@@ -617,7 +617,7 @@ private fun LetterLookPage(look: LetterSettings, positions: List<Position>, orgL
 }
 
 /**
- * A letter as a document Word and Google Docs open (HTML saved as .doc): the organisation's lines
+ * A letter as a document Word and Google Docs open (a real .docx, from this page: Docx): the organisation's lines
  * at the top, the number and date, the letter's paragraphs, the closing words, and a place to sign
  * for each signing position with its holder's name.
  */
