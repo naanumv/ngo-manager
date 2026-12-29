@@ -3875,3 +3875,28 @@ as its part says. Marking on the Quran text itself: later, if teachers ask (butt
   through its own copy of the Members area, and Access opens member pages too; the message wiring was passed by hand
   to some of these places and not to People's own. Now one source for every person page (LocalPersonChat, provided
   once in SignedInArea); the hand-passed parameters are removed. Test: the button is first on a member's page.
+
+## 29 Dec 2026: the 31 December batch (for build 292; translator round 51, 44 texts, before building)
+- Quizzes: the form in parts (the quiz, who answers, how questions come, questions, results, winners, details asked),
+  each opened from an overview that says what it holds and what is missing; each question on its own page with each
+  option in its own box (tick the right ones, move up, remove, add), or typed one per line; the tie rule said where
+  winners are chosen. The list says every state: being made, opens on a day, open with time left on its last day,
+  closed with results to come, results out. QuizMath.questionProblem says what one question still needs.
+- Meetings: each meeting keeps the quorum each committee needed when held (Meeting.quorums; ended live or first
+  recorded as held), so changing a committee's quorum never changes a past meeting; meetings from before count as
+  now. The live meeting shows whether the quorum is met as attendance changes. Members check themselves in ("I am
+  here"): each on their own record (meetings/{id}/checkins/{email}, rule: only oneself, of the group, while live, with
+  the server's time), never the meeting's, so a hall checking in at once never queues on one record; the runner's
+  phone marks them present quietly, in one step. Votes and marks were already transactions or server counts.
+- Annual report: "Bring in a report written in Word": headings naming the report's sections (numbered or not,
+  styled or not) start them; headings matching nothing and sections not found are listed; shown before saving; each
+  section saved only over the words it holds now (ReportImport, SharedContent.docxParagraphs).
+- Inventory: sheets may give "Received on" (or Date received, Purchase date...): the part is received on that day;
+  a day to come is refused. The list can show one kind: kept one by one, counted together, by people, in places.
+- Messages: a message not sent says so beside the box and stays there to send again.
+- Rules tests: a holder can never go below none; a movement cannot be sent twice; check-in rules. 283 pass.
+- Not done, with why: access managers keeping the names list (chatNames) would need people's own links, which only
+  the owner may read (privacy), so it stays with the owner's app. Closing the keyboard when leaving a text box: the
+  screen reader moving onto the keyboard's keys looks the same to the app as leaving the box, so a guess could close
+  the keyboard while typing; pages already close it when they open, and the keyboard's Done closes it. Muting a chat
+  needs the notification server to know who muted what: after 31 December.
