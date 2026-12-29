@@ -1421,6 +1421,24 @@ service cloud.firestore {
             allow create, update: if email == myEmail() && member(org) && inGroup(group) && meetingNow().get('live', false) == true
               && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
           }
+          // Apologies for a meeting not yet held (owner, 2026-12-29): one's own, with a reason, sent from anywhere the
+          // meeting is shown; asking again (a new reason) clears the answer. Those who plan, chair or record its meetings
+          // accept or decline, adding only their answer; an accepted apology is marked when attendance is taken.
+          match /apologies/{email} {
+            function answers() {
+              let r = meetingRoles();
+              return member(org) && featureOn(org, 'meetings.record') && (r.records || r.plans || r.chairs);
+            }
+            allow read: if email == myEmail() || answers() || (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
+            allow create, update: if email == myEmail() && member(org) && inGroup(group) && meetingNow().get('held', true) == false
+              && request.resource.data.keys().hasOnly(['reason', 'name', 'at']) && request.resource.data.at == request.time
+              && request.resource.data.reason is string && request.resource.data.reason.size() <= 500
+              && request.resource.data.name is string && request.resource.data.name.size() <= 200;
+            allow update: if answers() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredBy', 'answeredAt'])
+              && request.resource.data.answer in ['accepted', 'declined'] && request.resource.data.answeredBy == myEmail()
+              && request.resource.data.answeredAt == request.time;
+            allow delete: if (email == myEmail() && meetingNow().get('held', true) == false) || clearingTests(org);
+          }
           // Who has voted: written only together with the vote itself (auditor, round 4), one more on the secret count, or
           // one more numbered ballot.
           match /voters/{voter} {

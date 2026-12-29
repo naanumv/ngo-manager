@@ -1540,6 +1540,33 @@ describe("groups", () => {
     await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), { at: serverTimestamp() }));
   });
 
+  it("apologies for a meeting: one's own with a reason before it is held; a planner answers, adding only the answer", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email], plannerEmails: [owner.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2027-01-20", held: false, present: [], decisions: [] });
+    });
+    const base = `organizations/${ORG}/groups/board/meetings/m1/apologies`;
+    const mine = { reason: "Travelling", name: "Member", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(member), `${base}/${member.email}`), mine));
+    // Never for someone else, never already answered, never from outside the group, never a time of one's own.
+    await assertFails(setDoc(doc(as(member), `${base}/${treasurer.email}`), mine));
+    await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), { ...mine, answer: "accepted" }));
+    await assertFails(setDoc(doc(as(owner), `${base}/${owner.email}`), mine));
+    await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), { ...mine, at: new Date() }));
+    // Another member of the group does not answer; the planner does, only the answer, in their own name.
+    const answer = (who, a = "accepted") => updateDoc(doc(as(who), `${base}/${member.email}`), { answer: a, answeredBy: who.email, answeredAt: serverTimestamp() });
+    await assertFails(answer(treasurer));
+    await assertFails(updateDoc(doc(as(owner), `${base}/${member.email}`), { answer: "accepted", answeredBy: owner.email, answeredAt: serverTimestamp(), reason: "x" }));
+    await assertFails(answer(owner, "maybe"));
+    await assertSucceeds(answer(owner));
+    await assertSucceeds(getDocs(collection(as(owner), base)));
+    // Once held, nobody sends or withdraws one.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board/meetings/m1`), { held: true }));
+    await assertFails(setDoc(doc(as(treasurer), `${base}/${treasurer.email}`), mine));
+    await assertFails(deleteDoc(doc(as(member), `${base}/${member.email}`)));
+  });
+
   it("a vote takes only the choices it offers: its options, and Abstain only when offered", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

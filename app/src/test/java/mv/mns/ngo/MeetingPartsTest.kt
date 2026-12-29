@@ -80,6 +80,30 @@ class MeetingPartsTest {
     }
 
     @Test
+    fun aMemberSendsApologiesAndThePlannerAnswersThem() {
+        // Owner, 2026-12-29: apologies from the meeting, with a reason; the planner accepts or not.
+        val m = Meeting("m1", "2027-01-20", held = false)
+        val waiting = mv.mns.ngo.data.Apology("sara@bvism.mv", "Sara", "Travelling")
+        var sent: String? = null
+        var answered: Pair<String, Boolean>? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MeetingView(m, Group("ed", "Education committee"), listOf("m:1" to "Ali"), rights,
+            busy = false, notice = null, tasks = null, minutes = { emptyList() }, onApprove = {}, onCorrection = {}, onChange = null, onStart = null,
+            onJoinLive = null, onCancelMeeting = null, onRecordIt = null, onRemove = null, onBack = {},
+            apologies = mv.mns.ngo.ui.meetings.Apologies(mv.mns.ngo.data.Apology("aminath@example.org", "Aminath", "At a workshop", "accepted"), true, listOf(waiting), onSend = { sent = it }, onWithdraw = {},
+                onAnswer = { a, yes -> answered = a.email to yes })) } }
+        val rows = compose.classicRows()
+        org.junit.Assert.assertTrue(rows.toString(), "Sara: Travelling. Waiting for an answer." in rows)
+        compose.tapRow("Accept apologies from Sara")
+        assertEquals("sara@bvism.mv" to true, answered)
+        org.junit.Assert.assertTrue(rows.toString(), "Your apologies: At a workshop. Accepted." in rows)
+        // Changing the reason opens the writing page with it, under its own heading; sending asks again.
+        compose.tapRow("Change the reason")
+        compose.onNodeWithText("Send apologies").assertExists()
+        compose.onNodeWithText("Send").performScrollTo().performClick()
+        assertEquals("At a workshop", sent)
+    }
+
+    @Test
     fun approvedMinutesReadByOneWhoDoesNotRecordStillOfferAddToActivities() {
         // Owner, 2026-12-27 (build 281): the owner, not the committee's minute taker, reads approved meetings as
         // minutes, and "Add to Activities" was only on the recorders' page.

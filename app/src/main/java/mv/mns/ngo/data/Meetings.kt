@@ -777,6 +777,45 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     fun watchCheckIns(orgId: String, groupId: String, meetingId: String): Flow<Result<Set<String>>> =
         meetings(orgId, groupId).document(meetingId).collection("checkins").watch { snapshot -> snapshot.documents.map { it.id }.toSet() }
 
+    /**
+     * Sends this person's apologies for a meeting not yet held, with a reason (owner, 2026-12-29): their own record under
+     * it. Sending again (a new reason) asks again: the earlier answer goes.
+     */
+    suspend fun sendApology(orgId: String, groupId: String, meetingId: String, reason: String, name: String, actor: Actor): ActionResult = try {
+        apologies(orgId, groupId, meetingId).document(actor.email)
+            .set(mapOf("reason" to reason.trim(), "name" to name, "at" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Takes this person's apologies back (before the meeting). */
+    suspend fun withdrawApology(orgId: String, groupId: String, meetingId: String, actor: Actor): ActionResult = try {
+        apologies(orgId, groupId, meetingId).document(actor.email).delete().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Accepts or declines [email]'s apologies, in this person's name (those who plan, chair or record its meetings). */
+    suspend fun answerApology(orgId: String, groupId: String, meetingId: String, email: String, accepted: Boolean, actor: Actor): ActionResult = try {
+        apologies(orgId, groupId, meetingId).document(email).update(mapOf("answer" to if (accepted) Apology.ACCEPTED else Apology.DECLINED,
+            "answeredBy" to actor.email, "answeredAt" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Every apology for a meeting (for those who answer them), live; oldest first. */
+    fun watchApologies(orgId: String, groupId: String, meetingId: String): Flow<Result<List<Apology>>> =
+        apologies(orgId, groupId, meetingId).watch { snapshot -> snapshot.documents.map { Apology.read(it.id, it.data.orEmpty()) }.sortedBy { it.at } }
+
+    /** This person's own apology for a meeting (null: none sent), live. */
+    fun watchMyApology(orgId: String, groupId: String, meetingId: String, email: String): Flow<Result<Apology?>> =
+        apologies(orgId, groupId, meetingId).document(email).watch { d -> if (d.exists()) Apology.read(d.id, d.data.orEmpty()) else null }
+
+    private fun apologies(orgId: String, groupId: String, meetingId: String) = meetings(orgId, groupId).document(meetingId).collection("apologies")
+
     /** Who has voted in [voteId] (emails), not how. */
     fun watchVoters(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<Set<String>>> =
         meetings(orgId, groupId).document(meetingId).collection("voters").whereEqualTo("vote", voteId).watch { snapshot ->
@@ -1119,3 +1158,24 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
 /** A joint meeting listed in a committee taking part, opened from the committee that keeps it ([from]). */
 data class JointMeeting(val id: String, val from: String, val fromName: String, val date: String, val title: String, val held: Boolean)
+
+/** Someone's apologies for a meeting not yet held: why, and the answer of those who plan, chair or record it ("" waiting). */
+data class Apology(val email: String, val name: String, val reason: String, val answer: String = "", val at: Long = 0) {
+    val accepted: Boolean get() = answer == ACCEPTED
+    val waiting: Boolean get() = answer.isEmpty()
+
+    companion object {
+        const val ACCEPTED = "accepted"
+        const val DECLINED = "declined"
+
+        fun read(email: String, d: Map<String, Any?>) = Apology(email, d["name"] as? String ?: "", d["reason"] as? String ?: "",
+            (d["answer"] as? String)?.takeIf { it == ACCEPTED || it == DECLINED }.orEmpty(),
+            (d["at"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0)
+
+        /** The group's people (keys) whose apologies were accepted, from [emails] (key -> email): marked when attendance is taken. */
+        fun acceptedKeys(apologies: List<Apology>, emails: Map<String, String>): List<String> {
+            val accepted = apologies.filter { it.accepted }.map { it.email.lowercase() }.toSet()
+            return emails.filterValues { it.lowercase() in accepted }.keys.toList()
+        }
+    }
+}

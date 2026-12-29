@@ -486,7 +486,23 @@ fun MeetingsArea(
                     first = activityRow(meeting, toActivities, busy), headings = template.headings)
                 return
             }
+            // Apologies before it is held: one's own, live; everyone's for those who plan, chair or record its meetings.
+            val answersApologies = rights.canPlan || rights.canRecord || rights.isChair
+            var myApology by remember(meeting.id) { mutableStateOf<mv.mns.ngo.data.Apology?>(null) }
+            var allApologies by remember(meeting.id) { mutableStateOf<List<mv.mns.ngo.data.Apology>?>(null) }
+            LaunchedEffect(meeting.id, meeting.held) {
+                if (!meeting.held && inGroup) source.watchMyApology(orgId, group.id, meeting.id, rights.myEmail).collect { r -> r.onSuccess { myApology = it } }
+            }
+            LaunchedEffect(meeting.id, meeting.held, answersApologies) {
+                if (!meeting.held && answersApologies) source.watchApologies(orgId, group.id, meeting.id).collect { r -> r.onSuccess { allApologies = it } }
+            }
+            val excused = mv.mns.ngo.data.Apology.acceptedKeys(allApologies.orEmpty(), emails)
             MeetingView(meeting, group, peopleAt(meeting), rights, busy, notice,
+                apologies = Apologies(myApology, inGroup, if (answersApologies) allApologies.orEmpty() else null,
+                    onSend = { reason -> act(R.string.apology_sent, { source.sendApology(orgId, group.id, meeting.id, reason, rights.myName, actor) }) {} },
+                    onWithdraw = { act(R.string.apology_withdrawn, { source.withdrawApology(orgId, group.id, meeting.id, actor) }) {} },
+                    onAnswer = { a, yes -> act(if (yes) R.string.apology_accepted_done else R.string.apology_declined_done,
+                        { source.answerApology(orgId, group.id, meeting.id, a.email, yes, actor) }) {} }),
                 counted = countedAt(meeting), membersOf = { g -> membersAt(meeting, g) },
                 toActivities = toActivities,
                 onCommitteeNote = onCommitteeNote?.takeIf { meeting.jointWith.isNotEmpty() }?.let { write -> { write(group.id, meetingName(meeting), meeting.id) } },
@@ -500,7 +516,9 @@ fun MeetingsArea(
                 }) else null,
                 onStart = if (rights.canStart && !meeting.held && !meeting.live && !meeting.notHeld) ({
                     act(R.string.live_started, { source.changeLive(orgId, group, meeting.id, actor, mv.mns.ngo.data.MeetingsSource.STARTED) { m ->
-                        m.copy(live = true, runner = rights.myEmail, runnerName = rights.myName, chair = rights.myChairName, date = today, time = clockNow())
+                        // Accepted apologies are marked already (owner, 2026-12-29).
+                        m.copy(live = true, runner = rights.myEmail, runnerName = rights.myName, chair = rights.myChairName, date = today, time = clockNow(),
+                            apologies = (m.apologies + excused).distinct())
                     } }) { liveOf = meeting.id }
                 }) else null,
                 onJoinLive = if (meeting.live) ({ notice = null; liveOf = meeting.id }) else null,
@@ -510,7 +528,8 @@ fun MeetingsArea(
                 // Its date has passed with no record: record it now, from what was planned.
                 onRecordIt = if (meeting.waitingToBeRecorded(today) && rights.canRecord) ({
                     notice = null
-                    open = meeting.copy(held = true, present = people.map { it.first })
+                    // Those whose apologies were accepted are under apologies, not present.
+                    open = meeting.copy(held = true, present = people.map { it.first } - excused.toSet(), apologies = (meeting.apologies + excused).distinct())
                     form = FORM_RECORD
                 }) else null,
                 onRemove = if ((!meeting.held && !meeting.live && (rights.canPlan || rights.canRecord)) ||
@@ -788,9 +807,17 @@ internal fun MeetingView(
     onCommitteeNote: (() -> Unit)? = null,
     /** Who counts at it: the members on its day (all committees at a joint meeting), and one committee's. */
     counted: List<Pair<String, String>> = people,
-    membersOf: (Group) -> List<Pair<String, String>> = peopleOf
+    membersOf: (Group) -> List<Pair<String, String>> = peopleOf,
+    /** Apologies for a meeting not yet held: this person's own, and everyone's for those who answer them. */
+    apologies: Apologies? = null
 ) {
     val uriHandler = LocalUriHandler.current
+    var apologising by rememberSaveable { mutableStateOf(false) }
+    if (apologising && apologies != null) {
+        BackHandler { apologising = false }
+        ApologyPage(apologies.mine?.reason.orEmpty(), busy, notice, onSend = { apologising = false; apologies.onSend(it) }, onCancel = { apologising = false })
+        return
+    }
     val together = jointWords(jointGroups)(meeting)
     var reading by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -842,6 +869,7 @@ internal fun MeetingView(
                 runCatching { uriHandler.openUri(url) }
             })
         }
+        if (apologies != null && !meeting.held && !meeting.live && !meeting.notHeld) apologyRows(apologies, busy) { apologising = true }.forEach(::add)
         if (meeting.agenda.isNotEmpty()) {
             add(ClassicRow.Heading("h-agenda", stringResource(R.string.meeting_agenda)))
             meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", Meeting.agendaLine(index, item))) }
@@ -1052,6 +1080,75 @@ private fun CorrectionPage(group: Group, busy: Boolean, notice: Notice?, onSend:
         }
         Button(onClick = { if (text.isNotBlank()) onSend(text.trim()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.meeting_correction_send))
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
+}
+
+/**
+ * Apologies for a meeting not yet held (owner, 2026-12-29): [mine] this person's own (null: none sent; [canSend] when
+ * they are in the group); [all] everyone's, for those who plan, chair or record its meetings (null: not theirs to see).
+ */
+internal class Apologies(
+    val mine: mv.mns.ngo.data.Apology?,
+    val canSend: Boolean,
+    val all: List<mv.mns.ngo.data.Apology>?,
+    val onSend: (String) -> Unit,
+    val onWithdraw: () -> Unit,
+    val onAnswer: (mv.mns.ngo.data.Apology, Boolean) -> Unit
+)
+
+@Composable
+private fun apologyState(a: mv.mns.ngo.data.Apology): String = stringResource(when {
+    a.waiting -> R.string.apology_waiting
+    a.accepted -> R.string.apology_accepted
+    else -> R.string.apology_declined
+})
+
+/** One's own apologies and how they stand, then everyone's with Accept and Do not accept for those who answer. */
+@Composable
+private fun apologyRows(a: Apologies, busy: Boolean, onWrite: () -> Unit): List<ClassicRow> = buildList {
+    val mine = a.mine
+    when {
+        mine != null -> {
+            add(ClassicRow.Line("apology-mine", stringResource(R.string.apology_mine, mine.reason, apologyState(mine)),
+                tone = when { mine.waiting -> ClassicRow.WAIT; mine.accepted -> ClassicRow.GOOD; else -> ClassicRow.PLAIN }))
+            add(ClassicRow.Action("apology-change", stringResource(R.string.apology_change), enabled = !busy, onClick = onWrite))
+            add(ClassicRow.Action("apology-withdraw", stringResource(R.string.apology_withdraw), enabled = !busy, onClick = a.onWithdraw))
+        }
+        a.canSend -> add(ClassicRow.Action("apology-send", stringResource(R.string.apology_send), enabled = !busy, onClick = onWrite))
+    }
+    val all = a.all ?: return@buildList
+    add(ClassicRow.Heading("h-apologies", pluralStringResource(R.plurals.apologies_heading, all.size, all.size)))
+    if (all.isEmpty()) add(ClassicRow.Line("apologies-none", stringResource(R.string.apologies_none), tone = ClassicRow.EMPTY))
+    all.forEach { x ->
+        add(ClassicRow.Line("ap-${x.email}", stringResource(R.string.apology_from, x.name.ifBlank { x.email.substringBefore('@') }, x.reason, apologyState(x)),
+            tone = if (x.waiting) ClassicRow.WAIT else ClassicRow.PLAIN))
+        if (x.waiting) {
+            val who = x.name.ifBlank { x.email.substringBefore('@') }
+            add(ClassicRow.Action("ap-yes-${x.email}", stringResource(R.string.apology_accept, who), enabled = !busy) { a.onAnswer(x, true) })
+            add(ClassicRow.Action("ap-no-${x.email}", stringResource(R.string.apology_decline, who), enabled = !busy) { a.onAnswer(x, false) })
+        }
+    }
+}
+
+/** Writing why one cannot come; sending again asks again. */
+@Composable
+private fun ApologyPage(start: String, busy: Boolean, notice: Notice?, onSend: (String) -> Unit, onCancel: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(start) }
+    Page(top = { Heading(stringResource(R.string.apology_send)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(text, { text = it.take(500) }, stringResource(R.string.apology_reason), kind = InputKind.Lines,
+                    help = stringResource(R.string.apology_reason_help), enabled = !busy)
+            }
+        }
+        Button(onClick = { if (text.isNotBlank()) onSend(text.trim()) }, enabled = !busy && text.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.apology_send_button))
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))

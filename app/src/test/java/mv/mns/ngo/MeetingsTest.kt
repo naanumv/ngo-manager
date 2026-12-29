@@ -437,6 +437,18 @@ class MeetingsTest {
     }
 
     @Test
+    fun acceptedApologiesAreMarkedWhenAttendanceIsTaken() {
+        val a = mv.mns.ngo.data.Apology.read("Ali@bvism.mv", mapOf("reason" to "Travelling", "name" to "Ali", "answer" to "accepted"))
+        val b = mv.mns.ngo.data.Apology.read("sara@bvism.mv", mapOf("reason" to "Ill", "name" to "Sara"))
+        val c = mv.mns.ngo.data.Apology.read("adam@bvism.mv", mapOf("reason" to "Work", "answer" to "declined"))
+        assertTrue(a.accepted && b.waiting && !c.accepted && !c.waiting)
+        // Never another answer than the two.
+        assertTrue(mv.mns.ngo.data.Apology.read("x@y", mapOf("answer" to "maybe")).waiting)
+        val emails = mapOf("m:1" to "ali@bvism.mv", "m:2" to "sara@bvism.mv", "m:3" to "adam@bvism.mv")
+        assertEquals(listOf("m:1"), mv.mns.ngo.data.Apology.acceptedKeys(listOf(a, b, c), emails))
+    }
+
+    @Test
     fun minutesWriteDatesInTheTemplatesStyle() {
         // BVISM's minutes: "19-January-2026" (owner, 2026-12-29); kept when saved, full by default.
         assertEquals("19-January-2026", mv.mns.ngo.ui.Dates.inMinutes("2026-01-19", MinutesTemplate.DATE_DASHES, false))
