@@ -36,7 +36,7 @@ data class ReportSection(val id: String, val title: String, val kind: String = R
      * The groups whose meetings a meetings section counts (reviewer, 2026-12-21), or null for every group. A section
      * saved before keeps its meaning: [group] empty is every group, otherwise that one.
      */
-    fun meetingGroups(all: List<Group>): Set<String>? = when (scope) {
+    fun meetingGroups(all: List<Group>): Set<String>? = when (effectiveScope) {
         // Main committees: those at the top, not a general assembly of all members (its meetings are general meetings).
         MAIN -> all.filter { it.parent == null && !it.allMembers }.map { it.id }.toSet()
         ASSEMBLY -> all.filter { it.allMembers }.map { it.id }.toSet()
@@ -45,7 +45,17 @@ data class ReportSection(val id: String, val title: String, val kind: String = R
         else -> if (group.isEmpty()) null else setOf(group)
     }
 
+    /**
+     * [scope], with the ministry's section 8 ("general meetings held") of a format saved from the starting one before
+     * the general assembly could be chosen (owner, 2026-12-29) read as the general assembly's, so no one has to change
+     * it by hand. Its id is the starting format's; one chosen by hand keeps its choice.
+     */
+    val effectiveScope: String get() =
+        if (scope.isEmpty() && group.isEmpty() && kind == ReportKind.MEETINGS && id == STARTER_GENERAL_MEETINGS) ASSEMBLY else scope
+
     companion object {
+        /** The id the starting format gives its section 8, general meetings (see [effectiveScope]). */
+        const val STARTER_GENERAL_MEETINGS = "starter7"
         const val MAIN = "main"
         /** The general assembly (a group of all members): the ministry's "general meetings held" (2026-12-29). */
         const val ASSEMBLY = "assembly"
@@ -123,7 +133,9 @@ data class ReportFormat(val sections: List<ReportSection>, val language: String 
             val taken = format.map { f ->
                 val same = left.firstOrNull { key(it.title) == key(f.title) }
                     ?: left.firstOrNull { it.kind == f.kind && f.kind != ReportKind.WRITTEN }
-                if (same == null) f.copy(id = ReportSection.newId()) else { left.remove(same); f.copy(id = same.id) }
+                // The format's meaning goes with it, whatever id the section takes (see effectiveScope).
+                val g = f.copy(scope = f.effectiveScope)
+                if (same == null) g.copy(id = ReportSection.newId()) else { left.remove(same); g.copy(id = same.id) }
             }
             return taken + left.filter { texts[it.id].orEmpty().isNotBlank() }
         }

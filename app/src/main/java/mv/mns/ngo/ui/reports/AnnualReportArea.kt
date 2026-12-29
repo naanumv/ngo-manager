@@ -960,7 +960,7 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
     // Whose meetings (reviewer, 2026-12-21): main committees by default for a new section; one saved before says what it said.
     var scope by rememberSaveable { mutableStateOf(when {
         existing == null -> ReportSection.MAIN
-        existing.scope.isNotEmpty() -> existing.scope
+        existing.effectiveScope.isNotEmpty() -> existing.effectiveScope
         existing.group.isEmpty() -> ReportSection.ALL
         else -> ReportSection.CHOSEN
     }) }

@@ -7689,4 +7689,17 @@
     <string name="inventory_show_people">މީހުން ބަލަހައްޓާ ތަކެތި</string>
     <string name="inventory_show_places">ތަންތަނުގައި ހުރި ތަކެތި</string>
     <string name="inventory_none_shown">މި ބާވަތުގެ އެއްވެސް އެއްޗެއް ނެތް.</string>
+    <!-- Round 52 (2026-12-29). -->
+    <string name="quiz_answer_now">މިހާރު ޖަވާބު ދެވޭ ސުވާލުތައް</string>
+    <string name="quiz_your_answers">މިހާތަނަށް ތިބާ ދިން ޖަވާބުތައް</string>
+    <string name="tasks_part_what">މަސައްކަތް</string>
+    <string name="tasks_part_when">ނިންމަންވީ ވަގުތު</string>
+    <string name="tasks_part_more">އިތުރު އިޚްތިޔާރުތައް</string>
+    <string name="tasks_more_choices">އިތުރު އިޚްތިޔާރުތައް: ފިޔަވަޅުތައް، ތަކުރާރުވާ ގޮތް، އިސްކަންދޭ މިންވަރު</string>
+    <string name="import_choose_document">ވޯޑް (Word) ނުވަތަ ޓެކްސްޓް (Text) ފައިލެއް ޚިޔާރުކުރޭ</string>
+    <string name="import_choose_word">ވޯޑް (Word) ފައިލެއް ޚިޔާރުކުރޭ</string>
+    <string name="reports_adopt">މި ރިޕޯޓަށް ޖަމްޢިއްޔާގެ ފޯމެޓް ބޭނުންކުރޭ</string>
+    <string name="reports_adopt_help">މި ރިޕޯޓް އެކުލަވާލަން ފަށާފައިވަނީ އެހެން ބައިތަކަކާ އެކީގައެވެ. މި ބަދަލާ އެކީ، ރިޕޯޓުގެ ބައިތައް ތަރުތީބުވެގެންދާނީ ޖަމްޢިއްޔާގެ ފޯމެޓުގައިވާ ނަންތަކާއި ތަރުތީބާ އެއްގޮތަށެވެ. އަދި މިހާރު ލިޔެފައިވާ ލިޔުންތައް ގެއްލިގެން ނުދާނެއެވެ: ކޮންމެ ބައެއްގެ ލިޔުންތައްވެސް ބަދަލުވާނީ އެއް ނަމެއް ކިޔާ ނުވަތަ އެއް ވައްތަރެއްގެ ބަޔަކަށެވެ. އަދި އެއްވެސް ބަޔަކާ ނުގުޅޭ ލިޔުންތައް ހުންނާނީ އެންމެ ފަހަތުގައެވެ.</string>
+    <string name="reports_adopted">މިހާރު މި ރިޕޯޓުގައި ބޭނުންކުރަނީ ޖަމްޢިއްޔާގެ ފޯމެޓެވެ. ކުރިން ލިޔެފައިވާ ލިޔުންތައް ވަނީ ރައްކާކުރެވިފައެވެ.</string>
+    <string name="reports_meetings_assembly">ޢާންމު ޖަލްސާތައް (ޢާންމު މެންބަރުންގެ ޖަލްސާތައް)</string>
 </resources>

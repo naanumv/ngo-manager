@@ -66,4 +66,17 @@ class ReportImportTest {
         assertEquals(setOf("ex"), ReportSection("s", "Meetings", mv.mns.ngo.data.ReportKind.MEETINGS, scope = ReportSection.MAIN).meetingGroups(groups))
         assertEquals(setOf("ga"), ReportSection("s", "General meetings", mv.mns.ngo.data.ReportKind.MEETINGS, scope = ReportSection.ASSEMBLY).meetingGroups(groups))
     }
+
+    /** A format saved from the starting one before: its general meetings section counts the general assembly by itself. */
+    @Test
+    fun anOlderSavedGeneralMeetingsSectionCountsTheAssembly() {
+        val groups = listOf(mv.mns.ngo.data.Group("ex", "Executive committee"), mv.mns.ngo.data.Group("ga", "General Assembly", allMembers = true))
+        val saved = ReportSection(ReportSection.STARTER_GENERAL_MEETINGS, "General meetings held", mv.mns.ngo.data.ReportKind.MEETINGS)
+        assertEquals(setOf("ga"), saved.meetingGroups(groups))
+        // Taking the format into a report, the meaning goes with it under its new id.
+        val taken = mv.mns.ngo.data.ReportFormat.adopted(emptyList(), listOf(saved), emptyMap()).single()
+        assertEquals(setOf("ga"), taken.meetingGroups(groups))
+        // Chosen by hand, a choice stays.
+        assertEquals(null, saved.copy(scope = ReportSection.ALL).meetingGroups(groups))
+    }
 }

@@ -3937,3 +3937,6 @@ options typed one per line). App tests 1034 pass; rules 283 pass, installed by r
 - Meetings sections: "Main committees" leaves out the general assembly; a new choice, the general assembly's meetings
   (ASSEMBLY), is the starter's section 8 (general meetings). A format saved before keeps section 8 as it was: change
   it once in the format.
+- Round 52 in (12 texts, checked one by one; none changed). A format saved from the starting one before 29 Dec: its
+  section 8 (id starter7, meetings, no choice made) counts the general assembly by itself (effectiveScope), so the
+  owner need not change it by hand; taking the format into a report carries that meaning. 1045 app tests pass.
