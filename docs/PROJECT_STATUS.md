@@ -3940,3 +3940,6 @@ options typed one per line). App tests 1034 pass; rules 283 pass, installed by r
 - Round 52 in (12 texts, checked one by one; none changed). A format saved from the starting one before 29 Dec: its
   section 8 (id starter7, meetings, no choice made) counts the general assembly by itself (effectiveScope), so the
   owner need not change it by hand; taking the format into a report carries that meaning. 1045 app tests pass.
+
+## TEST BUILD 293 (2026-12-29, main 9311523): round 52 in. Real Word files, report brought to the organisation's
+format, general meetings, quiz answer page, task form. App tests 1045 pass; APK signer SHA-256 9ecbaa45...caefdb checked.
