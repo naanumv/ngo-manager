@@ -360,15 +360,22 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                 }
             }
         }
-        quiz.questions.forEachIndexed { i, q ->
+        // Arranged as a participant needs it (reviewer, 2026-12-28): what can be answered now first, with the time
+        // left; then one's answers so far, with whether each was right once shown; what comes later is counted below.
+        val answerNow = quiz.questions.filter { given[it.id] == null && quiz.openFor(it, now) }
+        val history = quiz.questions.filter { q -> given[q.id] != null || (!quiz.openFor(q, now) && quiz.windows[q.id]?.from?.after(now) != true) }
+        @Composable
+        fun question(q: QuizQuestion) {
+            val i = quiz.questions.indexOf(q)
             val mine = given[q.id]
             val opens = quiz.windows[q.id]?.from
             val isOpen = quiz.openFor(q, now)
-            // Questions still to come are counted once below, not shown.
-            if (mine == null && !isOpen && opens != null && opens.after(now)) return@forEachIndexed
             SectionTitle(stringResource(R.string.quiz_question_of, i + 1, total) + (if (quiz.schedule == Quiz.DAILY && opens != null) ". " + dayShown(opens) else ""))
             Section {
                 Text(q.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                if (mine == null && isOpen) (quiz.windows[q.id]?.to ?: quiz.endsAt)?.let { timeLeft(it, now) }?.let {
+                    StatusText(it, isError = false, Modifier.padding(horizontal = 16.dp))
+                }
                 when {
                     mine != null -> {
                         val k = keys[q.id]
@@ -406,6 +413,14 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                     }
                 }
             }
+        }
+        if (answerNow.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.quiz_answer_now))
+            answerNow.forEach { question(it) }
+        }
+        if (history.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.quiz_your_answers))
+            history.forEach { question(it) }
         }
         val later = quiz.questions.count { given[it.id] == null && quiz.windows[it.id]?.from?.after(now) == true }
         if (later > 0) StatusText(pluralStringResource(R.plurals.quiz_more_later, later, later), isError = false)

@@ -106,6 +106,21 @@ class QuizzesTest {
         assertEquals("a" to QuizGiven(listOf(1)), sent)
     }
 
+    /** What can be answered now comes first, with the time left; answers already given follow (reviewer, 2026-12-28). */
+    @Test
+    fun theAnswerPageShowsWhatToAnswerNowThenYourAnswers() {
+        val closing = quiz.copy(endsAt = Date(now.time + 2 * hour))
+        val mine = QuizAnswer("me@x.mv", "Me", mapOf("b" to QuizGiven(listOf(0, 1))))
+        compose.setContent { NgoTheme { AnswerPage(closing, mine, emptyMap(), now, emptyList(), busy = false, notice = null,
+            onSend = { _, _, _ -> }, onResults = {}, onBack = {}) } }
+        // In the order read: the heading to answer now, the questions open, then one's answers.
+        val texts = compose.onAllNodes(androidx.compose.ui.test.hasText("", substring = true)).fetchSemanticsNodes()
+            .mapNotNull { n -> n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString() }
+        assertTrue(texts.toString(), texts.indexOf("To answer now") in 0 until texts.indexOf("Your answers so far"))
+        assertTrue(texts.indexOf("Which are senses?") > texts.indexOf("Your answers so far"))
+        compose.onAllNodes(androidx.compose.ui.test.hasText("2 hours left"))[0].assertExists()
+    }
+
     @Test
     fun aQuestionWhoseTimeIsUpSaysSo() {
         val ended = quiz.copy(windows = mapOf("a" to QuizWindow(Date(now.time - 2 * hour), Date(now.time - hour))))

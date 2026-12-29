@@ -6299,6 +6299,10 @@
     <string name="tasks_how">How</string>
     <string name="tasks_how_each">Each one does it</string>
     <string name="tasks_how_together">Together, done once</string>
+    <string name="tasks_part_what">The task</string>
+    <string name="tasks_part_when">When</string>
+    <string name="tasks_part_more">More choices</string>
+    <string name="tasks_more_choices">More choices: steps, repeating, priority</string>
     <string name="tasks_title">Task</string>
     <string name="tasks_title_needed">Write what the task is.</string>
     <string name="tasks_who_needed">Choose who the task is for.</string>
@@ -7289,6 +7293,8 @@
     <string name="quiz_option_up">Move option %1$d up</string>
     <string name="quiz_option_remove">Remove option %1$d</string>
     <string name="quiz_option_add">Add an option</string>
+    <string name="quiz_answer_now">To answer now</string>
+    <string name="quiz_your_answers">Your answers so far</string>
     <plurals name="quiz_hours_left">
         <item quantity="one">%1$d hour left</item>
         <item quantity="other">%1$d hours left</item>

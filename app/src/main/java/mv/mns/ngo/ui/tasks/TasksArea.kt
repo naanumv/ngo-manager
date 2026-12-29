@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.MultiDropDownChoice
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -689,6 +691,7 @@ internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, people
     var steps by rememberSaveable { mutableStateOf(start?.checklist.orEmpty().joinToString("\n")) }
     var repeat by rememberSaveable { mutableStateOf(start?.repeat.orEmpty()) }
     var problem by remember { mutableStateOf<Int?>(null) }
+    var more by rememberSaveable { mutableStateOf(steps.isNotBlank() || repeat.isNotEmpty() || priority != WorkTask.NORMAL) }
     val people = peopleFor(where)
     val chosen = if (where == FOR_ME) people.map { it.first } else to.filter { e -> people.any { it.first == e } || changing?.to?.contains(e) == true }
     Page(top = { TasksHeading(stringResource(if (changing != null) R.string.tasks_change else R.string.tasks_give)) }) {
@@ -713,11 +716,11 @@ internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, people
                 }
             }
         }
+        SectionTitle(stringResource(R.string.tasks_part_what))
         TextInput(title, { title = it; problem = null }, stringResource(R.string.tasks_title), kind = InputKind.Words, enabled = !busy)
         TextInput(details, { details = it }, stringResource(R.string.tasks_details), kind = InputKind.Lines,
             help = stringResource(R.string.tasks_details_help), enabled = !busy)
-        TextInput(steps, { steps = it }, stringResource(R.string.tasks_steps), kind = InputKind.Lines,
-            help = stringResource(R.string.tasks_steps_help), enabled = !busy)
+        SectionTitle(stringResource(R.string.tasks_part_when))
         Section {
             DateChoice(stringResource(R.string.tasks_due_label), due, enabled = !busy) { due = it }
             // The dates most often given, in one choice: quicker than a calendar with a screen reader.
@@ -728,6 +731,14 @@ internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, people
                 day.plusWeeks(1).toString() to stringResource(R.string.tasks_quick_week),
                 day.plusWeeks(2).toString() to stringResource(R.string.tasks_quick_two_weeks),
                 day.withDayOfMonth(day.lengthOfMonth()).toString() to stringResource(R.string.tasks_quick_month_end)), due ?: "", !busy) { due = it }
+        }
+        // Choices most tasks do not need stay folded until opened (reviewer, 2026-12-28: long forms); open from the
+        // start when a task already uses one, so nothing set is hidden.
+        if (more) {
+            SectionTitle(stringResource(R.string.tasks_part_more))
+            TextInput(steps, { steps = it }, stringResource(R.string.tasks_steps), kind = InputKind.Lines,
+                help = stringResource(R.string.tasks_steps_help), enabled = !busy)
+            Section {
             DropDownChoice(stringResource(R.string.tasks_repeat), listOf(
                 "" to stringResource(R.string.tasks_repeat_once),
                 WorkTask.WEEKLY to stringResource(R.string.tasks_repeat_weekly),
@@ -737,6 +748,9 @@ internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, people
                 WorkTask.NORMAL to stringResource(R.string.tasks_priority_normal),
                 WorkTask.HIGH to stringResource(R.string.tasks_priority_high),
                 WorkTask.URGENT to stringResource(R.string.tasks_priority_urgent)), priority, !busy) { priority = it }
+            }
+        } else TextButton(onClick = { more = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.tasks_more_choices))
         }
         Button(onClick = {
             problem = when {

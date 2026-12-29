@@ -231,4 +231,15 @@ class TasksTest {
             tasks = listOf(task("t", listOf(secretary), due = "2027-01-20")))
         assertTrue(lines.any { it == "1. Task t, secretary, 2027-01-20" })
     }
+
+    /** The form in parts; steps, repeating and priority folded until wanted, and open when a task uses one. */
+    @Test
+    fun theTaskFormFoldsChoicesMostTasksDoNotNeed() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.tasks.GiveTaskPage(null, listOf(mv.mns.ngo.ui.tasks.GivingPlace(mv.mns.ngo.ui.tasks.FOR_ME, "Me")),
+            { listOf("me@x.mv" to "Me") }, busy = false, notice = null, onGive = {}, onCancel = {}) } }
+        compose.onNodeWithText("The task").assertExists()
+        compose.onNodeWithText("More choices").assertDoesNotExist()
+        compose.onNodeWithText("More choices: steps, repeating, priority").performScrollTo().performClick()
+        compose.onNodeWithText("More choices").performScrollTo().assertExists()
+    }
 }
