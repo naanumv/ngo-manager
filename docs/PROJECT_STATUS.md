@@ -4013,3 +4013,18 @@ meetings were recorded; names in Latin letters). App fixes, all on redesign with
   (rules); answerable(manages) for counts; TeacherAttendance.withExcused starts a new teachers' day.
 Rules tests 285 pass. Not done: the notification server still tells a class's teachers of a teacher's request.
 Open with the owner: names in two languages; publishing the approved report to every member.
+
+## 2026-12-29, late (same batch; translator round 53 in with its 3 answers; round 54, 19 texts, sent)
+- Names in any language (owner: agreed long ago, for every language the app will have): OtherNames (data) and
+  OtherNamesInput (one fold under the name box, one box per Languages.supported) for committees (Group.names), their
+  own positions (GroupPosition.names), organisation positions (Position.names), budgets (Budget.names) and members
+  (Person.names, rules allow a map of at most 12). Reports name them in the report's language (committees, seats and
+  signers, meetings' committee, members joined and left, budgets in finance and plans, the title); committee headings
+  and lists on screen use Group.shownName. The organisation profile's names now take any language (rules).
+- Word files: every Thaana run names Faruma itself (rFonts ascii/hAnsi/cs) and is marked complex script.
+- Published annual reports (owner chose the report tool, not the notice board): publishedReports/{year} copy of the
+  words as passed (stage draft or approved), published and taken back from the report's reading page by those who make
+  reports; new permission "Read published annual reports" (reports.published, in "See annual reports") for e.g. the
+  general assembly; PublishedReportsArea lists years, each section read paragraph by paragraph, PDF and Word; Home shows
+  a new or republished report until it is opened on that phone. No notification server change (none needed).
+Rules tests 286 pass.
