@@ -7620,4 +7620,73 @@
     <string name="inventory_fig_units">ޖުމްލަ ޢަދަދު</string>
     <string name="inventory_fig_people">ބަލަހައްޓާ މީހުން</string>
     <string name="inventory_fig_places">ތަންތަނާއި ޓީމުތައް</string>
+    <!-- Round 51 (2026-12-29). -->
+    <string name="live_check_in">އަހަރެން ހާޒިރުވެއްޖައިން</string>
+    <string name="live_checked_in">ތިބާ ހާޒިރުވެއްޖެ.</string>
+    <string name="live_checked_in_waiting">ތިބާ ހާޒިރުވެއްޖެ. މަދު ވަގުތުކޮޅެއްގެ ތެރޭގައި ހާޒިރީގައި ދައްކާނެއެވެ.</string>
+    <string name="reports_import_heading">ވޯޑް (Word) ފައިލަކުން ރިޕޯޓު އެތެރެކުރޭ</string>
+    <string name="reports_import_how">ވޯޑް (Word) ފައިލް ޚިޔާރުކުރޭ. މި ރިޕޯޓުގެ ބަޔަކާ ނަން ދިމާވާ ކޮންމެ ސުރުޚީއަކުން އެ ބައެއް ފެށި، އޭގެ ދަށުގައިވާ ލިޔުންތައް އެތެރެވާނެއެވެ. އެއްވެސް އެއްޗެއް ރައްކާކުރުމުގެ ކުރިން، ފެނުނު ބައިތައް ތިބާއަށް ދައްކާނެއެވެ.</string>
+    <string name="reports_import_unreadable">މި ފައިލް ކިޔޭ ގޮތެއް ނުވި. ވޯޑް ފައިލެއް (.docx) ޚިޔާރުކުރޭ.</string>
+    <string name="reports_import_other_file">އެހެން ފައިލެއް ޚިޔާރުކުރޭ</string>
+    <plurals name="reports_import_found">
+        <item quantity="one">%2$d ބައިގެ ތެރެއިން %1$d ބަޔަކަށް ލިޔުން ފެނިއްޖެ</item>
+        <item quantity="other">%2$d ބައިގެ ތެރެއިން %1$d ބަޔަކަށް ލިޔުން ފެނިއްޖެ</item>
+    </plurals>
+    <plurals name="reports_import_words">
+        <item quantity="one">%1$d ބަސް</item>
+        <item quantity="other">%1$d ބަސް</item>
+    </plurals>
+    <string name="reports_import_replaces">މިހާރު އެތަނުގައި ލިޔެފައިވާ ބައިގެ ބަދަލުގައި ހިމެނޭނެ</string>
+    <string name="reports_import_unmatched">ރިޕޯޓުގެ އެއްވެސް ބަޔަކާ ނަން ދިމާނުވާތީ ދޫކޮށްލި ސުރުޚީތައް</string>
+    <string name="reports_import_not_found">ފައިލުން ނުފެނުނު ބައިތައް</string>
+    <plurals name="reports_import_put">
+        <item quantity="one">%1$d ބައިގެ ލިޔުންތައް އެތެރެކުރޭ</item>
+        <item quantity="other">%1$d ބައިގެ ލިޔުންތައް އެތެރެކުރޭ</item>
+    </plurals>
+    <plurals name="reports_import_put_replacing">
+        <item quantity="one">ކުރިން ލިޔެފައިވާ %2$d ބައި ބަދަލުކުރުމާ އެކީ، ޖުމްލަ %1$d ބައިގެ ލިޔުންތައް އެތެރެކުރޭ</item>
+        <item quantity="other">ކުރިން ލިޔެފައިވާ %2$d ބައި ބަދަލުކުރުމާ އެކީ، ޖުމްލަ %1$d ބައިގެ ލިޔުންތައް އެތެރެކުރޭ</item>
+    </plurals>
+    <string name="reports_import_done">ލިޔުންތައް އެތެރެކޮށް ނިމިއްޖެ. ކޮންމެ ބައެއް ޗެކްކުރުމަށްފަހު، ނިމިއްޖެ ކަމަށް ފާހަގަކުރާށެވެ.</string>
+    <string name="quiz_part_questions">ސުވާލުތައް</string>
+    <string name="quiz_part_no_name">އަދި ނަމެއް ނެތް</string>
+    <string name="quiz_part_no_words">އަދި އެއްވެސް ޢިބާރާތެއް ނެތް</string>
+    <string name="quiz_part_missing">ނިމިފައެއް ނުވޭ. %1$s</string>
+    <plurals name="quiz_part_questions_missing">
+        <item quantity="one">%1$d ސުވާލު އަދިވެސް ފުރިހަމަކުރަންޖެހޭ</item>
+        <item quantity="other">%1$d ސުވާލު އަދިވެސް ފުރިހަމަކުރަންޖެހޭ</item>
+    </plurals>
+    <plurals name="quiz_points_count">
+        <item quantity="one">%1$d ޕޮއިންޓް</item>
+        <item quantity="other">%1$d ޕޮއިންޓް</item>
+    </plurals>
+    <string name="quiz_part_winners_said">%1$d ވަނައެއް ދެވޭނެ، %2$s އިން</string>
+    <string name="quiz_part_asks_nothing">އެއްވެސް މަޢުލޫމާތެއް ނާހާ</string>
+    <string name="quiz_part_back">ނިމުނީ، އަނބުރާ ކުއިޒަށް</string>
+    <string name="quiz_part_back_questions">ނިމުނީ، އަނބުރާ ސުވާލުތަކަށް</string>
+    <string name="quiz_ties_said">ދެމީހަކު އެއްވަރުވެއްޖެނަމަ، ކުރި ލިބޭނީ އެންމެ ގިނަ ޕޮއިންޓް ލިބުނު މީހަކަށެވެ. އެއަށްފަހު އެންމެ ފުރަތަމަ ނިންމި މީހަކަށެވެ.</string>
+    <string name="quiz_option_n">އިޚްތިޔާރު %1$d</string>
+    <string name="quiz_option_right">އިޚްތިޔާރު %1$d އަކީ ރަނގަޅު ޖަވާބެއް</string>
+    <string name="quiz_option_up">އިޚްތިޔާރު %1$d މައްޗަށް ޖައްސާ</string>
+    <string name="quiz_option_remove">އިޚްތިޔާރު %1$d އުނިކުރޭ</string>
+    <string name="quiz_option_add">އިޚްތިޔާރެއް އިތުރުކުރޭ</string>
+    <plurals name="quiz_hours_left">
+        <item quantity="one">ބާކީ %1$d ގަޑިއިރު</item>
+        <item quantity="other">ބާކީ %1$d ގަޑިއިރު</item>
+    </plurals>
+    <plurals name="quiz_minutes_left">
+        <item quantity="one">ބާކީ %1$d މިނެޓު</item>
+        <item quantity="other">ބާކީ %1$d މިނެޓު</item>
+    </plurals>
+    <string name="quiz_options_as_lines">އޭގެ ބަދަލުގައި ހުރިހާ އިޚްތިޔާރެއް އެއް ގޮޅިއެއްގައި، ކޮންމެ ފޮޅުވަތެއްގައި އެއް އިޚްތިޔާރު ލިޔޭ</string>
+    <string name="quiz_options_as_boxes">ކޮންމެ އިޚްތިޔާރެއް ވަކި ގޮޅިއެއްގައި ދައްކާ</string>
+    <string name="messages_not_sent">ނުފޮނުވުނު. މެސެޖު އަދިވެސް ގޮޅީގައި އެބައިން: އަލުން ފޮނުވުމަށް \'ފޮނުވާ\' އަށް ފިތާލާ.</string>
+    <string name="inventory_import_problem_date">ލިބުނު ތާރީޚު ދެނެގަނެވޭ ގޮތެއް ނުވި، ނުވަތަ އަދި ނުއަންނަ ތާރީޚެއް: %1$s.</string>
+    <string name="inventory_show">ދައްކާ</string>
+    <string name="inventory_show_all">ހުރިހާ އެއްޗެއް</string>
+    <string name="inventory_show_single">ވަކިވަކިން ބަލަހައްޓާ ތަކެތި</string>
+    <string name="inventory_show_counted">އެކުގައި ގުނާ ތަކެތި</string>
+    <string name="inventory_show_people">މީހުން ބަލަހައްޓާ ތަކެތި</string>
+    <string name="inventory_show_places">ތަންތަނުގައި ހުރި ތަކެތި</string>
+    <string name="inventory_none_shown">މި ބާވަތުގެ އެއްވެސް އެއްޗެއް ނެތް.</string>
 </resources>
