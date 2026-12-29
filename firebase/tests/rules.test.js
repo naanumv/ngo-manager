@@ -733,6 +733,12 @@ describe("members and permissions", () => {
     // Passing 3 on to another member: theirs goes up by as many, the total stays.
     await assertSucceeds(move(member, "m7", { kind: "passed", count: 3, from: "p1", to: "p2", toName: "Aisha" },
       { counts: { p1: 12, p2: 3, "x:store": 30 }, names: { p1: "Ali", p2: "Aisha", "x:store": "Store" }, holderKeys: ["p1", "p2", "x:store"], total: 45 }));
+    // Never below none (reviewer, 2026-12-28): giving out more than one holds is refused, even with the sums right.
+    await assertFails(move(member, "m8", { kind: "given", count: 13, from: "p1" },
+      { counts: { p1: -1, p2: 3, "x:store": 30 }, names: { p1: "Ali", p2: "Aisha", "x:store": "Store" }, holderKeys: ["p1", "p2", "x:store"], total: 32 }));
+    // A movement happens once: sending the same one again (a double tap, a retry) is refused.
+    await assertFails(move(member, "m7", { kind: "passed", count: 3, from: "p1", to: "p2", toName: "Aisha" },
+      { counts: { p1: 9, p2: 6, "x:store": 30 }, names: { p1: "Ali", p2: "Aisha", "x:store": "Store" }, holderKeys: ["p1", "p2", "x:store"], total: 45 }));
     // The member reads their own movements, not the others'; a movement is never changed.
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/inventoryMoves/m2`)));
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/inventoryMoves/m1`)));
