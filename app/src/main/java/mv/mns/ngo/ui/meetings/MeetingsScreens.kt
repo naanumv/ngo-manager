@@ -340,6 +340,7 @@ fun MeetingsArea(
         IMPORT -> {
             BackHandler(enabled = !busy) { importing = null }
             MeetingsImportPage(group, people, meetings, importId, today, busy, notice,
+                membersOn = { date, marked -> mv.mns.ngo.data.Attendance.membersOn(stints, date, marked, people).size },
                 minutesOf = { minutesOf(it, outside = false) },
                 newId = { source.newId(orgId, group.id) },
                 onImport = { list ->
@@ -408,7 +409,8 @@ fun MeetingsArea(
                     }
                 },
                 onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null }, followUpsAreTasks = tasks != null,
-                stored = notices.firstOrNull { it.id == n.id }?.meeting, otherGroups = otherGroups, jointPeople = ::jointPeople)
+                stored = notices.firstOrNull { it.id == n.id }?.meeting, otherGroups = otherGroups, membersOn = { date, marked -> mv.mns.ngo.data.Attendance.membersOn(stints, date, marked, people).size },
+                jointPeople = ::jointPeople)
         }
         return
     }
@@ -579,7 +581,8 @@ fun MeetingsArea(
                 }),
                 minutesOf = { minutesOf(it, outside = false) },
                 onBack = { if (isNew) closeAll() else form = null }, followUpsAreTasks = tasks != null,
-                stored = meetings.firstOrNull { it.id == opened.id }, otherGroups = otherGroups, jointPeople = ::jointPeople)
+                stored = meetings.firstOrNull { it.id == opened.id }, otherGroups = otherGroups, membersOn = { date, marked -> mv.mns.ngo.data.Attendance.membersOn(stints, date, marked, people).size },
+                jointPeople = ::jointPeople)
         }
         return
     }
@@ -1220,7 +1223,12 @@ internal fun MeetingPage(
     stored: Meeting? = null,
     /** The organisation's other groups, which may take part in a joint meeting, and their people. */
     otherGroups: List<Group> = emptyList(),
-    jointPeople: (List<String>) -> List<Pair<String, String>> = { emptyList() }
+    jointPeople: (List<String>) -> List<Pair<String, String>> = { emptyList() },
+    /**
+     * How many were in the committee on a day, given those marked at the meeting: what its attendance is out of (a past
+     * meeting recorded now counts who was in it then, not who is in it now). By default its people now.
+     */
+    membersOn: (date: String, marked: List<String>) -> Int = { _, _ -> groupPeople.size }
 ) {
     val recording = mode == FORM_RECORD
     // A joint meeting (owner, 2026-12-26): other committees taking part and outside organisations; their people are
@@ -1290,7 +1298,7 @@ internal fun MeetingPage(
         closingNote = closingNote.trim(), followUps = followUps.map { f -> if (f.decision.isEmpty() || decisions.any { it.id == f.decision }) f else f.copy(decision = "") }, corrections = corrections,
         official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
-        total = if (held) groupPeople.size else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs),
+        total = if (held) membersOn(date, (present + apologies).distinct()) else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs),
         // Kept once held; worked out from each committee's quorum on the day it is first recorded as held.
         quorums = if (!held) emptyMap() else meeting.quorums.takeIf { meeting.held && it.isNotEmpty() } ?: quorumsNow())
     /** Puts a saved meeting's values on the page (opening it, or taking in someone else's change). */

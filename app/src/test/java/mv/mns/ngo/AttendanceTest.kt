@@ -105,8 +105,9 @@ class AttendanceTest {
             past = listOf(PastPerson("Moosa", "moosa", null, "", "2025-01-01", "2026-03-31")))
         val holders = OfficeHolders(now = listOf(OfficeHolder("zaid@x.mv", "pres", "President", "Zaid", "zaid", since = "2026-02-01")),
             past = listOf(PastHolder("old@x.mv", "pres", "President", "Old", null, "2024-01-01", "2026-01-31")))
-        assertEquals(listOf(Stint("m:ali", "Ali", "2026-01-05"), Stint("e:sara@x.mv", "Sara"), Stint("m:moosa", "Moosa", "2025-01-01", "2026-03-31"),
-            Stint("m:zaid", "Zaid", "2026-02-01"), Stint("e:old@x.mv", "Old", "2024-01-01", "2026-01-31")),
+        // The first days recorded (Moosa's in the group, Old's in the position) only say when records began: not known.
+        assertEquals(listOf(Stint("m:ali", "Ali", "2026-01-05"), Stint("e:sara@x.mv", "Sara"), Stint("m:moosa", "Moosa", "", "2026-03-31"),
+            Stint("m:zaid", "Zaid", "2026-02-01"), Stint("e:old@x.mv", "Old", "", "2026-01-31")),
             Attendance.stintsOf(group, holders, null))
         assertEquals(setOf("e:sara@x.mv"), Attendance.myKeys(group, holders, "sara@x.mv", null))
         assertEquals(setOf("m:zaid"), Attendance.myKeys(group, holders, "zaid@x.mv", "zaid"))
@@ -145,5 +146,20 @@ class AttendanceTest {
         org.junit.Assert.assertEquals(setOf("Aminath", "Ali", "Hussain", "Naanu"), on(left, "2026-12-28"))
         // Someone marked at the meeting counts for it, even without a day in the group's record.
         org.junit.Assert.assertTrue("Naanu" in on(group, "2026-12-21", listOf(key("Naanu"))))
+    }
+
+    @org.junit.Test
+    fun peopleEnteredWhenRecordsBeganCountForEarlierMeetings() {
+        // Owner, 2026-12-29: the board's 11 position holders were entered in the app in November 2026, and its January
+        // 2026 meetings read "10 of 10" and "7 of 7". Only a later change (a position passed on) has a real day.
+        val holders = OfficeHolders(now = (1..11).map { OfficeHolder("p$it@x.mv", "pos$it", "Position $it", "P$it", "p$it",
+            since = if (it == 11) "2026-12-28" else "2026-11-0${it % 9 + 1}") },
+            past = listOf(PastHolder("old@x.mv", "pos11", "Position 11", "Old", "old", "2026-11-01", "2026-12-28")))
+        val board = Group("exec", "Board", orgPositions = (1..11).map { "pos$it" })
+        val now = holders.now.map { GroupPerson.keyFor(it.memberId, it.email, it.name) to it.name }
+        val jan = Attendance.membersOn(Attendance.stintsOf(board, holders, null), "2026-01-19", emptyList(), now)
+        // The 10 first holders count; position 11 was held by Old then (left 28 Dec), its new holder came after.
+        assertEquals(11, jan.size)
+        org.junit.Assert.assertTrue(jan.any { it.second == "Old" } && jan.none { it.second == "P11" })
     }
 }

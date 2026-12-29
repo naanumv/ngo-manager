@@ -131,12 +131,22 @@ object Attendance {
      * ([form]: the member form, to read the rule).
      */
     fun stintsOf(group: Group, holders: OfficeHolders, register: List<Person>?, form: MemberForm? = null): List<Stint> = buildList {
-        group.people.forEach { add(Stint(it.key, it.name, it.since)) }
-        group.past.forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, it.from, it.to)) }
+        // A start recorded only because records began then is not a start (owner, 2026-12-29: January's board meetings
+        // read "10 of 10" for a committee of 11, as the people and position holders entered in the app in late 2026 were
+        // taken as joining then). Not known, so in it all along, as for anyone with no joining day; a real change made
+        // later in the app (someone added afterwards, a position passed on) keeps its day.
+        val recordsBegan = (group.people.map { it.since } + group.past.map { it.from }).filter { it.isNotEmpty() }.minOrNull()
+        fun groupFrom(day: String) = if (day == recordsBegan) "" else day
+        group.people.forEach { add(Stint(it.key, it.name, groupFrom(it.since))) }
+        group.past.forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, groupFrom(it.from), it.to)) }
+        // A position's first holder recorded: held it from before records began.
+        val firstHeld = (holders.now.map { it.positionId to it.since } + holders.past.map { it.positionId to it.from })
+            .filter { it.second.isNotEmpty() }.groupBy({ it.first }, { it.second }).mapValues { (_, days) -> days.min() }
+        fun heldFrom(positionId: String, day: String) = if (day == firstHeld[positionId]) "" else day
         holders.now.filter { it.positionId in group.orgPositions }
-            .forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, it.since)) }
+            .forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, heldFrom(it.positionId, it.since))) }
         holders.past.filter { it.positionId in group.orgPositions }
-            .forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, it.from, it.to)) }
+            .forEach { add(Stint(GroupPerson.keyFor(it.memberId, it.email, it.name), it.name, heldFrom(it.positionId, it.from), it.to)) }
         // A former member whose leaving day is not known counts only where a meeting names them.
         if (group.allMembers) register.orEmpty().filter { group.takesMember(it, form) }.forEach { p -> memberStint(p)?.let { add(it) } }
     }

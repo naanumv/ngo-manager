@@ -59,6 +59,8 @@ internal fun MeetingsImportPage(
     today: String,
     busy: Boolean,
     notice: Notice?,
+    /** How many were in the committee on a day, given those marked at the meeting (its records of who joined and left). */
+    membersOn: (date: String, marked: List<String>) -> Int,
     /** The meetings as they will read (its minutes), for "Read it". */
     minutesOf: (Meeting) -> List<String>,
     newId: () -> String,
@@ -92,7 +94,7 @@ internal fun MeetingsImportPage(
     val ids = remember { mutableMapOf<Int, String>() }
     fun checked(cols: Map<String, String>) = table?.let { t ->
         var row = 0
-        MeetingsImport.check(t, people, existing, importId, today, group.meetingsAudience, newId = { ids.getOrPut(row++) { newId() } }, columns = cols,
+        MeetingsImport.check(t, people, existing, importId, today, group.meetingsAudience, newId = { ids.getOrPut(row++) { newId() } }, columns = cols, membersOn = membersOn,
             chosen = whoChosen)
     }
     val check = checked(columnsMatched)

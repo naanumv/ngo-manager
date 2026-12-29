@@ -118,4 +118,18 @@ class MeetingsImportTest {
         assertEquals(listOf("m:4", "Sibugathullah Ahmed", "m:3"), chosen.ready.single().meeting.present)
         assertEquals(listOf("Sibugathullah Ahmed"), chosen.ready.single().notInGroup)
     }
+
+    @Test
+    fun attendanceIsCountedOutOfTheCommitteeNotOnlyThoseWhoCame() {
+        // Owner, 2026-12-29: board meeting 2026/02 read "7 of 7" in the report for a committee of 11.
+        val people = (1..11).map { "m:$it" to "Member $it" }
+        val table = listOf(listOf("Date", "Present", "Apologies"), listOf("24/01/2026", (1..7).joinToString(", ") { "Member $it" }, "Member 8"))
+        val c = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" })
+        assertEquals(7, c.ready.single().meeting.present.size)
+        assertEquals(11, c.ready.single().meeting.total)
+        // Counted from who was in it that day, as the committee's records say.
+        val then = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" },
+            membersOn = { date, marked -> if (date == "2026-01-24" && "m:8" in marked) 10 else 0 })
+        assertEquals(10, then.ready.single().meeting.total)
+    }
 }

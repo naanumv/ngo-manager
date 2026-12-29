@@ -80,7 +80,13 @@ object MeetingsImport {
         audience: String,
         newId: () -> String,
         columns: Map<String, String> = emptyMap(),
-        chosen: Map<String, String> = emptyMap()
+        chosen: Map<String, String> = emptyMap(),
+        /**
+         * Who was in the committee on a meeting's day, given those marked at it (present or apologies): the attendance is
+         * counted out of them. Owner, 2026-12-29: an imported meeting said "7 of 7" for a committee of 11, as only those
+         * present were counted. By default its people now and anyone marked who is one of them.
+         */
+        membersOn: (date: String, marked: List<String>) -> Int = { _, _ -> people.size }
     ): Check {
         fun heading(cell: String): String? {
             val name = cell.trim().lowercase(Locale.ROOT)
@@ -137,7 +143,7 @@ object MeetingsImport {
             ready += Row(line, Meeting(
                 id = newId(), date = date, time = time, endTime = time(cell(END)).orEmpty(), number = cell(NUMBER),
                 chair = cell(CHAIR), held = true, official = true, audience = audience,
-                agenda = agenda, present = keys.distinct(), total = keys.distinct().size, decisions = decisions, minutes = cell(NOTES),
+                agenda = agenda, present = keys.distinct(), total = membersOn(date, (keys + apologies).distinct()), decisions = decisions, minutes = cell(NOTES),
                 apologies = apologies.distinct(), closingNote = cell(CLOSING),
                 status = Meeting.APPROVED, imported = true, importId = importId, importedOn = today, recordedAs = asWritten
             ), (present + names(cell(APOLOGIES))).filter { keyOf(it) == it && byName[simple(it)] == null }.distinct())
