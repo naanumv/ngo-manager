@@ -3943,3 +3943,12 @@ options typed one per line). App tests 1034 pass; rules 283 pass, installed by r
 
 ## TEST BUILD 293 (2026-12-29, main 9311523): round 52 in. Real Word files, report brought to the organisation's
 format, general meetings, quiz answer page, task form. App tests 1045 pass; APK signer SHA-256 9ecbaa45...caefdb checked.
+
+## 29 Dec 2026, 08:00 (for build 294)
+- Owner's Word file from 293 checked: a real Word file, 12 sections as Word headings, the 7 activity groups and their
+  activities as headings below, finance tables real. Words still English in sections 4, 10 and 12: written by the app
+  before the report's language became Dhivehi, and kept (saved words are never replaced unasked): "Fill again" in
+  each brings them in Dhivehi. Names typed in records (Hingaa committee, budget names, "Ithuru membaru") show as typed.
+- Dhivehi corrected (seen in the file): "ނުނިމޭ" (does not end) was used for "not finished" in the report, tasks,
+  recitation and finance; "އަދި ނުލިޔެވޭ" (cannot be written) for "not written yet". Now "ނިމިފައެއް ނުވޭ",
+  "އަދި ލިޔެފައެއް ނުވޭ", "ފުރިހަމަ ނުވޭ". To tell the translator.
