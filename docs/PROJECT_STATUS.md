@@ -3957,3 +3957,5 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
   or by an assistant and brought back keeps its finance tables; headings the app wrote with "(not finished)" after
   them still find their section. Checked on the owner's own file from 293: 12 sections found, finance as a table.
   "Update the part the app filled" (what the owner pressed) replaces only the app's part without asking, as designed.
+
+## TEST BUILD 294 (2026-12-29, main d68bfd1): Word round trip keeps tables and lists; Dhivehi "not finished" fixed. 1047 app tests; APK signer checked.
