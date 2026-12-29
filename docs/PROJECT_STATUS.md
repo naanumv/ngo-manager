@@ -3977,3 +3977,8 @@ format, general meetings, quiz answer page, task form. App tests 1045 pass; APK 
 - Asked, not built (needs agreeing): a name in each language for committees, teams and other records, as the member
   form has (owner's idea, 29 Dec).
 - TEST BUILD 296 (main c8d0307): 1050 app tests; APK signer checked.
+
+## 29 Dec 2026, 13:00 (build 297)
+- A chair is written with the position they hold here (owner: "Raees Hussain Shareef"): a group position, or the
+  organisation position that brings them in; in the chair list of a recorded meeting and when a meeting is started
+  live (MeetingRights.titles, myChairName). Other names (prepared by, asked by, votes) stay names only.

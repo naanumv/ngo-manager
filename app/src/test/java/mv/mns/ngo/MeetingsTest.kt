@@ -38,6 +38,23 @@ class MeetingsTest {
         assertEquals(5, Quorum(5, percent = false).needed(300))
     }
 
+    /** A chair is written with the position they hold here, from the group or the organisation (owner, 2026-12-29). */
+    @Test
+    fun aChairIsWrittenWithTheirPosition() {
+        val group = mv.mns.ngo.data.Group("b", "Board", positions = listOf(mv.mns.ngo.data.GroupPosition("gp1", "Raees")),
+            people = listOf(mv.mns.ngo.data.GroupPerson("k1", "Hussain Shareef", email = "h@x.mv", position = "gp1"),
+                mv.mns.ngo.data.GroupPerson("k2", "Ali Sameem", email = "a@x.mv")))
+        val holder = mv.mns.ngo.data.OfficeHolder("s@x.mv", "pos1", "Secretary", "Shafiyya Hussain")
+        val me = mv.mns.ngo.data.AccessEntry("h@x.mv", active = true, owner = false, permissions = emptyList())
+        val rights = mv.mns.ngo.ui.access.meetingRights(group, listOf(holder),
+            mv.mns.ngo.data.Membership("org", "BVISM", owner = false, status = mv.mns.ngo.data.Membership.Status.Open), "h@x.mv", me)
+        assertEquals("Raees Hussain Shareef", rights.titled("k1", "Hussain Shareef"))
+        assertEquals("Ali Sameem", rights.titled("k2", "Ali Sameem"))
+        assertEquals("Secretary Shafiyya Hussain", rights.titled(mv.mns.ngo.data.GroupPerson.keyFor(null, "s@x.mv", "Shafiyya Hussain"), "Shafiyya Hussain"))
+        assertEquals("Raees Hussain Shareef", rights.myChairName)
+        assertEquals("Hussain Shareef", rights.myName)
+    }
+
     /** A quorum kept when held stays the meeting's, whatever the committee's quorum becomes (reviewer, 2026-12-28). */
     @Test
     fun aHeldMeetingKeepsTheQuorumItHad() {

@@ -411,6 +411,9 @@ internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership
         else -> emailsOf(listOf(group.approval))
     }
     val myName = group.people.firstOrNull { it.email == email }?.name ?: holding.firstOrNull { it.email == email }?.name ?: email
+    // My position here, written with my name when I chair (owner, 2026-12-29).
+    val myTitle = group.people.firstOrNull { it.email == email }?.let { p -> group.positions.firstOrNull { it.id == p.position }?.name }
+        ?: holding.firstOrNull { it.email == email }?.position.orEmpty()
     return MeetingRights(
         canRecord = records,
         // Its planners plan; with none chosen, those who record plan too (as before planners existed).
@@ -420,12 +423,15 @@ internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership
         canStart = if (group.chairs.isEmpty()) records else holds(group.chairs),
         inGroup = group.includes(me),
         chairKeys = keysOf(group.chairs),
+        titles = group.people.mapNotNull { p -> group.positions.firstOrNull { it.id == p.position }?.let { p.key to it.name } }.toMap() +
+            holding.associate { GroupPerson.keyFor(it.memberId, it.email, it.name) to it.position },
         approvers = approvers,
         // Most: more than half of those who can approve; a place: any one of its holders.
         approvalsNeeded = if (group.approval == Group.MOST) approvers.size / 2 + 1 else 1,
         noApproval = group.approval == Group.NO_APPROVAL,
         myEmail = email,
-        myName = myName
+        myName = myName,
+        myTitle = myTitle
     )
 }
 

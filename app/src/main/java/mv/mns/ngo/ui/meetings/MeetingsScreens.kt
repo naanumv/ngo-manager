@@ -158,14 +158,27 @@ data class MeetingRights(
     val canStart: Boolean,
     /** Keys of those who may chair; empty: anyone present. */
     val chairKeys: Set<String>,
+    /**
+     * Each person's position here (key -> its name), so a chair is written with it, "Raees Hussain Shareef" (owner,
+     * 2026-12-29): a position in the group, or the organisation position that brings them in.
+     */
+    val titles: Map<String, String> = emptyMap(),
     /** Who approves its meetings (emails), and how many must. */
     val approvers: List<String>,
     val approvalsNeeded: Int,
     /** The group needs no approval: a meeting is approved as recorded. */
     val noApproval: Boolean,
     val myEmail: String,
-    val myName: String
-)
+    val myName: String,
+    /** My position here, "" for none. */
+    val myTitle: String = ""
+) {
+    /** My name as a chair is written. */
+    val myChairName: String get() = if (myTitle.isBlank()) myName else "$myTitle $myName"
+
+    /** [name] with the position of the person [key], when they hold one here. */
+    fun titled(key: String, name: String): String = titles[key]?.takeIf { it.isNotBlank() }?.let { "$it $name" } ?: name
+}
 
 /**
  * A group's meetings, for those who see its work: notices not yet out (for its planners and
@@ -486,7 +499,7 @@ fun MeetingsArea(
                 }) else null,
                 onStart = if (rights.canStart && !meeting.held && !meeting.live && !meeting.notHeld) ({
                     act(R.string.live_started, { source.changeLive(orgId, group, meeting.id, actor, mv.mns.ngo.data.MeetingsSource.STARTED) { m ->
-                        m.copy(live = true, runner = rights.myEmail, runnerName = rights.myName, chair = rights.myName, date = today, time = clockNow())
+                        m.copy(live = true, runner = rights.myEmail, runnerName = rights.myName, chair = rights.myChairName, date = today, time = clockNow())
                     } }) { liveOf = meeting.id }
                 }) else null,
                 onJoinLive = if (meeting.live) ({ notice = null; liveOf = meeting.id }) else null,
@@ -1451,7 +1464,7 @@ internal fun MeetingPage(
                         }
                     }
                     // Who chaired: those present who may chair (or anyone present when the group has not said).
-                    val chairs = presentPeople.filter { rights.chairKeys.isEmpty() || it.first in rights.chairKeys }.map { it.second }
+                    val chairs = presentPeople.filter { rights.chairKeys.isEmpty() || it.first in rights.chairKeys }.map { (key, name) -> rights.titled(key, name) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DropDownChoice(stringResource(R.string.meeting_chair), listOf("" to stringResource(R.string.meeting_chair_none)) +
                         (chairs + listOfNotNull(chair.ifBlank { null })).distinct().map { it to it }, chair, edit) { chair = it }
