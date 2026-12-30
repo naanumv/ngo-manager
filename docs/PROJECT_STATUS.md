@@ -4069,3 +4069,11 @@ them; Home showing the Google account's name and calling an unlinked sign-in "me
 - Meetings import: the chair and proposers/seconders go through "Who is this?" and are saved as the person.
 - Home: the linked People record's name; "Has access" when no record is linked.
 Tests: app 1,068; rules 286 (no rules change).
+
+## 2026-12-30, after build 300 (for the next build; no new texts)
+- Owner's budgets export checked against claude/bvism-budgets-2025-2026.md: all 37 budgets (29 of 2024-2026, 8 of the
+  2027 plan), their lines, quarters, dates and amounts match; line totals add up to each proposal. Found: other-language
+  names were not exported (now a "Names in other languages" column, read back on import); amounts were text (now
+  numbers in amount columns, Xlsx.write numbers=, never a leading zero).
+- Owner: the 12th person was a test account and his own earlier position entries; taken off "Served before"; the
+  report now reads right.
