@@ -2582,6 +2582,17 @@ service cloud.firestore {
       }
       // The annual report, one per year (its own format kept with it): read by those who see reports,
       // written by those who make them; never deleted (test ones cleared before real use).
+      // The app version each person last opened the organisation with (owner, 2026-12-30): their own to keep, read by
+      // those who manage access.
+      match /appVersions/{email} {
+        allow read: if email == myEmail() || can(org, 'access.manage');
+        allow create, update: if email == myEmail() && member(org)
+          && request.resource.data.keys().hasOnly(['version', 'build', 'seenOn', 'updatedAt'])
+          && request.resource.data.version is string && request.resource.data.version.size() <= 20
+          && request.resource.data.build is int && request.resource.data.seenOn is string && request.resource.data.seenOn.size() <= 10
+          && request.resource.data.updatedAt == request.time;
+      }
+
       match /annualReports/{year} {
         allow read: if can(org, 'reports.view');
         // A finished report (approved by the authority, owner 2026-12-30) is changed by no one until it is opened again.

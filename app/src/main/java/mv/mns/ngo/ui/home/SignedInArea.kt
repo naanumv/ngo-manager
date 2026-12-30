@@ -306,6 +306,13 @@ fun SignedInArea(
     // Whether this person keeps anything in Inventory (by their member record): Inventory is theirs then, with only what
     // they keep, or with the right to see or record it (owner, 2026-12-30: someone keeping nothing, with no right, had it).
     var keepsThings by remember(current?.orgId) { mutableStateOf(false) }
+    // The version this person opened the organisation with, for those who manage access (owner, 2026-12-30).
+    val versionContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(current?.orgId) {
+        val m = current ?: return@LaunchedEffect
+        mv.mns.ngo.data.InstalledVersionsSource().record(m.orgId, actor.email, mv.mns.ngo.data.InstalledVersion(
+            mv.mns.ngo.AppUpdates.installedName(versionContext), mv.mns.ngo.AppUpdates.installedCode(versionContext), mv.mns.ngo.data.Conditions.today()))
+    }
     LaunchedEffect(current?.orgId, myMember) {
         keepsThings = false
         val m = current ?: return@LaunchedEffect

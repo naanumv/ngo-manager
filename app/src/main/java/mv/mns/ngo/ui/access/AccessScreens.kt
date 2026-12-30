@@ -244,7 +244,13 @@ fun AccessEditScreen(
      * email, or remove it completely. Null where not allowed (owners, oneself, without Manage access).
      */
     onCorrect: ((String) -> Unit)? = null,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    /** The version of the app they last opened the organisation with (null: not known, or not shown to this person). */
+    installed: mv.mns.ngo.data.InstalledVersion? = null,
+    /** Whether their version is the newest released, when known (null: not known). */
+    upToDate: Boolean? = null,
+    /** Whether this person sees others' versions (those who manage access). */
+    showsVersion: Boolean = false
 ) {
     var position by rememberSaveable { mutableStateOf(existing?.position.orEmpty()) }
     // Said once a position has ticked its permissions, so nobody is surprised by the change.
@@ -288,6 +294,12 @@ fun AccessEditScreen(
             else stringResource(R.string.access_change_for, existing.email)
         )
         if (atTop && !busy) StatusText(notice!!.spoken(), notice.isError)
+        // Which version they have (owner, 2026-12-30), and whether it is the newest, so an old one is seen at once.
+        if (existing != null && showsVersion) Text(installed?.let { v ->
+            stringResource(when (upToDate) { true -> R.string.access_version_newest; false -> R.string.access_version_old; null -> R.string.access_version },
+                v.name, mv.mns.ngo.ui.Dates.shown(v.seenOn))
+        } ?: stringResource(R.string.access_version_unknown), style = MaterialTheme.typography.bodyLarge,
+            color = if (upToDate == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         if (memberName != null) {
             if (onOpenMember != null) {
                 OutlinedButton(onClick = onOpenMember, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

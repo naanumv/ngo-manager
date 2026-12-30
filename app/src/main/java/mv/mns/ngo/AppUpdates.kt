@@ -109,6 +109,9 @@ object AppUpdates {
         if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
     }.getOrDefault(0L)
 
+    /** The newest released version as last read (null: never read on this phone). */
+    fun lastKnown(context: Context): Info? = prefs(context).getString(KEY_INFO, null)?.let { parse(it) }
+
     fun installedName(context: Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
