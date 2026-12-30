@@ -164,7 +164,13 @@ fun OrganisationHomeScreen(
     /** The organisation's logo when already in hand (pictures of the screens); otherwise it is read from its look. */
     logoGiven: android.graphics.Bitmap? = null,
     /** The organisation's profile as given (pictures and tests); otherwise read here, for the name Home shows. */
-    profileGiven: mv.mns.ngo.data.OrgProfile? = null
+    profileGiven: mv.mns.ngo.data.OrgProfile? = null,
+    /**
+     * The name on this person's own record in People when one is linked to them (owner, 2026-12-30: Home showed the
+     * Google account's shorter name); null when none is, and then they are not called a member.
+     */
+    recordName: String? = null,
+    linked: Boolean = true
 ) {
     val open = stringResource(R.string.org_open)
     // Home as a dashboard (redesign, approved 2026-12-20): who you are, what needs you today (only yours, said once), and
@@ -173,7 +179,7 @@ fun OrganisationHomeScreen(
     val classesToDo = classesWaiting()
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val rows = buildList {
-        val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
+        val name = recordName?.takeIf { it.isNotBlank() } ?: person.name?.takeIf { it.isNotBlank() } ?: person.email
         // The position and at most two committees, then how many more (reviewer, 2026-12-29: the card grew long for someone
         // in many committees); the full list is on their profile, one tap away.
         val groupsSaid = when {
@@ -181,7 +187,7 @@ fun OrganisationHomeScreen(
             else -> pluralStringResource(R.plurals.home_groups_more, myGroups.size - 2, myGroups.take(2).joinToString(", "), myGroups.size - 2)
         }
         val about = listOfNotNull(myPosition, groupsSaid).joinToString(" · ")
-            .ifBlank { roleText(membership.owner) }
+            .ifBlank { if (membership.owner || linked) roleText(membership.owner) else stringResource(R.string.role_access) }
         if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, SettingColour.PERSON, onClick = onProfile))
         else add(ClassicRow.Line("signed-in", "$name. $about"))
         addAll(notificationsOfferRows())

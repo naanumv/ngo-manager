@@ -91,6 +91,7 @@
     <string name="home_latest_met">Met on %1$s</string>
     <string name="role_owner">Owner</string>
     <string name="role_member">Member</string>
+    <string name="role_access">Has access</string>
     <string name="org_access_off">Your access is turned off. Ask its admin if this is a mistake.</string>
     <string name="org_paused">This organisation is paused for now.</string>
     <string name="org_open">Open</string>
@@ -807,6 +808,7 @@
     <string name="history_position_saved">%1$s saved the position %2$s.</string>
     <string name="history_position_saved_applied">%1$s saved the position %2$s and updated the permissions of: %3$s.</string>
     <string name="history_position_removed">%1$s removed the position %2$s.</string>
+    <string name="history_position_past_removed">%1$s took %2$s off the list of those who held a position before, as added by mistake.</string>
     <string name="history_group_saved">%1$s saved the group %2$s.</string>
     <string name="history_group_added">%1$s added the group %2$s.</string>
     <string name="history_group_saved_applied">%1$s saved the group %2$s and updated the access of: %3$s.</string>
@@ -1012,6 +1014,8 @@
     <string name="group_follows_terms">Its terms follow those of %1$s</string>
     <string name="group_follows_terms_help">When the group above begins a new term, this group is between terms until its new people are chosen and its own new term begins. Until then its people are those of the term before.</string>
     <string name="group_between_terms">Between terms: %1$s began a new term on %2$s. Once the new people are chosen, start this group\'s new term (Term and who served before, Start a new term).</string>
+    <string name="group_past_remove">Take %1$s off this list: added by mistake</string>
+    <string name="group_past_removed">Taken off the list of those who held the position before.</string>
     <plurals name="group_past_count">
         <item quantity="one">Served before (%d)</item>
         <item quantity="other">Served before (%d)</item>
@@ -7135,6 +7139,10 @@
     <string name="meeting_quorum_met_short">Quorum met</string>
     <string name="meeting_quorum_not_met_short">Quorum not met</string>
     <string name="meeting_quorum_not_met_for">Quorum not met: %1$s</string>
+    <plurals name="meeting_counted_that_day">
+        <item quantity="one">In the committee on this day, %1$d person: %2$s.</item>
+        <item quantity="other">In the committee on this day, %1$d people: %2$s.</item>
+    </plurals>
     <string name="meeting_fig_present">Present</string>
     <string name="meeting_fig_of">%1$d of %2$d</string>
     <string name="meeting_fig_discussed">Discussed</string>

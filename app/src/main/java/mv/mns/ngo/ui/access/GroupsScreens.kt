@@ -12,6 +12,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.focusRequester
@@ -171,6 +172,7 @@ fun GroupPage(
     rulesOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
     positionPast: List<PastPerson> = emptyList(),
+    onRemovePositionPast: ((PastPerson) -> Unit)? = null,
     /** The member form and the members register, for choosing which members a group of all members takes (null: not offered). */
     memberForm: mv.mns.ngo.data.MemberForm? = null,
     register: List<mv.mns.ngo.data.Person> = emptyList(),
@@ -759,7 +761,7 @@ fun GroupPage(
                         }
                     }
                     EarlierTerms(draft.terms, edit, onChange = { draft = draft.copy(terms = it.sortedWith(GroupTerm.ORDER)) })
-                    PastPeople(draft.past + positionPast)
+                    PastPeople(draft.past, positionPast, edit, onRemovePositionPast) { gone -> draft = draft.copy(past = draft.past - gone) }
                 }
             }
             // Back to the parts; nothing is saved until Save there.
@@ -941,18 +943,32 @@ private fun EarlierTerms(terms: List<GroupTerm>, edit: Boolean, onChange: (List<
     }
 }
 
-/** Everyone who served in the group before, newest first, with their position and dates. */
+/**
+ * Everyone who served in the group before, newest first, with their position and dates. One added by mistake (a test
+ * account, someone added and taken out the same week) can be taken off the list, as they never served and would be
+ * counted at meetings in their dates (owner, 2026-12-30); position holders' past is kept by positions.
+ */
 @Composable
-private fun PastPeople(past: List<PastPerson>) {
-    if (past.isEmpty()) return
-    val sorted = past.sortedByDescending { it.to }
+private fun PastPeople(past: List<PastPerson>, positionPast: List<PastPerson>, edit: Boolean, onRemovePosition: ((PastPerson) -> Unit)?,
+                       onRemove: (PastPerson) -> Unit) {
+    if (past.isEmpty() && positionPast.isEmpty()) return
+    val sorted = (past + positionPast).sortedByDescending { it.to }
     SectionTitle(pluralStringResource(R.plurals.group_past_count, sorted.size, sorted.size))
     Section {
         sorted.forEachIndexed { index, person ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(listOfNotNull(person.name, person.position.ifBlank { null },
                 stringResource(R.string.group_past_dates, person.from.ifEmpty { null }?.let { Dates.shown(it) } ?: "…", Dates.shown(person.to))
-            ).joinToString(", "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+            ).joinToString(", "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp,
+                bottom = if (edit && (person in past || onRemovePosition != null)) 4.dp else 16.dp))
+            val remove = when {
+                !edit -> null
+                person in past -> ({ onRemove(person) })
+                else -> onRemovePosition?.let { r -> { r(person) } }
+            }
+            if (remove != null) TextButton(onClick = remove, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.group_past_remove, person.name))
+            }
         }
     }
 }

@@ -115,7 +115,9 @@ object Attendance {
         if (stints.isEmpty()) return now
         val then = stints.filter { (it.from.isEmpty() || it.from <= date) && (it.to.isEmpty() || it.to >= date) }.map { it.key to it.name }
         val there = (stints.map { it.key to it.name } + now).filter { it.first in marked }
-        return (then + there).distinctBy { it.first }
+        // One person once, though they may be in it under two keys (their email as a committee person and their member
+        // record as a position holder); the key marked present is the one kept.
+        return (there + then).distinctBy { it.first }.distinctBy { it.second.trim().lowercase().replace(Regex("\\s+"), " ") }
     }
 
     /** The years that have meetings that count, newest first ("2026"). */

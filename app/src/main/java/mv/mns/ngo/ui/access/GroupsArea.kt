@@ -340,7 +340,20 @@ fun GroupsArea(
             positionPast = group?.let { g ->
                 holders.past.filter { it.positionId in g.orgPositions }
                     .map { PastPerson(it.name, it.memberId, it.email, it.position, it.from, it.to) }
-            }.orEmpty()
+            }.orEmpty(),
+            // A past holder added by mistake, taken off at once by those who manage access (the positions' own list).
+            onRemovePositionPast = if (!membership.can(Permission.ManageAccess.id)) null else ({ p ->
+                holders.past.firstOrNull { it.name == p.name && it.email == p.email && it.from == p.from && it.to == p.to && it.position == p.position }?.let { gone ->
+                    busy = true
+                    scope.launch {
+                        notice = when (val r = holdersSource.removePast(orgId, gone, actor)) {
+                            ActionResult.Done -> Notice(R.string.group_past_removed, isError = false)
+                            is ActionResult.Problem -> Notice(r.message)
+                        }
+                        busy = false
+                    }
+                }
+            })
         ) }
         return
     }

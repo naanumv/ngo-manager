@@ -886,6 +886,10 @@ internal fun MeetingView(
                 ClassicRow.Figure(stringResource(R.string.meeting_fig_present), presentValue),
                 ClassicRow.Figure(stringResource(R.string.meeting_fig_discussed), meeting.discussed.size.toString()),
                 ClassicRow.Figure(stringResource(R.string.meeting_fig_decisions), meeting.decisions.size.toString()))))
+            // Who it is counted out of, by name (owner, 2026-12-30: "10 out of 12" for a committee of 11, with no way to
+            // see who the 12 were): the committee on the meeting's day.
+            if (counted.isNotEmpty()) add(ClassicRow.Line("counted", pluralStringResource(R.plurals.meeting_counted_that_day, counted.size,
+                counted.size, counted.joinToString(", ") { it.second })))
             // The quorum, each committee its own at a joint meeting (guests never count; agreed with the reviewer,
             // 2026-12-21), counted against its members on the meeting's day; met in green, not met in amber, in words too.
             val committees = if (meeting.imported) emptyList() else listOf(group) + jointGroups

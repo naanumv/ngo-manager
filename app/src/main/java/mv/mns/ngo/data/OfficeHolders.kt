@@ -75,6 +75,22 @@ class OfficeHoldersSource(private val db: FirebaseFirestore = FirebaseFirestore.
         }
     }
 
+    /**
+     * [gone] taken off the list of those who held a position before: added by mistake (a test account replaced, a
+     * wrong person corrected), as they never held it and would be counted at meetings in their dates (owner,
+     * 2026-12-30). Those who may manage access only; kept in the history.
+     */
+    suspend fun removePast(orgId: String, gone: PastHolder, actor: Actor): ActionResult = try {
+        db.runTransaction { t ->
+            val now = read(t.get(doc(orgId)).data.orEmpty())
+            t.set(doc(orgId), write(now.copy(past = now.past - gone)) + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        }.await()
+        db.collection("organizations/$orgId/auditLog").document().set(historyEntry(actor, "access", "position.pastRemoved", "${gone.name}, ${gone.position}")).await()
+        ActionResult.Done
+    } catch (e: Exception) {
+        ActionResult.Problem(messageForDatabaseError(e))
+    }
+
     internal companion object {
         /**
          * The holders after a change: [holders] now; someone who no longer holds a position they

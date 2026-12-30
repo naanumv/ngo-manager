@@ -222,6 +222,14 @@ fun SignedInArea(
         current?.let { self.watchMyMember(it.orgId, actor.email).collect { answer -> myMember = answer.getOrNull() } }
     }
     val mine = myMember
+    // The name on one's own record, shown on Home (owner, 2026-12-30: the Google account's name was shown instead).
+    var myRecordName by remember(current?.orgId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(current?.orgId, mine) {
+        myRecordName = null
+        val m = current ?: return@LaunchedEffect
+        val id = mine ?: return@LaunchedEffect
+        self.watchMyRecord(m.orgId, id).collect { a -> a.getOrNull()?.let { myRecordName = it.first.name } }
+    }
     // Members is used and this sign-in is no one in it (an organisation's own account, as BVISM's owner sign-in).
     val notAPerson = mine == null && current?.has(mv.mns.ngo.data.Feature.Members) == true && current.owner
     // This person's position and groups by name, for Home ("Your groups: Report committee").
@@ -715,6 +723,8 @@ fun SignedInArea(
                     onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true })
                         else ({ section = MainSection.ME }),
                     focusTool = backFromTool,
+                    recordName = myRecordName,
+                    linked = mine != null || !current.has(mv.mns.ngo.data.Feature.Members),
                     myPosition = myPosition,
                     myGroups = myGroups,
                     waiting = waitingNow

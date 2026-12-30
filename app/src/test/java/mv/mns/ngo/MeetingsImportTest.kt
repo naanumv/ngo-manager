@@ -120,6 +120,19 @@ class MeetingsImportTest {
     }
 
     @Test
+    fun theChairIsWrittenAsThePersonTheAppKnows() {
+        // Owner, 2026-12-30: the meeting page showed the chair as the sheet spelt it, the minutes the right name.
+        val people = listOf("m:1" to "Hussain Shareef", "m:2" to "Aminath Ali")
+        val table = listOf(listOf("Date", "Chaired by", "Present"), listOf("19/01/2026", "Husain Shareef", "Husain Shareef, Aminath Ali"))
+        val c = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" })
+        assertEquals("Hussain Shareef", c.ready.single().meeting.chair)
+        // Kept as written when the person says it is no one of the committee.
+        val kept = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" },
+            chosen = mapOf(MeetingsImport.simple("Husain Shareef") to MeetingsImport.AS_WRITTEN))
+        assertEquals("Husain Shareef", kept.ready.single().meeting.chair)
+    }
+
+    @Test
     fun attendanceIsCountedOutOfTheCommitteeNotOnlyThoseWhoCame() {
         // Owner, 2026-12-29: board meeting 2026/02 read "7 of 7" in the report for a committee of 11.
         val people = (1..11).map { "m:$it" to "Member $it" }

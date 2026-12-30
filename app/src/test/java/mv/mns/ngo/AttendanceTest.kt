@@ -162,4 +162,13 @@ class AttendanceTest {
         assertEquals(11, jan.size)
         org.junit.Assert.assertTrue(jan.any { it.second == "Old" } && jan.none { it.second == "P11" })
     }
+
+    @Test
+    fun onePersonUnderTwoKeysCountsOnce() {
+        // In the committee by their email and holding one of its positions by their member record.
+        val board = Group("exec", "Board", people = listOf(GroupPerson("e:a@x.mv", "Aminath Ali", email = "a@x.mv")), orgPositions = listOf("pres"))
+        val holders = OfficeHolders(now = listOf(OfficeHolder("a@x.mv", "pres", "President", "Aminath  Ali", "7")))
+        val day = Attendance.membersOn(Attendance.stintsOf(board, holders, null), "2026-01-19", listOf("m:7"), listOf("e:a@x.mv" to "Aminath Ali"))
+        assertEquals(listOf("m:7"), day.map { it.first })
+    }
 }

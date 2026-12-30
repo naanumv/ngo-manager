@@ -106,12 +106,19 @@ object MeetingsImport {
         // Every name in the file not written exactly as one of the group: a close spelling is guessed, the person checks.
         val rows = table.drop(start + 1)
         fun column(row: List<String>, c: String) = at[c]?.let { row.getOrNull(it) }.orEmpty()
-        val unclear = rows.flatMap { names(column(it, PRESENT)) + names(column(it, APOLOGIES)) }
+        // The chair and those who proposed or seconded are people too (owner, 2026-12-30: the meeting page showed the
+        // chair as the sheet spelt it while the minutes had the right name): asked about and written as the person.
+        val unclear = rows.flatMap { row -> names(column(row, PRESENT)) + names(column(row, APOLOGIES)) +
+            listOf(column(row, CHAIR).trim()).filter { it.isNotEmpty() } +
+            numbered(column(row, DECISIONS)).flatMap { proposers(it).toList() }.filter { it.isNotBlank() } }
             .distinctBy { simple(it) }.filter { byName[simple(it)] == null }
         val guessed = ClassAttendanceImport.guess(unclear, people.map { (key, name) -> ClassPerson(key, name) })
         val who = unclear.associate { n -> simple(n) to (chosen[simple(n)] ?: guessed[n]) }
         /** The person's key, or the name as written when it is no one of the group. */
         fun keyOf(name: String) = byName[simple(name)] ?: who[simple(name)]?.takeIf { it != AS_WRITTEN } ?: name
+        /** The person's name as the app has it, or the name as written when it is no one of the group. */
+        val nameByKey = people.toMap()
+        fun nameOf(written: String) = written.trim().takeIf { it.isNotEmpty() }?.let { w -> nameByKey[keyOf(w)] ?: w }.orEmpty()
         rows.forEachIndexed { index, row ->
             val line = start + index + 2
             if (row.all { it.isBlank() }) return@forEachIndexed
@@ -133,7 +140,7 @@ object MeetingsImport {
             val apologies = names(cell(APOLOGIES)).map(::keyOf).filter { it !in keys }
             val decisions = numbered(cell(DECISIONS)).mapIndexed { i, text ->
                 val (proposer, seconder) = proposers(text)
-                Decision(Decision.newId(), text, agendaItem = if (i < agenda.size) i else -1, proposedBy = proposer, secondedBy = seconder)
+                Decision(Decision.newId(), text, agendaItem = if (i < agenda.size) i else -1, proposedBy = nameOf(proposer), secondedBy = nameOf(seconder))
             }
             val asWritten = header.indices.mapNotNull { i ->
                 val value = row.getOrNull(i).orEmpty().trim()
@@ -142,7 +149,7 @@ object MeetingsImport {
             }
             ready += Row(line, Meeting(
                 id = newId(), date = date, time = time, endTime = time(cell(END)).orEmpty(), number = cell(NUMBER),
-                chair = cell(CHAIR), held = true, official = true, audience = audience,
+                chair = nameOf(cell(CHAIR)), held = true, official = true, audience = audience,
                 agenda = agenda, present = keys.distinct(), total = membersOn(date, (keys + apologies).distinct()), decisions = decisions, minutes = cell(NOTES),
                 apologies = apologies.distinct(), closingNote = cell(CLOSING),
                 status = Meeting.APPROVED, imported = true, importId = importId, importedOn = today, recordedAs = asWritten
