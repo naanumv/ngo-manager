@@ -99,7 +99,10 @@ fun rememberInviteChoices(setup: InviteSetup): List<InviteChoice> {
             }
             // Students once: from the classes and from People, each person once (a member student is in both).
             val fromRole = seenRoles.firstOrNull { it.id == BuiltInGroups.STUDENTS }?.let { rolePeople[it.id] }
-            if (may(MeetingInvites.STUDENTS) && (students != null || fromRole != null)) {
+            // Offered once every list it is made from is read, so saving never invites only part of them.
+            val studentsRead = (!readsClasses || students != null) &&
+                (seenRoles.none { it.id == BuiltInGroups.STUDENTS } || fromRole != null) && (readsClasses || fromRole != null)
+            if (may(MeetingInvites.STUDENTS) && studentsRead) {
                 add(InviteChoice(MeetingInvites.STUDENTS, seenRoles.firstOrNull { it.id == BuiltInGroups.STUDENTS }?.name ?: studentsName,
                     MeetingInvites.people(listOf(InviteChoices.ofClasses(students.orEmpty(), setup.emailOfMember, memberOfEmail),
                         InviteChoices.ofRole(fromRole.orEmpty(), setup.emailOfMember)), emptySet())))
