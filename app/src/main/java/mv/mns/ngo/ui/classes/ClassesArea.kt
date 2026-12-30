@@ -860,6 +860,16 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             c.joinLink?.let { stringResource(R.string.class_link_change, mv.mns.ngo.data.Minutes.serviceOf(it)) } ?: stringResource(R.string.class_link_add)) {
             page = PAGE_LINK; onNotice(null)
         })
+        // Its teachers share the class, as a meeting's planners do (owner, 2026-12-31): its name, its times and places,
+        // and its link to join (Google Meet, Zoom, Teams), sent by any app.
+        if (keepsNow) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val text = (listOf(c.name) + c.slots.map { slotWords(it) } + listOfNotNull(c.joinLink)).joinToString("\n")
+            add(ClassicRow.Action("share-class", stringResource(R.string.class_share)) {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+                context.startActivity(android.content.Intent.createChooser(send, null))
+            })
+        }
         // What the class follows, read when wanted, below the daily work (owner, 2026-12-27): its rules, kept in Policies by
         // those who look after classes (owner, 2026-12-13), and how it is assessed, read here and changed in its settings.
         val showsPlan = role != ClassRole.MANAGER

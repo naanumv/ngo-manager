@@ -251,7 +251,7 @@
     <string name="perm_finance_setup_title">Set up finance</string>
     <string name="perm_finance_setup_description">Add and change accounts, kinds of income and spending, and when approval is needed.</string>
     <string name="perm_finance_request_title">Ask for money</string>
-    <string name="perm_finance_request_description">Ask for money before spending, for an advance, or to be paid back, and see one\'s own requests. Gives no other finance access.</string>
+    <string name="perm_finance_request_description">Ask for money before spending, for an advance, or to be paid back. No other finance access.</string>
     <string name="perm_people_view_title">See member details</string>
     <string name="perm_people_view_description">Includes the members list. Also private details and membership history.</string>
     <string name="perm_people_edit_title">Add and change members</string>
@@ -1315,6 +1315,7 @@
     <string name="meeting_asked">Sent to the planners.</string>
     <string name="meeting_notice_heading">A notice of %1$s, not yet out</string>
     <string name="meeting_notice_asked_by">Asked for by %1$s</string>
+    <string name="class_share">Share or copy the class</string>
     <string name="meeting_share">Share or copy the meeting</string>
     <string name="meeting_notice_sent_on">Sent on %1$s.</string>
     <string name="meeting_change_waiting_by">A change to a meeting already announced, waiting for a chair\'s approval. Prepared by %1$s</string>
@@ -2667,7 +2668,7 @@
     <string name="perm_reports_view_title">See annual reports</string>
     <string name="perm_reports_view_description">Read each year\'s report.</string>
     <string name="perm_reports_published_title">Read published annual reports</string>
-    <string name="perm_reports_published_description">Read the annual reports published to members: the draft for the general meeting, then the approved report. Not a report while it is being written.</string>
+    <string name="perm_reports_published_description">Read the annual reports published to members, never one still being written.</string>
     <string name="reports_published_failed">The published reports could not be read. Check the internet and open them again.</string>
     <string name="reports_published_none">No annual report has been published to members yet.</string>
     <string name="reports_published_version">%1$s. Version %3$d, published to members on %2$s.</string>
@@ -5724,7 +5725,7 @@
     <string name="unsaved_line">Changes not saved yet. Press Save at the top to keep them.</string>
     <string name="people_name_always">Name is always asked first, and every person needs one: it is how the app knows each person.</string>
     <string name="perm_people_approve_title">Approve new members</string>
-    <string name="perm_people_approve_description">While new members need approval, adds new members and approves or rejects those others send. Give it with See or Change members.</string>
+    <string name="perm_people_approve_description">Approve or turn down new members, while new members need approval.</string>
     <string name="setup_approval_heading">Approving new members</string>
     <string name="setup_approval_title">New members need approval</string>
     <string name="setup_approval_description">Only those given \"Approve new members\" add new members. A new member anyone else adds waits for their approval, with every answer given. Changing members already in the register does not need it.</string>
@@ -6117,7 +6118,7 @@
     <string name="class_report_part_none">%1$s: counts for %2$d points in the total; not marked yet.</string>
     <string name="class_test_own_marks">%1$s: %2$s out of %3$s (the test\'s own marks).</string>
     <string name="perm_policies_drafts_title">See policy drafts</string>
-    <string name="perm_policies_drafts_description">Read policies not published yet and the drafts of new versions, without changing them. Give it to a committee, or to everyone, to read a policy before it is final.</string>
+    <string name="perm_policies_drafts_description">Read policies not published yet and drafts of new versions, without changing them.</string>
     <string name="class_recited_verses_wrong">Type a verse of this surah: 1 to %1$d, the second not before the first.</string>
     <string name="group_notices_changed_by_all">Everyone in the group can change its notices</string>
     <string name="group_notices_changed_by_all_help">To work on a notice together, such as a proposal. Taking a notice down stays with whoever posted it and the chairs. Each notice says who changed it last, and when.</string>
@@ -7242,9 +7243,9 @@
     <string name="feature_inventory_description">The things the organisation has besides money, such as T-shirts, white canes, laptops or phones: how many there are, who keeps how many, and everything received, given out, passed on or lost.</string>
     <string name="perm_area_inventory">Inventory</string>
     <string name="perm_inventory_view_title">See the inventory</string>
-    <string name="perm_inventory_view_description">See every thing the organisation has, who keeps how many, and every movement. Members keeping some see what they keep without this.</string>
+    <string name="perm_inventory_view_description">See everything the organisation has, who keeps it, and every movement.</string>
     <string name="perm_inventory_edit_title">Record the inventory</string>
-    <string name="perm_inventory_edit_description">Add things, record what is received, given out, passed on or lost by anyone, and put counts right. Members keeping some record their own without this.</string>
+    <string name="perm_inventory_edit_description">Record what is received, given out, passed on or lost, and correct the counts.</string>
     <string name="inventory_heading">Inventory</string>
     <string name="inventory_entry_detail">What the organisation has and who keeps it</string>
     <string name="inventory_add">Add a thing</string>
@@ -7345,7 +7346,7 @@
     <string name="feature_quizzes_description">Quizzes of the organisation\'s own, for everyone or chosen committees and teams, with scores, statistics and winners.</string>
     <string name="perm_area_quizzes">Quizzes</string>
     <string name="perm_quizzes_manage_title">Make and run quizzes</string>
-    <string name="perm_quizzes_manage_description">Make quizzes, choose who answers them, open and close them, and see everyone\'s answers and scores. Give it to a quiz committee to let its people run them.</string>
+    <string name="perm_quizzes_manage_description">Make quizzes, choose who answers, open and close them, and see every answer and score.</string>
     <string name="quizzes_heading">Quizzes</string>
     <string name="quizzes_entry_detail">Answer quizzes and see the winners</string>
     <string name="tests_quizzes">Quizzes</string>
@@ -7463,7 +7464,7 @@
     <string name="feature_messages_description">Private messages between people, as the organisation and its committees allow, and a chat in each committee or team that turns it on.</string>
     <string name="perm_area_messages">Messages</string>
     <string name="perm_messages_send_title">Write to anyone</string>
-    <string name="perm_messages_send_description">Write privately to anyone in the organisation, whatever the committees allow. Give it to positions such as the president or the secretary.</string>
+    <string name="perm_messages_send_description">Write privately to anyone in the organisation, whatever the committees allow.</string>
     <string name="messages_heading">Messages</string>
     <string name="messages_entry_detail">Private messages and committee chats</string>
     <string name="messages_open">Open the chat</string>
