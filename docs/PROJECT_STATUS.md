@@ -4089,3 +4089,8 @@ Open: a weekly run (needs the owner's agreement), faster reading, and where the 
   naanumv/backups (ngo-manager/, dated, never overwritten) with the BACKUPS_TOKEN secret (that repository only, Contents
   read and write); no longer attached to the public run. backup.py reads level by level, many at once (16 workers,
   batches of 300); backup_test.py passes in the emulator (1,232 documents, exact).
+
+## Waiting for the next build (on redesign, tested; no new texts)
+- Budgets export: names in other languages column (read back on import); amounts as numbers.
+- Report from Word: "Not written yet" never taken as a section's words; words straight under a smaller heading ending
+  in ":" stay with it (owner's round trip, 30 Dec: 239 of 240 lines identical, that one line now fixed).
