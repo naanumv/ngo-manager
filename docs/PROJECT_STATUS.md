@@ -4034,3 +4034,27 @@ teachers' excuses, meeting apologies, report signers and members' published repo
 Word; from the reviewer's 288 review: Learning on Tools, shorter Home card, category pages, figure cards wrap evenly,
 chat laid out as a messaging app. docs/PRODUCT_QUALITY_STANDARD.md added (reviewer's standard, kept permanently).
 App tests 1,062 pass; rules 286 pass and installed (run 227). APK signer SHA-256 9ecbaa45...caefdb checked.
+
+## 2026-12-30 (for build 299; translator round 56, 29 texts, in and checked one by one)
+From the reviewer's build-298 report and the owner's notes:
+- Attendance counted out of the whole committee on the meeting day (imports stored the present count as the total;
+  people and holders entered in late 2026 counted only from then). Records-began rule in Attendance.stintsOf.
+- Budgets: Export budgets for those who plan budgets, record finance or may export finance, near the top; one year at
+  a time with a year choice (this year first).
+- Home for everyone: OrgHome.savedAt (the settings doc's updatedAt); HomeLayout.follow resets a person's arrangement
+  once after each save (an older arrangement had made the setting ignored). Classes only for those in a class
+  (ClassesSource.watchMine) or with classes.view / classes.manage.
+- Messages: empty and waiting notes as calm cards (only WARN is amber, every list); chat page with the messages list
+  scrolling and the box with its round send button kept at the bottom; chats list with initials, new counts and times
+  (ClassicRow.Item initials/count/time, onClick kept last); what the ticks mean; notifications private on a locked
+  phone (public version without the words).
+- Quizzes: a picture per part; day wording for one question; preview before opening; participants' details explained,
+  never in results or winners, removable by those who run it once closed (rules: delete only when closed; tested).
+- Inventory: action order, a loss asked once more, "Keepers written as names" wording.
+- Annual report: one main action above the words, others after them; published copies versioned (rules: version
+  counts up when given; copies from before have none).
+- Platform admin home: organisations, active, paused and waiting at a glance.
+Not in 299: the chat names list is keyed by email (a member's phone can read colleagues' emails); proposed: address
+people by member id, each person's details shown by People rights (owner's idea, 30 Dec), after agreement. Backup
+(backup.yml prepared; needs GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT and BACKUP_PASSPHRASE set with the owner).
+Tests: app 1,066; rules 286.

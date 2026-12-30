@@ -193,6 +193,13 @@ fun PlatformScreen(
             val active = existing.count { it.active }
             val rows = buildList {
                 add(mv.mns.ngo.ui.ClassicRow.Line("intro", stringResource(R.string.platform_intro)))
+                // The platform at a glance (reviewer, 2026-12-30): how many organisations, open and paused, and how many
+                // asking to join; each tool below has the details.
+                if (organisations is PlatformList.Loaded) add(mv.mns.ngo.ui.ClassicRow.Figures("figures", listOf(
+                    mv.mns.ngo.ui.ClassicRow.Figure(stringResource(R.string.platform_section_orgs), existing.size.toString()),
+                    mv.mns.ngo.ui.ClassicRow.Figure(stringResource(R.string.status_active), active.toString()),
+                    mv.mns.ngo.ui.ClassicRow.Figure(stringResource(R.string.status_paused), (existing.size - active).toString()),
+                    mv.mns.ngo.ui.ClassicRow.Figure(stringResource(R.string.platform_section_waiting), requests.size.toString())), main = true))
                 if (requests.isNotEmpty()) {
                     add(mv.mns.ngo.ui.ClassicRow.Heading("h-waiting", stringResource(R.string.platform_section_waiting)))
                     add(mv.mns.ngo.ui.ClassicRow.Item(REQUESTS, pluralStringResource(R.plurals.platform_requests_waiting, requests.size, requests.size),
