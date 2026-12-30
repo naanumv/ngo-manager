@@ -1479,7 +1479,7 @@ describe("groups", () => {
     await assertFails(getDoc(doc(m, `organizations/${ORG}/roleMembers/guests/people/n1`)));
   });
 
-  it("each person's installed app version: written by them alone, read by them and those who manage access (owner, 2026-12-30)", async () => {
+  it("each person's installed app version: written by them alone, read by them and those who see People with access (owner, 2026-12-30)", async () => {
     const mine = `organizations/${ORG}/appVersions/${member.email}`;
     const v = (extra = {}) => ({ version: "0.1.303", build: 303, seenOn: "2026-12-30", updatedAt: serverTimestamp(), ...extra });
     await assertSucceeds(setDoc(doc(as(member), mine), v()));
@@ -1490,6 +1490,11 @@ describe("groups", () => {
     await assertSucceeds(getDoc(doc(as(member), mine)));
     await assertSucceeds(getDoc(doc(as(treasurer), mine)));
     await assertFails(getDoc(doc(as(formerMember), mine)));
+    // Seeing People with access is enough to see versions (owner, 2026-12-30), without managing access.
+    await setDoc(doc(as(treasurer), `organizations/${ORG}/appVersions/${treasurer.email}`), v());
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/appVersions/${treasurer.email}`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["access.view"] }));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/appVersions/${treasurer.email}`)));
   });
 
   it("a joint meeting's minutes are approved by the committee that kept it, as its own rule says; the others are not asked (owner, 2026-12-27)", async () => {

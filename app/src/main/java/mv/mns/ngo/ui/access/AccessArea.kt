@@ -231,17 +231,19 @@ fun AccessArea(
             val atStart = remember(shown) { stored }
             val changedElsewhere = !busy && shown.entry != null && stored != atStart
             reviewAgain = { place = Place.Edit(everyone.firstOrNull { it.email == shown.entry?.email } ?: shown.entry) }
-            // Their installed version, live, for those who manage access; compared with the newest released.
+            // Their installed version, live, for everyone who sees People with access (owner, 2026-12-30: "those who can
+            // see people with access"); compared with the newest released.
+            val seesVersions = membership.can(mv.mns.ngo.data.Permission.ViewAccess.id) || membership.can(mv.mns.ngo.data.Permission.ManageAccess.id)
             var installed by remember(shown.entry?.email) { mutableStateOf<mv.mns.ngo.data.InstalledVersion?>(null) }
             LaunchedEffect(shown.entry?.email) {
                 val e = shown.entry?.email ?: return@LaunchedEffect
-                if (!membership.can(mv.mns.ngo.data.Permission.ManageAccess.id)) return@LaunchedEffect
+                if (!seesVersions && !e.equals(actor.email, true)) return@LaunchedEffect
                 mv.mns.ngo.data.InstalledVersionsSource().watch(membership.orgId, e).collect { a -> a.getOrNull().let { installed = it } }
             }
             val newest = mv.mns.ngo.AppUpdates.lastKnown(androidx.compose.ui.platform.LocalContext.current)?.versionCode
             key(shown) { AccessEditScreen(
                 installed = installed,
-                showsVersion = membership.can(mv.mns.ngo.data.Permission.ManageAccess.id),
+                showsVersion = seesVersions || shown.entry?.email?.equals(actor.email, true) == true,
                 upToDate = installed?.let { v -> newest?.let { v.build >= it } },
                 existing = shown.entry,
                 stored = stored,

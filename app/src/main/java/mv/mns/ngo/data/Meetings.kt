@@ -486,7 +486,9 @@ data class MeetingNotice(
     /** What the chair asked for, when a chair asked. */
     val asked: Meeting? = null,
     val askedBy: String = "",
-    val preparedBy: String = ""
+    val preparedBy: String = "",
+    /** When it was last sent (prepared, changed or asked for), in milliseconds; 0 not known yet. */
+    val sentAt: Long = 0
 ) {
     companion object {
         const val ASKED = "asked"
@@ -1035,7 +1037,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             fun map(v: Any?) = (v as? Map<String, Any?>)
             return MeetingNotice(id, d["state"] as? String ?: MeetingNotice.WAITING,
                 read(id, map(d["meeting"]).orEmpty()).copy(held = false), map(d["asked"])?.let { read(id, it).copy(held = false) },
-                d["askedBy"] as? String ?: "", d["preparedBy"] as? String ?: "")
+                d["askedBy"] as? String ?: "", d["preparedBy"] as? String ?: "",
+                (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0)
         }
 
         fun writeCorrection(c: Correction): Map<String, Any?> = mapOf("id" to c.id, "by" to c.by, "byEmail" to c.byEmail, "text" to c.text, "done" to c.done)

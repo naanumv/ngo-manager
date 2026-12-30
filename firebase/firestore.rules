@@ -2667,9 +2667,10 @@ service cloud.firestore {
       // The annual report, one per year (its own format kept with it): read by those who see reports,
       // written by those who make them; never deleted (test ones cleared before real use).
       // The app version each person last opened the organisation with (owner, 2026-12-30): their own to keep, read by
-      // those who manage access.
+      // those who see People with access.
       match /appVersions/{email} {
-        allow read: if email == myEmail() || can(org, 'access.manage');
+        // Everyone who sees People with access (owner, 2026-12-30), and the person themselves.
+        allow read: if email == myEmail() || can(org, 'access.view') || can(org, 'access.manage');
         allow create, update: if email == myEmail() && member(org)
           && request.resource.data.keys().hasOnly(['version', 'build', 'seenOn', 'updatedAt'])
           && request.resource.data.version is string && request.resource.data.version.size() <= 20

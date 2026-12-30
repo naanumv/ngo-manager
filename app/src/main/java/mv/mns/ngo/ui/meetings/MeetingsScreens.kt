@@ -744,7 +744,7 @@ fun MeetingsArea(
                         // A change to a meeting already out, never taken for a meeting of its own.
                         meetings.any { it.id == n.id } -> stringResource(R.string.meeting_change_waiting_by, n.preparedBy)
                         else -> stringResource(R.string.meeting_notice_waiting_by, n.preparedBy)
-                    }, openLabel) {
+                    } + (if (n.sentAt > 0) ". " + stringResource(R.string.meeting_notice_sent_on, Dates.moment(n.sentAt)) else ""), openLabel) {
                     notice = null; form = null; openNotice = n
                 })
             }
@@ -990,6 +990,16 @@ internal fun MeetingView(
             }
         }
         onChange?.let { add(ClassicRow.Action("change", stringResource(R.string.meeting_change), enabled = !busy, onClick = it)) }
+        // A meeting coming up shared as a notice is (owner, 2026-12-31): whose, when, where, its link to join and its
+        // agenda, to send by any app (a chat, an email), the link opening Google Meet, Zoom or Teams for those invited.
+        if (!meeting.held && !meeting.notHeld) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val text = meetingShareText(meeting, group)
+            add(ClassicRow.Action("share", stringResource(R.string.meeting_share)) {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+                context.startActivity(android.content.Intent.createChooser(send, null))
+            })
+        }
         // What ends or removes the meeting, set apart below the rest, quieter.
         if (onCancelMeeting != null || onRemove != null) add(ClassicRow.Divider("d-end"))
         onCancelMeeting?.let {
@@ -1009,6 +1019,20 @@ internal fun MeetingView(
     }
     ClassicPage(top = { Heading(stringResource(if (meeting.held) R.string.meeting_heading else R.string.meeting_plan_heading, group.name)) }, rows = rows)
 }
+
+/** A meeting coming up as words to send: whose, its title, when, where, its link and its agenda, one part a line. */
+@Composable
+private fun meetingShareText(m: Meeting, group: Group): String = buildList {
+    add(stringResource(R.string.invitation_heading, group.shownName))
+    add(meetingWhen(m))
+    meetingWhere(m)?.let { add(it) }
+    m.joinLink?.let { add(it) }
+    if (m.agenda.isNotEmpty()) {
+        add("")
+        add(stringResource(R.string.meeting_agenda))
+        m.agenda.forEachIndexed { i, item -> add(Meeting.agendaLine(i, item)) }
+    }
+}.joinToString("\n")
 
 /** "2026/03. 2 Nov 2026, 20:30 to 21:15. Special meeting. Official." */
 @Composable
@@ -1060,7 +1084,7 @@ private fun NoticeView(
             n.state == MeetingNotice.ASKED -> stringResource(R.string.meeting_notice_asked_by, n.askedBy)
             current != null -> stringResource(R.string.meeting_change_waiting_by, n.preparedBy)
             else -> stringResource(R.string.meeting_notice_waiting_by, n.preparedBy)
-        }))
+        } + (if (n.sentAt > 0) ". " + stringResource(R.string.meeting_notice_sent_on, Dates.moment(n.sentAt)) else "")))
         // A change: the meeting as everyone sees it now, then as it will be once a chair approves.
         current?.let { c ->
             add(ClassicRow.Heading("h-now", stringResource(R.string.meeting_change_now)))
