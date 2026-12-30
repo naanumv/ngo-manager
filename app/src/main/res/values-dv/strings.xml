@@ -7823,4 +7823,44 @@
     <string name="quiz_shuffle_choices">އިޚްތިޔާރުތައް އެކި މީހުންނަށް އެކި ތަރުތީބުން ދައްކާ</string>
     <string name="quiz_shuffle_choices_help">ކޮންމެ މީހަކަށްވެސް ކޮންމެ ސުވާލެއްގެ އިޚްތިޔާރުތައް ފެންނާނީ އެމީހަކަށް ޚާއްޞަ ތަރުތީބަކުންނެވެ. ލިޔެގެން ދޭ ޖަވާބުތަކަށް ބަދަލެއް ނާންނާނެއެވެ. ނަތީޖާ ދައްކާއިރު އަބަދުވެސް އިޚްތިޔާރުތައް ހުންނާނީ އަސްލު ލިޔެފައިވާ ތަރުތީބުންނެވެ.</string>
     <string name="quiz_preview_said_shuffled">ޕްރިވިއުއެއް: މިއީ ތިބާ ލިޔުނު ތަރުތީބުން ހުރިހާ ސުވާލެއް އެއްފަހަރާ ފެންނަ ގޮތެވެ. ޖަވާބު ދޭ ކޮންމެ މީހަކަށްވެސް ފެންނާނީ ތަރުތީބު ބަދަލުވެފައެވެ. ތިބާ ޚިޔާރުކުރާ އެއްވެސް އެއްޗެއް ނުފޮނުވޭނެއެވެ.</string>
+    <string name="access_version">އެޕް ވަރޝަން %1$s، އެންމެ ފަހުން ވަނީ %2$s ގައި.</string>
+    <string name="access_version_newest">އެޕް ވަރޝަން %1$s، އެންމެ ފަހުގެ ވަރޝަން، އެންމެ ފަހުން ވަނީ %2$s ގައި.</string>
+    <string name="access_version_old">އެޕް ވަރޝަން %1$s، މިއީ އެންމެ ފަހުގެ ވަރޝަނެއް ނޫން: އަޕްޑޭޓްކުރަންޖެހޭ. އެންމެ ފަހުން ވަނީ %2$s ގައި.</string>
+    <string name="access_version_unknown">އެޕް ވަރޝަން އަދި ނޭނގެ: އައު ވަރޝަނަކުން ޖަމްޢިއްޔާއަށް ވަނުމުން އެނގޭނެއެވެ.</string>
+    <string name="meeting_present_needed">ފުރަތަމަ ހާޒިރުވި މީހުން ފާހަގަކުރޭ: އަދި އެއްވެސް މީހަކު ފާހަގަކޮށްފައެއް ނެތް.</string>
+    <string name="meeting_invite_groups">އިތުރަށް ދަޢުވަތު އަރުވާ</string>
+    <plurals name="meeting_invite_option">
+        <item quantity="one">%1$s، %2$d މީހެއް</item>
+        <item quantity="other">%1$s، %2$d މީހުން</item>
+    </plurals>
+    <string name="meeting_invite_unseen">ތިބާއަށް ނުފެންނަ ގްރޫޕެއް</string>
+    <string name="meeting_invite_help">\"މީހުން\" ގެ ތެރޭގައިވާ ގްރޫޕުތަކަށާއި، ދަރިވަރުންނަށް ނުވަތަ ކުއިޒެއްގެ ބައިވެރިންނަށް ދަޢުވަތު ދެވިދާނެއެވެ؛ ގިނަވެގެން %1$d ގްރޫޕެވެ. މި ޖަލްސާ އެމީހުންނަށް ފެންނާނީ ހޯމް އިންނެވެ. އެމީހުން ކޯރަމްއަކަށް ނުގުނޭނެއެވެ، އަދި ވޯޓެއްވެސް ނުދެވޭނެއެވެ.</string>
+    <string name="meeting_invite_not_yours">ދަޢުވަތު ދޭނެ ބަޔަކު ކަނޑައެޅީ އެހެން ފަރާތަކުންނެވެ؛ މީގެ ތެރޭގައި ތިބާއަށް ނުފެންނަ ގްރޫޕެއްވެސް ހިމެނެއެވެ. އެހެންކަމުން މި ބަދަލުކުރެވޭނީ ހަމައެކަނި އެ ފަރާތަށެވެ.</string>
+    <plurals name="meeting_invited_now">
+        <item quantity="one">ދަޢުވަތު އެރުވުނީ %1$d މީހަކަށް. މީގެ ތެރެއިން އެޕްލިކޭޝަން ބޭނުންކުރަނީ %2$d މީހުންނެވެ؛ އެމީހުންނަށް ހޯމް އިން ފެންނާނެއެވެ.</item>
+        <item quantity="other">ދަޢުވަތު އެރުވުނީ %1$d މީހުންނަށް. މީގެ ތެރެއިން އެޕްލިކޭޝަން ބޭނުންކުރަނީ %2$d މީހުންނެވެ؛ އެމީހުންނަށް ހޯމް އިން ފެންނާނެއެވެ.</item>
+    </plurals>
+    <plurals name="meeting_invited_count">
+        <item quantity="one">ކޮމިޓީން ބޭރުން ދަޢުވަތު އެރުވުނު %d މީހެއް.</item>
+        <item quantity="other">ކޮމިޓީން ބޭރުން ދަޢުވަތު އެރުވުނު %d މީހުން.</item>
+    </plurals>
+    <string name="invitation_from">ދަޢުވަތު ލިބިފައިވާ: %1$s</string>
+    <string name="invitation_heading">%1$s ގެ ޖަލްސާ</string>
+    <string name="invitation_intro">%1$s ގެ މި ޖަލްސާއަށް ތިބާއަށް ވަނީ ދަޢުވަތު އަރުވާފައެވެ.</string>
+    <string name="invitation_called_off">މި ޖަލްސާ ވަނީ ކެންސަލްކޮށްފައެވެ.</string>
+    <string name="invitation_when">ވަގުތު</string>
+    <string name="invitation_where">ތަން</string>
+    <string name="invitation_note">ހާޒިރުނުވެވޭނަމަ، ދަޢުވަތު އެރުވި ފަރާތަށް އަންގާލަދޭށެވެ.</string>
+    <string name="meeting_invited_came">ދަޢުވަތު އެރުވުނު މީހުންގެ ތެރެއިން ހާޒިރުވި މީހުން</string>
+    <string name="meeting_invited_came_count">ދަޢުވަތު އެރުވުނު %2$d މީހުންގެ ތެރެއިން ހާޒިރުވީ %1$d މީހުންނެވެ. އެމީހުން ކޯރަމްއަކަށް ނުގުނޭނެއެވެ، އަދި ވޯޓެއްވެސް ނުދެވޭނެއެވެ.</string>
+    <string name="quiz_stage_open">މިހާރު ޖަވާބު ދެވޭ</string>
+    <string name="quiz_stage_scheduled">ފަހުން ހުޅުވޭ ގޮތަށް ހަމަޖައްސާފައި</string>
+    <string name="quiz_stage_draft">ތައްޔާރުކުރެވެމުންދާ</string>
+    <string name="quiz_stage_ended">ނިމިފައި، ނަތީޖާ އިޢުލާންކުރާނެ</string>
+    <string name="quiz_stage_count">%1$s: %2$d</string>
+    <string name="messages_send_again">އަލުން ފޮނުވާ</string>
+    <plurals name="messages_characters_left">
+        <item quantity="one">ބާކީ %d އަކުރު</item>
+        <item quantity="other">ބާކީ %d އަކުރު</item>
+    </plurals>
 </resources>
