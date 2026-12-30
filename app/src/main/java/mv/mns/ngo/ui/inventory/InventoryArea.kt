@@ -352,7 +352,8 @@ internal fun LinkOnePage(name: String, keeps: List<String>, persons: List<Person
         notice?.let { StatusText(it.spoken(), it.isError) }
         Text(stringResource(R.string.inventory_link_one_help, name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         DropDownChoice(stringResource(R.string.inventory_link_person), InventoryRules.personChoices(persons), chosen,
-            error = if (tried && chosen == null) stringResource(R.string.inventory_link_person_needed) else null) { chosen = it }
+            error = if (tried && chosen == null) stringResource(R.string.inventory_link_person_needed) else null,
+            search = persons.size > SEARCH_FROM) { chosen = it }
         // What linking does, said before it is done (reviewer, 2026-12-28), with the person chosen.
         persons.firstOrNull { it.id == chosen }?.let { p ->
             StatusText(stringResource(R.string.inventory_link_confirm, p.name, keeps.joinToString(", ")), isError = false, Modifier.padding(horizontal = 4.dp))
@@ -489,7 +490,8 @@ internal fun ThingFormPage(
     val sizesWrong = InventoryRules.sizesProblem(before, changed)
     // The split is said wrong only once Save is tried: while typing, the numbers are not all written yet.
     val sizesShownWrong = sizesWrong?.takeIf { it != R.string.inventory_sizes_split_wrong || tried }
-    val memberChoices = persons?.map { it.id to it.name } ?: listOfNotNull(myKey?.let { it to myName })
+    // Sorted, two of the same name told apart (reviewer), and found by searching when the list is long.
+    val memberChoices = persons?.let { InventoryRules.personChoices(it) } ?: listOfNotNull(myKey?.let { it to myName })
     val keeperKey = if (keeper == SOMEONE_ELSE) Thing.otherKey(keeperTyped) else keeper
     val keeperName = if (keeper == SOMEONE_ELSE) keeperTyped.trim() else memberChoices.firstOrNull { it.first == keeper }?.second.orEmpty()
     // The first movements: received today, one for each size with a number (or the one number, or the one item).
@@ -545,7 +547,8 @@ internal fun ThingFormPage(
             }
             if (start.isNotEmpty()) {
                 DropDownChoice(stringResource(R.string.inventory_kept_by_who), memberChoices + (SOMEONE_ELSE to stringResource(R.string.inventory_someone_else)),
-                    keeper.ifEmpty { null }, error = if (tried && keeperWrong) stringResource(R.string.inventory_holder_needed) else null) { keeper = it }
+                    keeper.ifEmpty { null }, error = if (tried && keeperWrong) stringResource(R.string.inventory_holder_needed) else null,
+                    search = memberChoices.size > SEARCH_FROM) { keeper = it }
                 if (keeper == SOMEONE_ELSE) TextInput(keeperTyped, { keeperTyped = it.take(120) }, stringResource(R.string.inventory_place_or_person),
                     help = stringResource(R.string.inventory_place_or_person_help))
                 TextInput(sourceText, { sourceText = it.take(200) }, stringResource(R.string.inventory_source), help = stringResource(R.string.inventory_source_help))
@@ -587,7 +590,7 @@ internal fun MovePage(
     // A loss is asked once more before it is recorded (reviewer, 2026-12-30): it takes things off the count.
     var confirming by remember { mutableStateOf(false) }
     // Members to choose from (where one may list them), else the thing's holders; anyone else is typed.
-    val memberChoices = (persons?.map { it.id to it.name } ?: holders.filterNot { it.startsWith(Thing.OTHER) }.map { it to nameOf(it) })
+    val memberChoices = (persons?.let { InventoryRules.personChoices(it) } ?: holders.filterNot { it.startsWith(Thing.OTHER) }.map { it to nameOf(it) })
     val someoneElse = SOMEONE_ELSE to stringResource(R.string.inventory_someone_else)
     val toKey = if (to == SOMEONE_ELSE) Thing.otherKey(toTyped) else to
     val toName = if (to == SOMEONE_ELSE) toTyped.trim() else memberChoices.firstOrNull { it.first == to }?.second.orEmpty()
@@ -623,12 +626,14 @@ internal fun MovePage(
             stringResource(if (kind == ThingMove.COUNTED) R.string.inventory_count_now else R.string.inventory_how_many), kind = InputKind.Number)
         if (kind == ThingMove.RECEIVED || kind == ThingMove.PASSED) {
             DropDownChoice(stringResource(if (kind == ThingMove.RECEIVED) R.string.inventory_kept_by_who else R.string.inventory_passed_to),
-                memberChoices.filterNot { it.first == from && kind == ThingMove.PASSED } + someoneElse, to.ifEmpty { null }) { to = it }
+                memberChoices.filterNot { it.first == from && kind == ThingMove.PASSED } + someoneElse, to.ifEmpty { null },
+                search = memberChoices.size > SEARCH_FROM) { to = it }
             if (to == SOMEONE_ELSE) TextInput(toTyped, { toTyped = it.take(120) }, stringResource(R.string.inventory_place_or_person), help = stringResource(R.string.inventory_place_or_person_help))
         }
         if (kind == ThingMove.RECEIVED) TextInput(sourceText, { sourceText = it.take(200) }, stringResource(R.string.inventory_source), help = stringResource(R.string.inventory_source_help))
         if (kind == ThingMove.GIVEN) {
-            DropDownChoice(stringResource(R.string.inventory_given_to), listOf("" to stringResource(R.string.inventory_given_to_not_said)) + memberChoices + someoneElse, recipient) { recipient = it }
+            DropDownChoice(stringResource(R.string.inventory_given_to), listOf("" to stringResource(R.string.inventory_given_to_not_said)) + memberChoices + someoneElse, recipient,
+                search = memberChoices.size > SEARCH_FROM) { recipient = it }
             if (recipient == SOMEONE_ELSE) TextInput(recipientTyped, { recipientTyped = it.take(120) }, stringResource(R.string.inventory_recipient_name))
         }
         if ((kind == ThingMove.GIVEN || kind == ThingMove.RECEIVED) && activities.isNotEmpty())
@@ -656,3 +661,6 @@ internal fun MovePage(
 
 /** Inventory's own colour, as its tile on Home. */
 private const val INVENTORY_COLOUR = 0xFF8A5A00.toInt()
+
+/** A list of people longer than this is chosen by searching (reviewer: searchable person selection). */
+private const val SEARCH_FROM = 8
