@@ -86,13 +86,15 @@ object SharedContent {
      * A Word file's paragraphs (a table as one, see below), each with whether it is a heading (a Heading or Title style, or an outline level as Word's
      * navigation pane shows), for bringing in a report section by section; null when it is not a Word file.
      */
-    fun docxParagraphs(bytes: ByteArray): List<Pair<String, Boolean>>? {
+    fun docxParagraphs(bytes: ByteArray, smallHeadings: MutableSet<Int>? = null): List<Pair<String, Boolean>>? {
         val xml = ZipInputStream(bytes.inputStream()).use { zip ->
             generateSequence { zip.nextEntry }.firstOrNull { it.name == "word/document.xml" } ?: return null
             zip.readBytes().toString(Charsets.UTF_8)
         }
         // Only top headings start a part (Title, Heading 1, outline level 1); smaller headings inside a section are its words.
         val heading = Regex("""<w:pStyle w:val="(?i:title|heading ?1)"|<w:outlineLvl w:val="0"""")
+        // The smaller ones ([smallHeadings]: their places in the list), so the words under them stay with them.
+        val small = Regex("""<w:pStyle w:val="(?i:heading ?[2-6])"|<w:outlineLvl w:val="[1-5]"""")
         val all = RegexOption.DOT_MATCHES_ALL
         return Regex("""<w:tbl>.*?</w:tbl>|<w:p[ >].*?</w:p>|<w:p/>""", all).findAll(xml).map { m ->
             when {
@@ -105,8 +107,9 @@ object SharedContent {
                 // A list item keeps its mark, so it is a list again.
                 m.value.contains("<w:numPr>") && !heading.containsMatchIn(m.value) -> "• " + xmlText(m.value).trim() to false
                 else -> xmlText(m.value).trim() to heading.containsMatchIn(m.value)
-            }
-        }.filter { it.first.isNotEmpty() && it.first != "• " }.toList()
+            } to (!m.value.startsWith("<w:tbl>") && small.containsMatchIn(m.value))
+        }.filter { it.first.first.isNotEmpty() && it.first.first != "• " }.toList()
+            .also { list -> smallHeadings?.addAll(list.indices.filter { list[it].second }) }.map { it.first }
     }
 
     /** The words of a Word document's XML: paragraphs and line breaks as new lines, everything else taken out. */

@@ -90,4 +90,15 @@ class ReportImportTest {
         assertEquals(mapOf("b" to "No changes."), read.texts)
         assertEquals(listOf("a"), read.notFound)
     }
+
+    /** Owner, 2026-12-30: a long sentence ending in ":" straight under a small heading stays a sentence on the way back. */
+    @Test
+    fun wordsUnderASmallHeadingStayWithIt() {
+        val sections = listOf(ReportSection("w", "Our work", mv.mns.ngo.data.ReportKind.ORGANISATION))
+        val paragraphs = listOf("7. Our work" to true, "1. Community awareness" to false, "Awareness trips (2026):" to false,
+            "This year three large awareness trips went to different parts of the country, all of them successfully:" to false, "The first trip." to false)
+        val read = mv.mns.ngo.data.ReportImport.read(paragraphs, sections, smallHeadings = setOf(1, 2))
+        assertEquals("1. Community awareness\n\nAwareness trips (2026):\nThis year three large awareness trips went to different parts of the " +
+            "country, all of them successfully:\n\nThe first trip.", read.texts["w"])
+    }
 }

@@ -17,23 +17,33 @@ object ReportImport {
      * under a section with nothing in it yet ("Not written yet", in each language), never taken as the section's words
      * (owner, 2026-12-30: a report saved as Word and brought back would have put them into sections 3 and 8).
      */
-    fun read(paragraphs: List<Pair<String, Boolean>>, sections: List<ReportSection>, notWritten: Set<String> = emptySet()): Read {
+    fun read(paragraphs: List<Pair<String, Boolean>>, sections: List<ReportSection>, notWritten: Set<String> = emptySet(),
+             smallHeadings: Set<Int> = emptySet()): Read {
         val placeholders = notWritten.map { key(it) }.toSet()
         val byKey = sections.associateBy { key(it.title) }
-        val texts = linkedMapOf<String, MutableList<String>>()
+        val texts = linkedMapOf<String, MutableList<Pair<String, Boolean>>>()
         val notMatched = mutableListOf<String>()
         var current: String? = null
-        paragraphs.forEach { (text, heading) ->
+        paragraphs.forEachIndexed { index, (text, heading) ->
             // A heading the app wrote may end with the section's state, "(not finished)": the section's name before it.
             val section = (byKey[key(text)] ?: STATE_AFTER.find(text)?.let { byKey[key(it.groupValues[1])] })?.takeIf { text.length <= MOST_HEADING }
             when {
                 section != null -> { current = section.id; texts.getOrPut(section.id) { mutableListOf() } }
                 heading -> { current = null; notMatched += text }
                 key(text) in placeholders -> Unit
-                else -> current?.let { texts.getValue(it) += text }
+                else -> current?.let { texts.getValue(it) += text to (index in smallHeadings) }
             }
         }
-        val found = texts.filterValues { it.isNotEmpty() }.mapValues { it.value.joinToString("\n\n") }
+        // Paragraphs apart, as the report writes them; words straight under one of the section's own headings stay
+        // with it, as a title ending in ":" heads the lines straight under it (owner, 2026-12-30: a long sentence ending
+        // in ":" under such a heading came back as a heading itself).
+        val found = texts.filterValues { it.isNotEmpty() }.mapValues { (_, paragraphs) ->
+            paragraphs.foldIndexed(StringBuilder()) { i, all, (text, heading) ->
+                val under = paragraphs.getOrNull(i - 1)?.let { (before, small) -> small && before.endsWith(":") && !heading } == true
+                if (i > 0) all.append(if (under) "\n" else "\n\n")
+                all.append(text)
+            }.toString()
+        }
         return Read(found, notMatched, sections.filter { it.id !in found }.map { it.id })
     }
 

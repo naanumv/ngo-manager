@@ -37,8 +37,9 @@ internal fun ReportImportPage(r: AnnualReport, busy: Boolean, notice: Notice?, o
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-            val paragraphs = SharedContent.docxParagraphs(bytes) ?: error("not a Word file")
-            read = ReportImport.read(paragraphs, r.sections, notWritten)
+            val small = mutableSetOf<Int>()
+            val paragraphs = SharedContent.docxParagraphs(bytes, small) ?: error("not a Word file")
+            read = ReportImport.read(paragraphs, r.sections, notWritten, small)
             fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
             unreadable = false
         }.onFailure { read = null; unreadable = true }
