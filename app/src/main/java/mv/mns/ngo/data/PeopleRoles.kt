@@ -66,7 +66,8 @@ object BuiltInGroups {
      */
     fun with(stored: List<PeopleRole>, m: Membership, guestsName: String, payeesName: String,
              studentsName: String = "Students", outsideName: String = "In our committees"): List<PeopleRole> = stored + listOfNotNull(
-        PeopleRole(GUESTS, guestsName).takeIf { m.has(Feature.Activities) && stored.none { it.id == GUESTS } },
+        // Guests of activities, and of meetings (owner, 2026-12-30: a meeting's guests are people too).
+        PeopleRole(GUESTS, guestsName).takeIf { (m.has(Feature.Activities) || m.has(Feature.Meetings)) && stored.none { it.id == GUESTS } },
         PeopleRole(PAYEES, payeesName).takeIf { m.has(Feature.Finance) && stored.none { it.id == PAYEES } },
         PeopleRole(STUDENTS, studentsName).takeIf { m.has(Feature.Classes) && stored.none { it.id == STUDENTS } },
         PeopleRole(OUTSIDE, outsideName).takeIf { stored.none { it.id == OUTSIDE } })

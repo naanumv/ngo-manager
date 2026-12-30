@@ -154,7 +154,9 @@ data class Meeting(
     val invitedPeople: Map<String, String> = emptyMap(),
     /** The emails of those invited who use the app: they see the invitation on Home ([MeetingInvite]). */
     val invitedEmails: List<String> = emptyList(),
-    val invitedPresent: List<String> = emptyList()
+    val invitedPresent: List<String> = emptyList(),
+    /** Each guest's person ([MeetingGuests]): id to the name as written in [guests]. */
+    val guestIds: Map<String, String> = emptyMap()
 ) {
     val approved: Boolean get() = status == APPROVED
 
@@ -616,7 +618,9 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                      /** The committees it was joint with as saved before, so one no longer taking part stops listing it. */
                      wasJointWith: List<String> = emptyList(),
                      /** Whether it invited anyone as saved before, so its invitation is taken off when it no longer does. */
-                     wasInvited: Boolean = false): ActionResult = try {
+                     wasInvited: Boolean = false,
+                     /** Guests who become people in Guests with this meeting ([MeetingGuests]): id to name. */
+                     newGuests: Map<String, String> = emptyMap()): ActionResult = try {
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
@@ -635,6 +639,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         keepBusy(batch, orgId, group.id, meeting.id, busy, actor)
         keepJoint(batch, orgId, group, meeting, wasJointWith, actor)
         MeetingInvites.keep(batch, db, orgId, group, meeting, actor, wasInvited)
+        newGuests.forEach { (id, name) -> batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.GUESTS}/people/$id"), newGuest(name, group.id, meeting.id, actor)) }
         batch.commit().await()
         // A meeting planned straight away (not held yet): the group's people hear of it.
         if (isNew && !meeting.held) Push.tell(orgId, Push.MEETING, group.id, meeting.id)
@@ -868,6 +873,27 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         ActionResult.Problem(messageForDatabaseError(error))
     }
 
+    /** A guest of a meeting made a person in Guests, naming the meeting (the database checks the meeting names them). */
+    private fun newGuest(name: String, groupId: String, meetingId: String, actor: Actor) = mapOf("name" to name.trim(), "status" to "current",
+        "member" to false, "since" to Conditions.today(), "until" to "", "values" to emptyMap<String, Any>(),
+        "fromGroup" to groupId, "fromMeeting" to meetingId) + stamp(actor)
+
+    /** A new person's id in People, for a guest. */
+    fun newPersonId(orgId: String): String = db.collection("organizations/$orgId/people").document().id
+
+    /**
+     * Links the guests of meetings recorded before guests were people ([MeetingGuests]): only the links and the new
+     * people, written together, a meeting at a time; nothing else of the meeting changes. Best effort.
+     */
+    suspend fun linkGuests(orgId: String, group: Group, meeting: Meeting, links: Map<String, String>, made: Map<String, String>, actor: Actor) {
+        runCatching {
+            db.batch().apply {
+                update(meetings(orgId, group.id).document(meeting.id), mapOf("guestIds" to links) + stamp(actor))
+                made.forEach { (id, name) -> set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.GUESTS}/people/$id"), newGuest(name, group.id, meeting.id, actor)) }
+            }.commit().await()
+        }
+    }
+
     /** Removes a meeting created by mistake (a notice not yet held, or a record still a draft), with a history entry. */
     suspend fun remove(orgId: String, group: Group, meeting: Meeting, actor: Actor): ActionResult = try {
         // Online only: removing offline would show it gone, then bring it back when refused.
@@ -1040,7 +1066,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             // Written only once someone was invited, so meetings without invitations stay exactly as they were.
             (if (m.invited.isNotEmpty() || m.invitedPeople.isNotEmpty() || m.invitedPresent.isNotEmpty())
                 mapOf("invited" to m.invited, "invitedPeople" to m.invitedPeople, "invitedEmails" to m.invitedEmails,
-                    "invitedPresent" to m.invitedPresent) else emptyMap())
+                    "invitedPresent" to m.invitedPresent) else emptyMap()) +
+            (if (m.guestIds.isNotEmpty()) mapOf("guestIds" to m.guestIds) else emptyMap())
 
         fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
             "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
@@ -1173,7 +1200,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 invited = strings(d["invited"]),
                 invitedPeople = (d["invitedPeople"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }.toMap(),
                 invitedEmails = strings(d["invitedEmails"]),
-                invitedPresent = strings(d["invitedPresent"])
+                invitedPresent = strings(d["invitedPresent"]),
+                guestIds = (d["guestIds"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }.toMap()
             )
         }
 

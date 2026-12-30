@@ -643,7 +643,16 @@ service cloud.firestore {
             || (role == 'outside' && (can(org, 'org.manage') || can(org, 'groups.manage')));
         }
         allow read: if can(org, 'people.role.' + role + '.view') || editsRole() || can(org, 'people.role.' + role + '.sensitive') || recordsInto();
-        allow create: if (editsRole() || recordsInto()) && validRolePerson() && stamped();
+        // A meeting's guest becomes a person in Guests (owner, 2026-12-30: guests are people, not names), by whoever
+        // records the meeting, in the same step as the meeting naming them (its guestIds); never a member, and nothing
+        // else of Guests is read or changed this way.
+        function guestOfMeeting() {
+          let d = request.resource.data;
+          let m = getAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(d.fromGroup)/meetings/$(d.fromMeeting)).data;
+          return role == 'guests' && d.member == false && d.fromGroup is string && d.fromMeeting is string
+            && m.updatedAt == request.time && m.updatedBy == request.auth.uid && person in m.get('guestIds', {});
+        }
+        allow create: if (editsRole() || recordsInto() || guestOfMeeting()) && validRolePerson() && stamped();
         allow update: if (editsRole() && validRolePerson() && stamped())
           // Members keeps a member's name here in step, and says when their member record was deleted.
           || ((can(org, 'people.edit') || can(org, 'people.delete'))

@@ -1444,6 +1444,41 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/meetingInvites/board_i1`)));
   });
 
+  it("a meeting's guests become people in Guests, written with the meeting naming them (owner, 2026-12-30)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email], recorders: [member.email] }));
+    });
+    const path = `organizations/${ORG}/groups/board/meetings/g1`;
+    const guest = (name, extra = {}) => ({ name, status: "current", member: false, since: "2026-12-30", until: "", values: {},
+      fromGroup: "board", fromMeeting: "g1", ...extra, ...stamp(member) });
+    const m = as(member);
+    // As many as the app writes with one save (MeetingGuests.AT_ONCE).
+    const ids = [...Array(10).keys()].map((n) => "n" + (n + 1));
+    const guestIds = Object.fromEntries(ids.map((id) => [id, "Guest " + id]));
+    const b = writeBatch(m);
+    b.set(doc(m, path), { date: "2026-12-30", held: true, present: ["m:1"], decisions: [{ id: "d1", text: "x", shared: false }], status: "draft",
+      guests: Object.values(guestIds), guestIds, ...stamp(member) });
+    ids.forEach((id) => b.set(doc(m, `organizations/${ORG}/roleMembers/guests/people/${id}`), guest("Guest " + id)));
+    await assertSucceeds(b.commit());
+    // Never alone, never one the meeting does not name, never as a member, never in another group.
+    await assertFails(setDoc(doc(m, `organizations/${ORG}/roleMembers/guests/people/n9`), guest("Alone")));
+    const b2 = writeBatch(m);
+    b2.set(doc(m, path), { date: "2026-12-30", held: true, present: ["m:1"], decisions: [], status: "draft", guests: ["A"], guestIds: { n7: "A" }, ...stamp(member) });
+    b2.set(doc(m, `organizations/${ORG}/roleMembers/guests/people/n8`), guest("B"));
+    await assertFails(b2.commit());
+    const b3 = writeBatch(m);
+    b3.set(doc(m, path), { date: "2026-12-30", held: true, present: ["m:1"], decisions: [], status: "draft", guests: ["A"], guestIds: { n7: "A" }, ...stamp(member) });
+    b3.set(doc(m, `organizations/${ORG}/roleMembers/volunteers/people/n7`), guest("A"));
+    await assertFails(b3.commit());
+    const b4 = writeBatch(m);
+    b4.set(doc(m, path), { date: "2026-12-30", held: true, present: ["m:1"], decisions: [], status: "draft", guests: ["A"], guestIds: { n7: "A" }, ...stamp(member) });
+    b4.set(doc(m, `organizations/${ORG}/roleMembers/guests/people/n7`), guest("A", { member: true }));
+    await assertFails(b4.commit());
+    // Reading Guests stays with those given it.
+    await assertFails(getDoc(doc(m, `organizations/${ORG}/roleMembers/guests/people/n1`)));
+  });
+
   it("each person's installed app version: written by them alone, read by them and those who manage access (owner, 2026-12-30)", async () => {
     const mine = `organizations/${ORG}/appVersions/${member.email}`;
     const v = (extra = {}) => ({ version: "0.1.303", build: 303, seenOn: "2026-12-30", updatedAt: serverTimestamp(), ...extra });

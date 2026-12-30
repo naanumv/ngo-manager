@@ -227,6 +227,8 @@ fun MeetingsArea(
     emailsOf: (Group) -> Map<String, String> = { emptyMap() },
     /** Inviting from outside the committee when planning or recording (owner, 2026-12-30); null: not offered. */
     invites: InviteSetup? = null,
+    /** Everyone kept that this person may see (id, name): members and People's groups, so a guest is linked to who they are. */
+    knownPeople: List<Pair<String, String>> = emptyList(),
     /**
      * For those who record activities: a held meeting offers to become one (reviewer, 2026-12-21), with the activity
      * already filled in from it (owner, 2026-12-27).
@@ -327,8 +329,25 @@ fun MeetingsArea(
         }
     }
     /** [edited] as it is saved: numbered once official and held, and approved, sent back for approval or kept as it was. */
+    // Guests are people (owner, 2026-12-30): each linked to who they are, or made a person in Guests with the meeting.
+    val known = remember(knownPeople) { mv.mns.ngo.data.MeetingGuests.known(knownPeople) }
+    // Meetings recorded before guests were people have their guests linked once, by one who records them, a few at a
+    // time; nothing else of them changes. Waits for People to be read, so nobody already kept is made again.
+    val unlinkedMeetings = meetings.filter { mv.mns.ngo.data.MeetingGuests.unlinked(it).isNotEmpty() }.map { it.id }
+    LaunchedEffect(unlinkedMeetings, known, rights.canRecord) {
+        if (!rights.canRecord || knownPeople.isEmpty()) return@LaunchedEffect
+        // People's groups are read one after another: wait until they settle (a change starts this again).
+        kotlinx.coroutines.delay(3000)
+        meetings.filter { it.id in unlinkedMeetings && GuestsLinked.firstTime(orgId, it.id) }.take(20).forEach { m ->
+            val (linked, made) = mv.mns.ngo.data.MeetingGuests.linked(m, m.guestIds, known) { source.newPersonId(orgId) }
+            if (linked.guestIds != m.guestIds) source.linkGuests(orgId, group, m, linked.guestIds, made, actor)
+        }
+    }
+    var newGuests by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     fun prepared(edited: Meeting, before: Meeting): Meeting {
-        var m = edited
+        val (linked, made) = mv.mns.ngo.data.MeetingGuests.linked(edited, before.guestIds, known) { source.newPersonId(orgId) }
+        newGuests = made
+        var m = linked
         // Numbered by date among the year's official meetings; a past meeting recorded later moves the later ones on.
         if (m.held && m.official) m = m.copy(number = Meeting.numbering(meetings, m).first)
         if (!isNew) m = m.afterEdit(before, rights.approvers, rights.approvalsNeeded)
@@ -564,7 +583,7 @@ fun MeetingsArea(
                             val saved = prepared(edited, meeting)
                             act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
                                 Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved),
-                                wasJointWith = meeting.jointWith, wasInvited = meeting.invited.isNotEmpty()) }) {
+                                wasJointWith = meeting.jointWith, wasInvited = meeting.invited.isNotEmpty(), newGuests = newGuests) }) {
                                 isNew = false; form = null; open = saved
                             }
                         }
@@ -577,7 +596,7 @@ fun MeetingsArea(
                             approvalsNeeded = rights.approvalsNeeded, approvals = emptyList())
                         act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
                                 Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved),
-                                wasJointWith = meeting.jointWith, wasInvited = meeting.invited.isNotEmpty()) }) {
+                                wasJointWith = meeting.jointWith, wasInvited = meeting.invited.isNotEmpty(), newGuests = newGuests) }) {
                             isNew = false; form = null; open = saved
                         }
                     }
@@ -2197,3 +2216,9 @@ internal fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
 internal fun committeeNoteRow(committee: String, onOpen: () -> Unit): ClassicRow = ClassicRow.Item("committee-note",
     stringResource(R.string.meeting_committee_note), stringResource(R.string.meeting_committee_note_who, committee), stringResource(R.string.org_open),
     icon = R.drawable.ic_tool_notes, onClick = onOpen)
+
+/** Meetings whose guests were linked this session (see [MeetingsArea]), so each is tried once. */
+internal object GuestsLinked {
+    private val done = mutableSetOf<String>()
+    @Synchronized fun firstTime(orgId: String, meetingId: String): Boolean = done.add("$orgId|$meetingId")
+}
