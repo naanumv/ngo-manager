@@ -38,6 +38,6 @@ object ShareFile {
         "text/csv" to ".csv", "image/png" to ".png", "application/zip" to ".zip", "application/json" to ".json")
 
     /** Shares [table] as an Excel file with one sheet called [sheet]. */
-    fun table(context: Context, table: List<List<String>>, sheet: String, fileName: String): Notice? =
-        runCatching { Xlsx.write(table, sheet) }.fold({ share(context, it, fileName, XLSX) }, { Notice(R.string.export_failed) })
+    fun table(context: Context, table: List<List<String>>, sheet: String, fileName: String, numbers: Set<String> = emptySet()): Notice? =
+        runCatching { Xlsx.write(table, sheet, numbers) }.fold({ share(context, it, fileName, XLSX) }, { Notice(R.string.export_failed) })
 }

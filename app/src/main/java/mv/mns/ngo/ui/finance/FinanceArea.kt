@@ -672,7 +672,7 @@ fun FinanceArea(
                     notice = null
                     scope.launch {
                         notice = mv.mns.ngo.ui.ShareFile.table(context, BudgetsImport.asFile(budgets) { lineKinds[it].orEmpty() }, "Budgets",
-                            context.getString(R.string.finance_budgets_export_file, today))
+                            context.getString(R.string.finance_budgets_export_file, today), BudgetsImport.AMOUNT_COLUMNS)
                         busy = false
                     }
                 }),

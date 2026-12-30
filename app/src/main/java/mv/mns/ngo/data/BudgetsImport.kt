@@ -31,10 +31,26 @@ object BudgetsImport {
     const val TIMES_UNIT = "Times of what"
     /** Optional (owner, 2026-11-12: export to import again): the programme the budget belongs to. */
     const val PROGRAMME = "Programme"
+    /**
+     * Optional (owner, 2026-12-30: an export must carry everything): the budget's names in other languages, as
+     * "dv: name; ar: name" (each language's code, then its name).
+     */
+    const val OTHER_NAMES = "Names in other languages"
 
     /** The columns it reads, in the order shown and copied. */
     val COLUMN_NAMES = listOf(BUDGET, FOR, FROM, TO, AMOUNT, PASSED_BY, DESCRIPTION, Q1, Q2, Q3, Q4,
-        LINE, KIND, LINE_AMOUNT, COUNT, UNIT, EACH, TIMES, TIMES_UNIT, PROGRAMME)
+        LINE, KIND, LINE_AMOUNT, COUNT, UNIT, EACH, TIMES, TIMES_UNIT, PROGRAMME, OTHER_NAMES)
+
+    /** The columns holding amounts and counts, written as numbers in an export. */
+    val AMOUNT_COLUMNS = setOf(AMOUNT, Q1, Q2, Q3, Q4, LINE_AMOUNT, COUNT, EACH, TIMES)
+
+    /** "dv: name; ar: name" as a map of language to name, and back. */
+    fun namesOf(cell: String): Map<String, String> = OtherNames.write(cell.split(';').mapNotNull { part ->
+        val lang = part.substringBefore(':', "").trim().lowercase(Locale.ROOT)
+        val name = part.substringAfter(':', "").trim()
+        if (lang.matches(Regex("[a-z]{2,3}(-[a-z0-9]{2,8})?")) && name.isNotEmpty()) lang to name else null
+    }.toMap())
+    fun namesCell(names: Map<String, String>): String = names.entries.joinToString("; ") { "${it.key}: ${it.value}" }
 
     data class Check(
         val ready: List<Budget>,
@@ -110,7 +126,8 @@ object BudgetsImport {
             val forWhat = cell(FOR).lowercase(Locale.ROOT)
             made[name] = Budget(id = newId(), name = name, kind = if ("year" in forWhat || "annual" in forWhat) Budget.ANNUAL else Budget.EVENT,
                 from = from, to = to, amount = amount, decision = cell(PASSED_BY), note = cell(DESCRIPTION),
-                quarters = quarters.filterNotNull().takeIf { q -> q.any { it > 0 } }.orEmpty(), programme = cell(PROGRAMME))
+                quarters = quarters.filterNotNull().takeIf { q -> q.any { it > 0 } }.orEmpty(), programme = cell(PROGRAMME),
+                names = namesOf(cell(OTHER_NAMES)))
         }
         return Check(made.values.toList(), problems, emptyList(), alreadyMade.toList())
     }
@@ -127,6 +144,7 @@ object BudgetsImport {
             val quarters = b.quarters.takeIf { it.size == 4 }.orEmpty()
             listOf(row(BUDGET to b.name, FOR to if (b.kind == Budget.ANNUAL) "Year" else "Event", FROM to b.from, TO to b.to,
                 AMOUNT to Money.typed(b.amount), PASSED_BY to b.decision, DESCRIPTION to b.note, PROGRAMME to b.programme,
+                OTHER_NAMES to namesCell(b.names),
                 Q1 to Money.typed(quarters.getOrElse(0) { 0 }), Q2 to Money.typed(quarters.getOrElse(1) { 0 }),
                 Q3 to Money.typed(quarters.getOrElse(2) { 0 }), Q4 to Money.typed(quarters.getOrElse(3) { 0 }))) +
                 b.lines.map { l ->

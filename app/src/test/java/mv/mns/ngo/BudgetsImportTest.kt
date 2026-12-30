@@ -65,7 +65,7 @@ class BudgetsImportTest {
     fun budgetsExportedComeBackTheSame() {
         val budgets = listOf(
             Budget("b1", "Camp 2026", Budget.EVENT, "2026-06-16", "2026-06-18", amount = 22_000_000, decision = "Board, 2 Jan 2026",
-                note = "For members", programme = "Awareness", quarters = listOf(0, 22_000_000, 0, 0), lines = listOf(
+                note = "For members", programme = "Awareness", names = mapOf("dv" to "ކޭމްޕް 2026", "ar" to "مخيم"), quarters = listOf(0, 22_000_000, 0, 0), lines = listOf(
                     BudgetLine("l1", "Rooms", "@accommodation", count = 15, times = 10, each = 50_000, unit = BudgetLine.ROOMS, timesUnit = BudgetLine.DAYS),
                     BudgetLine("l2", "Prizes", "@prizes", amount = 300_000),
                     BudgetLine("l3", "Hall", "", amount = 120_050))),
@@ -82,5 +82,6 @@ class BudgetsImportTest {
         assertEquals(budgets.sortedBy { it.from }.map(::same), back.map(::same))
         // Already there: left as it is, never made twice.
         assertEquals(listOf("Office 2026", "Camp 2026"), BudgetsImport.check(file, budgets, emptyMap()).alreadyMade)
+        assertEquals("dv: ކޭމްޕް 2026; ar: مخيم", file.first { it[0] == "Camp 2026" }.last())
     }
 }

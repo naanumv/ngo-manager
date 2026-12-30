@@ -123,7 +123,11 @@ object Xlsx {
      * numbers like 057 keep their zeros), the first row as column names, kept in view while
      * scrolling. Opens in Excel, Google Sheets and LibreOffice, and imports back into this app.
      */
-    fun write(rows: List<List<String>>, sheet: String): ByteArray {
+    fun write(rows: List<List<String>>, sheet: String, numbers: Set<String> = emptySet()): ByteArray {
+        // Columns of amounts ([numbers], by their name in the first row) written as numbers, so a spreadsheet adds them
+        // up (owner, 2026-12-30: the exported budgets' amounts were text); only plain amounts, never with a leading zero.
+        val numberAt = rows.firstOrNull().orEmpty().mapIndexedNotNull { i, name -> i.takeIf { name in numbers } }.toSet()
+        val amount = Regex("^-?(0|[1-9]\\d{0,11})(\\.\\d{1,2})?$")
         fun esc(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
             .filter { it == '\t' || it == '\n' || it == '\r' || it >= ' ' }
         fun column(i: Int): String = if (i < 26) ('A' + i).toString() else column(i / 26 - 1) + ('A' + i % 26)
@@ -131,7 +135,9 @@ object Xlsx {
         rows.forEachIndexed { r, row ->
             data.append("<row r=\"${r + 1}\">")
             row.forEachIndexed { c, cell ->
-                if (cell.isNotEmpty()) {
+                if (cell.isNotEmpty() && r > 0 && c in numberAt && amount.matches(cell)) {
+                    data.append("<c r=\"${column(c)}${r + 1}\"><v>$cell</v></c>")
+                } else if (cell.isNotEmpty()) {
                     data.append("<c r=\"${column(c)}${r + 1}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">${esc(cell)}</t></is></c>")
                 }
             }

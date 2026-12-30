@@ -54,4 +54,19 @@ class XlsxTest {
         assertEquals(listOf(listOf("Full name", "Membership number"), listOf("މަރިޔަމް & Ali <x>", "057"), listOf("Hassan")),
             Xlsx.read(Xlsx.write(rows, "BVISM members: 2026")))
     }
+
+    @Test
+    fun amountColumnsAreNumbers_otherColumnsStayText() {
+        // Owner, 2026-12-30: the exported budgets' amounts were text, so a spreadsheet could not add them up.
+        val rows = listOf(listOf("Budget", "Amount passed", "Membership number"), listOf("Camp", "220000.00", "057"), listOf("Trip", "057", "12"))
+        val bytes = Xlsx.write(rows, "Budgets", numbers = setOf("Amount passed"))
+        val sheet = java.util.zip.ZipInputStream(bytes.inputStream()).use { z ->
+            generateSequence { z.nextEntry }.first { it.name.endsWith("sheet1.xml") }.let { String(z.readBytes()) } }
+        assertTrue(sheet, sheet.contains("<c r=\"B2\"><v>220000.00</v></c>"))
+        // A leading zero is never a number; nor is a column not named.
+        assertTrue(sheet, sheet.contains("<c r=\"B3\" t=\"inlineStr\">"))
+        assertTrue(sheet, sheet.contains("<c r=\"C2\" t=\"inlineStr\">") && sheet.contains("<c r=\"C3\" t=\"inlineStr\">"))
+        assertEquals(listOf(listOf("Budget", "Amount passed", "Membership number"), listOf("Camp", "220000", "057"), listOf("Trip", "057", "12")),
+            Xlsx.read(bytes))
+    }
 }
