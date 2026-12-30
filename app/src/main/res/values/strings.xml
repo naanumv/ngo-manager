@@ -7323,6 +7323,11 @@
     <string name="quiz_result_open">See the result</string>
     <string name="quiz_question_of">Question %1$d of %2$d</string>
     <string name="quiz_answered_so_far">Answered %1$d of %2$d</string>
+    <string name="quiz_shuffle_questions">Shuffle the questions</string>
+    <string name="quiz_shuffle_questions_help">Each person gets the questions in their own order. Questions on the same day are shuffled among themselves; none moves to another day.</string>
+    <string name="quiz_shuffle_choices">Shuffle the choices</string>
+    <string name="quiz_shuffle_choices_help">Each person gets the choices of each question in their own order. Written answers are not changed. Results always show the choices as written.</string>
+    <string name="quiz_preview_said_shuffled">A preview: this is the quiz in the order you wrote it, every question shown at once. Each person answering gets their own shuffled order. Nothing you choose is sent.</string>
     <string name="quiz_preview">See it as those answering will</string>
     <string name="quiz_preview_said">A preview: this is the quiz as those answering will see it, every question shown at once. Nothing you choose is sent.</string>
     <string name="quiz_preview_not_sent">A preview: nothing was sent.</string>

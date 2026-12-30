@@ -303,6 +303,16 @@ fun SignedInArea(
     // Classes is theirs then, or with the right to see or manage classes (owner, 2026-12-30: someone in none, with no
     // right, had Classes and found only "no classes").
     var inClasses by remember(current?.orgId) { mutableStateOf(false) }
+    // Whether this person keeps anything in Inventory (by their member record): Inventory is theirs then, with only what
+    // they keep, or with the right to see or record it (owner, 2026-12-30: someone keeping nothing, with no right, had it).
+    var keepsThings by remember(current?.orgId) { mutableStateOf(false) }
+    LaunchedEffect(current?.orgId, myMember) {
+        keepsThings = false
+        val m = current ?: return@LaunchedEffect
+        val id = myMember ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Inventory) || m.can(Permission.ViewInventory.id) || m.can(Permission.EditInventory.id)) return@LaunchedEffect
+        mv.mns.ngo.data.InventorySource().watchHeld(m.orgId, id).collect { a -> a.getOrNull()?.let { keepsThings = it.isNotEmpty() } }
+    }
     LaunchedEffect(current?.orgId, current?.position, groupsOfMine.map { it.id }) {
         val m = current ?: return@LaunchedEffect
         if (!m.has(mv.mns.ngo.data.Feature.Classes)) return@LaunchedEffect
@@ -393,7 +403,7 @@ fun SignedInArea(
     } else if (settings) {
         BackHandler { settings = false; settingsPart = null; backFromTool = ME_SETTINGS }
         SettingsScreen(onBack = { settings = false; settingsPart = null; backFromTool = ME_SETTINGS },
-            homeTools = current?.let { m -> toolsFor(m, peopleRoles, inClasses) {} }, orgHome = orgHome, part = settingsPart,
+            homeTools = current?.let { m -> toolsFor(m, peopleRoles, inClasses, keepsThings) {} }, orgHome = orgHome, part = settingsPart,
             notifyRoles = current?.let { m -> rememberNotifyRoles(m, list, actor.email, groupsOfMine, mine != null, found?.platformAdmin == true) },
             person = person, onPasswordLink = onPasswordLink,
             messagesIn = current?.takeIf { it.has(mv.mns.ngo.data.Feature.Messages) }?.let { it.orgId to actor })
@@ -673,7 +683,7 @@ fun SignedInArea(
                 }
             }
         }
-        val allTools = toolsFor(current, peopleRoles, inClasses) { backFromTool = null; groupsStart = null; tool = it }
+        val allTools = toolsFor(current, peopleRoles, inClasses, keepsThings) { backFromTool = null; groupsStart = null; tool = it }
         val layoutContext = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(orgHome.savedAt) { HomeLayout.follow(layoutContext, orgHome) }
         val homeView = HomeLayout.view(allTools, orgHome)
@@ -891,15 +901,16 @@ private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>)
  * then the committees and teams people go to most, activities, People, classes, finance, the annual report, policies,
  * and the administration last. Someone who arranged Home keeps their own order (Settings, Arrange Home).
  */
-private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, inClasses: Boolean, open: (String) -> Unit): List<HomeTool> =
-    toolCatalogue(m, roles, open, inClasses).filter { it.second }.map { it.first }
+private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, inClasses: Boolean, keepsThings: Boolean,
+                     open: (String) -> Unit): List<HomeTool> =
+    toolCatalogue(m, roles, open, inClasses, keepsThings).filter { it.second }.map { it.first }
 
 /**
  * Every tool the organisation has on, each with whether this person may use it (owner, 2026-12-28: Home for everyone is
  * arranged from all of them, and each person sees only theirs). With no [roles], People counts as anyone's who sees members.
  */
 private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole> = emptyList(), open: (String) -> Unit,
-                          inClasses: Boolean = false): List<Pair<HomeTool, Boolean>> = buildList {
+                          inClasses: Boolean = false, keepsThings: Boolean = false): List<Pair<HomeTool, Boolean>> = buildList {
     // A tool one may use is always listed, so who sees what stays exactly as each tool decides.
     fun tool(id: String, title: Int, detail: Int, on: Boolean, mayUse: Boolean) { if (on || mayUse) add(HomeTool(id, title, detail) { open(id) } to mayUse) }
     tool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail, m.has(mv.mns.ngo.data.Feature.Notices), m.has(mv.mns.ngo.data.Feature.Notices))
@@ -916,7 +927,9 @@ private fun toolCatalogue(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>
     // Fees: those who record payments (each member sees their own fee card in My details).
     tool(TOOL_FEES, R.string.fees_heading, R.string.fees_entry_detail, m.has(mv.mns.ngo.data.Feature.Fees), m.can(Permission.RecordFees.id))
     // Inventory, Quizzes and Messages: everyone where they are on, since anyone may hold things, be asked or write (owner, 2026-12-28).
-    tool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail, m.has(mv.mns.ngo.data.Feature.Inventory), m.has(mv.mns.ngo.data.Feature.Inventory))
+    // Inventory: those who may see or record it, and those who keep something (only theirs) (owner, 2026-12-30).
+    tool(TOOL_INVENTORY, R.string.inventory_heading, R.string.inventory_entry_detail, m.has(mv.mns.ngo.data.Feature.Inventory),
+        m.has(mv.mns.ngo.data.Feature.Inventory) && (keepsThings || m.can(Permission.ViewInventory.id) || m.can(Permission.EditInventory.id)))
     tool(TOOL_QUIZZES, R.string.quizzes_heading, R.string.quizzes_entry_detail, m.has(mv.mns.ngo.data.Feature.Quizzes), m.has(mv.mns.ngo.data.Feature.Quizzes))
     tool(TOOL_MESSAGES, R.string.messages_heading, R.string.messages_entry_detail, m.has(mv.mns.ngo.data.Feature.Messages), m.has(mv.mns.ngo.data.Feature.Messages))
     tool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail, m.has(mv.mns.ngo.data.Feature.Reports), m.can(Permission.ViewReports.id) || m.can(Permission.ReadPublishedReports.id))

@@ -704,6 +704,9 @@ describe("members and permissions", () => {
     await assertSucceeds(updateDoc(doc(as(owner), q), { status: "closed", ...stamp(owner) }));
     await assertFails(deleteDoc(doc(as(member), details)));
     await assertSucceeds(deleteDoc(doc(as(owner), details)));
+    // Shuffling (owner, 2026-12-30): two switches, nothing else.
+    await assertSucceeds(updateDoc(doc(as(owner), q), { shuffleQuestions: true, shuffleChoices: true, ...stamp(owner) }));
+    await assertFails(updateDoc(doc(as(owner), q), { shuffleQuestions: "yes", ...stamp(owner) }));
   });
 
   it("inventory: keepers record everything; a member holding some gives out, passes on or loses only what they hold (owner, 2026-12-28)", async () => {

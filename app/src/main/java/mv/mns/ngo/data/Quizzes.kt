@@ -52,6 +52,13 @@ data class Quiz(
     val resultsAt: Date? = null,
     /** One a day: each day's right answer is shown when that day ends. */
     val revealEach: Boolean = false,
+    /**
+     * Each person gets the questions open together in their own order ([shuffleQuestions]: a day's own among
+     * themselves, never into another day), and a choice question's choices in their own order ([shuffleChoices]), the
+     * same every time they come back (owner, 2026-12-30). Answers keep the choices as written; results list them so.
+     */
+    val shuffleQuestions: Boolean = false,
+    val shuffleChoices: Boolean = false,
     /** [BY_POINTS], [BY_ANSWERS] or [BY_STREAK]. */
     val winnersBy: String = BY_POINTS,
     val winners: Int = 3,
@@ -118,6 +125,29 @@ enum class Match { RIGHT, CLOSE, DIFFERENT }
 data class QuizStanding(val email: String, val name: String, val points: Int, val answered: Int, val streak: Int, val lastAt: Long)
 
 object QuizMath {
+    /**
+     * The order [me] sees [quiz]'s questions in: each one's place (0 first). Questions open together (one day's, or all
+     * of a quiz answered at once) keep the places they have between them, in [me]'s own order when shuffled; the same
+     * order every time, on any phone, as it comes from the quiz and the person alone.
+     */
+    fun places(quiz: Quiz, me: String): Map<String, Int> {
+        val ids = quiz.questions.map { it.id }
+        if (!quiz.shuffleQuestions) return ids.withIndex().associate { it.value to it.index }
+        val together = ids.withIndex().groupBy { quiz.windows[it.value]?.from }
+        return together.values.flatMap { group ->
+            val places = group.map { it.index }
+            group.map { it.value }.shuffled(java.util.Random(seed(quiz.id, me, "q"))).zip(places)
+        }.toMap()
+    }
+
+    /** The order [me] sees [q]'s choices in: the choices' places as written, in the order shown. */
+    fun choiceOrder(quiz: Quiz, q: QuizQuestion, me: String): List<Int> =
+        if (!quiz.shuffleChoices || q.kind == QuizQuestion.WRITTEN) q.options.indices.toList()
+        else q.options.indices.shuffled(java.util.Random(seed(quiz.id, me, q.id)))
+
+    /** A number from the quiz, the person and what is ordered: the same on every phone (Java's string hash is fixed). */
+    private fun seed(quiz: String, me: String, what: String): Long = "$quiz|${me.lowercase()}|$what".hashCode().toLong()
+
     /** Words compared without case, spaces, marks or vowel signs' differences in spacing. */
     fun normal(s: String): String = s.lowercase().replace(Regex("[\\s\\p{P}]+"), "")
 
@@ -376,6 +406,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         "qids" to q.questions.map { it.id }, "schedule" to q.schedule, "firstDay" to q.firstDay,
         "dayOpens" to q.dayOpens, "dayCloses" to q.dayCloses,
         "endsAt" to q.endsAt?.let { Timestamp(it) }, "resultsAt" to q.resultsAt?.let { Timestamp(it) }, "revealEach" to q.revealEach,
+        "shuffleQuestions" to q.shuffleQuestions, "shuffleChoices" to q.shuffleChoices,
         "winnersBy" to q.winnersBy, "winners" to q.winners, "weekly" to q.weekly, "ask" to q.ask,
         "windows" to q.windows.mapValues { (_, w) -> mapOf("from" to Timestamp(w.from), "to" to Timestamp(w.to)) },
         "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
@@ -391,6 +422,7 @@ class QuizSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         dayOpens = d["dayOpens"] as? String ?: "00:00", dayCloses = d["dayCloses"] as? String ?: "23:59",
         perDay = (d["perDay"] as? Number)?.toInt() ?: 1, opensAt = (d["opensAt"] as? Timestamp)?.toDate(),
         endsAt = (d["endsAt"] as? Timestamp)?.toDate(), resultsAt = (d["resultsAt"] as? Timestamp)?.toDate(), revealEach = d["revealEach"] == true,
+        shuffleQuestions = d["shuffleQuestions"] == true, shuffleChoices = d["shuffleChoices"] == true,
         winnersBy = d["winnersBy"] as? String ?: Quiz.BY_POINTS, winners = (d["winners"] as? Number)?.toInt() ?: 3, weekly = d["weekly"] == true,
         ask = strings(d["ask"]),
         windows = (d["windows"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> val m = v as? Map<*, *>

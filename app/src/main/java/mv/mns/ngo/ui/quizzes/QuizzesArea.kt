@@ -187,7 +187,7 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                 is Place.Answer -> {
                     val details = rememberDetailsAsked(membership, actor, q.ask)
                     if (!myKnown) return
-                    AnswerPage(q, my, keys, now, details, busy, notice,
+                    AnswerPage(q, my, keys, now, details, busy, notice, me = actor.email,
                         onSend = { question, given, values -> run(R.string.quiz_answer_sent) { source.answer(orgId, q, question, given, myName, values, actor) } },
                         onResults = { go(Place.Results(id)) }, onBack = back)
                 }
@@ -195,8 +195,11 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                     // As those answering will see it (reviewer, 2026-12-30), every question open at once so each can be
                     // read; sending only says it is a preview.
                     val details = rememberDetailsAsked(membership, actor, q.ask)
-                    var said by remember(id) { mutableStateOf<Notice?>(Notice(R.string.quiz_preview_said, isError = false)) }
-                    AnswerPage(q.copy(status = Quiz.OPEN, windows = emptyMap(), opensAt = null, endsAt = null, resultsAt = null), null, emptyMap(), now, details,
+                    var said by remember(id) { mutableStateOf<Notice?>(Notice(
+                        if (q.shuffleQuestions || q.shuffleChoices) R.string.quiz_preview_said_shuffled else R.string.quiz_preview_said, isError = false)) }
+                    // In the order written: each person who answers sees their own when shuffled, said above.
+                    AnswerPage(q.copy(status = Quiz.OPEN, windows = emptyMap(), opensAt = null, endsAt = null, resultsAt = null,
+                        shuffleQuestions = false, shuffleChoices = false), null, emptyMap(), now, details,
                         false, said, onSend = { _, _, _ -> said = Notice(R.string.quiz_preview_not_sent, isError = false) }, onResults = {},
                         onBack = { returnTo = PREVIEW; go(Place.Run(id)) })
                 }
@@ -353,7 +356,9 @@ internal fun keySaid(q: QuizQuestion, k: QuizKey): String =
 @Composable
 internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>, now: Date, details: List<Triple<String, String, String>>,
                         busy: Boolean, notice: Notice?, onSend: (QuizQuestion, QuizGiven, Map<String, String>?) -> Unit,
-                        onResults: () -> Unit, onBack: () -> Unit) {
+                        onResults: () -> Unit, onBack: () -> Unit,
+                        /** Who answers: their own order when the quiz shuffles. */
+                        me: String = "") {
     val picks = remember(quiz.id) { mutableStateMapOf<String, Set<Int>>() }
     val texts = remember(quiz.id) { mutableStateMapOf<String, String>() }
     val detailValues = remember(quiz.id) { mutableStateMapOf<String, String>() }
@@ -378,11 +383,15 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
         }
         // Arranged as a participant needs it (reviewer, 2026-12-28): what can be answered now first, with the time
         // left; then one's answers so far, with whether each was right once shown; what comes later is counted below.
-        val answerNow = quiz.questions.filter { given[it.id] == null && quiz.openFor(it, now) }
-        val history = quiz.questions.filter { q -> given[q.id] != null || (!quiz.openFor(q, now) && quiz.windows[q.id]?.from?.after(now) != true) }
+        // In this person's own order when the quiz shuffles, numbered as they see them.
+        val places = remember(quiz.id, quiz.shuffleQuestions, quiz.questions.map { it.id }, quiz.windows, me) { QuizMath.places(quiz, me) }
+        val ordered = quiz.questions.sortedBy { places[it.id] ?: 0 }
+        val answerNow = ordered.filter { given[it.id] == null && quiz.openFor(it, now) }
+        val history = ordered.filter { q -> given[q.id] != null || (!quiz.openFor(q, now) && quiz.windows[q.id]?.from?.after(now) != true) }
         @Composable
         fun question(q: QuizQuestion) {
-            val i = quiz.questions.indexOf(q)
+            val i = places[q.id] ?: quiz.questions.indexOf(q)
+            val order = QuizMath.choiceOrder(quiz, q, me)
             val mine = given[q.id]
             val opens = quiz.windows[q.id]?.from
             val isOpen = quiz.openFor(q, now)
@@ -408,11 +417,12 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                             QuizQuestion.WRITTEN -> TextInput(texts[q.id].orEmpty(), { texts[q.id] = it.take(1000) }, stringResource(R.string.quiz_write_answer))
                             QuizQuestion.MANY -> {
                                 Text(stringResource(R.string.quiz_choose_all), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
-                                q.options.forEachIndexed { j, o ->
-                                    CheckRow(o, null, j in picks[q.id].orEmpty(), enabled = !busy) { on -> picks[q.id] = picks[q.id].orEmpty().let { if (on) it + j else it - j } }
+                                // Picks are kept by each choice's place as written, whatever order they are shown in.
+                                order.forEach { j ->
+                                    CheckRow(q.options[j], null, j in picks[q.id].orEmpty(), enabled = !busy) { on -> picks[q.id] = picks[q.id].orEmpty().let { if (on) it + j else it - j } }
                                 }
                             }
-                            else -> RadioChoices(stringResource(R.string.quiz_choose_one), q.options.mapIndexed { j, o -> j.toString() to o },
+                            else -> RadioChoices(stringResource(R.string.quiz_choose_one), order.map { j -> j.toString() to q.options[j] },
                                 picks[q.id]?.firstOrNull()?.toString(), enabled = !busy) { picks[q.id] = setOf(it.toInt()) }
                         }
                         val ready = if (q.kind == QuizQuestion.WRITTEN) texts[q.id].orEmpty().isNotBlank() else picks[q.id].orEmpty().isNotEmpty()
@@ -637,6 +647,8 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
     var resultsDay by rememberSaveable { mutableStateOf(before?.resultsAt?.let { dayFmt.format(it) }.orEmpty()) }
     var resultsTime by rememberSaveable { mutableStateOf(before?.resultsAt?.let { timeFmt.format(it) } ?: "20:00") }
     var revealEach by rememberSaveable { mutableStateOf(before?.revealEach ?: true) }
+    var shuffleQuestions by rememberSaveable { mutableStateOf(before?.shuffleQuestions ?: false) }
+    var shuffleChoices by rememberSaveable { mutableStateOf(before?.shuffleChoices ?: false) }
     var winnersBy by rememberSaveable { mutableStateOf(before?.winnersBy ?: Quiz.BY_POINTS) }
     var winnersText by rememberSaveable { mutableStateOf((before?.winners ?: 3).toString()) }
     var weekly by rememberSaveable { mutableStateOf(before?.weekly ?: false) }
@@ -676,7 +688,7 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
         endsAt = if (schedule == Quiz.ALL_AT_ONCE && endsWhen == AT_TIME && endsDay.isNotBlank()) at(endsDay, endsTime) else null,
         opensAt = if (schedule == Quiz.ALL_AT_ONCE && opensWhen == AT_TIME && opensDay.isNotBlank()) at(opensDay, opensTime) else null,
         resultsAt = if (resultsWhen == AT_TIME && resultsDay.isNotBlank()) at(resultsDay, resultsTime) else null,
-        revealEach = schedule == Quiz.DAILY && revealEach, winnersBy = winnersBy, winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
+        revealEach = schedule == Quiz.DAILY && revealEach, shuffleQuestions = shuffleQuestions, shuffleChoices = shuffleChoices, winnersBy = winnersBy, winners = winnersText.toIntOrNull()?.coerceIn(0, 20) ?: 3,
         weekly = schedule == Quiz.DAILY && weekly, ask = ask.toList(),
         questions = ids.map { id ->
             val kind = kinds[id] ?: QuizQuestion.ONE
@@ -745,6 +757,11 @@ internal fun QuizFormPage(before: Quiz?, startKeys: Map<String, QuizKey>, groups
             val rows = buildList {
                 add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.quiz_part_back), onClick = back))
                 moved?.let { (id, _) -> val at = ids.indexOf(id); if (at >= 0) add(ClassicRow.Line("moved", stringResource(R.string.quiz_moved_to, at + 1, ids.size), live = true)) }
+                // Each person's own order, both off unless chosen (owner, 2026-12-30); a written answer has no choices.
+                add(ClassicRow.Toggle("shuffle-q", stringResource(R.string.quiz_shuffle_questions), stringResource(R.string.quiz_shuffle_questions_help),
+                    shuffleQuestions) { shuffleQuestions = it })
+                add(ClassicRow.Toggle("shuffle-c", stringResource(R.string.quiz_shuffle_choices), stringResource(R.string.quiz_shuffle_choices_help),
+                    shuffleChoices) { shuffleChoices = it })
                 ids.forEachIndexed { i, id ->
                     val question = q.questions.first { it.id == id }
                     val missing = QuizMath.questionProblem(question, keys()[id])
