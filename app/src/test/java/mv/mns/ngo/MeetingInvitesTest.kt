@@ -86,4 +86,20 @@ class MeetingInvitesTest {
         assertFalse(read.comingUp("2026-12-30"))
         assertTrue(read.copy(held = false).comingUp("2026-12-30"))
     }
+
+    @Test
+    fun whatWaitsForAChair_aPlanner_andAnApprover() {
+        val g = Group("board", "Executive committee")
+        val notices = listOf(mv.mns.ngo.data.MeetingNotice("n1", mv.mns.ngo.data.MeetingNotice.WAITING, Meeting("n1", "2027-01-03")),
+            mv.mns.ngo.data.MeetingNotice("n2", mv.mns.ngo.data.MeetingNotice.ASKED, Meeting("n2", "")))
+        // A chair approves notices prepared for them; a planner plans what a chair asked for.
+        assertEquals(listOf("notice:n1"), mv.mns.ngo.data.MeetingWaiting.ofNotices(g, notices, chairs = true).map { it.kind + ":" + it.id })
+        assertEquals(listOf("asked:n2"), mv.mns.ngo.data.MeetingWaiting.ofNotices(g, notices, chairs = false).map { it.kind + ":" + it.id })
+        // Minutes sent for approval, for those asked who have not approved yet.
+        val sent = mv.mns.ngo.data.GroupMeeting("board", "Executive committee", Meeting("m1", "2026-12-20", held = true,
+            status = Meeting.FOR_APPROVAL, approvers = listOf("Pres@x.mv", "vp@x.mv"), approvals = listOf("vp@x.mv")))
+        assertEquals(listOf("m1"), mv.mns.ngo.data.MeetingWaiting.ofMinutes(listOf(sent), "pres@x.mv").map { it.id })
+        assertTrue(mv.mns.ngo.data.MeetingWaiting.ofMinutes(listOf(sent), "vp@x.mv").isEmpty())
+        assertTrue(mv.mns.ngo.data.MeetingWaiting.ofMinutes(listOf(sent), "member@x.mv").isEmpty())
+    }
 }

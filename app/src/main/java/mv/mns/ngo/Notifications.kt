@@ -137,6 +137,10 @@ object Notifications {
                 listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty(), data["time"].orEmpty())
                     .filter { it.isNotBlank() }.joinToString(", "), data["group"].orEmpty())
             "meeting_live" -> shown(IMPORTANT, R.string.notify_meeting_live, c.getString(R.string.notify_meeting_live_text), data["group"].orEmpty())
+            "meeting_notice_waiting", "meeting_asked" -> shown(IMPORTANT,
+                if (data["kind"] == "meeting_asked") R.string.notify_meeting_asked else R.string.notify_meeting_notice_waiting,
+                listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty(), data["time"].orEmpty())
+                    .filter { it.isNotBlank() }.joinToString(", "), data["group"].orEmpty())
             "feature_asked" -> shown(IMPORTANT, R.string.notify_feature_asked, c.getString(R.string.notify_feature_asked_text, orgName))
             "meeting_unrecorded" -> shown(QUIET, R.string.notify_meeting_unrecorded,
                 c.getString(R.string.notify_meeting_unrecorded_text, listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty())

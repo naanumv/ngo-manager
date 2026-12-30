@@ -38,6 +38,8 @@ object Push {
     const val ENTRY = "entry"
     const val REQUEST = "request"
     const val MEETING = "meeting"
+    /** A meeting notice not yet out, waiting for a chair or asked for by one: ids are the group and the notice. */
+    const val MEETING_NOTICE = "meeting_notice"
     const val CHANGE = "change"
     const val FEATURES = "features"
     /** Work given to a class, or its marks reaching the students: ids are the class and the work. */

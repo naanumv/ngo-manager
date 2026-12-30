@@ -266,6 +266,20 @@ fun SignedInArea(
             answers.flatMap { it.getOrNull().orEmpty() }
         }.collect { recent = it }
     }
+    // Meetings waiting for this person (owner, 2026-12-30: a notice waiting for the chair showed nowhere): notices a
+    // chair is to approve, meetings a chair asked its planners for, and minutes this person is asked to approve.
+    var meetingsWaiting by remember { mutableStateOf<List<mv.mns.ngo.data.MeetingWaiting>>(emptyList()) }
+    LaunchedEffect(current?.orgId, current?.position, groupsOfMine.map { it.id }) {
+        meetingsWaiting = emptyList()
+        val m = current ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Meetings) || groupsOfMine.isEmpty()) return@LaunchedEffect
+        val me = mv.mns.ngo.data.AccessEntry(actor.email, true, m.owner, emptyList(), position = m.position)
+        // Notices not yet out are read only by planners and chairs: a committee where this person is neither answers
+        // with a refusal, counted as nothing.
+        kotlinx.coroutines.flow.combine(groupsOfMine.map { g -> meetingsSource.watchNotices(m.orgId, g.id) }) { answers ->
+            groupsOfMine.zip(answers.toList()).flatMap { (g, a) -> mv.mns.ngo.data.MeetingWaiting.ofNotices(g, a.getOrNull().orEmpty(), g.holds(g.chairs, me)) }
+        }.collect { notices -> meetingsWaiting = notices }
+    }
     // Meetings of other committees this person is invited to (owner, 2026-12-30): their invitations only, never the records.
     var invitations by remember { mutableStateOf<List<mv.mns.ngo.data.MeetingInvite>>(emptyList()) }
     var openInvite by rememberSaveable { mutableStateOf<String?>(null) }
@@ -703,6 +717,20 @@ fun SignedInArea(
                 }
             }
         }
+        // Meetings waiting for this person, with the minutes they are asked to approve (from their committees' recent meetings).
+        val meetingsNow = meetingsWaiting + mv.mns.ngo.data.MeetingWaiting.ofMinutes(recent, actor.email)
+        val meetingWords = mapOf(mv.mns.ngo.data.MeetingWaiting.NOTICE to stringResource(R.string.meetings_waiting_notice),
+            mv.mns.ngo.data.MeetingWaiting.ASKED to stringResource(R.string.meetings_waiting_asked),
+            mv.mns.ngo.data.MeetingWaiting.MINUTES to stringResource(R.string.meetings_waiting_minutes))
+        val meetingsTitle = pluralStringResource(R.plurals.meetings_waiting_for_you, meetingsNow.size, meetingsNow.size)
+        val waitingAll = waitingNow?.let { items ->
+            if (meetingsNow.isEmpty()) items else items + HomeWaiting(WAITING_MEETINGS, meetingsTitle,
+                meetingsNow.joinToString(". ") { w -> meetingWords.getValue(w.kind).format(w.groupName) }) {
+                // The first one opened in its committee's meetings; Back returns here.
+                val first = meetingsNow.first()
+                backFromTool = null; groupsStart = first.groupId to first.id; tool = TOOL_GROUPS
+            }
+        }
         val allTools = toolsFor(current, peopleRoles, inClasses, keepsThings) { backFromTool = null; groupsStart = null; tool = it }
         val layoutContext = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(orgHome.savedAt) { HomeLayout.follow(layoutContext, orgHome) }
@@ -714,7 +742,7 @@ fun SignedInArea(
         }
         // Back from Tools, Inbox or Me goes to Home first, as in most apps; from Home, to the list of organisations.
         BackHandler(enabled = section != MainSection.HOME) { section = MainSection.HOME }
-        MainFrame(section, onSection = { backFromTool = null; section = it }, inboxCount = (waitingNow?.size ?: 0) + newNotices.size) {
+        MainFrame(section, onSection = { backFromTool = null; section = it }, inboxCount = (waitingAll?.size ?: 0) + newNotices.size) {
             when (section) {
                 MainSection.HOME -> OrganisationHomeScreen(
                     person, current,
@@ -757,11 +785,11 @@ fun SignedInArea(
                     linked = mine != null || !current.has(mv.mns.ngo.data.Feature.Members),
                     myPosition = myPosition,
                     myGroups = myGroups,
-                    waiting = waitingNow
+                    waiting = waitingAll
                 )
                 MainSection.TOOLS -> ToolsPage(allTools, current.name ?: stringResource(R.string.org_unnamed),
                     onOrgProfile = { backFromTool = "org-profile"; orgProfilePage = true }, focusTool = backFromTool)
-                MainSection.INBOX -> InboxPage(waitingNow,
+                MainSection.INBOX -> InboxPage(waitingAll,
                     // New notices, not read yet (owner, 2026-11-12: the notice board).
                     notices = newNotices.map { n ->
                         HomeLink("notice_${n.id}", n.title, mv.mns.ngo.ui.notices.aboutWords(n, false)) {
@@ -865,6 +893,7 @@ private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLIC
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
 private const val WAITING_ACTIVITIES = HomeWaiting.PREFIX + WaitingItem.ACTIVITIES
+private const val WAITING_MEETINGS = HomeWaiting.PREFIX + "meetings"
 private const val WAITING_MESSAGES = HomeWaiting.PREFIX + WaitingItem.MESSAGES
 private const val WAITING_MY_MONEY = HomeWaiting.PREFIX + WaitingItem.MY_MONEY
 

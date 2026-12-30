@@ -306,10 +306,14 @@ fun MeetingsArea(
     var pending by remember { mutableStateOf(startMeeting) }
     // Opened from Home: Back from that meeting goes straight back to Home (owner, 2026-11-02).
     val fromHome = remember { startMeeting }
-    LaunchedEffect(state, pending) {
+    LaunchedEffect(state, pending, notices) {
         val list = (state as? MeetingsList.Loaded)?.list ?: return@LaunchedEffect
-        pending?.let { id -> list.firstOrNull { it.id == id }?.let { isNew = false; form = null; open = it } }
-        pending = null
+        val id = pending ?: return@LaunchedEffect
+        // A notice waiting for approval opened from Inbox is the notice, even when the meeting it changes is out already.
+        notices.firstOrNull { it.id == id }?.let { openNotice = it; pending = null; return@LaunchedEffect }
+        list.firstOrNull { it.id == id }?.let { isNew = false; form = null; open = it }
+        // Notices are read apart, by planners and chairs only: one not read yet may still come.
+        if (!(rights.canPlan || rights.isChair) || notices.isNotEmpty() || list.any { it.id == id }) pending = null
     }
 
     fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, peopleAt(m).toMap(), Dates.inMinutes(template.dateStyle), outside,

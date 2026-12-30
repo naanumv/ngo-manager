@@ -2509,6 +2509,8 @@
     <string name="notify_request_approved">Your request for money was approved</string>
     <string name="notify_request_not_approved">Your request for money was not approved</string>
     <string name="notify_meeting_announced">Meeting planned: %1$s</string>
+    <string name="notify_meeting_notice_waiting">Meeting notice to approve: %1$s</string>
+    <string name="notify_meeting_asked">The chair asked for a meeting: %1$s</string>
     <string name="notify_meeting_live">%1$s: the meeting has started</string>
     <string name="notify_meeting_live_text">Open the app to join it.</string>
     <string name="notify_feature_asked">An organisation asked for features</string>
@@ -7696,6 +7698,13 @@
     <string name="quiz_stage_draft">Being made</string>
     <string name="quiz_stage_ended">Ended, results to come</string>
     <string name="quiz_stage_count">%1$s: %2$d</string>
+    <plurals name="meetings_waiting_for_you">
+        <item quantity="one">%d meeting waiting for you</item>
+        <item quantity="other">%d meetings waiting for you</item>
+    </plurals>
+    <string name="meetings_waiting_notice">%1$s: a meeting notice to approve</string>
+    <string name="meetings_waiting_asked">%1$s: a meeting the chair asked for, to plan</string>
+    <string name="meetings_waiting_minutes">%1$s: minutes to approve</string>
     <string name="messages_send_again">Send again</string>
     <plurals name="messages_characters_left">
         <item quantity="one">%d character left</item>

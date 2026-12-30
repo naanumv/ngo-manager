@@ -980,6 +980,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member",
                 if (notice.state == MeetingNotice.ASKED) "meeting.asked" else "meeting.notice_waiting", group.name, listOf(notice.meeting.date)))
             .commit().await()
+        // Its chairs (waiting) or planners (asked) hear of it (owner, 2026-12-30: it showed nowhere).
+        Push.tell(orgId, Push.MEETING_NOTICE, group.id, notice.id)
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
@@ -1208,6 +1210,34 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         /** A joint meeting as listed in a committee taking part: kept by [from] (named [fromName]). */
         fun readJoint(id: String, d: Map<String, Any?>): JointMeeting = JointMeeting(id, d["from"] as? String ?: "", d["fromName"] as? String ?: "",
             d["date"] as? String ?: "", d["title"] as? String ?: "", d["held"] != false)
+    }
+}
+
+/**
+ * Something about a committee's meetings waiting for this person (owner, 2026-12-30), shown in Inbox: a notice a planner
+ * prepared, for its chairs to approve ([NOTICE]); a meeting a chair asked for, for its planners ([ASKED]); minutes this
+ * person is asked to approve and has not ([MINUTES]). [id]: the notice's or the meeting's, opened from Inbox.
+ */
+data class MeetingWaiting(val kind: String, val groupId: String, val groupName: String, val id: String) {
+    companion object {
+        const val NOTICE = "notice"
+        const val ASKED = "asked"
+        const val MINUTES = "minutes"
+
+        /** Of [notices] in [group]: those waiting for a chair, when this person chairs it ([chairs]); asked ones otherwise. */
+        fun ofNotices(group: Group, notices: List<MeetingNotice>, chairs: Boolean): List<MeetingWaiting> = notices.mapNotNull { n ->
+            when {
+                n.state == MeetingNotice.WAITING && chairs -> MeetingWaiting(NOTICE, group.id, group.name, n.id)
+                n.state == MeetingNotice.ASKED && !chairs -> MeetingWaiting(ASKED, group.id, group.name, n.id)
+                else -> null
+            }
+        }
+
+        /** Minutes in [meetings] sent for approval that [email] is asked to approve and has not yet. */
+        fun ofMinutes(meetings: List<GroupMeeting>, email: String): List<MeetingWaiting> = meetings.filter { g ->
+            g.meeting.status == Meeting.FOR_APPROVAL && g.meeting.approvers.any { it.equals(email, true) } &&
+                g.meeting.approvals.none { it.equals(email, true) }
+        }.map { MeetingWaiting(MINUTES, it.groupId, it.groupName, it.meeting.id) }
     }
 }
 

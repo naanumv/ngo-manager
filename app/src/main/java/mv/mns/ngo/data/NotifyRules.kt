@@ -68,6 +68,8 @@ object NotifyRules {
 
     /** Always shown, whatever is chosen. */
     val ALWAYS = setOf("meeting_announced", "meeting_live",
+        // A meeting notice waiting for its chair, or asked of its planners (owner, 2026-12-30): a meeting waits on them.
+        "meeting_notice_waiting", "meeting_asked",
         // A class of one's own cancelled or moved (owner, 2026-12-03): nobody should come to a class that is not held.
         "class_changed",
         // A notice its poster chose to send with a notification (owner, 2026-12-16): quiet posts are the other way.
