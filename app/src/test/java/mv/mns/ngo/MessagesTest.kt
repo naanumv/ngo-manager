@@ -196,4 +196,15 @@ class MessagesTest {
             emptyMap(), emptyMap(), emptyMap(), listOf(mv.mns.ngo.data.ChatNames.Known("ALI@x.mv", "Ali Sameem", member = "m1")))
         assertEquals(mapOf("ali@x.mv" to mv.mns.ngo.data.ChatName("Ali Sameem", "", "m1")), d)
     }
+
+    @Test
+    fun aChatMarksWhereItsNewMessagesStart_onceAfterEachDaysMark() {
+        val day1 = java.util.GregorianCalendar(2026, 11, 29, 10, 0).time
+        val day2 = java.util.GregorianCalendar(2026, 11, 30, 9, 0).time
+        val msgs = listOf(ChatMessage("a", "b@x.mv", "Ali", "Hi", day1), ChatMessage("b", "me@x.mv", "Me", "Hello", day1),
+            ChatMessage("c", "b@x.mv", "Ali", "News", day2))
+        assertEquals(listOf("day-20261229", "a", "b", "day-20261230", "new-line", "c"), mv.mns.ngo.ui.messages.chatRows(msgs, "c", withNotice = false))
+        assertEquals(listOf("notice", "day-20261229", "a", "b", "day-20261230", "c"), mv.mns.ngo.ui.messages.chatRows(msgs, null, withNotice = true))
+        assertEquals(listOf("empty"), mv.mns.ngo.ui.messages.chatRows(emptyList(), null, withNotice = false))
+    }
 }

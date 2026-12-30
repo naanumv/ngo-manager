@@ -185,7 +185,9 @@ internal fun NewChatPage(groups: List<Pair<String, String>>, people: List<Pair<S
 internal fun ChatPage(
     title: String, subtitle: String?, messages: List<ChatMessage>, me: String, group: Boolean, busy: Boolean, notice: Notice?,
     stateOf: (ChatMessage) -> MessageState?, seenBy: (ChatMessage) -> List<ChatRead>?,
-    onSend: (String, ChatMessage?, () -> Unit) -> Unit, onBack: () -> Unit
+    onSend: (String, ChatMessage?, () -> Unit) -> Unit, onBack: () -> Unit,
+    /** When this person had last read the chat before opening it: the messages after it are marked new. */
+    readBefore: Date? = null
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
@@ -230,36 +232,52 @@ internal fun ChatPage(
         }
     }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    // Opened at the newest; a message arriving moves the list to it only when the newest was already in view, so
-    // reading back through older messages is never interrupted.
+    // The first message that came since this person last read the chat, decided once when it opens (reviewer: unread
+    // indicators), marked "New messages" and where the chat opens, as messaging apps do; none: it opens at the newest.
+    var firstNew by remember { mutableStateOf<String?>(null) }
+    var opened by remember { mutableStateOf(false) }
+    val rows = chatRows(messages, if (opened) firstNew else null, notice != null)
+    // Opened at the first new message or the newest; a message arriving moves the list to it only when the newest was
+    // already in view, so reading back through older messages is never interrupted.
     LaunchedEffect(messages.size) {
+        if (messages.isEmpty()) return@LaunchedEffect
+        if (!opened) {
+            firstNew = messages.firstOrNull { m -> m.by != me && readBefore != null && m.at?.after(readBefore) == true }?.id
+            opened = true
+            val at = firstNew?.let { id -> chatRows(messages, id, notice != null).indexOfFirst { it == "new-line" } }
+            if (at != null && at >= 0) { list.scrollToItem(at); backTo = firstNew; turn++ }
+            else list.scrollToItem(rows.size - 1)
+            return@LaunchedEffect
+        }
         val lastShown = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
         val total = list.layoutInfo.totalItemsCount
-        if (messages.isNotEmpty() && (total == 0 || lastShown >= total - 3)) list.scrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1))
+        if (total == 0 || lastShown >= total - 3) list.scrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1))
     }
     mv.mns.ngo.ui.PageFrame(top) { modifier ->
         Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth(), state = list,
                 verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)) {
-                notice?.let { n -> item("notice") { StatusText(n.spoken(), n.isError) } }
-                if (messages.isEmpty()) item("empty") {
-                    Text(stringResource(R.string.messages_chat_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-                }
-                var lastDay = ""
-                messages.forEach { m ->
-                    // Each day marked once, as chats do: Today, Yesterday, or its date.
-                    val day = dayOf(m.at)
-                    if (day.isNotEmpty() && day != lastDay) {
-                        lastDay = day
-                        item("day-$day") {
-                            Text(daySaid(m.at, today, yesterday), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val byId = messages.associateBy { it.id }
+                rows.forEach { key ->
+                    when {
+                        key == "notice" -> notice?.let { n -> item(key) { StatusText(n.spoken(), n.isError) } }
+                        key == "empty" -> item(key) {
+                            Text(stringResource(R.string.messages_chat_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+                        }
+                        // Each day marked once, as chats do: Today, Yesterday, or its date.
+                        key.startsWith("day-") -> item(key) {
+                            val first = messages.first { "day-" + dayOf(it.at) == key }
+                            Text(daySaid(first.at, today, yesterday), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), textAlign = TextAlign.Center)
                         }
-                    }
-                    item(m.id) {
-                        Bubble(m, m.by == me, if (m.by == me) youWord else m.byName.ifBlank { m.by }, group,
-                            if (m.by == me) stateOf(m) else null, if (m.by == me) seenBy(m)?.size else null,
-                            focus = backTo == m.id, turn = turn) { chosen = m }
+                        key == "new-line" -> item(key) { NewMessagesLine(messages.count { m -> m.by != me && readBefore != null && m.at?.after(readBefore) == true }) }
+                        else -> byId[key]?.let { m ->
+                            item(m.id) {
+                                Bubble(m, m.by == me, if (m.by == me) youWord else m.byName.ifBlank { m.by }, group,
+                                    if (m.by == me) stateOf(m) else null, if (m.by == me) seenBy(m)?.size else null,
+                                    focus = backTo == m.id, turn = turn) { chosen = m }
+                            }
+                        }
                     }
                 }
             }
@@ -270,9 +288,18 @@ internal fun ChatPage(
                         color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
                     TextButton(onClick = { replyTo = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.messages_cancel_reply)) }
                 }
-                // A message that could not go stays in the box, said so beside it (reviewer, 2026-12-28: a failed send and a way to retry).
-                if (notice?.isError == true && text.isNotBlank()) StatusText(stringResource(R.string.messages_not_sent), isError = true)
                 val send = { val t = text.trim(); if (t.isNotEmpty()) onSend(t, replyTo) { text = ""; replyTo = null } }
+                // A message that could not go stays in the box, said so beside it with a way to send it again (reviewer,
+                // 2026-12-28: a failed send and a predictable retry).
+                if (notice?.isError == true && text.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { StatusText(stringResource(R.string.messages_not_sent), isError = true) }
+                    TextButton(onClick = send, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.messages_send_again)) }
+                }
+                // Near the most a message holds, how much is left (nothing is cut off unsaid).
+                val left = MessageRules.MOST_TEXT - text.length
+                if (left <= CHARACTERS_WARNED) Text(pluralStringResource(R.plurals.messages_characters_left, left, left),
+                    style = MaterialTheme.typography.labelLarge, color = if (left == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // A long message grows the box up to a few lines, then scrolls inside it, so the list keeps its room.
                     Box(Modifier.weight(1f).heightIn(max = 220.dp)) {
@@ -285,6 +312,34 @@ internal fun ChatPage(
                 }
             }
         }
+    }
+}
+
+/**
+ * The order of a chat's rows, as keys: the notice, the empty line, each day's mark, "new-line" before [firstNew], and
+ * each message by its id. One list for drawing and for finding where the chat opens.
+ */
+internal fun chatRows(messages: List<ChatMessage>, firstNew: String?, withNotice: Boolean): List<String> = buildList {
+    if (withNotice) add("notice")
+    if (messages.isEmpty()) add("empty")
+    var lastDay = ""
+    messages.forEach { m ->
+        val day = dayOf(m.at)
+        if (day.isNotEmpty() && day != lastDay) { lastDay = day; add("day-$day") }
+        if (m.id == firstNew) add("new-line")
+        add(m.id)
+    }
+}
+
+/** "3 new messages", across the chat between those read and those not, as messaging apps mark them. */
+@Composable
+private fun NewMessagesLine(count: Int) {
+    val colours = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).heightIn(min = 1.dp, max = 1.dp).background(colours.primary))
+        Text(pluralStringResource(R.plurals.messages_new_count, count, count), style = MaterialTheme.typography.labelLarge,
+            color = colours.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
+        Box(Modifier.weight(1f).heightIn(min = 1.dp, max = 1.dp).background(colours.primary))
     }
 }
 
@@ -381,5 +436,7 @@ private fun copyText(context: Context, text: String) {
 }
 
 private const val NEW = "new"
+/** How near the most a message holds the box starts saying how much is left. */
+private const val CHARACTERS_WARNED = 200
 private const val SETTINGS_ROW = "settings"
 private val TICK_SEEN = Color(0xFF1E88E5)

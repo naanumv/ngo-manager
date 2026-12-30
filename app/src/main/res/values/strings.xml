@@ -7691,6 +7691,11 @@
     <string name="history_inventory_import_off">%1$s turned off bringing in earlier Inventory records.</string>
     <string name="inventory_import_keeper_needed">Some rows do not say who keeps them: choose who does.</string>
     <string name="inventory_import_keeper_help">Who keeps the things on rows with an empty Kept by: a member, or a place such as the office store.</string>
+    <string name="messages_send_again">Send again</string>
+    <plurals name="messages_characters_left">
+        <item quantity="one">%d character left</item>
+        <item quantity="other">%d characters left</item>
+    </plurals>
     <plurals name="messages_new_count">
         <item quantity="one">%1$d new message</item>
         <item quantity="other">%1$d new messages</item>

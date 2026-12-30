@@ -196,6 +196,8 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
                 if (messages.isNotEmpty()) source.markRead(orgId, id, me, actor)
             }
             val c = chats?.firstOrNull { it.id == id }
+            // When it was last read before opening it, kept while it is open: the messages after it are marked new.
+            val readBefore = remember(id) { c?.reads?.get(me) }
             val p = presence[shown.email]
             val subtitle = when {
                 p?.onlineAt(now.time) == true -> stringResource(R.string.access_online)
@@ -209,7 +211,7 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
                     val via = shown.via.ifEmpty { MessageRules.mayWrite(me, shown.email, settings, canSend, myGroups, membership.position, privacy).orEmpty() }
                     run({ source.send(orgId, me, myName, shown.email, shown.name, via, text, actor, reply) }) { done() }
                 },
-                onBack = back)
+                onBack = back, readBefore = readBefore)
         }
         is Place.GroupChat -> {
             // Opened from its committee: Back returns there, not to the list of chats.
@@ -219,6 +221,7 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             if (group == null) { LaunchedEffect(Unit) { back() }; return }
             var messages by remember(group.id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
             LaunchedEffect(group.id) { source.watchChat(orgId, group.id).collect { r -> r.getOrNull()?.let { messages = it } } }
+            val readBefore = remember(group.id) { myReads[group.id] }
             var reads by remember(group.id) { mutableStateOf<Map<String, mv.mns.ngo.data.ChatRead>>(emptyMap()) }
             LaunchedEffect(group.id) { source.watchChatReads(orgId, group.id).collect { r -> r.getOrNull()?.let { reads = it } } }
             val context = androidx.compose.ui.platform.LocalContext.current
@@ -229,7 +232,7 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             ChatPage(group.name, pluralStringResource(R.plurals.messages_people, group.emails.size, group.emails.size), messages, me, group = true, busy, notice,
                 stateOf = { null }, seenBy = { m -> MessageStatus.seenBy(m, reads) },
                 onSend = { text, reply, done -> run({ source.sendChat(orgId, group.id, me, myName, text, actor, reply) }) { done() } },
-                onBack = back)
+                onBack = back, readBefore = readBefore)
         }
     }
 }
