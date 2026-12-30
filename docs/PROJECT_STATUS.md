@@ -4077,3 +4077,11 @@ Tests: app 1,068; rules 286 (no rules change).
   numbers in amount columns, Xlsx.write numbers=, never a leading zero).
 - Owner: the 12th person was a test account and his own earlier position entries; taken off "Served before"; the
   report now reads right.
+
+## 2026-12-30, backup set up and proved (reviewer's release blocker)
+Owner ran firebase/tools/setup_backup.sh's commands in Cloud Shell (robot ngo-backup, read only; pool github, provider
+ngo-manager, only this repository on main); repository variables GCP_WORKLOAD_PROVIDER and GCP_BACKUP_ACCOUNT and the
+secret BACKUP_PASSPHRASE (owner's, never in chat) added by the owner. First run 52670297423: 2,505 documents saved
+encrypted, restored into a private emulator and verified document by document; the file kept 30 days (to 29 Jan 2027),
+for the owner to download and keep. Reading took 26 minutes (one request per document and per subcollection list).
+Open: a weekly run (needs the owner's agreement), faster reading, and where the owner keeps the downloaded copies.
