@@ -4137,3 +4137,9 @@ rules 286 passing.
 - Reviewer's weakest areas: messages (new messages line and opening at it, Send again, characters left, clock times in
   bubbles); quizzes listed under where each stands; inventory people sorted, same names told apart, searched when long.
 - Translator round 59 (28 texts) sent 30 Dec evening; build after it is in.
+- Owner's findings, 30 Dec evening: a planner's change to a meeting already out went out unapproved (now waits for a
+  chair; rules agree); a notice waiting for a chair showed nowhere (Inbox now has "Meetings waiting for you": notices
+  for chairs, requests for planners, minutes to approve; bot notifies chairs and planners, be0c193 and after).
+- Password emails reach Gmail's spam: Firebase's default sender. Agreed (owner, 30 Dec): keep the professional way
+  (each person chooses their own password by the link); sending from the organisation's own Gmail is for later.
+- Translator round 59 in, with part 2 (2 corrections, 6 new texts). Build 303: 1,086 app tests, 291 rules tests.

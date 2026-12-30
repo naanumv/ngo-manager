@@ -106,3 +106,17 @@ Install the test download over the current version, then:
 6. **Annual report, account that only sees reports:** open 2026, then a section. It reads as a notice, with Previous and Next at the bottom, and nothing to save or share.
 7. **Meetings:** open a January board meeting. It says who was in the committee that day, by name.
 8. **Platform admin:** the figures at the top.
+
+
+## Build 303 (30 December 2026, evening)
+Changes since 302: attendance starts unmarked and a held meeting needs someone present; meeting invitations from People's
+groups, students and quiz participants (rules check who may invite; invitations in Inbox; notifications); each person's
+installed app version for access managers; member students in Students and meeting guests as People records; notices
+needing a chair's approval also for changes, enforced by the rules; Inbox "Meetings waiting for you" with notifications;
+messages (new-messages line, send again, characters left, clock times); quizzes grouped by stage; inventory person
+choice sorted, told apart and searchable.
+Tests: 1,086 app tests passed; 291 database rules tests passed (new: invitations within the limit of work with a full
+record, 5 groups and 300 people; installed versions; member students joining Students; meeting guests made people;
+chair approval of planners' notices). Notification server: 97 tests passed.
+Known limits: invitations' people are worked out by the phone (the rules cannot list a group's people); a minute
+taker's changes to a notice are held to the chair's approval by the app only, so recording and live meetings keep working.
