@@ -25,6 +25,7 @@ import gzip
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
@@ -88,16 +89,22 @@ def decode(v, db):
 
 # -- Reading everything ----------------------------------------------------------------------------------------------
 def documents(db):
-    """Every document, with those under it, including under paths that have no document of their own."""
-    def walk(collection):
-        for ref in collection.list_documents():
-            snap = ref.get()
-            if snap.exists:
-                yield ref.path, snap.to_dict()
-            for sub in ref.collections():
-                yield from walk(sub)
-    for top in db.collections():
-        yield from walk(top)
+    """Every document, with those under it, including under paths that have no document of their own.
+
+    Read level by level, many at once (owner, 2026-12-30: the first backup took 26 minutes reading one document at a
+    time): each level's collections are listed together, their documents fetched in batches, and the collections under
+    them found together. The same documents as reading one by one; every run is then proved by restoring and checking.
+    """
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        level = list(db.collections())
+        while level:
+            refs = [r for found in pool.map(lambda c: list(c.list_documents(page_size=1000)), level) for r in found]
+            batches = [refs[i:i + 300] for i in range(0, len(refs), 300)]
+            for snaps in pool.map(lambda batch: list(db.get_all(batch)), batches):
+                for snap in snaps:
+                    if snap.exists:
+                        yield snap.reference.path, snap.to_dict()
+            level = [c for found in pool.map(lambda r: list(r.collections()), refs) for c in found]
 
 
 def dump(db):

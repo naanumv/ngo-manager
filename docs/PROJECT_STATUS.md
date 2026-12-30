@@ -4085,3 +4085,7 @@ secret BACKUP_PASSPHRASE (owner's, never in chat) added by the owner. First run 
 encrypted, restored into a private emulator and verified document by document; the file kept 30 days (to 29 Jan 2027),
 for the owner to download and keep. Reading took 26 minutes (one request per document and per subcollection list).
 Open: a weekly run (needs the owner's agreement), faster reading, and where the owner keeps the downloaded copies.
+- Backups now (owner, 30 Dec): every Sunday 21:13 UTC and by hand; each proved copy pushed to the owner's private
+  naanumv/backups (ngo-manager/, dated, never overwritten) with the BACKUPS_TOKEN secret (that repository only, Contents
+  read and write); no longer attached to the public run. backup.py reads level by level, many at once (16 workers,
+  batches of 300); backup_test.py passes in the emulator (1,232 documents, exact).

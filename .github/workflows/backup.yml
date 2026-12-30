@@ -1,9 +1,10 @@
 name: Back up the database
 
 # A complete, encrypted copy of NGO Manager's Firestore database (firebase/tools/backup.py), on Firebase's free plan,
-# started by hand (Run workflow, from main) before a release or whenever the owner wants one. The copy is restored into
-# a private emulator in the same run and checked document by document against the file, so every backup is proved, and
-# kept as a download on this run for 30 days: the owner downloads it and keeps it safe before then.
+# every week and by hand (Run workflow, from main) whenever the owner wants one. The copy is restored into a private
+# emulator in the same run and checked document by document against the file, so every backup is proved, then kept in
+# the owner's PRIVATE repository naanumv/backups (ngo-manager/, one dated file per run, never overwritten). Never attached
+# to this run: this repository is public (owner, 2026-12-30), so a file here could be downloaded by anyone, even locked.
 # It covers the database only, not Firebase sign-in accounts, GitHub, Render or cloud settings (see backup.py).
 #
 # Signing in to Google without a stored key (Workload Identity Federation, auditor round 5): GitHub proves to Google that
@@ -11,10 +12,14 @@ name: Back up the database
 # ("Cloud Datastore Viewer") for this run. Set up only with the owner's agreement, as repository variables (not secret):
 #   GCP_WORKLOAD_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/github/providers/ngo-manager
 #   GCP_BACKUP_ACCOUNT     the read-only robot's email
-# and one secret: BACKUP_PASSPHRASE, the passphrase the copy is locked with (the owner keeps it; at least 16 characters).
+# and secrets: BACKUP_PASSPHRASE, the passphrase the copy is locked with (the owner keeps it; at least 16 characters),
+# and BACKUPS_TOKEN, the owner's key that may only add files to naanumv/backups (Contents: read and write, that repository only).
 # Without them the run says so and stops; nothing is read.
 on:
   workflow_dispatch:
+  # Every Sunday at 21:13 UTC (Monday 02:13 in the Maldives), when no one is working.
+  schedule:
+    - cron: '13 21 * * 0'
 
 permissions:
   contents: read
@@ -30,9 +35,10 @@ jobs:
           PROVIDER: ${{ vars.GCP_WORKLOAD_PROVIDER }}
           ACCOUNT: ${{ vars.GCP_BACKUP_ACCOUNT }}
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          KEEP: ${{ secrets.BACKUPS_TOKEN }}
         run: |
-          if [ -z "$PROVIDER" ] || [ -z "$ACCOUNT" ] || [ -z "$PASS" ]; then
-            echo "::error title=Not set up::The backup needs GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT and BACKUP_PASSPHRASE (see this file)."
+          if [ -z "$PROVIDER" ] || [ -z "$ACCOUNT" ] || [ -z "$PASS" ] || [ -z "$KEEP" ]; then
+            echo "::error title=Not set up::The backup needs GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT, BACKUP_PASSPHRASE and BACKUPS_TOKEN (see this file)."
             exit 1
           fi
 
@@ -61,7 +67,7 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           pip install --quiet google-cloud-firestore==2.* cryptography==44.*
-          python3 firebase/tools/backup.py export --project ngo-manager-9af98 --out "ngo-manager-backup-$(date -u +%Y-%m-%d).bin"
+          python3 firebase/tools/backup.py export --project ngo-manager-9af98 --out "ngo-manager-backup-$(date -u +%Y-%m-%d-%H%M).bin"
 
       - name: Restore it into a private emulator and check it against the file
         working-directory: firebase/tests
@@ -73,9 +79,18 @@ jobs:
           npx firebase emulators:exec --config ../../firebase.json --only firestore --project demo-ngo-manager \
             "python3 ../tools/backup.py restore --project demo-restore --file $FILE && python3 ../tools/backup.py verify --project demo-restore --file $FILE"
 
-      - name: Keep the copy for 30 days (download it before then)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ngo-manager-backup
-          path: ngo-manager-backup-*.bin
-          retention-days: 30
+      - name: Keep the proved copy in the private backups repository
+        env:
+          KEEP: ${{ secrets.BACKUPS_TOKEN }}
+        run: |
+          FILE=$(ls ngo-manager-backup-*.bin)
+          git clone --quiet "https://x-access-token:${KEEP}@github.com/naanumv/backups.git" kept
+          mkdir -p kept/ngo-manager
+          cp "$FILE" kept/ngo-manager/
+          cd kept
+          git config user.name "NGO Manager backup"
+          git config user.email "backup@users.noreply.github.com"
+          git add "ngo-manager/$FILE"
+          git commit --quiet -m "NGO Manager backup $(date -u +%Y-%m-%d), proved by restoring it"
+          git push --quiet origin HEAD:main
+          echo "Kept in naanumv/backups: ngo-manager/$FILE"
