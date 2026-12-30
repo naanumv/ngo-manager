@@ -2612,7 +2612,8 @@ service cloud.firestore {
           // Finishing it, or opening it again, changes no words, so the version stays.
           && (!('version' in request.resource.data) || (request.resource.data.version is int
             && (request.resource.data.version > (resource == null ? 0 : resource.data.get('version', 0))
-              || (resource != null && request.resource.data.version == resource.data.get('version', 0) && request.resource.data.parts == resource.data.parts))));
+              || (resource != null && 'version' in resource.data && request.resource.data.version == resource.data.version
+                && request.resource.data.parts == resource.data.parts))));
         allow delete: if can(org, 'reports.edit') || clearingTests(org);
       }
       // Published finance summaries (owner, 2026-12-18: money levels): a year's or an event's totals, never entries, names

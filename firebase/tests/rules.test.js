@@ -2643,9 +2643,19 @@ describe("annual reports published to members", () => {
     // Versions count up (reviewer, 2026-12-30); a copy from before versions is version 1 by default.
     await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 0 })));
     await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 2 })));
-    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 2 })));
+    // New words need a new version; the same words may keep it (finishing, opening again).
+    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: 2, parts: [{ heading: "1. About", words: "New words" }] })));
     await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { version: "3" })));
     await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "approved", marker: "", version: 3 })));
+    // Finished by the authority (owner, 2026-12-30): the same words and version; then the report is changed by no one
+    // until it is opened again.
+    const report = `organizations/${ORG}/annualReports/2026`;
+    const words = { year: "2026", sections: [], texts: {}, ...stamp(treasurer) };
+    await assertFails(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "finished", marker: "", version: 3, parts: [{ heading: "1. Other", words: "Changed" }] })));
+    await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "finished", marker: "", version: 3, finishedOn: "2027-03-01" })));
+    await assertFails(setDoc(doc(as(treasurer), report), words));
+    await assertSucceeds(setDoc(doc(as(treasurer), at), copy(treasurer, { stage: "approved", marker: "", version: 3, finishedOn: "" })));
+    await assertSucceeds(setDoc(doc(as(treasurer), report), words));
     await assertFails(deleteDoc(doc(as(member), at)));
     await assertSucceeds(deleteDoc(doc(as(treasurer), at)));
   });
