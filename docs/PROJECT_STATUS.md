@@ -4058,3 +4058,14 @@ Not in 299: the chat names list is keyed by email (a member's phone can read col
 people by member id, each person's details shown by People rights (owner's idea, 30 Dec), after agreement. Backup
 (backup.yml prepared; needs GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT and BACKUP_PASSPHRASE set with the owner).
 Tests: app 1,066; rules 286.
+
+## 2026-12-30, morning (for build 300; translator round 57, 5 texts, in)
+Owner's findings on 299: January meetings "10 out of 12" for a committee of 11; imported chair names as the sheet spelt
+them; Home showing the Google account's name and calling an unlinked sign-in "member".
+- Attendance.membersOn counts one person once (two keys: email in the committee, member record as a position holder).
+- Meeting page: "In the committee on this day, N people: names" (who the count is out of).
+- Committee form, Term and who served before: a past person, or a past position holder (OfficeHoldersSource.removePast,
+  access managers, with history), added by mistake can be taken off. The records-began rule is unchanged.
+- Meetings import: the chair and proposers/seconders go through "Who is this?" and are saved as the person.
+- Home: the linked People record's name; "Has access" when no record is linked.
+Tests: app 1,068; rules 286 (no rules change).
