@@ -369,6 +369,13 @@ class ScreenshotsTest {
             returnTo = null, onOpen = {}, onNew = {}, onSettings = {}, onBack = {}) } }
         shot("67 Messages")
     }
+    @Test fun n08c_report_section_read() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.reports.SectionReadPage("7. What the society did this year",
+            "Awareness trips (2026):\nThree large awareness trips went to different parts of the country this year.\n\nThe first trip:\nThinadhoo, Fuvahmulah and Addu City, 28 July to 3 August.",
+            onPrevious = {}, onNext = {}, onBack = {}) } }
+        shot("67c Report section, read as a notice")
+    }
+
     @Test fun n08b_messages_none() {
         compose.setContent { NgoTheme { mv.mns.ngo.ui.messages.MessagesListPage(emptyList(), "me@x.mv", canStart = true, managesOrg = true, notice = null,
             returnTo = null, onOpen = {}, onNew = {}, onSettings = {}, onBack = {}) } }

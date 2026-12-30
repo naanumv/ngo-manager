@@ -4109,3 +4109,6 @@ rules 286 passing.
   change to annualReports/{year} until "Open it again" (stage approved). Same words keep their version; new words a new one.
 - Owner's idea of publishing to a chosen committee: the right "See annual reports" already lets a committee follow
   the report live while it is written (told to the owner); not built separately.
+- Round 58 in (16 texts, checked one by one). The whole-report page (save, share, publish) only for those who make
+  reports; those who only see it read section by section, with no second way to read (owner, 30 Dec, his recording).
+  Full run 1,074 app tests, 0 failed; picture "67c Report section, read as a notice".

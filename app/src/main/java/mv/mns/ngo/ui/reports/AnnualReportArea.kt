@@ -243,7 +243,9 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             ReportPage(r, edits(r.year), notice, returnTo, finishedOn = finished[r.year],
                 busyWith = { id -> othersOn(id) },
                 onSection = { id -> returnTo = id; go(Place.Section(r.year, id)) },
-                onRead = { returnTo = "read"; go(Place.Read(r.year)) },
+                // The whole report on one page, to save, share and publish: for those who make reports. Those who only
+                // see it read it section by section (owner, 2026-12-30: one way to read, not two).
+                onRead = if (canEdit) ({ returnTo = "read"; go(Place.Read(r.year)) }) else null,
                 onFormat = if (edits(r.year)) ({ returnTo = "format"; go(Place.Format(r.year)) }) else null,
                 onImport = if (edits(r.year)) ({ returnTo = "import"; go(Place.ImportWord(r.year)) }) else null,
                 onBack = { returnTo = r.year; go(Place.Years) })
@@ -388,7 +390,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         }
         is Place.Read -> {
             val r = list.firstOrNull { it.year == shown.year }
-            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            if (r == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             BackHandler { go(Place.Report(r.year)) }
             // Approved only once the meeting after the year passed it (reviewer, 2026-12-27); until then every copy says draft.
             val approvedOn by androidx.compose.runtime.produceState("", r.year) {
@@ -406,7 +408,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                     ?.nameIn(titleLanguage)?.let { value = it }
             }
             ReadPage(r, shownName, mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
-                publishing = if (canEdit) Publishing(orgId, actor, myName) else null, takeOut = canEdit,
+                publishing = Publishing(orgId, actor, myName),
                 standing = mv.mns.ngo.data.ReportStanding.of(r, approvedOn), onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
@@ -603,7 +605,7 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
                        finishedOn: String? = null,
                        /** Who else is working on a section now. */
                        busyWith: (String) -> List<mv.mns.ngo.data.ReportPresence>,
-                       onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?,
+                       onSection: (String) -> Unit, onRead: (() -> Unit)?, onFormat: (() -> Unit)?,
                        /** Bringing in a report written in Word; null for those who only read. */
                        onImport: (() -> Unit)? = null, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
@@ -624,7 +626,7 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
         val next = r.sections.firstOrNull { it.id !in r.done }
         if (canEdit && next != null) add(ClassicRow.Action("next", stringResource(R.string.reports_next_section, next.title), ClassicRow.FILLED) { onSection(next.id) })
         // Its name says saving is there too (owner, 2026-12-27: not found): Word or PDF at any time, a draft marked so.
-        add(ClassicRow.Action("read", stringResource(R.string.reports_read_save), if (next == null || !canEdit) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onRead))
+        onRead?.let { add(ClassicRow.Action("read", stringResource(R.string.reports_read_save), if (next == null || !canEdit) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = it)) }
         add(ClassicRow.Heading("h-sections", stringResource(R.string.reports_sections)))
         r.sections.forEachIndexed { i, s ->
             val text = r.text(s.id)
@@ -840,12 +842,7 @@ internal class Publishing(val orgId: String, val actor: Actor, val myName: Strin
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
 private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign,
-                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit, publishing: Publishing? = null,
-                     /**
-                      * Whether this person may take the report out (save, share, copy): only those who make reports
-                      * (owner, 2026-12-30: those who see it follow it as it is written, and read it; they do not pass it on).
-                      */
-                     takeOut: Boolean = true) {
+                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit, publishing: Publishing? = null) {
     val draft = standing is mv.mns.ngo.data.ReportStanding.Draft
     val context = LocalContext.current
     // The document's own words are in the report's language, and it reads right to left when that is Dhivehi
@@ -953,7 +950,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
     // One way to take it out, at the top where it is found (owner, 2026-12-30), opening its choices: PDF or Word, shared
     // or saved (a draft saved and shared as a draft); publishing after the words, under its own heading.
     var choosing by remember { mutableStateOf(false) }
-    val takeOutRows = if (!takeOut) emptyList() else listOf<ClassicRow>(
+    val takeOutRows = listOf<ClassicRow>(
         ClassicRow.Action("save-or-share", stringResource(R.string.reports_save_or_share), ClassicRow.FILLED) { choosing = !choosing }) +
         if (!choosing) emptyList() else listOf(
             ClassicRow.Action("share-pdf", stringResource(if (draft) R.string.reports_share_draft_pdf else R.string.reports_share_pdf)) {
@@ -964,7 +961,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
             },
             ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.docx") })
     mv.mns.ngo.ui.meetings.MinutesPage(title, lines, marker, onBack = onBack,
-        first = takeOutRows.firstOrNull(), extra = takeOutRows.drop(1), takeOut = takeOut,
+        first = takeOutRows.first(), extra = takeOutRows.drop(1),
         after = publishRows,
         backLabel = stringResource(R.string.reports_back_to_report))
     status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }

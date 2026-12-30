@@ -387,9 +387,7 @@ fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () ->
                 /** The lines that are the document's section headings (a minutes template's parts). */
                 headings: Set<String> = emptySet(),
                 /** Rows after the document's words: the less used ways to save, share and publish it, so they do not stand between the reader and the words. */
-                after: List<ClassicRow> = emptyList(),
-                /** Whether the words may be copied and shared (false: read only, as an annual report for those who only see it). */
-                takeOut: Boolean = true) {
+                after: List<ClassicRow> = emptyList()) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
@@ -409,8 +407,8 @@ fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () ->
             }
         }
         addAll(after)
-        if (takeOut) add(ClassicRow.Action("copy", stringResource(R.string.minutes_copy), if (after.isEmpty()) ClassicRow.OUTLINED else ClassicRow.QUIET) { clipboard.setText(AnnotatedString(text)); copied = true })
-        if (takeOut) add(ClassicRow.Action("share", stringResource(R.string.minutes_share), if (after.isEmpty()) ClassicRow.OUTLINED else ClassicRow.QUIET) {
+        add(ClassicRow.Action("copy", stringResource(R.string.minutes_copy), if (after.isEmpty()) ClassicRow.OUTLINED else ClassicRow.QUIET) { clipboard.setText(AnnotatedString(text)); copied = true })
+        add(ClassicRow.Action("share", stringResource(R.string.minutes_share), if (after.isEmpty()) ClassicRow.OUTLINED else ClassicRow.QUIET) {
             runCatching {
                 context.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
                     .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))
