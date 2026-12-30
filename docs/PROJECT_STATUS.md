@@ -4118,3 +4118,22 @@ rules 286 passing.
   a held meeting with nobody marked present is not saved and says "Mark who was present first" (owner, 30 Dec).
   Meeting roles stay as agreed on 27 Oct (recorders: minute takers, chairs, and anyone in the committee with Record
   meetings); removing stays for a notice or a draft record.
+- People with access (owner, 30 Dec): a person's access page shows the app version they have installed and when they
+  last opened the organisation, said in red when it is not the newest (organizations/{org}/appVersions/{email}: written
+  by the person's own app, read by them and those who manage access; rules tested).
+- Meeting invitations (owner's design, 30 Dec 16:10 and 17:56): "Taking part" has "Also invite": groups in People, the
+  students (from the classes, members too, for those who manage classes; any committee at the top), a quiz's
+  participants (those who run quizzes); up to 5 groups, 500 people, each person once and never one already in the
+  committees. Kept on the meeting (invited, invitedPeople, invitedEmails, invitedPresent), apart from attendance: never
+  in the quorum, the "present of" figure or votes; those who came are guests in the minutes. Those invited who use the
+  app see an invitation on Home (organizations/{org}/meetingInvites/{group}_{meeting}: when, where, agenda, never the
+  record). Rules: the groups are checked on the invitation (the meeting's own rules were at the limit of work per write);
+  only someone who may invite every group named changes who is invited. Tested with a full record, 5 groups, 300 people.
+- People as one record (owner, 30 Dec): member students are in Students under their member record (classes add them on
+  saving and once when Classes opens; Students' editors let Students see answers kept before, as People's join does).
+  Meeting guests are people: linked to someone kept whose name is theirs alone, otherwise added to Guests with the
+  meeting (rules: guestOfMeeting, written with the meeting naming them; at most 10 new at once); past meetings linked
+  once by those who record them. Guests shows where Activities or Meetings is on.
+- Reviewer's weakest areas: messages (new messages line and opening at it, Send again, characters left, clock times in
+  bubbles); quizzes listed under where each stands; inventory people sorted, same names told apart, searched when long.
+- Translator round 59 (28 texts) sent 30 Dec evening; build after it is in.
