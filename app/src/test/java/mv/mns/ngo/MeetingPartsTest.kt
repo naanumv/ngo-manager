@@ -52,6 +52,20 @@ class MeetingPartsTest {
         assertEquals(listOf("Hold the camp in March"), saved?.decisions?.map { it.text })
     }
 
+    /** Owner, 2026-12-30: a meeting recorded without marking anyone said everyone came; now it asks first. */
+    @Test
+    fun aHeldMeetingWithNobodyMarkedPresentIsNotSaved() {
+        val m = Meeting("m2", "2026-12-20", held = true)
+        var saved: Meeting? = null
+        compose.setContent { NgoTheme { MeetingPage(m, Group("ex", "Executive committee"), listOf("m:1" to "Ali", "m:2" to "Sara"), rights,
+            FORM_RECORD, saveLabel = "Save", busy = false, notice = null, onSave = { saved = it }, onSend = null, minutesOf = { emptyList() },
+            onBack = {}) } }
+        compose.onNodeWithText("Present: 0. Apologies: 0.").performScrollTo().assertExists()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(null, saved)
+        compose.onNodeWithText("Mark who was present first: nobody is marked yet.").assertExists()
+    }
+
     @Test
     fun theMinutesReadAsADocumentWithItsPartsAsHeadings() {
         compose.setContent { NgoTheme { mv.mns.ngo.ui.meetings.MinutesPage("Executive committee meeting", listOf("Present", "Aminath Ali", "",

@@ -4112,3 +4112,9 @@ rules 286 passing.
 - Round 58 in (16 texts, checked one by one). The whole-report page (save, share, publish) only for those who make
   reports; those who only see it read section by section, with no second way to read (owner, 30 Dec, his recording).
   Full run 1,074 app tests, 0 failed; picture "67c Report section, read as a notice".
+
+## 2026-12-30, after build 302 (for the next build; 1 new text)
+- Meetings: recording starts with nobody marked present (as class attendance), the plan's accepted apologies kept;
+  a held meeting with nobody marked present is not saved and says "Mark who was present first" (owner, 30 Dec).
+  Meeting roles stay as agreed on 27 Oct (recorders: minute takers, chairs, and anyone in the committee with Record
+  meetings); removing stays for a notice or a draft record.

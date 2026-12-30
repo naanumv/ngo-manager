@@ -531,7 +531,8 @@ fun MeetingsArea(
                 onRecordIt = if (meeting.waitingToBeRecorded(today) && rights.canRecord) ({
                     notice = null
                     // Those whose apologies were accepted are under apologies, not present.
-                    open = meeting.copy(held = true, present = people.map { it.first } - excused.toSet(), apologies = (meeting.apologies + excused).distinct())
+                    // Nobody marked present until marked (owner, 2026-12-30: saved unchecked, it said everyone came), as in classes.
+                    open = meeting.copy(held = true, present = emptyList(), apologies = (meeting.apologies + excused).distinct())
                     form = FORM_RECORD
                 }) else null,
                 onRemove = if ((!meeting.held && !meeting.live && (rights.canPlan || rights.canRecord)) ||
@@ -679,7 +680,7 @@ fun MeetingsArea(
         if (rights.canRecord) {
             add(ClassicRow.Action("add", stringResource(R.string.meeting_add)) {
                 notice = null; isNew = true; form = FORM_RECORD
-                open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience, kind = group.meetingKindsNow.first())
+                open = Meeting(source.newId(orgId, group.id), today, present = emptyList(), audience = group.meetingsAudience, kind = group.meetingKindsNow.first())
             })
         }
         // Those who record its meetings and manage the organisation, and the owner, who sets it up (owner and reviewer,
@@ -1258,7 +1259,7 @@ internal fun MeetingPage(
     var place by rememberSaveable { mutableStateOf(meeting.place) }
     var agenda by rememberSaveable { mutableStateOf(meeting.agenda.joinToString("\n")) }
     // Everyone present by default when a planned meeting is marked as held.
-    var present by rememberSaveable { mutableStateOf(meeting.present.ifEmpty { if (meeting.held) emptyList() else people.map { it.first } }) }
+    var present by rememberSaveable { mutableStateOf(meeting.present) }
     var late by rememberSaveable { mutableStateOf(meeting.late) }
     var apologies by rememberSaveable { mutableStateOf(meeting.apologies) }
     var chair by rememberSaveable { mutableStateOf(meeting.chair) }
@@ -1280,6 +1281,8 @@ internal fun MeetingPage(
     var link by rememberSaveable { mutableStateOf(meeting.link) }
     var where by rememberSaveable { mutableStateOf(meeting.whereKind) }
     var timeError by remember { mutableStateOf(false) }
+    // A held meeting saved with nobody marked present is asked about first (owner, 2026-12-30).
+    var presentError by remember { mutableStateOf(false) }
     var audience by rememberSaveable { mutableStateOf(meeting.audience) }
     // Reading the minutes as they will be, without leaving this page (nothing typed is lost).
     var reading by rememberSaveable { mutableStateOf(false) }
@@ -1309,7 +1312,7 @@ internal fun MeetingPage(
     fun load(m: Meeting) {
         kind = m.kind; held = m.held; date = m.date; time = m.time; endTime = m.endTime; number = m.number; title = m.title
         place = m.place; agenda = m.agenda.joinToString("\n")
-        present = m.present.ifEmpty { if (m.held) emptyList() else people.map { it.first } }
+        present = m.present
         late = m.late; apologies = m.apologies; chair = m.chair; guests = m.guests.joinToString("\n"); decisions = m.decisions
         discussed = m.discussed; minutes = m.minutes; closingNote = m.closingNote; followUps = m.followUps; corrections = m.corrections
         official = m.official; link = m.link; where = m.whereKind; audience = m.audience
@@ -1319,7 +1322,7 @@ internal fun MeetingPage(
     var opened by remember { mutableStateOf(current()) }
     val live = rememberLiveForm(stored ?: meeting, unchangedHere = { current() == opened }) { m ->
         // Taken in as this page would have opened it: still being recorded as held when recording.
-        load(if (recording && !m.held) m.copy(held = true, present = people.map { it.first }) else m); opened = current()
+        load(if (recording && !m.held) m.copy(held = true, present = emptyList()) else m); opened = current()
     }
     /**
      * Saves (or sends) what is on the page: a meeting is called for a time, and an official one with
@@ -1328,8 +1331,10 @@ internal fun MeetingPage(
     fun checked(then: (Meeting) -> Unit) {
         timeError = mode != FORM_ASK && !held && time.isBlank()
         agendaError = mode != FORM_ASK && official && !held && Meeting.lines(agenda).isEmpty()
+        presentError = mode != FORM_ASK && held && people.isNotEmpty() && present.isEmpty()
         when {
             agendaError -> agendaFocus.request()
+            presentError -> Unit
             !timeError -> then(current())
         }
     }
@@ -1547,7 +1552,9 @@ internal fun MeetingPage(
                 } else {
                     MultiDropDownChoice(stringResource(R.string.meeting_present), people, present.toSet(), enabled = edit) { picked ->
                         present = people.map { it.first }.filter { it in picked }
+                        presentError = false
                     }
+                    if (presentError) StatusText(stringResource(R.string.meeting_present_needed), isError = true, Modifier.padding(horizontal = 16.dp))
                     // Counted from the same people the choice shows; at a joint meeting each committee's own quorum
                     // (reviewer, 2026-12-27): one in two committees counts in each, guests in none.
                     val committees = listOf(group to groupPeople) + jointWith.mapNotNull { j -> otherGroups.firstOrNull { it.id == j } }
@@ -1726,6 +1733,7 @@ internal fun MeetingPage(
                 }
             }
         }
+        if (presentError) StatusText(stringResource(R.string.meeting_present_needed), isError = true)
         Button(onClick = { checked(onSave) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(saveLabel)
         }

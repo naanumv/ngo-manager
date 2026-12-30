@@ -1206,6 +1206,7 @@
     <string name="meeting_agenda">Agenda</string>
     <string name="meeting_lines_help">One per line.</string>
     <string name="meeting_attendance">Who was there</string>
+    <string name="meeting_present_needed">Mark who was present first: nobody is marked yet.</string>
     <string name="meeting_present">Present</string>
     <string name="meeting_no_people">The group has nobody in it yet; add its people in the group\'s page.</string>
     <string name="meeting_guests">Others who came (names)</string>
