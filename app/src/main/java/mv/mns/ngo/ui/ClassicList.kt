@@ -77,7 +77,12 @@ sealed interface ClassicRow {
                      * What [text] is ("Date", "Paid to"): shown small above it and said before it ("Date: 19 December"),
                      * for a record's facts laid out as label and value (reviewer, 2026-12-21: a paragraph was hard to scan).
                      */
-                    val label: String? = null) : ClassicRow
+                    val label: String? = null,
+                    /**
+                     * A paragraph of text to read (a notice, a lesson, a report section): set apart from the next
+                     * paragraph by space alone, as a page is, never by a line as a list's rows are (reviewer, 2026-12-31).
+                     */
+                    val paragraph: Boolean = false) : ClassicRow
 
     /**
      * An entry: [line], then [detail] (smaller), read as one; [onClick] opens or acts on it. [icon]: a picture at its
@@ -99,6 +104,8 @@ sealed interface ClassicRow {
         val initials: String? = null,
         val count: Int = 0,
         val time: String? = null,
+        /** A paragraph of text to read, tapped to change it: spaced as a page, as [Line.paragraph]. */
+        val paragraph: Boolean = false,
         val onClick: (() -> Unit)? = null
     ) : ClassicRow
 
@@ -1278,10 +1285,13 @@ private class RowsAdapter : BaseAdapter() {
         val layers = mutableListOf<android.graphics.drawable.Drawable>(shape(fill).apply {
             if (edge != null) setStroke(dp(view, if (look.strong) 2 else 1), edge)
         })
+        // Paragraphs one after another read as a page: no line between them.
+        fun isParagraph(r: ClassicRow) = (r as? ClassicRow.Line)?.paragraph == true || (r as? ClassicRow.Item)?.paragraph == true
+        val ruled = !last && !(isParagraph(row) && isParagraph(rows[position + 1]))
         val drawn = android.graphics.drawable.LayerDrawable(layers.toTypedArray().let { base ->
-            if (last) base else base + GradientDrawable().apply { setColor(look.line) }
+            if (!ruled) base else base + GradientDrawable().apply { setColor(look.line) }
         })
-        if (!last) {
+        if (ruled) {
             drawn.setLayerGravity(1, Gravity.BOTTOM)
             drawn.setLayerHeight(1, 1)
             drawn.setLayerInsetStart(1, (16 * d).toInt())

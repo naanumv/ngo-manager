@@ -495,7 +495,7 @@ private fun ChooseLoading(failed: Boolean, onBack: () -> Unit) {
 internal fun SectionReadPage(title: String, words: String, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, onBack: () -> Unit) {
     val lines = words.lines().map { it.trim() }.filter { it.isNotEmpty() }.map(::spokenLine)
     val rows = lines.mapIndexed { i, line ->
-        if (line.endsWith(":") && line.length <= 160) ClassicRow.Heading("l$i", line) else ClassicRow.Line("l$i", line)
+        if (line.endsWith(":") && line.length <= 160) ClassicRow.Heading("l$i", line) else ClassicRow.Line("l$i", line, paragraph = true)
     }
     mv.mns.ngo.ui.PageFrame({
         Column(Modifier.padding(horizontal = 4.dp)) {

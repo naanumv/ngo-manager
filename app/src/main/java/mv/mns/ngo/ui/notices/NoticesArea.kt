@@ -589,8 +589,8 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         val changeWord = stringResource(R.string.note_paragraph_change)
         NoticeText.paragraphs(n.text).forEachIndexed { i, p ->
             if (Paragraphs.isSeparator(p)) { add(ClassicRow.Divider("p-$i")); return@forEachIndexed }
-            if (canChange) add(ClassicRow.Item("p-$i", p, null, changeWord) { opened = p; paragraphOpen = "p-$i" })
-            else add(ClassicRow.Line("p-$i", p))
+            if (canChange) add(ClassicRow.Item("p-$i", p, null, changeWord, paragraph = true) { opened = p; paragraphOpen = "p-$i" })
+            else add(ClassicRow.Line("p-$i", p, paragraph = true))
             addAll(tapRows("t-$i", p) { tapNotice = Notice(R.string.notice_tap_no_app) })
         }
         if (canChange) add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; paragraphOpen = mv.mns.ngo.ui.notes.ADD_START })

@@ -126,7 +126,7 @@ private fun LessonPage(c: SchoolClass, l: ClassLesson, canWrite: Boolean, busy: 
         add(ClassicRow.Line("about", listOfNotNull(stringResource(R.string.lesson_by, l.byName.ifBlank { l.byEmail }, Dates.shown(l.date)),
             if (!l.shared) stringResource(R.string.lesson_not_shared) else null).joinToString(". ")))
         NoticeText.paragraphs(l.text).forEachIndexed { i, p ->
-            add(ClassicRow.Line("p-$i", p))
+            add(ClassicRow.Line("p-$i", p, paragraph = true))
             addAll(tapRows("t-$i", p, onNoApp))
         }
         if (canWrite) {

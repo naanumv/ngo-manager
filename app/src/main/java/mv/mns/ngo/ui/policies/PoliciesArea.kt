@@ -628,7 +628,7 @@ private fun partItem(part: PolicyText.Part, openWord: String, editable: Boolean,
 }
 
 /** A line of a policy's text: a separator line is drawn as a line, never read out as marks. */
-private fun textRow(id: String, line: String): ClassicRow = if (Paragraphs.isSeparator(line)) ClassicRow.Divider(id) else ClassicRow.Line(id, line)
+private fun textRow(id: String, line: String): ClassicRow = if (Paragraphs.isSeparator(line)) ClassicRow.Divider(id) else ClassicRow.Line(id, line, paragraph = true)
 
 /** "Chapter 1 › 2. › A." for a part's place, as said when it is shared. */
 private fun trail(read: PolicyText.Read, path: String): String {
