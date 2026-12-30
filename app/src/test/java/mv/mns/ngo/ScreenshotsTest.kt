@@ -54,7 +54,21 @@ class ScreenshotsTest {
             busy = false, notice = null, onSend = { _, _, _ -> }, onResults = {}, onBack = {}) },
         "inventory" to { InventoryListPage(things, null, seesAll = true, records = true, problem = null, notice = null, returnTo = null,
             onOpen = {}, onAdd = {}, onImport = null, onBack = {}) },
-        "report-from-word" to { ReportImportPage(report, busy = false, notice = null, onPut = {}, onBack = {}) })
+        "report-from-word" to { ReportImportPage(report, busy = false, notice = null, onPut = {}, onBack = {}) },
+        // Build 303 (owner, 2026-12-30): an invitation from another committee, a chat opened at its new messages, quizzes by stage.
+        "meeting-invitation" to { mv.mns.ngo.ui.meetings.InvitationPage(mv.mns.ngo.data.MeetingInvite("board", "Executive committee", "m1", "2027-01-08",
+            "20:30", "21:30", "Quiz prize-giving", "BVISM hall", "https://meet.google.com/abc-defg-hij", listOf("Welcome", "Prizes", "Closing"),
+            held = false, notHeld = false), onBack = {}) },
+        "chat-new-messages" to { mv.mns.ngo.ui.messages.ChatPage("Aminath Ali", "Online", listOf(
+            mv.mns.ngo.data.ChatMessage("1", "me@x.mv", "Me", "Did the canes arrive?", Date(now.time - 7_200_000)),
+            mv.mns.ngo.data.ChatMessage("2", "a@x.mv", "Aminath Ali", "Yes, 12 of them.", Date(now.time - 3_600_000)),
+            mv.mns.ngo.data.ChatMessage("3", "a@x.mv", "Aminath Ali", "They are in the office store now.", Date(now.time - 3_000_000))),
+            "me@x.mv", group = false, busy = false, notice = null, stateOf = { mv.mns.ngo.data.MessageState.SEEN }, seenBy = { null },
+            onSend = { _, _, _ -> }, onBack = {}, readBefore = Date(now.time - 4_000_000)) },
+        "quizzes-by-stage" to { mv.mns.ngo.ui.quizzes.QuizListPage(listOf(quiz, quiz.copy(id = "s", title = "Ramazan quiz", opensAt = Date(now.time + 86_400_000))),
+            listOf(quiz, quiz.copy(id = "s", title = "Ramazan quiz", opensAt = Date(now.time + 86_400_000)), quiz.copy(id = "d", title = "Eid quiz", status = Quiz.DRAFT),
+                quiz.copy(id = "c", title = "Braille day", status = Quiz.CLOSED)), runs = true, now = now, notice = null, returnTo = null,
+            onOpen = {}, onAnswer = {}, onMake = {}, onBack = {}) })
 
     private fun shoot(language: String) {
         var screen by mutableStateOf(screens.first())

@@ -351,7 +351,7 @@ private fun NewMessagesLine(count: Int) {
 private fun Bubble(m: ChatMessage, mine: Boolean, who: String, group: Boolean, state: MessageState?, seen: Int?, focus: Boolean, turn: Int, onOptions: () -> Unit) {
     val reply = if (m.replyTo.isNotEmpty()) stringResource(R.string.messages_reply_said, m.replyName, m.replyText) else null
     val standing = state?.let { stateSaid(it) } ?: seen?.takeIf { group }?.let { pluralStringResource(R.plurals.messages_seen_by, it, it) }
-    val said = sentences(listOfNotNull(reply, stringResource(R.string.inventory_holder_line, who, m.text), whenSaid(m.at), standing))
+    val said = sentences(listOfNotNull(reply, stringResource(R.string.inventory_holder_line, who, m.text), whenSaidFully(m.at), standing))
     val optionsWord = stringResource(R.string.messages_options)
     val colours = MaterialTheme.colorScheme
     val focuser = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -377,7 +377,8 @@ private fun Bubble(m: ChatMessage, mine: Boolean, who: String, group: Boolean, s
             }
             Text(m.text, style = MaterialTheme.typography.bodyLarge, color = if (mine) colours.onPrimaryContainer else colours.onSurface)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                Text(whenSaid(m.at), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant)
+                // The clock time: the day is marked above the day's first message, as messaging apps show it.
+                Text(clockOf(m.at), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant)
                 standing?.let { Text("  " + ticks(state, seen), style = MaterialTheme.typography.labelSmall, color = if (state == MessageState.SEEN) TICK_SEEN else colours.onSurfaceVariant) }
             }
         }

@@ -260,6 +260,12 @@ internal fun daySaid(at: Date?, today: String, yesterday: String, now: Date = Da
 }
 
 /** "14:05" today, "27 Dec" before. */
+/** A message's clock time ("09:25"), shown in its bubble under the day's mark. */
+internal fun clockOf(at: Date?): String = at?.let { SimpleDateFormat("HH:mm", Locale.ROOT).format(it) }.orEmpty()
+
+/** When a message was sent, in full for one not of today ("15 Jan, 09:25"), as a screen reader says each bubble alone. */
+internal fun whenSaidFully(at: Date?, now: Date = Date()): String = whenSaid(at, now).let { w -> if (w == clockOf(at)) w else "$w, ${clockOf(at)}" }
+
 internal fun whenSaid(at: Date?, now: Date = Date()): String {
     if (at == null) return ""
     val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT)
