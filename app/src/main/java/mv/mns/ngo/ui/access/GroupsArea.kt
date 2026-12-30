@@ -228,6 +228,10 @@ fun GroupsArea(
                     onOpen = { meetingTask = it }),
                 peopleOf = ::peopleOf,
                 emailsOf = ::emailsOf,
+                // Inviting People's groups, students and a quiz's participants (owner, 2026-12-30): any group in People for a
+                // committee at the top, otherwise as this person's own permissions allow.
+                invites = mv.mns.ngo.ui.meetings.InviteSetup(membership, atTop = group.parent == null,
+                    emailOfMember = links.entries.associate { (email, member) -> member to email }),
                 onToActivity = onToActivity?.let { go -> { m: mv.mns.ngo.data.Meeting, a: mv.mns.ngo.data.Activity -> go(group, m, a) } },
                 sendsToActivities = sendsToActivities,
                 onBack = back

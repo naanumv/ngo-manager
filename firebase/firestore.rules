@@ -657,6 +657,61 @@ service cloud.firestore {
               && !exists(/databases/$(database)/documents/organizations/$(org)/personDetails/$(person)));
       }
 
+      // -- A meeting's invitation (owner, 2026-12-30: "Taking part" from People's groups, the students, a quiz's
+      //    participants): what those invited who use the app see on Home (when, where, what about), never the
+      //    committee's own record. Written only in the same step as the meeting, by the same person, while the meeting
+      //    invites someone; it says the meeting's day, title and whether it was held as the meeting does. Who is in it
+      //    is worked out by the phone from the groups invited (the rules cannot list a group's people), as a quiz's
+      //    emails are. Read by those it names. --
+      match /meetingInvites/{invite} {
+        function meetingAt(d) {
+          return /databases/$(database)/documents/organizations/$(org)/groups/$(d.group)/meetings/$(d.meeting);
+        }
+        // One group this person ([a]: their account) may invite to a meeting of a committee ([top]: at the top): a group
+        // in People they may see (any, for a committee at the top), the students (also those who manage classes: the
+        // classes know them), a quiz's participants (those who run quizzes). Read from their account once, as the
+        // meeting written in the same step already takes most of the rules' work per request.
+        function invites(s, top, a) {
+          let p = a.permissions;
+          let r = s.split(':')[s.split(':').size() - 1];
+          return a.owner == true
+            || (s == 'students' && (top || 'classes.manage' in p || p.hasAny(['people.role.students.view', 'people.role.students.edit', 'people.role.students.sensitive'])))
+            || (s.matches('role:[A-Za-z0-9_-]+') && (top || p.hasAny(['people.role.' + r + '.view', 'people.role.' + r + '.edit', 'people.role.' + r + '.sensitive'])))
+            || (s.matches('quiz:[A-Za-z0-9_-]+') && 'quizzes.manage' in p);
+        }
+        // The groups invited and who is in them change only by someone who may invite every group named; someone else
+        // changing the meeting keeps them (and the meeting's people invited) as they are.
+        function invitedKept(d, m) {
+          let i = d.sources;
+          let a = get(accountPath(org)).data;
+          let top = get(/databases/$(database)/documents/organizations/$(org)/groups/$(d.group)).data.get('parent', null) == null;
+          return (resource != null && i == resource.data.sources && d.emails == resource.data.emails
+                  && m.get('invitedPeople', {}) == get(meetingAt(d)).data.get('invitedPeople', {}))
+            || ((i.size() <= 0 || invites(i[0], top, a)) && (i.size() <= 1 || invites(i[1], top, a)) && (i.size() <= 2 || invites(i[2], top, a))
+                && (i.size() <= 3 || invites(i[3], top, a)) && (i.size() <= 4 || invites(i[4], top, a)));
+        }
+        function validInvite(d, m) {
+          return d.keys().hasOnly(['group', 'groupName', 'meeting', 'sources', 'date', 'time', 'endTime', 'title', 'place',
+               'link', 'agenda', 'held', 'notHeld', 'emails', 'updatedBy', 'updatedAt'])
+            && invite == d.group + '_' + d.meeting
+            && d.sources is list && d.sources.size() > 0 && d.sources.size() <= 5
+            && d.emails is list && d.emails.size() <= 500 && d.agenda is list && d.agenda.size() <= 50
+            && m.updatedAt == request.time && m.updatedBy == request.auth.uid
+            && m.get('invited', []) == d.sources && m.get('invitedPeople', {}).size() <= 500 && m.get('invitedEmails', []) == d.emails
+            && d.date == m.date && d.title == m.get('title', '') && d.held == m.get('held', true)
+            && invitedKept(d, m);
+        }
+        allow read: if (member(org) && featureOn(org, 'meetings.record') && myEmail() in resource.data.get('emails', [])) || clearingTests(org);
+        allow create, update: if stamped() && validInvite(request.resource.data, getAfter(meetingAt(request.resource.data)).data);
+        // Taken off with the meeting, or when it no longer invites anyone, in the same step.
+        function takenOff(m) {
+          return m.updatedAt == request.time && m.updatedBy == request.auth.uid && m.get('invited', []).size() == 0;
+        }
+        allow delete: if clearingTests(org)
+          || (!existsAfter(meetingAt(resource.data)) && exists(meetingAt(resource.data)))
+          || (existsAfter(meetingAt(resource.data)) && takenOff(getAfter(meetingAt(resource.data)).data));
+      }
+
       // -- Unique answers (for example ID card numbers): one document per answer, keyed by the field
       //    and a fingerprint of the answer. A claim can be created or removed, never taken over, so
       //    the database itself refuses a second member with the same answer. --
@@ -1264,6 +1319,18 @@ service cloud.firestore {
               || (d.get('jointWith', []) is list && d.get('jointWith', []).size() <= 3 && !(group in d.get('jointWith', []))
                   && d.get('outsideOrgs', []) is list && d.get('outsideOrgs', []).size() <= 20);
           }
+          // Invited from outside the committee ("Taking part", owner 2026-12-30): the groups invited and their people are
+          // checked on the meeting's invitation (meetingInvites, below), written in the same step, as a recording is close
+          // to the rules' limit of work. Unchanged, or nobody invited, there is nothing to check.
+          function invitesKept() {
+            let d = request.resource.data;
+            let i = d.get('invited', []);
+            let p = d.get('invitedPeople', {});
+            return (resource != null && i == resource.data.get('invited', []) && p == resource.data.get('invitedPeople', {})
+                    && d.get('invitedEmails', []) == resource.data.get('invitedEmails', []))
+              || (i == [] && p == {} && d.get('invitedEmails', []) == [])
+              || getAfter(/databases/$(database)/documents/organizations/$(org)/meetingInvites/$(group + '_' + meeting)).data.sources == i;
+          }
           // Someone in a committee taking part in a joint meeting reads its one record (agreed with the reviewer, 2026-12-21).
           function takesPart(m) {
             let j = m.get('jointWith', []);
@@ -1317,6 +1384,8 @@ service cloud.firestore {
               'guests', 'chair', 'closingNote', 'votes', 'approvers', 'approvalsNeeded', 'approvals',
               // What was discussed, the notes and who took part are what was approved too (reviewer, 2026-12-27).
               'discussed', 'minutes', 'jointWith', 'outsideOrgs',
+              // Who was invited from outside the committee (owner, 2026-12-30): part of who took part.
+              'invited', 'invitedPeople', 'invitedEmails', 'invitedPresent',
               // Whether it was held, official and brought in from old records (reviewer, 2026-12-27): approved too.
               'held', 'notHeld', 'official', 'imported'];
           }
@@ -1381,13 +1450,14 @@ service cloud.firestore {
           }
           allow create: if stamped() && validMeeting() && recordingKeepsApprovals() && voteKeptAsOpened()
             && ((request.resource.data.get('imported', false) == true && importsMeetings())
-                || (notApprovingByRecording() && writes() && jointKept()));
+                || (notApprovingByRecording() && writes() && jointKept() && invitesKept()));
           // Approving and asking for corrections first: they are cheap to rule out for a recording.
           allow update: if stamped()
             && ((askingCorrection() && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
                 || (approving() && member(org) && featureOn(org, 'meetings.record') && inGroup(group)
                     && (groupAt(group).get('approval', '@most') in ['@most', '@none'] || approvesMeetings()))
-                || (validMeeting() && notApprovingByRecording() && recordingKeepsApprovals() && voteKeptAsOpened() && writes() && jointKept()));
+                || (validMeeting() && notApprovingByRecording() && recordingKeepsApprovals() && voteKeptAsOpened() && writes() && jointKept()
+                    && invitesKept()));
           // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
           // minutes are never deleted.
           allow delete: if ((resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')

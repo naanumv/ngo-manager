@@ -142,7 +142,19 @@ data class Meeting(
      * people are marked present here, each person once; each committee taking part reads it and lists it.
      */
     val jointWith: List<String> = emptyList(),
-    val outsideOrgs: List<String> = emptyList()
+    val outsideOrgs: List<String> = emptyList(),
+    /**
+     * Invited from outside the committee (owner, 2026-12-30: "Taking part" is not only committees): up to
+     * [MeetingInvites.MOST_SOURCES] groups ([MeetingInvites] sources: a group in People, the students, a quiz's
+     * participants), their people as worked out when invited ([invitedPeople], key to name, each person once), and those
+     * of them who came ([invitedPresent]). Kept apart from the committee's own attendance: they never count to its
+     * quorum or its "present of" figure, and never vote.
+     */
+    val invited: List<String> = emptyList(),
+    val invitedPeople: Map<String, String> = emptyMap(),
+    /** The emails of those invited who use the app: they see the invitation on Home ([MeetingInvite]). */
+    val invitedEmails: List<String> = emptyList(),
+    val invitedPresent: List<String> = emptyList()
 ) {
     val approved: Boolean get() = status == APPROVED
 
@@ -155,7 +167,7 @@ data class Meeting(
     val approvedContent: List<Any> get() = listOf(date, time, endTime, number, kind, title, place, agenda, present, late, apologies,
         absent, guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) }, votes,
         // The rest of what the minutes say (reviewer, 2026-12-27): what was discussed, the notes, and who took part.
-        discussed, minutes, jointWith, outsideOrgs,
+        discussed, minutes, jointWith, outsideOrgs, invited, invitedPeople, invitedEmails, invitedPresent,
         // Whether it was held, official and brought in from old records (reviewer, 2026-12-27), as the database keeps them.
         held, notHeld, official, imported)
 
@@ -602,7 +614,9 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                      /** Whose time it takes while planned (see [Clashes]); null: none (held, or no time yet). */
                      busy: Clashes.Busy? = null,
                      /** The committees it was joint with as saved before, so one no longer taking part stops listing it. */
-                     wasJointWith: List<String> = emptyList()): ActionResult = try {
+                     wasJointWith: List<String> = emptyList(),
+                     /** Whether it invited anyone as saved before, so its invitation is taken off when it no longer does. */
+                     wasInvited: Boolean = false): ActionResult = try {
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
@@ -620,6 +634,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         else if (!isNew) batch.delete(shared(orgId).document(meeting.id))
         keepBusy(batch, orgId, group.id, meeting.id, busy, actor)
         keepJoint(batch, orgId, group, meeting, wasJointWith, actor)
+        MeetingInvites.keep(batch, db, orgId, group, meeting, actor, wasInvited)
         batch.commit().await()
         // A meeting planned straight away (not held yet): the group's people hear of it.
         if (isNew && !meeting.held) Push.tell(orgId, Push.MEETING, group.id, meeting.id)
@@ -714,6 +729,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             val now = read(meetingId, tx.get(ref).data.orEmpty())
             val after = change(now)
             tx.set(ref, write(after) + stamp(actor))
+            // Its invitation says what the meeting does (held, its day), in the same step.
+            if (after.invited.isNotEmpty()) tx.set(MeetingInvites.doc(db, orgId, group.id, meetingId), MeetingInvites.write(group, after) + stamp(actor))
             // Ended and shared with everyone: who came goes out at once, as for one recorded after.
             if (outside != null && after.sharedWithEveryone) tx.set(shared(orgId).document(meetingId), writeShared(outside(after)) + stamp(actor))
             if (action != null) tx.set(db.collection("organizations/$orgId/auditLog").document(),
@@ -860,6 +877,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .delete(shared(orgId).document(meeting.id))
             .delete(busyOf(orgId, group.id).document(meeting.id))
             .also { b -> meeting.jointWith.forEach { g -> b.delete(joint(orgId, g).document(meeting.id)) } }
+            .also { b -> if (meeting.invited.isNotEmpty()) b.delete(MeetingInvites.doc(db, orgId, group.id, meeting.id)) }
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.removed", group.name, listOf(meeting.date)))
             .commit().await()
@@ -948,6 +966,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
             .also { keepBusy(it, orgId, group.id, meeting.id, busy, actor) }
             .also { keepJoint(it, orgId, group, meeting, emptyList(), actor) }
+            .also { MeetingInvites.keep(it, db, orgId, group, meeting, actor, wasInvited = false) }
             .delete(notices(orgId, group.id).document(meeting.id))
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.announced", group.name, listOf(meeting.date)))
@@ -1017,7 +1036,11 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "chairOfferTo" to m.chairOfferTo, "chairOfferToName" to m.chairOfferToName,
             "chairAskedBy" to m.chairAskedBy, "chairAskedByName" to m.chairAskedByName
         ) + (if (m.imported) mapOf("imported" to true, "importId" to m.importId, "importedOn" to m.importedOn, "recordedAs" to m.recordedAs) else emptyMap()) +
-            (if (m.jointWith.isNotEmpty() || m.outsideOrgs.isNotEmpty()) mapOf("jointWith" to m.jointWith, "outsideOrgs" to m.outsideOrgs) else emptyMap())
+            (if (m.jointWith.isNotEmpty() || m.outsideOrgs.isNotEmpty()) mapOf("jointWith" to m.jointWith, "outsideOrgs" to m.outsideOrgs) else emptyMap()) +
+            // Written only once someone was invited, so meetings without invitations stay exactly as they were.
+            (if (m.invited.isNotEmpty() || m.invitedPeople.isNotEmpty() || m.invitedPresent.isNotEmpty())
+                mapOf("invited" to m.invited, "invitedPeople" to m.invitedPeople, "invitedEmails" to m.invitedEmails,
+                    "invitedPresent" to m.invitedPresent) else emptyMap())
 
         fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
             "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
@@ -1146,7 +1169,11 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 importedOn = d["importedOn"] as? String ?: "",
                 recordedAs = strings(d["recordedAs"]),
                 jointWith = strings(d["jointWith"]),
-                outsideOrgs = strings(d["outsideOrgs"])
+                outsideOrgs = strings(d["outsideOrgs"]),
+                invited = strings(d["invited"]),
+                invitedPeople = (d["invitedPeople"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }.toMap(),
+                invitedEmails = strings(d["invitedEmails"]),
+                invitedPresent = strings(d["invitedPresent"])
             )
         }
 

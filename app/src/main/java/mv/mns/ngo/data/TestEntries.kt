@@ -244,7 +244,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
                 ids("${g.path}/joint") + meetings.flatMap { meetingParts(it) } + meetings + ids("${g.path}/busy")
-            } + ids("$o/sharedMeetings")
+            } + ids("$o/sharedMeetings") + ids("$o/meetingInvites")
             TestPiece.MEETING_NOTICES -> ids("$o/groups").flatMap { g -> ids("${g.path}/notices") }
             // Papers (bills, slips, quotations) with their pieces, then receipts and entries.
             TestPiece.FINANCE_ENTRIES -> ids("$o/documents").flatMap { ids("${it.path}/pieces") + it } + ids("$o/receipts") + ids("$o/finance") +

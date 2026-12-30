@@ -266,6 +266,16 @@ fun SignedInArea(
             answers.flatMap { it.getOrNull().orEmpty() }
         }.collect { recent = it }
     }
+    // Meetings of other committees this person is invited to (owner, 2026-12-30): their invitations only, never the records.
+    var invitations by remember { mutableStateOf<List<mv.mns.ngo.data.MeetingInvite>>(emptyList()) }
+    var openInvite by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(current?.orgId) {
+        invitations = emptyList()
+        val m = current ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Meetings)) return@LaunchedEffect
+        mv.mns.ngo.data.MeetingInvites.watchMine(com.google.firebase.firestore.FirebaseFirestore.getInstance(), m.orgId, actor.email)
+            .collect { answer -> answer.getOrNull()?.let { invitations = it } }
+    }
     LaunchedEffect(current?.orgId) {
         sharedLatest = emptyList()
         val m = current ?: return@LaunchedEffect
@@ -381,6 +391,9 @@ fun SignedInArea(
         mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
     } else if (signaturesPage && current != null) {
         mv.mns.ngo.ui.members.SignaturesArea(current.orgId, person.name ?: person.email, actor, onBack = { signaturesPage = false })
+    } else if (openInvite != null && invitations.any { "${it.group}_${it.meeting}" == openInvite }) {
+        val inv = invitations.first { "${it.group}_${it.meeting}" == openInvite }
+        mv.mns.ngo.ui.meetings.InvitationPage(inv, onBack = { backFromTool = "invite_$openInvite"; openInvite = null })
     } else if (orgProfilePage && current != null) {
         OrgProfileArea(current, actor, onBack = { orgProfilePage = false; backFromTool = "org-profile" })
     } else if (certificatesPage && current != null) {
@@ -761,6 +774,11 @@ fun SignedInArea(
                         HomeLink("coming_${m.id}", c.groupName, listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
                             backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
                         }
+                    } + invitations.filter { i -> i.comingUp(today) && coming.none { it.meeting.id == i.meeting } }.map { i ->
+                        // Invited to another committee's meeting: said so, and opened as its invitation.
+                        HomeLink("invite_${i.group}_${i.meeting}", stringResource(R.string.invitation_from, i.groupName),
+                            listOf(Dates.shown(i.date), i.time, i.title, i.place).filter { it.isNotBlank() }.joinToString(", "),
+                            join = i.link.ifBlank { null }) { openInvite = "${i.group}_${i.meeting}" }
                     },
                     latest = latest.map { l ->
                         HomeLink("latest_${l.meetingId}", l.groupName, listOf(

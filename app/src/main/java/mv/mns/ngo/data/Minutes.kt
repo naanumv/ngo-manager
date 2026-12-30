@@ -124,7 +124,8 @@ object Minutes {
                 MinutesTemplate.LATE -> many(p.heading, meeting.late.filter { it in meeting.present }.map { name(it) })
                 MinutesTemplate.APOLOGIES -> many(p.heading, meeting.apologies.map { name(it) })
                 MinutesTemplate.ABSENT -> many(p.heading, absentNames)
-                MinutesTemplate.GUESTS -> many(p.heading, meeting.guests)
+                // Those invited who came are the meeting's guests too (owner, 2026-12-30), named as kept when invited.
+                MinutesTemplate.GUESTS -> many(p.heading, meeting.invitedPresent.mapNotNull { meeting.invitedPeople[it] } + meeting.guests)
                 MinutesTemplate.AGENDA -> many(p.heading, meeting.agenda)
                 MinutesTemplate.DECISIONS -> {
                     val shown = meeting.decisions.filter { !outside || it.shared }

@@ -1374,6 +1374,89 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(treasurer), main)));
   });
 
+  it("a meeting invites groups only as its planner may, and those invited read its invitation, never its record (owner, 2026-12-30)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email], recorders: [member.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/quiz`), group("Quiz team", { parent: "board", ancestors: ["board"],
+        emails: [member.email], recorders: [member.email] }));
+    });
+    const top = `organizations/${ORG}/groups/board/meetings/i1`;
+    const under = `organizations/${ORG}/groups/quiz/meetings/i2`;
+    const invite = (g, id, extra = {}) => ({ group: g, groupName: g, meeting: id, date: "2026-12-31", time: "10:00", endTime: "",
+      title: "Prize day", place: "Hall", link: "", agenda: ["Prizes"], held: false, notHeld: false, emails: [treasurer.email], ...extra, ...stamp(member) });
+    const withSources = (data) => data.invited && data.invited.length ? data.invited : null;
+    const meeting = (extra = {}) => ({ date: "2026-12-31", title: "Prize day", held: false, present: [], decisions: [], status: "draft", ...extra, ...stamp(member) });
+    const m = as(member);
+    // The meeting keeps who is invited by email too, as its invitation says ([emails] to say otherwise).
+    const save = async (path, g, id, data, inv = invite(g, id), emails = null) => {
+      const b = writeBatch(m);
+      const invited = data.invited && data.invited.length > 0;
+      b.set(doc(m, path), { ...data, ...(invited ? { invitedEmails: emails || (inv ? inv.emails : [treasurer.email]) } : {}) });
+      if (inv) b.set(doc(m, `organizations/${ORG}/meetingInvites/${g}_${id}`), { sources: withSources(data), ...inv });
+      return b.commit();
+    };
+    // A committee at the top invites any group in People, the students and nothing unknown.
+    await assertSucceeds(save(top, "board", "i1", meeting({ invited: ["role:volunteers", "students"], invitedPeople: { "p:1": "Ali" } })));
+    await assertFails(save(top, "board", "i1", meeting({ invited: ["everyone"], invitedPeople: {} })));
+    await assertFails(save(top, "board", "i1", meeting({ invited: ["a", "b", "c", "d", "e", "f"].map((x) => "role:" + x), invitedPeople: {} })));
+    // The one invited reads the invitation, not the committee's record; others read neither.
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/meetingInvites/board_i1`)));
+    await assertFails(getDoc(doc(as(treasurer), top)));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/meetingInvites/board_i1`)));
+    // Home finds it by the person's own email.
+    await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/meetingInvites`),
+      where("emails", "array-contains", treasurer.email))));
+    // Groups invited without their invitation, or an invitation naming other groups than the meeting, are refused.
+    await assertFails(save(top, "board", "i1", meeting({ invited: ["role:volunteers"], invitedPeople: {} }), null));
+    await assertFails(save(top, "board", "i1", meeting({ invited: ["role:volunteers"], invitedPeople: {} }), invite("board", "i1", { sources: ["students"] })));
+    // An invitation naming other people than the meeting keeps is refused.
+    await assertFails(save(top, "board", "i1", meeting({ invited: ["students"], invitedPeople: {} }), invite("board", "i1"), [formerMember.email]));
+    // Written alone, or saying another day than the meeting, it is refused.
+    await assertFails(setDoc(doc(m, `organizations/${ORG}/meetingInvites/board_i1`), invite("board", "i1")));
+    await assertFails(save(top, "board", "i1", meeting({ invited: ["students"], invitedPeople: {} }), invite("board", "i1", { date: "2027-01-05" })));
+    // A committee under another invites only the groups its planner may see in People, or runs.
+    await assertFails(save(under, "quiz", "i2", meeting({ invited: ["role:volunteers"], invitedPeople: {} })));
+    await assertFails(save(under, "quiz", "i2", meeting({ invited: ["quiz:q1"], invitedPeople: {} })));
+    await assertFails(save(under, "quiz", "i2", meeting({ invited: ["students"], invitedPeople: {} })));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["people.role.volunteers.view", "quizzes.manage", "classes.manage"] }));
+    await assertSucceeds(save(under, "quiz", "i2", meeting({ invited: ["role:volunteers", "quiz:q1", "students"], invitedPeople: { "e:a@b.mv": "Aisha" } })));
+    await assertFails(save(under, "quiz", "i2", meeting({ invited: ["role:donors"], invitedPeople: {} })));
+    // Someone who may not invite keeps what another invited, changing the rest of the meeting.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: [] }));
+    await assertSucceeds(save(under, "quiz", "i2", meeting({ place: "Hall 2", invited: ["role:volunteers", "quiz:q1", "students"],
+      invitedPeople: { "e:a@b.mv": "Aisha" } })));
+    await assertFails(save(under, "quiz", "i2", meeting({ invited: ["role:volunteers", "quiz:q1", "students"], invitedPeople: { "e:x@b.mv": "Someone" } })));
+    // A full record sent for approval, five groups invited and 300 people: within the database's limit of work.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["people.role.a.view", "people.role.b.edit", "people.role.c.sensitive", "quizzes.manage", "classes.manage"] }));
+    const many = Object.fromEntries([...Array(300).keys()].map((n) => ["p:" + n, "Person " + n]));
+    const decisions = [...Array(10).keys()].map((n) => ({ id: "d" + n, text: "Decision " + n, shared: false }));
+    await assertSucceeds(save(under, "quiz", "i2", meeting({ held: true, present: ["m:1", "p:3"], decisions, status: "approval",
+      approvers: [member.email], approvalsNeeded: 1, approvals: [], invited: ["role:a", "role:b", "role:c", "quiz:q1", "students"],
+      invitedPeople: many }), invite("quiz", "i2", { held: true, emails: [...Array(300).keys()].map((n) => `p${n}@x.mv`) })));
+    // No longer inviting anyone: the invitation is taken off in the same step, never left behind or kept alone.
+    const b = writeBatch(m);
+    b.set(doc(m, top), meeting({ invited: [], invitedPeople: {} }));
+    b.delete(doc(m, `organizations/${ORG}/meetingInvites/board_i1`));
+    await assertSucceeds(b.commit());
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/meetingInvites/board_i1`)));
+  });
+
+  it("each person's installed app version: written by them alone, read by them and those who manage access (owner, 2026-12-30)", async () => {
+    const mine = `organizations/${ORG}/appVersions/${member.email}`;
+    const v = (extra = {}) => ({ version: "0.1.303", build: 303, seenOn: "2026-12-30", updatedAt: serverTimestamp(), ...extra });
+    await assertSucceeds(setDoc(doc(as(member), mine), v()));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/appVersions/${treasurer.email}`), v()));
+    await assertFails(setDoc(doc(as(member), mine), v({ who: "x" })));
+    await assertFails(setDoc(doc(as(member), mine), v({ build: "303" })));
+    await assertFails(setDoc(doc(as(stranger), `organizations/${ORG}/appVersions/${stranger.email}`), v()));
+    await assertSucceeds(getDoc(doc(as(member), mine)));
+    await assertSucceeds(getDoc(doc(as(treasurer), mine)));
+    await assertFails(getDoc(doc(as(formerMember), mine)));
+  });
+
   it("a joint meeting's minutes are approved by the committee that kept it, as its own rule says; the others are not asked (owner, 2026-12-27)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

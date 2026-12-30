@@ -225,6 +225,8 @@ fun MeetingsArea(
     /** Another group's people and the emails of those who use the app (key -> email): for joint meetings. */
     peopleOf: (Group) -> List<Pair<String, String>> = { emptyList() },
     emailsOf: (Group) -> Map<String, String> = { emptyMap() },
+    /** Inviting from outside the committee when planning or recording (owner, 2026-12-30); null: not offered. */
+    invites: InviteSetup? = null,
     /**
      * For those who record activities: a held meeting offers to become one (reviewer, 2026-12-21), with the activity
      * already filled in from it (owner, 2026-12-27).
@@ -410,7 +412,7 @@ fun MeetingsArea(
                 },
                 onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null }, followUpsAreTasks = tasks != null,
                 stored = notices.firstOrNull { it.id == n.id }?.meeting, otherGroups = otherGroups, membersOn = { date, marked -> mv.mns.ngo.data.Attendance.membersOn(stints, date, marked, people).size },
-                jointPeople = ::jointPeople)
+                jointPeople = ::jointPeople, invites = invites, committeeEmails = emails.values)
         }
         return
     }
@@ -562,7 +564,7 @@ fun MeetingsArea(
                             val saved = prepared(edited, meeting)
                             act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
                                 Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved),
-                                wasJointWith = meeting.jointWith) }) {
+                                wasJointWith = meeting.jointWith, wasInvited = meeting.invited.isNotEmpty()) }) {
                                 isNew = false; form = null; open = saved
                             }
                         }
@@ -575,7 +577,7 @@ fun MeetingsArea(
                             approvalsNeeded = rights.approvalsNeeded, approvals = emptyList())
                         act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
                                 Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved),
-                                wasJointWith = meeting.jointWith) }) {
+                                wasJointWith = meeting.jointWith, wasInvited = meeting.invited.isNotEmpty()) }) {
                             isNew = false; form = null; open = saved
                         }
                     }
@@ -583,7 +585,7 @@ fun MeetingsArea(
                 minutesOf = { minutesOf(it, outside = false) },
                 onBack = { if (isNew) closeAll() else form = null }, followUpsAreTasks = tasks != null,
                 stored = meetings.firstOrNull { it.id == opened.id }, otherGroups = otherGroups, membersOn = { date, marked -> mv.mns.ngo.data.Attendance.membersOn(stints, date, marked, people).size },
-                jointPeople = ::jointPeople)
+                jointPeople = ::jointPeople, invites = invites, committeeEmails = emails.values)
         }
         return
     }
@@ -867,6 +869,10 @@ internal fun MeetingView(
         add(ClassicRow.Line("when", meetingWhen(meeting)))
         meetingWhere(meeting)?.let { add(ClassicRow.Line("where", it)) }
         if (together.isNotBlank()) add(ClassicRow.Line("together", together))
+        // Those invited from outside the committee (owner, 2026-12-30), and how many came once it was held.
+        if (meeting.invitedPeople.isNotEmpty()) add(ClassicRow.Line("invited", if (meeting.held)
+            stringResource(R.string.meeting_invited_came_count, meeting.invitedPresent.count { it in meeting.invitedPeople }, meeting.invitedPeople.size)
+            else pluralStringResource(R.plurals.meeting_invited_count, meeting.invitedPeople.size, meeting.invitedPeople.size)))
         // Join an online meeting from here, on whatever service it is.
         meeting.joinLink?.takeIf { !meeting.held && meeting.whereKind != Meeting.IN_PERSON }?.let { url ->
             add(ClassicRow.Action("join", stringResource(R.string.meeting_join_on, Minutes.serviceOf(url)), ClassicRow.FILLED) {
@@ -1233,7 +1239,11 @@ internal fun MeetingPage(
      * How many were in the committee on a day, given those marked at the meeting: what its attendance is out of (a past
      * meeting recorded now counts who was in it then, not who is in it now). By default its people now.
      */
-    membersOn: (date: String, marked: List<String>) -> Int = { _, _ -> groupPeople.size }
+    membersOn: (date: String, marked: List<String>) -> Int = { _, _ -> groupPeople.size },
+    /** Inviting from outside the committee (People's groups, students, a quiz's participants); null: not offered here. */
+    invites: InviteSetup? = null,
+    /** The committee's own people's emails, so nobody in it is invited as well. */
+    committeeEmails: Collection<String> = emptyList()
 ) {
     val recording = mode == FORM_RECORD
     // A joint meeting (owner, 2026-12-26): other committees taking part and outside organisations; their people are
@@ -1242,6 +1252,24 @@ internal fun MeetingPage(
     var outsideOrgs by rememberSaveable { mutableStateOf(meeting.outsideOrgs.joinToString("\n")) }
     var movedGuests by remember { mutableStateOf<List<String>>(emptyList()) }
     val people = (groupPeople + jointPeople(jointWith)).distinctBy { it.first }
+    // Invited from outside the committee (owner, 2026-12-30): People's groups, the students, a quiz's participants. Kept
+    // apart from the committee's attendance, so its quorum, "present of" figure and votes never change.
+    var invited by remember { mutableStateOf(meeting.invited) }
+    var invitedPeople by remember { mutableStateOf(meeting.invitedPeople) }
+    var invitedEmails by remember { mutableStateOf(meeting.invitedEmails) }
+    var invitedPresent by remember { mutableStateOf(meeting.invitedPresent) }
+    val inviteChoices = invites?.let { rememberInviteChoices(it) }.orEmpty()
+    // Who is invited changes only by someone who may invite every group invited (the database agrees); others keep it.
+    val changesInvites = invites != null && invited.all { s -> inviteChoices.any { it.source == s } }
+    /** Works out who is invited from the groups chosen, each person once and never one already in the meeting's committees. */
+    fun refreshInvited() {
+        val inCommittee = people.map { it.first }.toSet() + committeeEmails.map { it.lowercase() }.flatMap { listOf(it, "e:$it") }
+        val now = mv.mns.ngo.data.MeetingInvites.people(inviteChoices.filter { it.source in invited }.sortedBy { invited.indexOf(it.source) }
+            .map { it.people }, inCommittee)
+        invitedPeople = now.associate { it.key to it.name }
+        invitedEmails = now.mapNotNull { it.email }.distinct()
+        invitedPresent = invitedPresent.filter { it in invitedPeople }
+    }
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
     var held by rememberSaveable { mutableStateOf(meeting.held) }
     // A held meeting's record in parts (reviewer, 2026-12-27); planning and asking stay one short form.
@@ -1307,7 +1335,10 @@ internal fun MeetingPage(
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
         total = if (held) membersOn(date, (present + apologies).distinct()) else 0, jointWith = jointWith, outsideOrgs = Meeting.lines(outsideOrgs),
         // Kept once held; worked out from each committee's quorum on the day it is first recorded as held.
-        quorums = if (!held) emptyMap() else meeting.quorums.takeIf { meeting.held && it.isNotEmpty() } ?: quorumsNow())
+        quorums = if (!held) emptyMap() else meeting.quorums.takeIf { meeting.held && it.isNotEmpty() } ?: quorumsNow(),
+        invited = invited, invitedPeople = if (invited.isEmpty()) emptyMap() else invitedPeople,
+        invitedEmails = if (invited.isEmpty()) emptyList() else invitedEmails,
+        invitedPresent = if (held && invited.isNotEmpty()) invitedPresent.filter { it in invitedPeople } else emptyList())
     /** Puts a saved meeting's values on the page (opening it, or taking in someone else's change). */
     fun load(m: Meeting) {
         kind = m.kind; held = m.held; date = m.date; time = m.time; endTime = m.endTime; number = m.number; title = m.title
@@ -1317,6 +1348,7 @@ internal fun MeetingPage(
         discussed = m.discussed; minutes = m.minutes; closingNote = m.closingNote; followUps = m.followUps; corrections = m.corrections
         official = m.official; link = m.link; where = m.whereKind; audience = m.audience
         jointWith = m.jointWith; outsideOrgs = m.outsideOrgs.joinToString("\n")
+        invited = m.invited; invitedPeople = m.invitedPeople; invitedEmails = m.invitedEmails; invitedPresent = m.invitedPresent
     }
     // Live (LiveForm): a planner or secretary saving this meeting while it is open here reaches this page at once.
     var opened by remember { mutableStateOf(current()) }
@@ -1335,7 +1367,11 @@ internal fun MeetingPage(
         when {
             agendaError -> agendaFocus.request()
             presentError -> Unit
-            !timeError -> then(current())
+            !timeError -> {
+                // Saved with the groups' people as they are now (someone who joined a group since is invited too).
+                if (changesInvites && invited.isNotEmpty()) refreshInvited()
+                then(current())
+            }
         }
     }
 
@@ -1505,12 +1541,13 @@ internal fun MeetingPage(
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
         }
-        // Taking part: only where there are other groups; extra choices appear only when one is added (reviewer, 2026-12-21).
-        if (otherGroups.isNotEmpty()) {
+        // Taking part: where there are other groups, or groups to invite; extra choices appear only when one is added
+        // (reviewer, 2026-12-21).
+        if (otherGroups.isNotEmpty() || inviteChoices.isNotEmpty() || invited.isNotEmpty()) {
             SectionTitle(stringResource(R.string.meeting_joint_heading))
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MultiDropDownChoice(stringResource(R.string.meeting_joint_groups), otherGroups.filter { !it.closed }.map { it.id to it.name },
+                    if (otherGroups.isNotEmpty()) MultiDropDownChoice(stringResource(R.string.meeting_joint_groups), otherGroups.filter { !it.closed }.map { it.id to it.name },
                         jointWith.toSet(), enabled = edit) { picked ->
                         // In the order chosen, up to the most the database checks.
                         val before = jointWith
@@ -1535,8 +1572,23 @@ internal fun MeetingPage(
                     }
                     if (movedGuests.isNotEmpty()) StatusText(stringResource(R.string.meeting_joint_guests_moved, movedGuests.joinToString(", ")),
                         isError = false, Modifier, live = true)
-                    Text(stringResource(R.string.meeting_joint_groups_help, Meeting.MOST_JOINT), style = MaterialTheme.typography.bodyLarge,
+                    if (otherGroups.isNotEmpty()) Text(stringResource(R.string.meeting_joint_groups_help, Meeting.MOST_JOINT), style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Groups invited from outside the committees (owner, 2026-12-30), each said with how many it holds.
+                    if (inviteChoices.isNotEmpty() || invited.isNotEmpty()) {
+                        val options = inviteChoices.map { c ->
+                            c.source to pluralStringResource(R.plurals.meeting_invite_option, c.people.size, c.name, c.people.size)
+                        } + invited.filter { s -> inviteChoices.none { it.source == s } }.map { it to stringResource(R.string.meeting_invite_unseen) }
+                        MultiDropDownChoice(stringResource(R.string.meeting_invite_groups), options, invited.toSet(), enabled = edit && changesInvites) { picked ->
+                            invited = (invited.filter { it in picked } + picked.filter { it !in invited }).take(mv.mns.ngo.data.MeetingInvites.MOST_SOURCES)
+                            refreshInvited()
+                        }
+                        Text(when {
+                            !changesInvites -> stringResource(R.string.meeting_invite_not_yours)
+                            invited.isEmpty() -> stringResource(R.string.meeting_invite_help, mv.mns.ngo.data.MeetingInvites.MOST_SOURCES)
+                            else -> pluralStringResource(R.plurals.meeting_invited_now, invitedPeople.size, invitedPeople.size, invitedEmails.size)
+                        }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     TextInput(outsideOrgs, { outsideOrgs = it }, stringResource(R.string.meeting_joint_outside), kind = InputKind.Lines,
                         help = stringResource(R.string.meeting_joint_outside_help), enabled = edit)
                 }
@@ -1585,6 +1637,17 @@ internal fun MeetingPage(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DropDownChoice(stringResource(R.string.meeting_chair), listOf("" to stringResource(R.string.meeting_chair_none)) +
                         (chairs + listOfNotNull(chair.ifBlank { null })).distinct().map { it to it }, chair, edit) { chair = it }
+                }
+                // Who came of those invited (owner, 2026-12-30): kept apart, never counted to the quorum and never voting.
+                if (invitedPeople.isNotEmpty()) {
+                    val list = invitedPeople.entries.sortedBy { it.value.lowercase() }.map { it.key to it.value }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    MultiDropDownChoice(stringResource(R.string.meeting_invited_came), list, invitedPresent.toSet(), enabled = edit) { picked ->
+                        invitedPresent = list.map { it.first }.filter { it in picked }
+                    }
+                    Text(stringResource(R.string.meeting_invited_came_count, invitedPresent.count { it in invitedPeople }, list.size),
+                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
                 Column(Modifier.padding(16.dp)) {
                     TextInput(guests, { guests = it }, stringResource(R.string.meeting_guests), kind = InputKind.Lines,
