@@ -3895,6 +3895,29 @@ describe("annual report", () => {
 });
 
 describe("people in the organisation's own roles", () => {
+  it("a member student is in Students under their member record, added by one who manages classes; Students then sees their answers (owner, 2026-12-30)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "classes", "meetings"] });
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), account(member.email, { permissions: ["classes.manage"] }));
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), account(treasurer.email,
+        { permissions: ["people.view", "people.role.students.view", "people.role.students.edit"] }));
+      await setDoc(doc(db, `organizations/${ORG}/people/mem1`), { name: "Ali", status: "current" });
+      await setDoc(doc(db, `organizations/${ORG}/personDetails/mem1`), { values: { blood: "O+" }, readers: ["people.view", "people.edit"],
+        editors: ["people.edit"], sensitiveReaders: ["people.sensitive"] });
+    });
+    const student = { name: "Ali", status: "current", member: true, since: "2026-12-30", until: "", values: {}, ...stamp(member) };
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/roleMembers/students/people/mem1`), student));
+    // One who manages classes never shows a member's answers to Students; one who may change Students does.
+    const joining = (who) => ({ values: { blood: "O+" }, readers: ["people.view", "people.edit", "people.role.students.view", "people.role.students.edit",
+      "people.role.students.sensitive"], editors: ["people.edit", "people.role.students.edit"],
+      sensitiveReaders: ["people.sensitive", "people.role.students.sensitive"], joining: "students", ...stamp(who) });
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/personDetails/mem1`), joining(member)));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/personDetails/mem1`), joining(treasurer)));
+    // One who manages classes changes nothing else of them in Students.
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/roleMembers/students/people/mem1`), { status: "former", ...stamp(member) }));
+  });
+
   const VOL = "rvol1";
   const SERVED = "rserved1";
   const path = (role, id) => `organizations/${ORG}/roleMembers/${role}/people/${id}`;

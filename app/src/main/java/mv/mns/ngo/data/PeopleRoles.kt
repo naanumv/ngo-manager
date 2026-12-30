@@ -51,7 +51,10 @@ data class PeopleRole(val id: String, val name: String, val on: Boolean = true,
 object BuiltInGroups {
     const val GUESTS = "guests"
     const val PAYEES = "payees"
-    /** Students of classes who are in no other group (owner, 2026-12-03: never a bare name). */
+    /**
+     * The students of classes (owner, 2026-12-03: never a bare name): one added by name becomes a person here, and a member
+     * student is here under their member record (owner, 2026-12-30: one person, seen through every group they are in).
+     */
     const val STUDENTS = "students"
     /** People from outside the organisation in its committees and groups. */
     const val OUTSIDE = "outside"

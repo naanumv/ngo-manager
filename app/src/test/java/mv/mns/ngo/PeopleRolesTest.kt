@@ -180,6 +180,19 @@ class PeopleRolesTest {
         "rserved" to listOf(RolePerson("v1", "Hassan")))
 
     @Test
+    fun aMemberStudentIsOnePerson_inMembersAndInStudents_asEveryGroupSwitchShows() {
+        // Owner, 2026-12-30: the classes add a member student to Students under their member record.
+        val students = PeopleRole(mv.mns.ngo.data.BuiltInGroups.STUDENTS, "Students")
+        val all = Everyone.merge(listOf(aminath), mapOf(students.id to listOf(RolePerson("p1", "Aminath", member = true),
+            RolePerson("s1", "Zara"))), listOf(students))
+        assertEquals(listOf("Aminath", "Zara"), all.map { it.name })
+        assertEquals(listOf("Aminath", "Zara"), all.filter { it.inGroup(students.id) }.map { it.name })
+        assertEquals(listOf("Aminath"), all.filter { it.inGroup(Everyone.MEMBERS) }.map { it.name })
+        assertEquals(listOf("Aminath", "Zara"), all.filter { it.currentIn(Everyone.ALL) }.map { it.name })
+        assertEquals(aminath, all.first { it.id == "p1" }.member)
+    }
+
+    @Test
     fun onePersonInSeveralPlaces_isOneEntry_withEverythingTheyBelongTo() {
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
         assertEquals(listOf("Ali", "Aminath", "Hassan", "Ibrahim"), all.map { it.name })

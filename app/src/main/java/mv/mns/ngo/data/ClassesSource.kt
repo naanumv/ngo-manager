@@ -201,6 +201,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             before.orEmpty().mapNotNull { it.email }.filter { e -> c.students.none { it.email == e } }.forEach { delete(mine(orgId, c.id, it)) }
             set(history(orgId), historyEntry(actor, "member", if (isNew) "class.added" else "class.changed", c.name.trim()))
         }.commit().await()
+        if (c.students.any { it.memberId != null }) keepMemberStudents(orgId, listOf(c), actor, mapOf(c.id to c.students))
         ActionResult.Done
     }
 
@@ -329,6 +330,32 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         }
         return made
     }
+
+    /**
+     * Member students are in Students too (owner, 2026-12-30: one person, one record, seen through every group they are
+     * in): each member in a class is added to People's Students under their own member record (never a copy), as a
+     * member given any group is, by one who manages classes; one already there is left as it is. The answers already
+     * kept about them are then shown to Students too, as People does when it adds someone kept elsewhere (the database
+     * allows it only to those who may change Students; for others it is done when one of them opens People). Best
+     * effort: a class is saved whatever happens here. Returns how many were added.
+     */
+    suspend fun keepMemberStudents(orgId: String, all: List<SchoolClass>, actor: Actor,
+                                   rosters: Map<String, List<ClassPerson>> = emptyMap()): Int = runCatching {
+        val inStudents = db.collection("organizations/$orgId/roleMembers/${BuiltInGroups.STUDENTS}/people").get(Source.SERVER).await()
+            .documents.map { it.id }.toSet()
+        val students = all.flatMap { c -> rosters[c.id] ?: watchRoster(orgId, c.id).first().getOrNull().orEmpty() }
+        val missing = students.filter { it.memberId != null && it.memberId !in inStudents }.distinctBy { it.memberId }
+        missing.chunked(400).forEach { chunk ->
+            db.batch().apply {
+                chunk.forEach { p ->
+                    set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.STUDENTS}/people/${p.memberId}"),
+                        newStudent(p.name, actor) + mapOf("member" to true, "since" to p.joinedOn.ifEmpty { Conditions.today() }))
+                }
+            }.commit().await()
+        }
+        missing.forEach { p -> PeopleQuestionsSource(db).join(orgId, p.memberId!!, BuiltInGroups.STUDENTS, actor) }
+        missing.size
+    }.getOrDefault(0)
 
     /** How the class is assessed, saved alone (its students and everything else as they are). */
     suspend fun savePlan(orgId: String, c0: SchoolClass, plan: AssessmentPlan, actor: Actor, term: ClassTerm? = null): ActionResult = attempt(orgId, actor) {

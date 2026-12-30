@@ -220,6 +220,14 @@ fun PeopleArea(
             if (answers.all { it.isSuccess }) { problem = null; rolePeople = visible.map { it.id }.zip(answers.map { it.getOrThrow() }).toMap() }
         }
     }
+    // Member students added to Students by the classes (owner, 2026-12-30): their answers already kept are shown to
+    // Students too, by the first one who may change Students to open People (a class manager may not), once a session.
+    val studentsHere = rolePeople?.get(mv.mns.ngo.data.BuiltInGroups.STUDENTS)
+    LaunchedEffect(studentsHere?.map { it.id }) {
+        if (studentsHere == null || !PeopleGroups.edits(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS)) return@LaunchedEffect
+        studentsHere.filter { it.member && StudentsJoined.firstTime(orgId, it.id) }
+            .forEach { questions.join(orgId, it.id, mv.mns.ngo.data.BuiltInGroups.STUDENTS, actor) }
+    }
     // Finance contacts, for those who see finance: one linked to someone joins them; the others are listed as they are.
     val canSeeFinance = membership.can(Permission.ViewFinance.id)
     val canSeeActivities = membership.can(Permission.ViewActivities.id) || membership.can(Permission.EditActivities.id)
@@ -2105,4 +2113,10 @@ object SamePeople {
         return elsewhere.filter { simple(it.name).contains(t) || LikelySame.alike(it.name, typed) }
             .sortedWith(compareBy({ if (simple(it.name).startsWith(t)) 0 else 1 }, { it.name.lowercase() }))
     }
+}
+
+/** Member students whose answers were shown to Students this session (see [PeopleArea]), so each is done once. */
+internal object StudentsJoined {
+    private val done = mutableSetOf<String>()
+    @Synchronized fun firstTime(orgId: String, id: String): Boolean = done.add("$orgId|$id")
 }

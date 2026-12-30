@@ -105,12 +105,17 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         (if (seesAll) source.watchAll(orgId) else source.watchMine(orgId, actor.email, membership.position, committees))
             .collect { a -> a.onSuccess { classes = it; failed = false }.onFailure { failed = true } }
     }
-    // Students added by name before are made people in Students once (owner, 2026-12-03: never a bare name), by one
-    // who manages classes, when the classes are first seen; nothing about them in the classes changes.
+    // Students added by name before are made people in Students once (owner, 2026-12-03: never a bare name), and
+    // member students are added there under their member record (owner, 2026-12-30), by one who manages classes, when
+    // the classes are first seen; nothing about them in the classes changes.
     val classIds = classes?.map { it.id }
     LaunchedEffect(classIds) {
         val all = classes
-        if (manages && all != null) source.keepNamedStudents(orgId, all, actor)
+        if (manages && all != null) {
+            source.keepNamedStudents(orgId, all, actor)
+            // Member students are in Students too (owner, 2026-12-30): those already in classes are added once.
+            source.keepMemberStudents(orgId, all, actor)
+        }
     }
     // The organisation's look and each class's report card design, live (owner, 2026-12-18: a change made on another
     // phone is seen at once), for the cards made, released and designed in every class.
