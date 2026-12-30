@@ -1315,6 +1315,10 @@
     <string name="meeting_asked">Sent to the planners.</string>
     <string name="meeting_notice_heading">A notice of %1$s, not yet out</string>
     <string name="meeting_notice_asked_by">Asked for by %1$s</string>
+    <string name="meeting_change_waiting_by">A change to a meeting already announced, waiting for a chair\'s approval. Prepared by %1$s</string>
+    <string name="meeting_change_pending">A change to it is waiting for a chair\'s approval.</string>
+    <string name="meeting_change_now">As it is now</string>
+    <string name="meeting_change_after">After the change</string>
     <string name="meeting_notice_waiting_by">Waiting for a chair\'s approval. Prepared by %1$s</string>
     <string name="meeting_notice_approve">Approve and announce</string>
     <string name="meeting_notice_plan">Plan it</string>

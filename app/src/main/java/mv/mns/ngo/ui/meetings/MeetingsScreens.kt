@@ -411,7 +411,7 @@ fun MeetingsArea(
     openNotice?.let { n ->
         if (form == null) {
             BackHandler(enabled = !busy) { closeAll() }
-            NoticeView(n, group, rights, busy, notice,
+            NoticeView(n, group, rights, busy, notice, current = meetings.firstOrNull { it.id == n.id && n.state == MeetingNotice.WAITING },
                 onApprove = { act(R.string.meeting_announced, { source.announce(orgId, group, n.meeting, actor, busyOf(n.meeting)) }) { closeAll() } },
                 onChange = { notice = null; form = if (n.state == MeetingNotice.ASKED && rights.isChair && !rights.canPlan) FORM_ASK else FORM_PLAN },
                 onDrop = { act(R.string.meeting_notice_dropped, { source.dropNotice(orgId, group, n, actor) }) { closeAll() } },
@@ -665,6 +665,8 @@ fun MeetingsArea(
                 quorumWords,
                 stringResource(R.string.meeting_imported_short).takeIf { m.imported },
                 stringResource(R.string.live_now).takeIf { m.live },
+                // A change to it waiting for a chair (owner, 2026-12-30: it looked like a second meeting), said on it.
+                stringResource(R.string.meeting_change_pending).takeIf { !m.held && notices.any { it.id == m.id && it.state == MeetingNotice.WAITING } },
                 notHeldWords(m)),
             listOfNotNull(togetherWords(m).ifBlank { null })
         ).map { sentences(it) }.filter { it.isNotBlank() }.joinToString("\n")
@@ -737,8 +739,12 @@ fun MeetingsArea(
                 val m = n.meeting
                 add(ClassicRow.Item("n-${n.id}", listOfNotNull(m.date.ifBlank { null }?.let { Dates.shown(it) }, m.time.ifBlank { null },
                     m.title.ifBlank { null }).joinToString(", ").ifEmpty { stringResource(R.string.meeting_untitled) },
-                    if (n.state == MeetingNotice.ASKED) stringResource(R.string.meeting_notice_asked_by, n.askedBy)
-                    else stringResource(R.string.meeting_notice_waiting_by, n.preparedBy), openLabel) {
+                    when {
+                        n.state == MeetingNotice.ASKED -> stringResource(R.string.meeting_notice_asked_by, n.askedBy)
+                        // A change to a meeting already out, never taken for a meeting of its own.
+                        meetings.any { it.id == n.id } -> stringResource(R.string.meeting_change_waiting_by, n.preparedBy)
+                        else -> stringResource(R.string.meeting_notice_waiting_by, n.preparedBy)
+                    }, openLabel) {
                     notice = null; form = null; openNotice = n
                 })
             }
@@ -1040,7 +1046,9 @@ private fun NoticeView(
     onApprove: () -> Unit,
     onChange: () -> Unit,
     onDrop: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The meeting already out that this notice changes, when it is a change (shown as it is now, then as it will be). */
+    current: Meeting? = null
 ) {
     var dropping by remember { mutableStateOf(false) }
     val rows = buildList {
@@ -1048,8 +1056,19 @@ private fun NoticeView(
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-        add(ClassicRow.Line("state", if (n.state == MeetingNotice.ASKED) stringResource(R.string.meeting_notice_asked_by, n.askedBy)
-            else stringResource(R.string.meeting_notice_waiting_by, n.preparedBy)))
+        add(ClassicRow.Line("state", when {
+            n.state == MeetingNotice.ASKED -> stringResource(R.string.meeting_notice_asked_by, n.askedBy)
+            current != null -> stringResource(R.string.meeting_change_waiting_by, n.preparedBy)
+            else -> stringResource(R.string.meeting_notice_waiting_by, n.preparedBy)
+        }))
+        // A change: the meeting as everyone sees it now, then as it will be once a chair approves.
+        current?.let { c ->
+            add(ClassicRow.Heading("h-now", stringResource(R.string.meeting_change_now)))
+            add(ClassicRow.Line("now-when", meetingWhen(c)))
+            meetingWhere(c)?.let { add(ClassicRow.Line("now-where", it)) }
+            if (c.agenda != n.meeting.agenda && c.agenda.isNotEmpty()) c.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("now-a$index", Meeting.agendaLine(index, item))) }
+            add(ClassicRow.Heading("h-after", stringResource(R.string.meeting_change_after)))
+        }
         add(ClassicRow.Line("when", meetingWhen(n.meeting)))
         meetingWhere(n.meeting)?.let { add(ClassicRow.Line("where", it)) }
         if (n.meeting.agenda.isNotEmpty()) {
