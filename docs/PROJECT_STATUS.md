@@ -4094,3 +4094,18 @@ Open: a weekly run (needs the owner's agreement), faster reading, and where the 
 - Budgets export: names in other languages column (read back on import); amounts as numbers.
 - Report from Word: "Not written yet" never taken as a section's words; words straight under a smaller heading ending
   in ":" stay with it (owner's round trip, 30 Dec: 239 of 240 lines identical, that one line now fixed).
+
+## 2026-12-30, afternoon (same next build; translator round 58, 16 texts, sent)
+Owner, 30 Dec: build these with the waiting fixes. Full run 1,074 app tests (only the Dhivehi check waits for round 58);
+rules 286 passing.
+- Inventory only for those who may see or record it, or who keep something (InventorySource.watchHeld by member id).
+- Quizzes: "Shuffle the questions" (a day's own among themselves) and "Shuffle the choices"; each person's own order,
+  the same every time (QuizMath.places, choiceOrder; seed from quiz, person, question); answers kept by the choices'
+  places as written; preview in the order written, said so. Rules: two bools.
+- Annual report: those who only see it read each section as a notice, live, with Previous and Next kept below
+  (SectionReadPage; the owner's recording); no copy, share or save for them, nor on published copies. Those who make
+  it: one "Save or share" at the top (share PDF, save PDF, save Word). Finished: after the published copy is approved,
+  "Mark it approved by the authority and finished" (asked once more) sets stage finished; the rules then refuse any
+  change to annualReports/{year} until "Open it again" (stage approved). Same words keep their version; new words a new one.
+- Owner's idea of publishing to a chosen committee: the right "See annual reports" already lets a committee follow
+  the report live while it is written (told to the owner); not built separately.
