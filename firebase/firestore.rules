@@ -1451,11 +1451,16 @@ service cloud.firestore {
                   && !exists(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/ballotCount/$(opened)));
           }
           allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org) || takesPart(resource.data);
-          // Those who record write any meeting; a planner writes only a notice of one not yet held.
+          // Those who record write any meeting; a planner writes only a notice of one not yet held, and where the group's
+          // notices need a chair's approval, none at all: a chair sends it out (owner, 2026-12-30: a planner's change went
+          // out unapproved). Calling a meeting off stays with its planners.
           function writes() {
             return member(org) && featureOn(org, 'meetings.record')
               && (recordsMeetings() || (request.resource.data.held == false
-                    && (resource == null || resource.data.get('held', true) == false) && plansMeetingsByPlace()));
+                    && (resource == null || resource.data.get('held', true) == false) && plansMeetingsByPlace()
+                    && (groupAt(group).get('noticeApproval', false) != true
+                        || (resource != null && request.resource.data.diff(resource.data).affectedKeys()
+                              .hasOnly(['notHeld', 'notHeldReason', 'updatedBy', 'updatedAt'])))));
           }
           allow create: if stamped() && validMeeting() && recordingKeepsApprovals() && voteKeptAsOpened()
             && ((request.resource.data.get('imported', false) == true && importsMeetings())

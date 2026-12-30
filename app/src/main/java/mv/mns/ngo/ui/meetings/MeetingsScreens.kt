@@ -566,17 +566,21 @@ fun MeetingsArea(
         BackHandler(enabled = !busy) { if (isNew) closeAll() else form = null }
         key(meeting.id, form) {
             val planningNew = isNew && form == FORM_PLAN
-            // A new notice that needs a chair's approval waits for it; otherwise it goes out at once.
-            val needsApproval = planningNew && group.noticeApproval && !rights.isChair
+            // A notice that needs a chair's approval waits for it, new or changed (owner, 2026-12-30: a planner's change
+            // to a meeting already out went out unapproved); otherwise it goes out at once. Recording a meeting as held
+            // is not a notice and needs none. Until a chair approves a change, everyone sees the meeting as it was.
+            val changingNotice = !isNew && !meeting.held && !meeting.live && !meeting.notHeld
+            fun needsApproval(edited: Meeting) = group.noticeApproval && !rights.isChair && !edited.held && (planningNew || changingNotice)
+            val waitsForChair = group.noticeApproval && !rights.isChair && (planningNew || changingNotice)
             MeetingPage(meeting, group, people, rights, form ?: FORM_RECORD, clashCheck = clashCheck,
                 stringResource(when {
-                    needsApproval -> R.string.meeting_send_to_chairs
+                    waitsForChair -> R.string.meeting_send_to_chairs
                     planningNew -> R.string.meeting_announce
                     else -> R.string.access_save_button
                 }), busy, notice,
                 onSave = { edited ->
                     when {
-                        needsApproval -> act(R.string.meeting_notice_waiting, { source.saveNotice(orgId, group,
+                        needsApproval(edited) -> act(R.string.meeting_notice_waiting, { source.saveNotice(orgId, group,
                             MeetingNotice(edited.id, MeetingNotice.WAITING, edited, preparedBy = rights.myName), actor) }) { closeAll() }
                         planningNew -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor, busyOf(edited)) }) { closeAll() }
                         else -> {

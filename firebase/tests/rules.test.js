@@ -1611,6 +1611,31 @@ describe("groups", () => {
       { state: "asked", date: "", meeting: { date: "", held: false }, ...stamp(treasurer) }));
   });
 
+  it("where notices need a chair's approval, a planner's new notice or change waits for a chair; calling it off does not (owner, 2026-12-30)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email],
+        planners: ["gp_sec"], plannerEmails: [member.email], chairEmails: [treasurer.email], chairPositions: [], noticeApproval: true,
+        recorders: [treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m0`), { date: "2027-01-03", time: "20:30", held: false,
+        present: [], decisions: [], status: "draft", updatedBy: "seed", updatedAt: new Date() });
+    });
+    const notice = (person, extra = {}) => ({ date: "2027-01-03", time: "20:30", held: false, present: [], decisions: [], status: "draft", ...extra, ...stamp(person) });
+    // The planner neither sends a new notice out nor changes one already out.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`), notice(member)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m0`), notice(member, { time: "21:00" })));
+    // The change waits for a chair, who sends it out.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/notices/m0`),
+      { state: "waiting", date: "2027-01-03", meeting: { date: "2027-01-03", time: "21:00", held: false }, ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/meetings/m0`), notice(treasurer, { time: "21:00" })));
+    // Calling it off stays with its planners.
+    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m0`),
+      { notHeld: true, notHeldReason: "No quorum expected", ...stamp(member) }));
+    // Where no approval is needed, the planner sends it out as before.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board`), { noticeApproval: false }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`), notice(member)));
+  });
+
   it("a group that needs no approval has its meetings approved as recorded", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
