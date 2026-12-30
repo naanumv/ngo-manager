@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -194,14 +193,15 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
                 is Place.Preview -> {
                     // As those answering will see it (reviewer, 2026-12-30), every question open at once so each can be
                     // read; sending only says it is a preview.
-                    val details = rememberDetailsAsked(membership, actor, q.ask)
+                    // The details asked, shown empty (reviewer, 2026-12-31): never the organiser's own record.
+                    val details = rememberDetailsAsked(membership, actor, q.ask, withRecord = false)
                     var said by remember(id) { mutableStateOf<Notice?>(Notice(
                         if (q.shuffleQuestions || q.shuffleChoices) R.string.quiz_preview_said_shuffled else R.string.quiz_preview_said, isError = false)) }
                     // In the order written: each person who answers sees their own when shuffled, said above.
                     AnswerPage(q.copy(status = Quiz.OPEN, windows = emptyMap(), opensAt = null, endsAt = null, resultsAt = null,
                         shuffleQuestions = false, shuffleChoices = false), null, emptyMap(), now, details,
                         false, said, onSend = { _, _, _ -> said = Notice(R.string.quiz_preview_not_sent, isError = false) }, onResults = {},
-                        onBack = { returnTo = PREVIEW; go(Place.Run(id)) })
+                        onBack = { returnTo = PREVIEW; go(Place.Run(id)) }, preview = true)
                 }
                 is Place.Results -> QuizResultsPage(q, keys, answers, marks, my, actor.email.lowercase(), now, onBack = back)
                 is Place.Check -> CheckWrittenPage(q, keys, answers, marks, busy, notice,
@@ -236,7 +236,9 @@ private const val CHECK = "check"
 
 /** The details a quiz asks for: (field, label, what this person's record says), live. */
 @Composable
-private fun rememberDetailsAsked(membership: Membership, actor: Actor, ask: List<String>): List<Triple<String, String, String>> {
+private fun rememberDetailsAsked(membership: Membership, actor: Actor, ask: List<String>,
+                                 /** Filled from this person's own record (answering); false for a preview. */
+                                 withRecord: Boolean = true): List<Triple<String, String, String>> {
     var labels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var values by remember { mutableStateOf<Map<String, Any>>(emptyMap()) }
     var memberId by remember { mutableStateOf<String?>(null) }
@@ -244,7 +246,7 @@ private fun rememberDetailsAsked(membership: Membership, actor: Actor, ask: List
         if (ask.isNotEmpty()) PeopleSource().watchForm(membership.orgId).collect { r -> r.getOrNull()?.let { f -> labels = f.fields.associate { it.id to it.label } } }
     }
     LaunchedEffect(membership.orgId, ask.isEmpty()) {
-        if (ask.isNotEmpty()) SelfServiceSource().watchMyMember(membership.orgId, actor.email).collect { r -> memberId = r.getOrNull() }
+        if (ask.isNotEmpty() && withRecord) SelfServiceSource().watchMyMember(membership.orgId, actor.email).collect { r -> memberId = r.getOrNull() }
     }
     val id = memberId
     if (id != null) LaunchedEffect(id) { SelfServiceSource().watchMyRecord(membership.orgId, id).collect { r -> r.getOrNull()?.let { values = it.second } } }
@@ -393,14 +395,20 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                         busy: Boolean, notice: Notice?, onSend: (QuizQuestion, QuizGiven, Map<String, String>?) -> Unit,
                         onResults: () -> Unit, onBack: () -> Unit,
                         /** Who answers: their own order when the quiz shuffles. */
-                        me: String = "") {
+                        me: String = "",
+                        /** Those who run it trying it out: said at the top, nothing sent, the details asked shown empty. */
+                        preview: Boolean = false) {
     val picks = remember(quiz.id) { mutableStateMapOf<String, Set<Int>>() }
     val texts = remember(quiz.id) { mutableStateMapOf<String, String>() }
     val detailValues = remember(quiz.id) { mutableStateMapOf<String, String>() }
     val given = my?.given.orEmpty()
     val needsDetails = details.isNotEmpty() && my == null
     val total = quiz.questions.size
-    Page(top = { QuizHeading(quiz.title) }) {
+    // Back at the top as on every page (reviewer, 2026-12-31: the preview was left only from its bottom).
+    Page(top = {
+        mv.mns.ngo.ui.BackAtTop(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.quiz_back), onClick = onBack))
+        QuizHeading(quiz.title)
+    }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
         if (quiz.about.isNotBlank()) Text(quiz.about, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         StatusText(stringResource(R.string.quiz_answered_so_far, given.size, total) + ". " + quizSaid(quiz, now, given.keys), isError = false)
@@ -409,10 +417,12 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
             SectionTitle(stringResource(R.string.quiz_your_details))
             // Why they are asked and who sees them, before anything is given (reviewer, 2026-12-30).
             Text(stringResource(R.string.quiz_your_details_why), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            // Each detail its own field with room around it (reviewer, 2026-12-31: the fields ran into each other).
             Section {
-                details.forEachIndexed { i, (id, label, fromRecord) ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    TextInput(detailValues[id] ?: fromRecord, { detailValues[id] = it.take(300) }, label)
+                androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                    details.forEach { (id, label, fromRecord) ->
+                        TextInput(detailValues[id] ?: fromRecord, { detailValues[id] = it.take(300) }, label)
+                    }
                 }
             }
         }
@@ -485,7 +495,8 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
         }
         val later = quiz.questions.count { given[it.id] == null && quiz.windows[it.id]?.from?.after(now) == true }
         if (later > 0) StatusText(pluralStringResource(R.plurals.quiz_more_later, later, later), isError = false)
-        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.quiz_back)) }
+        // A long preview says again, at its end, that nothing was sent.
+        if (preview) StatusText(stringResource(R.string.quiz_preview_not_sent), isError = false)
     }
 }
 

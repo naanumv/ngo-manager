@@ -65,6 +65,14 @@ class ScreenshotsTest {
             mv.mns.ngo.data.ChatMessage("3", "a@x.mv", "Aminath Ali", "They are in the office store now.", Date(now.time - 3_000_000))),
             "me@x.mv", group = false, busy = false, notice = null, stateOf = { mv.mns.ngo.data.MessageState.SEEN }, seenBy = { null },
             onSend = { _, _, _ -> }, onBack = {}, readBefore = Date(now.time - 4_000_000)) },
+        // Reviewer round of 31 Dec: the history in the shared page (theme colours), a quiz preview's details spaced, Back at its top.
+        "activity-history" to { mv.mns.ngo.ui.history.HistoryScreen(mv.mns.ngo.ui.history.HistoryList.Loaded(listOf(
+            mv.mns.ngo.data.HistoryEntry(Date(now.time - 600_000), "naanu@gmail.com", "member", "access.added", "sibgatullah@gmail.com", id = "1"),
+            mv.mns.ngo.data.HistoryEntry(Date(now.time - 90_000_000), "naanu@gmail.com", "member", "organisation.paused", null, id = "2"))),
+            onReload = {}, onBack = {}, nameOf = { mapOf("naanu@gmail.com" to "Mohamed Nahil Salam", "sibgatullah@gmail.com" to "Sibgatullah Ali")[it] }) },
+        "quiz-preview" to { mv.mns.ngo.ui.quizzes.AnswerPage(quiz, null, emptyMap(), now, listOf(Triple("id", "ID card number", ""),
+            Triple("address", "Address", ""), Triple("phone", "Phone number", "")), false,
+            mv.mns.ngo.ui.Notice(R.string.quiz_preview_said, isError = false), onSend = { _, _, _ -> }, onResults = {}, onBack = {}, preview = true) },
         "quizzes-by-stage" to { mv.mns.ngo.ui.quizzes.QuizListPage(listOf(quiz, quiz.copy(id = "s", title = "Ramazan quiz", opensAt = Date(now.time + 86_400_000))),
             listOf(quiz, quiz.copy(id = "s", title = "Ramazan quiz", opensAt = Date(now.time + 86_400_000)), quiz.copy(id = "d", title = "Eid quiz", status = Quiz.DRAFT),
                 quiz.copy(id = "c", title = "Braille day", status = Quiz.CLOSED)), runs = true, now = now, notice = null, returnTo = null,

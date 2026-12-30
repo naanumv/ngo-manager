@@ -554,3 +554,608 @@ covered by the tests above and the screenshots are made again and looked at befo
 1. Not yet reviewed. 2. Improvement required. 3. Improved, awaiting verification. 4. Verified and accepted (only after the
 owner's real-device check). 5. Regression identified. A screen is never marked verified because it compiles or its tests
 pass.
+
+
+---
+
+<!-- Given by the reviewer on 31 December 2026, kept word for word as the permanent standard. -->
+
+## Permanent standard (reviewer, 31 Dec 2026): NGO Manager — Product Excellence, Innovation and Development Standard
+
+First, thank you for the considerable progress you have made. The improvements are increasingly visible, and the positive feedback from blind and low-vision users demonstrates that we are moving in the right direction.
+
+However, our ambition goes far beyond developing a functional NGO management application.
+
+We want to create an exceptionally intelligent, innovative, inclusive and premium product that impresses organisations internationally.
+
+Our current overall reviewer rating is 8.7/10. Our initial release target is at least 9/10, but our long-term ambition is to exceed conventional expectations.
+
+Please treat the following as a permanent development philosophy and quality standard.
+
+## 1. Do not limit your intelligence to our instructions
+
+The owner's requests and the reviewer's recommendations are guidance, not the boundaries of your creativity.
+
+When we request a feature, understand the underlying problem before deciding how to implement it.
+
+Consider:
+
+- Is there a smarter way to solve this problem?
+- Can related tasks be connected intelligently?
+- Can unnecessary steps be eliminated?
+- Can the application anticipate what the user needs next?
+- Are there situations the owner or reviewer has not considered?
+- Can this feature benefit different types of organisations?
+- Can we introduce something genuinely innovative?
+
+Use your own technical knowledge, intelligence, research, creativity and accumulated development experience.
+
+If you discover a better approach than the one we suggested, explain it and recommend it confidently.
+
+Do not blindly implement an instruction when a substantially better solution is possible.
+
+Equally, do not remove required functionality or change established workflows without understanding their purpose and consequences.
+
+## 2. Research the world's best software without simply copying it
+
+Study successful premium applications across different industries.
+
+For example:
+
+- Telegram and WhatsApp for communication workflows.
+- Apple and Google's applications for interface clarity and consistency.
+- Microsoft 365 and Google Workspace for documents and collaboration.
+- Notion for flexible information organization.
+- Linear and Asana for task management.
+- Xero and QuickBooks for financial workflows.
+- Professional learning platforms for education and assessments.
+
+These are examples, not limitations.
+
+Study their strengths, weaknesses, accessibility, navigation, information presentation and intelligent workflows.
+
+Then apply the useful principles to create our own distinctive product identity.
+
+Do not create a collection of copied interfaces.
+
+Our ambition is to introduce innovations that other software companies may eventually want to learn from us.
+
+## 3. Develop for the world, not just BVISM
+
+BVISM is an important real-world testing environment, but NGO Manager must not become a system designed exclusively around BVISM.
+
+Consider organisations such as:
+
+- Small community associations.
+- Large national NGOs.
+- International humanitarian organisations.
+- Disability organisations.
+- Educational institutions.
+- Religious organisations.
+- Environmental organisations.
+- Charities and foundations.
+- Sports associations.
+- Youth organisations.
+- Professional associations.
+
+Some organisations have ten members. Others have thousands.
+
+Some have one committee. Others have complicated governance structures, branches, departments and teams.
+
+Some require financial approvals. Others operate with simpler procedures.
+
+Some conduct classes, quizzes and activities. Others never use those tools.
+
+The application should adapt naturally to these differences.
+
+Avoid hard-coded assumptions about organisational structures, currencies, languages, financial years, positions, approval procedures and reporting requirements.
+
+Where customization is needed, make it intelligent and easy.
+
+Do not make every organisation complete a complicated configuration process merely because the application supports sophisticated features.
+
+## 4. Make sophisticated functionality feel extremely simple
+
+Our central product principle should be:
+
+**Sophisticated behind the scenes, effortless in the user's hands.**
+
+Having many powerful features must not make the application confusing.
+
+A beginner should be comfortable using it without extensive training.
+
+An experienced administrator should discover advanced capabilities when needed.
+
+Achieve this through:
+
+- Sensible defaults.
+- Context-aware actions.
+- Progressive disclosure of advanced options.
+- Intelligent suggestions.
+- Reusing information already available.
+- Saving unfinished work.
+- Clear navigation.
+- Role-specific interfaces.
+- Meaningful status information.
+- Minimal unnecessary confirmations.
+- Clear explanations at the point where they are needed.
+
+Where a workflow can be completed safely in three steps, do not require seven.
+
+Where information is already available, do not ask the user to enter it again.
+
+Where a person holds multiple roles, integrate their responsibilities naturally rather than creating duplicate tools and conflicting screens.
+
+Every additional feature should make the product more valuable, not more complicated.
+
+## 5. Establish our own intelligent product innovations
+
+Do not limit intelligent functionality to adding an AI chatbot.
+
+Intelligence can come from thoughtful software architecture, reliable automation, contextual understanding and effective connections between features.
+
+Explore opportunities such as:
+
+### Intelligent organisational assistant
+
+A personalized workspace that understands the user's responsibilities and presents relevant upcoming tasks, approvals, meetings, classes, deadlines and notices.
+
+Avoid overwhelming users with information that does not concern them.
+
+### Connected organisational records
+
+Information recorded in one feature should be reusable elsewhere where appropriate.
+
+For example:
+
+- Meetings produce draft minutes and follow-up tasks.
+- Eligible meetings can prepare activity drafts.
+- Activities can contribute to annual reports.
+- Approved financial records can produce financial statements.
+- Attendance and results can establish certificate eligibility.
+- Inventory movements can help maintain accountability.
+
+Do not make users repeatedly record the same event.
+
+### Intelligent preventive guidance
+
+Where appropriate, warn users about:
+
+- Potential duplicate financial records.
+- Conflicting meeting schedules.
+- Missing approvals.
+- Overdue responsibilities.
+- Budget limitations.
+- Incomplete reports.
+- Unusual or inconsistent records.
+- Membership and certificate requirements.
+
+Distinguish genuine errors from suggestions that users may legitimately dismiss.
+
+### Explainable automation
+
+Users should understand why the application makes a recommendation or calculates a result.
+
+Important decisions should not happen invisibly.
+
+Automated suggestions must respect permissions, privacy and organisational policies.
+
+Users must retain appropriate control.
+
+These are examples of the innovation direction, not an instruction to build every idea immediately. Develop additional original ideas through research and experience.
+
+## 6. Premium visual design must be a fundamental requirement
+
+Accessibility must never become an excuse for ordinary visual design.
+
+Sighted users should genuinely enjoy looking at and interacting with NGO Manager.
+
+Every screen must demonstrate:
+
+- Clear visual hierarchy.
+- Professional typography.
+- Balanced spacing.
+- Attractive, meaningful icons.
+- Coordinated colours.
+- Consistent alignment.
+- Well-structured information.
+- Appropriate button prominence.
+- Elegant cards and lists.
+- Excellent light and dark themes.
+- Meaningful use of available screen space.
+
+Avoid:
+
+- Excessive full-width buttons.
+- Unnecessary cards and borders.
+- Repeated headings and descriptions.
+- Long paragraphs where structured information is better.
+- Crowded forms.
+- Inconsistent icons.
+- Unbalanced layouts.
+- Invisible or low-contrast text.
+- Abrupt or unattractive navigation.
+- Decorative elements that provide no meaningful value.
+
+Do not merely make every screen resemble other screens.
+
+Create appropriate visual layouts for dashboards, messaging, documents, financial records, calendars, educational content and administrative workflows while maintaining one recognizable design identity.
+
+The product should feel deliberately designed, not automatically assembled.
+
+## 7. Make every type of user equally important
+
+NGO Manager must serve three equally important groups.
+
+### Sighted users
+
+They must receive beautiful, modern interfaces with intuitive workflows, attractive presentation and responsive interactions.
+
+### Blind users
+
+They must be able to independently complete every relevant workflow using screen readers, without asking a sighted person for assistance.
+
+Test both TalkBack and Jieshuo+, not only automated accessibility checks.
+
+### Low-vision users
+
+They must be able to increase text size substantially without losing information or functionality.
+
+Support:
+
+- 200% text sizing.
+- Large display settings.
+- Long names and headings.
+- Comfortable contrast.
+- Flexible layouts.
+- Proper wrapping and scrolling.
+- Accessible touch targets.
+
+Preserve the excellent long-name scrolling behavior that received positive feedback from our low-vision tester.
+
+These requirements are simultaneous. None of these groups should receive a lower-quality experience to accommodate another.
+
+## 8. Permanent screen and component checklist
+
+For every new or modified screen, verify the following:
+
+- [ ] The purpose of the screen is immediately understandable.
+- [ ] The most relevant action is easy to find.
+- [ ] Navigation is consistent with the rest of the application.
+- [ ] Related information is logically grouped.
+- [ ] No unnecessary steps, buttons or duplicated content exist.
+- [ ] Text and icons have sufficient contrast in light and dark themes.
+- [ ] Long names, titles and descriptions remain readable.
+- [ ] Content does not overlap headings, search boxes, keyboards or navigation bars.
+- [ ] Text remains readable at 200% size.
+- [ ] All interactive controls have meaningful accessible labels.
+- [ ] Screen readers announce roles, states, selected values and errors correctly.
+- [ ] Navigation and focus order are logical.
+- [ ] Focus returns appropriately after closing dialogs and completing actions.
+- [ ] Loading, empty, error and success states are professionally designed.
+- [ ] Unsaved work is protected against accidental loss.
+- [ ] English and Dhivehi layouts receive equal attention.
+- [ ] Mixed-direction text, numbers, names and dates display correctly.
+- [ ] The layout adapts to small phones and larger screens.
+- [ ] Relevant permissions are handled correctly.
+- [ ] Existing functionality remains intact.
+
+If any item does not apply, document why rather than silently skipping it.
+
+## 9. Learn permanently from every previous defect
+
+We have already spent considerable time identifying and correcting visual and functional problems.
+
+The experience gained must influence all future development.
+
+Examples include:
+
+- Black headings and icons in dark mode.
+- Lists overlapping headings and buttons.
+- Search results becoming crowded when the keyboard opens.
+- Dialog titles being truncated.
+- Broken words in figure cards.
+- Repeated descriptions.
+- Incorrect historical attendance denominators.
+- Long permission descriptions.
+- Crowded forms.
+- Incorrect focus restoration.
+- Incomplete translations.
+- Unnecessary full-width buttons.
+
+Whenever the reviewer finds a problem, investigate whether it exists elsewhere.
+
+Do not only correct the individual example.
+
+Where practical:
+
+1. Identify the underlying cause.
+2. Fix the shared component or architecture.
+3. Check all other affected screens.
+4. Introduce a regression test.
+5. Record the lesson in the permanent quality standard.
+6. Verify the correction in a real built application.
+
+We should progressively eliminate entire categories of problems rather than discovering the same problems repeatedly.
+
+The black Activity history heading found in the latest recording is a clear example of why this is necessary.
+
+## 10. Design for real-world situations, not only ideal demonstrations
+
+Test realistic combinations and difficult circumstances.
+
+Examples:
+
+- A teacher who is also a student in another class.
+- A class manager who teaches several classes.
+- A member belonging to several committees.
+- An organisation owner without a personal membership record.
+- Two administrators editing the same record.
+- Members joining or leaving after historical meetings.
+- Duplicate names.
+- Very long Dhivehi names.
+- Thousands of records.
+- Slow internet connections.
+- Interrupted uploads.
+- An expired sign-in session.
+- An older phone.
+- A server temporarily unavailable.
+- Someone accidentally pressing Save twice.
+
+Do not assume that a successful demonstration with five sample records proves the system is ready for real organisational use.
+
+Historical records must retain their historical meaning. Current changes should not silently rewrite the past.
+
+## 11. Stability and performance must feel premium
+
+A beautiful application that freezes, loses records or behaves unpredictably is not a premium application.
+
+Verify:
+
+- Smooth scrolling.
+- Responsive navigation.
+- Efficient database queries.
+- Pagination or incremental loading for large records.
+- Appropriate caching.
+- Background processing without freezing the interface.
+- Reliable retries after connection failures.
+- Protection against duplicate submissions.
+- Clear feedback while operations are running.
+- Reasonable memory, battery and network usage.
+- Compatibility with older supported Android devices.
+
+Test performance using representative data volumes, not only small examples.
+
+Record actual measurements and use them to establish performance targets.
+
+The small APK size is an advantage, but application size alone does not demonstrate performance or scalability.
+
+## 12. Security and privacy cannot be sacrificed for convenience
+
+Preserve all protections established during the security review.
+
+Every important operation must receive appropriate server-side validation.
+
+Pay particular attention to:
+
+- Isolation between organisations.
+- Permission enforcement.
+- Financial integrity.
+- Confidential member information.
+- Private messages.
+- Quiz answers and participant information.
+- Official results and certificates.
+- Approved meeting minutes.
+- Historical records.
+- Audit trails.
+- Concurrent operations.
+- Secure updates.
+- Backup and recovery.
+
+Do not present hiding a button or encrypting the application as a substitute for server-side security.
+
+Do not download confidential information unnecessarily merely because the interface does not display it.
+
+When implementing intelligent automation, ensure it cannot expose information that the user is not authorized to access.
+
+Never describe a security weakness as resolved without supporting evidence.
+
+A known weakness affecting confidential data, financial integrity or essential permissions must not be accepted merely to meet a release deadline.
+
+## 13. Mandatory process for every build
+
+Every test or production build must follow a disciplined process.
+
+### Before development
+
+- [ ] Understand the actual problem and intended users.
+- [ ] Consider alternative and innovative solutions.
+- [ ] Review relevant existing components and previous lessons.
+- [ ] Identify security, compatibility and accessibility implications.
+
+### During development
+
+- [ ] Reuse appropriate shared components.
+- [ ] Preserve existing workflows.
+- [ ] Test normal and unusual situations.
+- [ ] Add regression tests for corrected defects.
+- [ ] Maintain both languages.
+- [ ] Avoid creating new technical debt without documenting it.
+
+### Before building
+
+- [ ] Run the full applicable application tests.
+- [ ] Run database security rules tests.
+- [ ] Run relevant server tests.
+- [ ] Verify translations and formatted runtime text.
+- [ ] Verify representative light, dark and large-font screenshots.
+- [ ] Check affected screens for visual defects.
+- [ ] Verify compatibility between the app and deployed server rules.
+- [ ] Verify the release configuration and signing certificate.
+
+### After building
+
+- [ ] Verify the actual signed APK.
+- [ ] Confirm installation and upgrade from supported previous versions.
+- [ ] Perform relevant real-device checks.
+- [ ] Provide accurate test results.
+- [ ] Provide actual built-screen evidence.
+- [ ] Identify all remaining limitations.
+- [ ] Clearly distinguish a test build from a production release.
+
+Do not describe a feature as fully verified just because its code compiles or automated tests pass.
+
+## 14. Evidence and accountability
+
+For each review submission, provide:
+
+1. Build number and source revision.
+2. Changes since the previous reviewed build.
+3. Which screens and workflows are affected.
+4. Defects corrected and corresponding regression tests.
+5. Actual test results, including failures.
+6. Screenshots of the real application.
+7. Accessibility and device-test results.
+8. Known limitations.
+9. Any security or compatibility implications.
+10. A short recording guide for the owner.
+
+Mark every review item clearly as:
+
+- Passed and verified.
+- Implemented but awaiting real-device verification.
+- Partially completed.
+- Failed and requiring correction.
+- Not yet implemented.
+- Not applicable, with a reason.
+
+Maintain the complete screen inventory and progressively review every screen.
+
+Do not count a screen as reviewed simply because it uses a shared component.
+
+Do not use the number of passed tests as a replacement for measuring product quality.
+
+## 15. Release quality gates
+
+Our initial launch is targeted for January 1, 2027.
+
+We have very little time remaining, so work efficiently and intelligently.
+
+However, the deadline must not lead to careless decisions.
+
+Prioritize as follows:
+
+### P0 — Release blockers
+
+- Security or privacy failures.
+- Financial or organisational data corruption.
+- Incompatible live database rules.
+- Essential workflows that fail.
+- Critical screen-reader or large-font barriers.
+- Unreliable updates.
+- Inability to recover important data.
+- Crashes or data loss.
+
+These must be corrected or the affected feature safely disabled before release.
+
+### P1 — Premium acceptance requirements
+
+- Unreadable headings and icons.
+- Overlapping or truncated content.
+- Confusing essential navigation.
+- Poorly organized common workflows.
+- Inconsistent visual design.
+- Incomplete language presentation.
+- Significant usability problems.
+
+Prioritize these immediately to reach our initial premium standard.
+
+### P2 — Further enhancements and innovation
+
+- Additional advanced features.
+- New automation ideas.
+- Extended customization.
+- Additional visual refinements.
+- Experimental capabilities.
+
+Continue these systematically after establishing a reliable foundation.
+
+If the application cannot safely meet the deadline, recommend a limited initial release, a staged rollout or a short delay rather than concealing problems.
+
+Do not remove functionality or make significant production changes without the owner's authorization.
+
+## 16. Professional quality scoring
+
+Continue evaluating the product across separate dimensions:
+
+- Visual appearance.
+- Premium experience.
+- Design consistency.
+- Navigation.
+- Workflow intelligence.
+- Screen-reader accessibility.
+- Large-font compatibility.
+- Language quality.
+- Functional completeness.
+- Performance.
+- Stability.
+- Security and privacy.
+- Scalability.
+- Innovation and originality.
+
+Do not try to increase the overall score by adding attractive features while leaving serious weaknesses elsewhere.
+
+An excellent average rating cannot compensate for a serious security or accessibility failure.
+
+The reviewer will continue judging the actual evidence, not the enthusiasm or number of features in progress reports.
+
+## 17. Our competitive advantage
+
+Our competitive advantage should not simply be that NGO Manager has many tools.
+
+It should be that those tools work together intelligently in ways that make organisational management significantly easier.
+
+Our accessibility should not be a separate edition or an afterthought.
+
+Our visual design should not be ordinary merely because the application is functional.
+
+Our workflows should not become complicated merely because the system is powerful.
+
+Our customers should feel that someone has carefully understood their needs, including needs they had not yet recognized themselves.
+
+That is what makes a truly premium product.
+
+## 18. Final direction to the developer
+
+We trust your capabilities and want you to use them fully.
+
+Please continue to challenge, refine and improve our ideas.
+
+Research beyond our suggestions. Consider situations beyond our experience. Introduce original solutions where they provide real value.
+
+When you disagree with an approach, explain your reasons professionally.
+
+When you discover something better, recommend it.
+
+When you find a weakness we missed, report it and address it appropriately.
+
+Do not wait for the reviewer to discover every visual defect, accessibility problem or workflow weakness.
+
+Develop your own strong quality-control process so that each build arrives for review already polished, carefully tested and professionally evaluated.
+
+We are not asking for perfection at the expense of progress. We are asking for continuous excellence, honest evidence and intelligent development.
+
+Our ultimate ambition is for NGO Manager to become a product that other software developers, organisations and technology companies can look at as an example of how intelligent, beautiful and inclusive software should be built.
+
+Please incorporate these principles into the permanent project documentation and apply them to every future development session, screen, feature and build.
+
+Let us continue working quickly, creatively and responsibly toward that goal.
+
+### Lessons recorded (31 Dec 2026)
+- A screen that builds its own frame loses the theme's text colour (the black "Activity history" heading): every screen
+  uses the shared frame (PageFrame, through ClassicPage or Page); ScreenFrameTest fails if another frame appears.
+- Reading pages (notices, lessons, notes, policies, report sections) are set apart by space, not lines: ClassicRow
+  paragraph rows.
+- Figure cards are laid in balanced lines (balancedLines), never a half-empty last line.
+- A change waiting for approval must say it is a change, beside the thing it changes (owner, 30 Dec).
+- A request waiting for someone always reaches their Inbox and, where it matters, a notification (owner, 30 Dec).

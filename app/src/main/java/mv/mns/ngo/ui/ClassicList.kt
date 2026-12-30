@@ -298,7 +298,7 @@ const val BACK = "back"
 
 /** A page's Back at its top start: an arrow and its words ("Back to the classes"), one button. */
 @Composable
-private fun BackAtTop(back: ClassicRow.Action) {
+internal fun BackAtTop(back: ClassicRow.Action) {
     androidx.compose.material3.TextButton(onClick = back.onClick, enabled = back.enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -1005,7 +1005,7 @@ private class RowsAdapter : BaseAdapter() {
         if (block.tag == listOf(key, perLine)) return block
         block.tag = listOf(key, perLine)
         block.removeAllViews()
-        row.figures.chunked(perLine).forEach { part ->
+        balancedLines(row.figures, perLine).forEach { part ->
         val line = EvenLine(context).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -1049,8 +1049,6 @@ private class RowsAdapter : BaseAdapter() {
                 setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
             })
         }
-        // A short last line keeps the others' card width, so cards line up in columns.
-        repeat(perLine - part.size) { line.addView(android.widget.Space(context), android.widget.LinearLayout.LayoutParams(0, 0, 1f)) }
         }
         return block
     }
@@ -1450,4 +1448,18 @@ internal class KeepFocusedRow : View.AccessibilityDelegate() {
         held?.setHasTransientState(false)
         held = null
     }
+}
+
+/**
+ * [items] in lines of at most [most], as even as can be, each line filling the width (reviewer, 2026-12-31: a third
+ * figure took half a line, the other half empty): four in lines of three are two and two, three in lines of two are
+ * two, then one across the whole width.
+ */
+internal fun <T> balancedLines(items: List<T>, most: Int): List<List<T>> {
+    if (items.isEmpty()) return emptyList()
+    val lines = (items.size + most - 1) / most
+    val base = items.size / lines
+    val extra = items.size % lines
+    var at = 0
+    return (0 until lines).map { i -> val n = base + if (i < extra) 1 else 0; items.subList(at, at + n).also { at += n } }
 }
