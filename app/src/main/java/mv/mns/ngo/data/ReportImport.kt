@@ -12,8 +12,13 @@ object ReportImport {
     /** What a file says: each section's words found (by section id), headings matching no section, sections not found. */
     data class Read(val texts: Map<String, String>, val notMatched: List<String>, val notFound: List<String>)
 
-    /** [paragraphs]: each paragraph's words and whether Word marks it a heading. */
-    fun read(paragraphs: List<Pair<String, Boolean>>, sections: List<ReportSection>): Read {
+    /**
+     * [paragraphs]: each paragraph's words and whether Word marks it a heading. [notWritten]: the words the app writes
+     * under a section with nothing in it yet ("Not written yet", in each language), never taken as the section's words
+     * (owner, 2026-12-30: a report saved as Word and brought back would have put them into sections 3 and 8).
+     */
+    fun read(paragraphs: List<Pair<String, Boolean>>, sections: List<ReportSection>, notWritten: Set<String> = emptySet()): Read {
+        val placeholders = notWritten.map { key(it) }.toSet()
         val byKey = sections.associateBy { key(it.title) }
         val texts = linkedMapOf<String, MutableList<String>>()
         val notMatched = mutableListOf<String>()
@@ -24,6 +29,7 @@ object ReportImport {
             when {
                 section != null -> { current = section.id; texts.getOrPut(section.id) { mutableListOf() } }
                 heading -> { current = null; notMatched += text }
+                key(text) in placeholders -> Unit
                 else -> current?.let { texts.getValue(it) += text }
             }
         }

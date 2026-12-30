@@ -26,6 +26,10 @@ import mv.mns.ngo.ui.home.SharedContent
 @Composable
 internal fun ReportImportPage(r: AnnualReport, busy: Boolean, notice: Notice?, onPut: (Map<String, String>) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    // "Not written yet" as the app writes it in each of its languages, whichever the report was saved in.
+    val notWritten = remember { listOf("en", "dv").map { lang ->
+        context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
+            setLocale(java.util.Locale.forLanguageTag(lang)) }).getString(R.string.reports_not_written) }.toSet() }
     var fileName by rememberSaveable { mutableStateOf<String?>(null) }
     var read by remember { mutableStateOf<ReportImport.Read?>(null) }
     var unreadable by remember { mutableStateOf(false) }
@@ -34,7 +38,7 @@ internal fun ReportImportPage(r: AnnualReport, busy: Boolean, notice: Notice?, o
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             val paragraphs = SharedContent.docxParagraphs(bytes) ?: error("not a Word file")
-            read = ReportImport.read(paragraphs, r.sections)
+            read = ReportImport.read(paragraphs, r.sections, notWritten)
             fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
             unreadable = false
         }.onFailure { read = null; unreadable = true }

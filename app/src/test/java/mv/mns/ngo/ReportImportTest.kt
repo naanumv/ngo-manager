@@ -79,4 +79,15 @@ class ReportImportTest {
         // Chosen by hand, a choice stays.
         assertEquals(null, saved.copy(scope = ReportSection.ALL).meetingGroups(groups))
     }
+
+    /** Owner, 2026-12-30: a section with nothing in it, saved as Word and brought back, stays empty. */
+    @Test
+    fun notWrittenYetIsNeverTakenAsASectionsWords() {
+        val sections = listOf(ReportSection("a", "The president's statement", mv.mns.ngo.data.ReportKind.ORGANISATION),
+            ReportSection("b", "Changes to the rules", mv.mns.ngo.data.ReportKind.ORGANISATION))
+        val read = mv.mns.ngo.data.ReportImport.read(listOf("1. The president's statement (not finished)" to true, "އަދި ނުލިޔޭ" to false,
+            "2. Changes to the rules" to true, "No changes." to false), sections, setOf("Not written yet", "އަދި ނުލިޔޭ"))
+        assertEquals(mapOf("b" to "No changes."), read.texts)
+        assertEquals(listOf("a"), read.notFound)
+    }
 }
