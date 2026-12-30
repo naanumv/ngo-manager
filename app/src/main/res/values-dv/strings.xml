@@ -245,7 +245,7 @@
     <string name="perm_finance_setup_title">ފައިސާގެ ހިސާބު ސެޓަޕުކުރުން</string>
     <string name="perm_finance_setup_description">އެކައުންޓްތަކާއި، އާމްދަނީގެ އަދި ޚަރަދުގެ ބާވަތްތަކާއި، ފާސްކުރުން ބޭނުންވާ ހާލަތްތައް ކަނޑައެޅުން.</string>
     <string name="perm_finance_request_title">ފައިސާއަށް އެދުން</string>
-    <string name="perm_finance_request_description">ޚަރަދުކުރުމުގެ ކުރިން، އެޑްވާންސަކަށް، ނުވަތަ ދެއްކި ފައިސާ އަނބުރާ ލިބުމަށް އެދުމާއި، އަމިއްލަ އެދުންތައް ބެލުން. ފައިސާގެ ހިސާބުގެ އެހެން އެއްވެސް ކަމެއް ނުބެލެވޭނެ.</string>
+    <string name="perm_finance_request_description">ޚަރަދުކުރުމުގެ ކުރިން ފައިސާއަށް އެދުމާއި، އެޑްވާންސަށް އެދުން، ނުވަތަ އަނބުރާ ލިބެންޖެހޭ ފައިސާއަށް އެދުން. މަލީ އެހެން އެއްވެސް ބާރެއް ނޯންނާނެއެވެ.</string>
     <string name="perm_people_view_title">މެންބަރުންގެ ތަފްސީލު ބެލުން</string>
     <string name="perm_people_view_description">މެންބަރުންގެ ލިސްޓު ހިމެނޭ. އަދި ޚާއްޞަ މަޢުލޫމާތާއި މެންބަރުކަމުގެ ތާރީޚް.</string>
     <string name="perm_people_edit_title">މެންބަރުން އިތުރުކުރުމާއި ބަދަލުކުރުން</string>
@@ -5243,7 +5243,7 @@
     <string name="unsaved_line">ބަދަލުތައް އަދި ސޭވެއް ނުކުރޭ. ބަހައްޓަން މަތީގައިވާ ސޭވް ފިތާލައްވާ.</string>
     <string name="people_name_always">ނަން އަބަދުވެސް ފުރަތަމަ ސުވާލުކުރެވޭ، އަދި ކޮންމެ މީހަކަށް ނަމެއް ބޭނުންވޭ: ކޮންމެ މީހަކު އެޕަށް އެނގެނީ މިގޮތުން.</string>
     <string name="perm_people_approve_title">އާ މެންބަރުން ބަލައިގަތުން</string>
-    <string name="perm_people_approve_description">އާ މެންބަރުން ބަލައިގަނެން ބޭނުންވާ ހިނދު، އާ މެންބަރުން އިތުރުކުރުމާއި، އެހެން މީހުން ފޮނުވާ މީހުން ބަލައިގަތުން ނުވަތަ ރަދުކުރުން. މެންބަރުން ބެލުން ނުވަތަ ބަދަލުކުރުމާއެކު ދެއްވާ.</string>
+    <string name="perm_people_approve_description">އައު މެންބަރުން ފާސްކުރަންޖެހޭ ގޮތަށް އޮންނައިރު، އައު މެންބަރުން ބަލައިގަތުން ނުވަތަ ދޫކޮށްލުން.</string>
     <string name="setup_approval_heading">އާ މެންބަރުން ބަލައިގަތުން</string>
     <string name="setup_approval_title">އާ މެންބަރުން ބަލައިގަންނަން ޖެހޭ</string>
     <string name="setup_approval_description">އާ މެންބަރުން އިތުރުކުރެވޭނީ \"އާ މެންބަރުން ބަލައިގަތުން\" ދީފައިވާ މީހުންނަށް ހަމައެކަނި. އެހެން މީހަކު އިތުރުކުރާ އާ މެންބަރަކު، ދިން ހުރިހާ ޖަވާބަކާއެކު، އެމީހުން ބަލައިގަންނަންދެން މަޑުކުރާނެ. ރަޖިސްޓަރީގައި މިހާރު ތިބި މެންބަރުންގެ ބަދަލުތަކަށް މިކަން ނުޖެހޭ.</string>
@@ -5636,7 +5636,7 @@
     <string name="class_report_part_none">%1$s: ޖުމްލަ ނަތީޖާގައި %2$d ޕޮއިންޓް. އަދި މާކް ނުކުރޭ.</string>
     <string name="class_test_own_marks">%1$s: %3$s އިން %2$s (ޓެސްޓުގެ އަސްލު މާކްސް).</string>
     <string name="perm_policies_drafts_title">ސިޔާސަތުތަކުގެ ޑްރާފްޓު ބެލުން</string>
-    <string name="perm_policies_drafts_description">އަދި ޝާއިޢު ނުކުރާ ސިޔާސަތުތަކާއި އާ ނުސްޚާތަކުގެ ޑްރާފްޓު ބަދަލު ނުކޮށް ކިޔުން. ސިޔާސަތެއް ނިންމުމުގެ ކުރިން ކިޔުމަށް، ކޮމިޓީއަކަށް ނުވަތަ އެންމެންނަށް މި ހުއްދަ ދެވިދާނެ.</string>
+    <string name="perm_policies_drafts_description">ބަދަލެއް ނުގެނެވޭ ގޮތަށް، ޢާންމުނުކުރާ އުސޫލުތަކާއި އައު ވަރޝަންތަކުގެ ޑްރާފްޓްތައް ކިޔުން.</string>
     <string name="class_recited_verses_wrong">މި ސޫރަތުގެ އާޔަތެއް ލިޔުއްވާ: 1 އިން %1$d އަށް. ދެވަނަ ނަންބަރު، ފުރަތަމަ ނަންބަރަށްވުރެ ކުޑައެއް ނުވާނެ.</string>
     <string name="group_notices_changed_by_all">ގްރޫޕުގެ ކޮންމެ މީހަކަށްވެސް އެ ގްރޫޕުގެ ނޯޓިސްތައް ބަދަލުކުރެވޭނެ</string>
     <string name="group_notices_changed_by_all_help">ހުށަހެޅުމެއް ފަދަ ނޯޓިހެއްގައި އެކުގައި މަސައްކަތްކުރެއްވުމަށް. ނޯޓިސް ނަގާލެވޭނީ އެ ނޯޓިސް ޕޯސްޓްކުރެއްވި ބޭފުޅަކަށާއި ރިޔާސަތު ބަލަހައްޓަވާ ބޭފުޅުންނަށް އެކަނި. ކޮންމެ ނޯޓިހެއްގައި، އެންމެ ފަހުން ބަދަލުކުރެއްވި ބޭފުޅަކާއި ވަގުތު ފެންނަން ހުންނާނެ.</string>
@@ -7065,9 +7065,9 @@
     <string name="feature_inventory">މުދާ</string>
     <string name="perm_area_inventory">މުދާ</string>
     <string name="perm_inventory_view_title">މުދާ ބަލާލުން</string>
-    <string name="perm_inventory_view_description">ޖަމްޢިއްޔާގައި ހުރި ހުރިހާ މުދަލަކާއި، އެތަކެތި ބަލަހައްޓަނީ ކޮން ބައެއްކަމާއި، އަދި މުދަލަށް އައި ހުރިހާ ބަދަލުތައް ބަލާލުން. މުދަލާ ޙަވާލުވެ ތިބި މެންބަރުންނަށް، މި ހުއްދައާ ނުލައިވެސް އެމީހުން ބަލަހައްޓާ ތަކެތި ފެންނާނެއެވެ.</string>
+    <string name="perm_inventory_view_description">ޖަމްޢިއްޔާގައި ހުރި ހުރިހާ އެއްޗަކާއި، ކޮންމެ އެއްޗެއް ބަލަހައްޓަނީ ކާކުކަން އަދި އެ އެއްޗެއްސަށް އައި ހުރިހާ ބަދަލެއް ބެލުން.</string>
     <string name="perm_inventory_edit_title">މުދާ ރެކޯޑުކުރުން</string>
-    <string name="perm_inventory_edit_description">މުދާ އިތުރުކުރުން، ކޮންމެ މީހަކަށްވެސް ލިބުނު، ދޫކުރެވުނު، އެހެން ފަރާތަކާ ޙަވާލުކުރެވުނު ނުވަތަ ގެއްލުނު ތަކެތި ރެކޯޑުކުރުން، އަދި ޢަދަދުތައް އިޞްލާޙުކުރުން. މުދަލާ ޙަވާލުވެ ތިބި މެންބަރުންނަށް، މި ހުއްދައާ ނުލައިވެސް އެމީހުންގެ އަމިއްލަ ތަކެތި ރެކޯޑުކުރެވޭނެއެވެ.</string>
+    <string name="perm_inventory_edit_description">ލިބުނު، ދޫކުރި، ޙަވާލުކުރި ނުވަތަ ގެއްލުނު ތަކެތި ރެކޯޑުކުރުމާއި، ޢަދަދުތައް ރަނގަޅުކުރުން.</string>
     <string name="inventory_heading">މުދާ</string>
     <string name="inventory_entry_detail">ޖަމްޢިއްޔާގައި ހުރި ތަކެއްޗާއި ބަލަހައްޓާ ފަރާތްތައް</string>
     <string name="inventory_add">މުދަލެއް އިތުރުކުރޭ</string>
@@ -7151,7 +7151,7 @@
     <string name="feature_quizzes_description">އެންމެންނަށް ނުވަތަ ކަނޑައެޅޭ ކޮމިޓީތަކަށާއި ޓީމުތަކަށް ޚާއްޞަކޮށްގެން ޖަމްޢިއްޔާއިން އަމިއްލައަށް ހިންގާ، މާކްސްތަކާއި ތަފާސްހިސާބު އަދި ވަނަތައް އެނގޭ ކުއިޒުތައް.</string>
     <string name="perm_area_quizzes">ކުއިޒު</string>
     <string name="perm_quizzes_manage_title">ކުއިޒު ހަދައި ހިންގުން</string>
-    <string name="perm_quizzes_manage_description">ކުއިޒު ހެދުން، ޖަވާބުދޭނެ ފަރާތްތައް ކަނޑައެޅުން، ކުއިޒު ހުޅުވައި ލެއްޕުން، އަދި އެންމެންގެ ޖަވާބުތަކާއި މާކްސްތައް ބަލާލުން. ކުއިޒު ކޮމިޓީއަކަށް މި ހުއްދަ ދިނުމުން އެ ބޭފުޅުންނަށް ކުއިޒުތައް ހިންގޭނެއެވެ.</string>
+    <string name="perm_quizzes_manage_description">ކުއިޒު ހެދުމާއި، ޖަވާބު ދޭނެ ބަޔަކު ކަނޑައެޅުމާއި، ހުޅުވުމާއި ބަންދުކުރުން، އަދި ހުރިހާ ޖަވާބުތަކާއި ޕޮއިންޓްތައް ބެލުން.</string>
     <string name="quizzes_heading">ކުއިޒު</string>
     <string name="quizzes_entry_detail">ކުއިޒުތަކަށް ޖަވާބުދިނުމާއި ވަނަތައް ބަލާލުން</string>
     <string name="tests_quizzes">ކުއިޒު</string>
@@ -7267,7 +7267,7 @@
     <string name="notify_chat_text">%1$s: %2$s</string>
     <string name="feature_inventory_description">ފައިސާގެ އިތުރުން ޖަމްޢިއްޔާގައި ހުރި ތަކެތި؛ މިސާލަކަށް ޓީޝާޓް، ކަނުމީހުން ބޭނުންކުރާ އަސާ، ލެޕްޓޮޕް ނުވަތަ ފޯނު: އެ އެއްޗެހި ހުރި ޢަދަދާއި، ކޮންމެ އެއްޗެއް ބަލަހައްޓަނީ ކާކުކަން އަދި ލިބުނު، ދޫކުރި، އެހެން މީހަކާ ޙަވާލުކުރި ނުވަތަ ގެއްލުނު ހުރިހާ އެއްޗެއް.</string>
     <string name="inventory_at_activity">%1$s ގައި</string>
-    <string name="perm_messages_send_description">ކޮމިޓީތަކުން ކޮންމެ ގޮތަކަށް ހުއްދަދީފައި އޮތް ކަމުގައި ވިޔަސް، ޖަމްޢިއްޔާގެ ކޮންމެ މީހަކަށްވެސް ސިއްރިއްޔާތުގައި ލިޔުން. މިއީ ރައީސް ނުވަތަ ސެކްރެޓަރީ ފަދަ މަޤާމުތަކަށް ދެވިދާނެ ބާރެކެވެ.</string>
+    <string name="perm_messages_send_description">ކޮމިޓީތަކުން ކޮންމެ ގޮތަކަށް ހުއްދަދީފައި އޮތް ކަމުގައި ވިޔަސް، ޖަމްޢިއްޔާގެ ކޮންމެ މީހަކަށްވެސް ސިއްރިއްޔާތުގައި ލިޔުން.</string>
     <string name="inventory_moves">މުދަލަށް އައި ހުރިހާ ބަދަލެއް</string>
     <string name="inventory_moves_yours">ތިބާ ބަލަހައްޓާ މުދަލަށް އައި ބަދަލުތައް</string>
     <plurals name="tests_count_inventory">
@@ -7730,7 +7730,7 @@
     </plurals>
     <string name="other_names_add">އެހެން ބަސްބަހުން ކިޔާ ނަން އިތުރުކުރޭ</string>
     <string name="perm_reports_published_title">މެންބަރުންނަށް ޢާންމުކޮށްފައިވާ އަހަރީ ރިޕޯޓުތައް ކިޔުން</string>
-    <string name="perm_reports_published_description">މެންބަރުންނަށް ޢާންމުކޮށްފައިވާ އަހަރީ ރިޕޯޓުތައް ކިޔުން: ޢާންމު ޖަލްސާއަށް ތައްޔާރުކުރި ޑްރާފްޓް އަދި ފާސްކުރި ރިޕޯޓު. ލިޔަމުންދާ ވަގުތު ރިޕޯޓެއް ނުފެންނާނެއެވެ.</string>
+    <string name="perm_reports_published_description">މެންބަރުންނަށް ޢާންމުކޮށްފައިވާ އަހަރީ ރިޕޯޓުތައް ކިޔުން؛ ލިޔަމުންދާ ރިޕޯޓެއް ނުފެންނާނެއެވެ.</string>
     <string name="reports_publish_heading">މެންބަރުންނަށް ޢާންމުކުރުން</string>
     <string name="reports_not_published">މެންބަރުންނަށް އަދި ޢާންމެއް ނުކުރޭ.</string>
     <string name="reports_publish_draft">ޢާންމު ޖަލްސާގެ ޑްރާފްޓެއްގެ ގޮތުގައި މެންބަރުންނަށް ޢާންމުކުރޭ</string>
@@ -7872,4 +7872,11 @@
         <item quantity="one">ތިބާގެ އިންތިޒާރުގައި %d ޖަލްސާ</item>
         <item quantity="other">ތިބާގެ އިންތިޒާރުގައި %d ޖަލްސާ</item>
     </plurals>
+    <string name="meeting_change_waiting_by">އިޢުލާންކޮށްފައިވާ ޖަލްސާއަކަށް ގެނައި ބަދަލެއް، ރައީސް ފާސްކުރެއްވުމުގެ އިންތިޒާރުގައި. ތައްޔާރުކުރީ %1$s</string>
+    <string name="meeting_change_pending">މި ޖަލްސާއަށް ގެނައި ބަދަލެއް، ރައީސް ފާސްކުރެއްވުމުގެ އިންތިޒާރުގައި އެބައޮތް.</string>
+    <string name="meeting_change_now">މިހާރު އޮތް ގޮތް</string>
+    <string name="meeting_change_after">ބަދަލަށްފަހު އޮންނާނެ ގޮތް</string>
+    <string name="meeting_notice_sent_on">ފޮނުވީ %1$s ގައި.</string>
+    <string name="meeting_share">ޖަލްސާގެ މަޢުލޫމާތު ޙިއްޞާކުރޭ ނުވަތަ ކޮޕީކުރޭ</string>
+    <string name="class_share">ކްލާހުގެ މަޢުލޫމާތު ޙިއްޞާކުރޭ ނުވަތަ ކޮޕީކުރޭ</string>
 </resources>

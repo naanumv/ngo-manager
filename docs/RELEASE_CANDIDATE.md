@@ -120,3 +120,22 @@ record, 5 groups and 300 people; installed versions; member students joining Stu
 chair approval of planners' notices). Notification server: 97 tests passed.
 Known limits: invitations' people are worked out by the phone (the rules cannot list a group's people); a minute
 taker's changes to a notice are held to the chair's approval by the app only, so recording and live meetings keep working.
+
+
+## Build 304 (31 December 2026) — the reviewer's round on 303
+| Reviewer item | State |
+|---|---|
+| 1. Black "Activity history" heading | Fixed at the cause: the only screen with its own frame now uses the shared one (theme colours). No other screen builds its own frame; ScreenFrameTest fails if one does. Verified on dark and large-text pictures. |
+| 2. Activity history in the design system | Done: standard Back at the top, names instead of emails (email kept under each entry as the record), initials, entries under each day, search narrowing the list. Read only with "See history" (rules, unchanged). Implemented; awaiting real-device check. |
+| 3. Quiz preview fields crowded | Done: each detail its own field with space around it. |
+| 4. Back at the top of the preview | Done (shared Back at top). |
+| 5. Preview clearly a preview, nothing submitted | Said at the top and at the end; sending only says nothing was sent; nothing is written. |
+| 6. Real personal information in the preview | Removed: the preview never loads the organiser's record; fields are empty. Details are asked only when the quiz names them; kept privately (rules). |
+| 7. Paragraph separators on reading pages | Done for notices, lessons, notes, policies and report sections (space, no lines). |
+| 8. Third figure card on half a line | Done: balanced lines (BalancedLinesTest). |
+| Long permission descriptions | The 8 longest shortened. |
+| Quiz scoring on a server | Not yet: needs a server set up with the owner. |
+Also: a change to a meeting waiting for a chair is said as a change, with "As it is now" and "After the change";
+each notice says when it was sent; installed versions for everyone who sees People with access (rules tested);
+sharing a meeting or a class with its online link.
+Tests: 1,088 app tests passed; 291 database rules tests passed.

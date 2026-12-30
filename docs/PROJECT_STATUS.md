@@ -4143,3 +4143,9 @@ rules 286 passing.
 - Password emails reach Gmail's spam: Firebase's default sender. Agreed (owner, 30 Dec): keep the professional way
   (each person chooses their own password by the link); sending from the organisation's own Gmail is for later.
 - Translator round 59 in, with part 2 (2 corrections, 6 new texts). Build 303: 1,086 app tests, 291 rules tests.
+- Build 304 (31 Dec, night): reviewer round on 303 (history on the shared page with names, days and search; quiz preview
+  Back at top, spaced details, no personal record; reading pages as paragraphs; balanced figure cards; standard and
+  lessons kept); a change waiting for a chair said as a change with before and after; when each notice was sent;
+  versions for all who see People with access (rules); share a meeting or a class; 8 shorter permission descriptions.
+  Translator round 60 in (one word to correct next round: "މަލީ" in perm_finance_request_description). 1,088 app
+  tests, 291 rules tests.
