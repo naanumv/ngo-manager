@@ -5,6 +5,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import mv.mns.ngo.ui.ClassicList
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -105,6 +108,14 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                      startShared: Triple<String, String, String>? = null) {
     val orgId = membership.orgId
     val canEdit = membership.can(Permission.EditReports.id)
+    // Years finished (approved by the authority): read by all who may, changed by no one until opened again.
+    var finished by remember { mutableStateOf(mapOf<String, String>()) }
+    LaunchedEffect(orgId) {
+        mv.mns.ngo.data.PublishedReportsSource().watchAll(orgId).collect { a ->
+            a.getOrNull()?.let { all -> finished = all.filter { it.finished }.associate { it.year to it.finishedOn } }
+        }
+    }
+    fun edits(year: String) = canEdit && year !in finished
     var reports by remember { mutableStateOf<List<AnnualReport>?>(null) }
     var format by remember { mutableStateOf<ReportFormat?>(null) }
     var reportDesign by remember { mutableStateOf(mv.mns.ngo.data.DocDesign()) }
@@ -229,17 +240,17 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val r = list.firstOrNull { it.year == shown.year }
             if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             BackHandler { go(Place.Years) }
-            ReportPage(r, canEdit, notice, returnTo,
+            ReportPage(r, edits(r.year), notice, returnTo, finishedOn = finished[r.year],
                 busyWith = { id -> othersOn(id) },
                 onSection = { id -> returnTo = id; go(Place.Section(r.year, id)) },
                 onRead = { returnTo = "read"; go(Place.Read(r.year)) },
-                onFormat = if (canEdit) ({ returnTo = "format"; go(Place.Format(r.year)) }) else null,
-                onImport = if (canEdit) ({ returnTo = "import"; go(Place.ImportWord(r.year)) }) else null,
+                onFormat = if (edits(r.year)) ({ returnTo = "format"; go(Place.Format(r.year)) }) else null,
+                onImport = if (edits(r.year)) ({ returnTo = "import"; go(Place.ImportWord(r.year)) }) else null,
                 onBack = { returnTo = r.year; go(Place.Years) })
         }
         is Place.ImportWord -> {
             val r = list.firstOrNull { it.year == shown.year }
-            if (r == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            if (r == null || !edits(r.year)) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             BackHandler(enabled = !busy) { go(Place.Report(r.year)) }
             ReportImportPage(r, busy, notice, onPut = { texts ->
                 // Each section saved as any section is: only over the words it holds now, never over someone else's
@@ -260,6 +271,17 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val r = list.firstOrNull { it.year == shown.year }
             val s = r?.sections?.firstOrNull { it.id == shown.id }
             if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            // Those who only see the report, and everyone once it is finished, read a section as a notice reads, live,
+            // with the next and previous sections a tap away (owner, 2026-12-30, from his recording).
+            if (!edits(r.year)) {
+                val at = r.sections.indexOf(s)
+                BackHandler { returnTo = s.id; go(Place.Report(r.year)) }
+                SectionReadPage("${at + 1}. ${s.title}", r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) },
+                    onPrevious = r.sections.getOrNull(at - 1)?.let { p -> { go(Place.Section(r.year, p.id)) } },
+                    onNext = r.sections.getOrNull(at + 1)?.let { n -> { go(Place.Section(r.year, n.id)) } },
+                    onBack = { returnTo = s.id; go(Place.Report(r.year)) })
+                return@CompositionLocalProvider
+            }
             val draftKey = "${r.year}/${s.id}"
             if (draftKey !in bases) bases = bases + (draftKey to r.text(s.id))
             val base = bases[draftKey] ?: r.text(s.id)
@@ -296,11 +318,11 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
             val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)
             val reportContext = LocalContext.current
-            SectionPage(r, s, canEdit, busy, saveProblem ?: notice, inReportLanguage { fillFor(s, r.year, r.choices(s.id), membership, fill, read) },
+            SectionPage(r, s, edits(r.year), busy, saveProblem ?: notice, inReportLanguage { fillFor(s, r.year, r.choices(s.id), membership, fill, read) },
                 draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
                 warning = (read as? SectionRead.Committee)?.let { committeeWarning(reportContext, it.year) }
                     ?: plansWarning(reportContext, s, r.year, fill, membership),
-                choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, read, membership) else null,
+                choose = if (edits(r.year)) chooseSummary(s, r.choices(s.id), inYear, read, membership) else null,
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
                 lastFilled = r.choices(s.id).filled,
@@ -319,7 +341,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         is Place.Choose -> {
             val r = list.firstOrNull { it.year == shown.year }
             val s = r?.sections?.firstOrNull { it.id == shown.id }
-            if (r == null || s == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            if (r == null || s == null || !edits(r.year)) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
             val back = { backFromChoose = true; go(Place.Section(r.year, s.id)) }
             val save: ChoiceSave = { base, c -> source.saveChoices(orgId, r.year, s.id, base, c, actor) }
             // Who else is working on this section, said at the top of its sorting pages.
@@ -384,7 +406,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                     ?.nameIn(titleLanguage)?.let { value = it }
             }
             ReadPage(r, shownName, mv.mns.ngo.ui.documents.rememberOrgLook(orgId), reportDesign,
-                publishing = if (canEdit) Publishing(orgId, actor, myName) else null,
+                publishing = if (canEdit) Publishing(orgId, actor, myName) else null, takeOut = canEdit,
                 standing = mv.mns.ngo.data.ReportStanding.of(r, approvedOn), onBack = { go(Place.Report(r.year)) })
         }
         is Place.Format -> {
@@ -460,6 +482,41 @@ private fun ChooseLoading(failed: Boolean, onBack: () -> Unit) {
     ClassicPage(top = { ReportHeading(stringResource(R.string.choose_heading)) }, rows = listOf(
         ClassicRow.Line("loading", stringResource(if (failed) R.string.choose_could_not_read else R.string.working), error = failed, live = true),
         ClassicRow.Action("back", stringResource(R.string.choose_back_to_section), onClick = onBack)))
+}
+
+/**
+ * A section read as a notice is (owner, 2026-12-30): its title, then its words paragraph by paragraph, its small titles
+ * ("Decisions:", an activity's name) as headings a screen reader moves between; Previous and Next kept below the words,
+ * never scrolled away, to go through the report section by section. Nothing here changes the report.
+ */
+@Composable
+internal fun SectionReadPage(title: String, words: String, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, onBack: () -> Unit) {
+    val lines = words.lines().map { it.trim() }.filter { it.isNotEmpty() }.map(::spokenLine)
+    val rows = lines.mapIndexed { i, line ->
+        if (line.endsWith(":") && line.length <= 160) ClassicRow.Heading("l$i", line) else ClassicRow.Line("l$i", line)
+    }
+    mv.mns.ngo.ui.PageFrame({
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            androidx.compose.material3.TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_action_back), contentDescription = null,
+                    modifier = Modifier.size(22.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.reports_back_to_report), style = MaterialTheme.typography.titleMedium)
+            }
+            ReportHeading(title)
+        }
+    }) { modifier ->
+        Column(modifier) {
+            ClassicList(rows, modifier = Modifier.weight(1f))
+            if (onPrevious != null || onNext != null) androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_previous_section)) }
+                androidx.compose.material3.Button(onClick = { onNext?.invoke() }, enabled = onNext != null,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_next_section_short)) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -542,6 +599,8 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
 /** One year's report: its sections in order, each with how far it is, and reading the whole. */
 @Composable
 internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, returnTo: String?,
+                       /** When it was finished (approved by the authority); null while it is still being made. */
+                       finishedOn: String? = null,
                        /** Who else is working on a section now. */
                        busyWith: (String) -> List<mv.mns.ngo.data.ReportPresence>,
                        onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?,
@@ -552,6 +611,7 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
     val done = stringResource(R.string.reports_section_done)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        finishedOn?.let { add(ClassicRow.Line("finished", stringResource(R.string.reports_finished_line, Dates.shown(it)), tone = ClassicRow.GOOD)) }
         // A completion dashboard (reviewer, 2026-12-27): done, being written and not started as cards; the next section
         // to work on one tap away; each section marked by its state in colour and words.
         val started = r.sections.count { it.id !in r.done && r.text(it.id).isNotBlank() }
@@ -575,7 +635,7 @@ internal fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retu
             }
             add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOfNotNull(state, presenceWords(busyWith(s.id)), previewOf(text))
                 .filter { it.isNotBlank() }.joinToString(". "), open,
-                if (s.id in r.done) R.drawable.ic_action_done else R.drawable.ic_action_edit, accent) { onSection(s.id) })
+                if (s.id in r.done) R.drawable.ic_action_done else if (canEdit) R.drawable.ic_action_edit else R.drawable.ic_tool_reports, accent) { onSection(s.id) })
         }
         onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.reports_import_heading), onClick = it)) }
         onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_this_format), onClick = it)) }
@@ -780,7 +840,12 @@ internal class Publishing(val orgId: String, val actor: Actor, val myName: Strin
 /** The whole report as it will read: each section's title and words, to copy, save or share as the official PDF, or as a Word file. */
 @Composable
 private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign,
-                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit, publishing: Publishing? = null) {
+                     standing: mv.mns.ngo.data.ReportStanding, onBack: () -> Unit, publishing: Publishing? = null,
+                     /**
+                      * Whether this person may take the report out (save, share, copy): only those who make reports
+                      * (owner, 2026-12-30: those who see it follow it as it is written, and read it; they do not pass it on).
+                      */
+                     takeOut: Boolean = true) {
     val draft = standing is mv.mns.ngo.data.ReportStanding.Draft
     val context = LocalContext.current
     // The document's own words are in the report's language, and it reads right to left when that is Dhivehi
@@ -839,6 +904,7 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
         }
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         val approvedNow = !draft
+        var finishing by remember { mutableStateOf(false) }
         fun run(done: Int, action: suspend () -> mv.mns.ngo.data.ActionResult) {
             scope.launch {
                 status = when (val result = action()) {
@@ -851,29 +917,55 @@ private fun ReadPage(r: AnnualReport, orgName: String, look: mv.mns.ngo.data.Org
             add(ClassicRow.Heading("h-publish", stringResource(R.string.reports_publish_heading)))
             add(ClassicRow.Line("published", published?.let { stageWords(it) } ?: stringResource(R.string.reports_not_published),
                 tone = if (published == null) ClassicRow.PLAIN else if (published!!.approved) ClassicRow.GOOD else ClassicRow.WAIT))
-            add(ClassicRow.Action("publish", stringResource(if (approvedNow) R.string.reports_publish_approved else R.string.reports_publish_draft)) {
-                val copy = mv.mns.ngo.data.PublishedReport(r.year, if (approvedNow) mv.mns.ngo.data.PublishedReport.APPROVED else mv.mns.ngo.data.PublishedReport.DRAFT,
-                    title, marker.orEmpty(), parts, mv.mns.ngo.data.Conditions.today(), p.myName, version = (published?.version ?: 0) + 1)
-                run(R.string.reports_published_done) { source.publish(p.orgId, copy, p.actor) }
-            })
-            if (published != null) add(ClassicRow.Action("unpublish", stringResource(R.string.reports_unpublish), ClassicRow.REMOVES) {
-                run(R.string.reports_unpublished_done) { source.withdraw(p.orgId, r.year) }
-            })
+            val now = published
+            when {
+                // Finished: the last step, said; opened again only to correct it, back to approved by the general meeting.
+                now != null && now.finished -> add(ClassicRow.Action("reopen", stringResource(R.string.reports_open_again), ClassicRow.QUIET) {
+                    run(R.string.reports_opened_again) { source.publish(p.orgId, now.copy(stage = mv.mns.ngo.data.PublishedReport.APPROVED, finishedOn = ""), p.actor) }
+                })
+                else -> {
+                    add(ClassicRow.Action("publish", stringResource(if (approvedNow) R.string.reports_publish_approved else R.string.reports_publish_draft)) {
+                        val copy = mv.mns.ngo.data.PublishedReport(r.year, if (approvedNow) mv.mns.ngo.data.PublishedReport.APPROVED else mv.mns.ngo.data.PublishedReport.DRAFT,
+                            title, marker.orEmpty(), parts, mv.mns.ngo.data.Conditions.today(), p.myName, version = (published?.version ?: 0) + 1)
+                        run(R.string.reports_published_done) { source.publish(p.orgId, copy, p.actor) }
+                    })
+                    // After the general meeting approved it and it was published so, the authority's approval ends it
+                    // (owner, 2026-12-30): asked once more, as the report is then no longer changed.
+                    if (now != null && now.approved) {
+                        if (!finishing) add(ClassicRow.Action("finish", stringResource(R.string.reports_finish)) { finishing = true })
+                        else {
+                            add(ClassicRow.Line("finish-ask", stringResource(R.string.reports_finish_ask), live = true))
+                            add(ClassicRow.Action("finish-yes", stringResource(R.string.reports_finish_yes), ClassicRow.FILLED) {
+                                finishing = false
+                                run(R.string.reports_finished_done) { source.publish(p.orgId, now.copy(stage = mv.mns.ngo.data.PublishedReport.FINISHED,
+                                    finishedOn = mv.mns.ngo.data.Conditions.today()), p.actor) }
+                            })
+                            add(ClassicRow.Action("finish-no", stringResource(R.string.quiz_send_not_yet), ClassicRow.QUIET) { finishing = false })
+                        }
+                    }
+                    if (now != null) add(ClassicRow.Action("unpublish", stringResource(R.string.reports_unpublish), ClassicRow.REMOVES) {
+                        run(R.string.reports_unpublished_done) { source.withdraw(p.orgId, r.year) }
+                    })
+                }
+            }
         }
     }.orEmpty()
-    mv.mns.ngo.ui.meetings.MinutesPage(title, lines, marker, onBack = onBack,
-        // A draft is saved and shared as a draft (reviewer, 2026-12-28: it said "official" before approval).
-        first = ClassicRow.Action("save-pdf", stringResource(if (draft) R.string.reports_save_draft_pdf else R.string.reports_save_pdf), ClassicRow.FILLED) {
-            pdf()?.let { pdfBytes = it; savePdf.launch("$title.pdf") } ?: run { status = R.string.export_failed }
-        },
-        // One main action above the words; the other ways to save, share and publish after them, together under their own
-        // heading (reviewer, 2026-12-30: several large buttons stood above the report itself).
-        after = listOf(
-            ClassicRow.Heading("h-file", stringResource(R.string.reports_more_ways)),
+    // One way to take it out, at the top where it is found (owner, 2026-12-30), opening its choices: PDF or Word, shared
+    // or saved (a draft saved and shared as a draft); publishing after the words, under its own heading.
+    var choosing by remember { mutableStateOf(false) }
+    val takeOutRows = if (!takeOut) emptyList() else listOf<ClassicRow>(
+        ClassicRow.Action("save-or-share", stringResource(R.string.reports_save_or_share), ClassicRow.FILLED) { choosing = !choosing }) +
+        if (!choosing) emptyList() else listOf(
             ClassicRow.Action("share-pdf", stringResource(if (draft) R.string.reports_share_draft_pdf else R.string.reports_share_pdf)) {
                 pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
             },
-            ClassicRow.Action("save", stringResource(R.string.reports_save_word), ClassicRow.QUIET) { save.launch("$title.docx") }) + publishRows,
+            ClassicRow.Action("save-pdf", stringResource(if (draft) R.string.reports_save_draft_pdf else R.string.reports_save_pdf)) {
+                pdf()?.let { pdfBytes = it; savePdf.launch("$title.pdf") } ?: run { status = R.string.export_failed }
+            },
+            ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.docx") })
+    mv.mns.ngo.ui.meetings.MinutesPage(title, lines, marker, onBack = onBack,
+        first = takeOutRows.firstOrNull(), extra = takeOutRows.drop(1), takeOut = takeOut,
+        after = publishRows,
         backLabel = stringResource(R.string.reports_back_to_report))
     status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }
 }

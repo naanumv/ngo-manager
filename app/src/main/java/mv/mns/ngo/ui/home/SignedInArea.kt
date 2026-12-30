@@ -521,7 +521,7 @@ fun SignedInArea(
             startShared = sharedReport)
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ReadPublishedReports.id)) {
         // Members given only the published reports read those, never the one being written (owner, 2026-12-29).
-        mv.mns.ngo.ui.reports.PublishedReportsArea(current.orgId, current.name.orEmpty(), onBack = { leaveTool() })
+        mv.mns.ngo.ui.reports.PublishedReportsArea(current.orgId, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_NOTICES && current.has(mv.mns.ngo.data.Feature.Notices)) {
         // From Home's "Notices", the notice opens first, and Back returns to Home.
         key(noticeStart) {

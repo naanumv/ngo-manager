@@ -1,8 +1,6 @@
 package mv.mns.ngo.ui.reports
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +23,7 @@ import mv.mns.ngo.ui.Dates
  * headings, a table's rows as sentences), as a notice is. The report being written is never here.
  */
 @Composable
-fun PublishedReportsArea(orgId: String, orgName: String, onBack: () -> Unit, source: PublishedReportsSource = PublishedReportsSource()) {
+fun PublishedReportsArea(orgId: String, onBack: () -> Unit, source: PublishedReportsSource = PublishedReportsSource()) {
     var reports by remember { mutableStateOf<List<PublishedReport>?>(null) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(orgId) { source.watchAll(orgId).collect { a -> a.onSuccess { reports = it; failed = false }.onFailure { failed = true } } }
@@ -34,7 +32,7 @@ fun PublishedReportsArea(orgId: String, orgName: String, onBack: () -> Unit, sou
     val open = reports?.firstOrNull { it.year == year }
     if (open != null) {
         BackHandler { backFrom = "y-${open.year}"; year = null }
-        PublishedReportPage(orgId, orgName, open, onBack = { backFrom = "y-${open.year}"; year = null })
+        PublishedReportPage(orgId, open, onBack = { backFrom = "y-${open.year}"; year = null })
         return
     }
     BackHandler(onBack = onBack)
@@ -55,12 +53,17 @@ fun PublishedReportsArea(orgId: String, orgName: String, onBack: () -> Unit, sou
 
 /** "Draft for the general meeting. Published to members on 12 Feb 2027." */
 @Composable
-internal fun stageWords(r: PublishedReport): String = stringResource(R.string.reports_published_version,
-    stringResource(if (r.approved) R.string.reports_stage_approved else R.string.reports_stage_draft), Dates.shown(r.publishedOn), r.version)
+internal fun stageWords(r: PublishedReport): String =
+    if (r.finished) stringResource(R.string.reports_stage_finished, Dates.shown(r.finishedOn), r.version)
+    else stringResource(R.string.reports_published_version,
+        stringResource(if (r.approved) R.string.reports_stage_approved else R.string.reports_stage_draft), Dates.shown(r.publishedOn), r.version)
 
-/** One published year: how it stands, its sections, and the report to save or share as PDF or Word. */
+/**
+ * One published year: how it stands and its sections, each read on its own page. Read only (owner, 2026-12-30): members
+ * read what was published to them; those who make reports save and share it from the report itself.
+ */
 @Composable
-private fun PublishedReportPage(orgId: String, orgName: String, r: PublishedReport, onBack: () -> Unit) {
+private fun PublishedReportPage(orgId: String, r: PublishedReport, onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(r.year, r.stage, r.publishedOn, r.version) { SeenPublished.mark(context, orgId, r) }
     var section by rememberSaveable(r.year) { mutableStateOf<Int?>(null) }
@@ -68,29 +71,12 @@ private fun PublishedReportPage(orgId: String, orgName: String, r: PublishedRepo
     section?.let { i ->
         val (heading, words) = r.parts.getOrNull(i) ?: return@let
         BackHandler { backFrom = "s$i"; section = null }
-        val lines = words.lines().map { it.trim() }.filter { it.isNotEmpty() }.map(::spokenLine)
-        // Its small headings ("Decisions:", an activity's title) are headings, so a screen reader moves between them.
-        val small = lines.filter { it.endsWith(":") && it.length <= 160 }.toSet()
-        mv.mns.ngo.ui.meetings.MinutesPage(heading, lines, null, onBack = { backFrom = "s$i"; section = null },
-            backLabel = stringResource(R.string.reports_back_to_report), headings = small)
+        // Read as a notice is, with the next and previous sections below the words (owner, 2026-12-30).
+        SectionReadPage(heading, words,
+            onPrevious = if (i > 0) ({ section = i - 1 }) else null,
+            onNext = if (i < r.parts.lastIndex) ({ section = i + 1 }) else null,
+            onBack = { backFrom = "s$i"; section = null })
         return
-    }
-    var status by remember { mutableStateOf<Int?>(null) }
-    val look = mv.mns.ngo.ui.documents.rememberOrgLook(orgId)
-    val design by androidx.compose.runtime.produceState(mv.mns.ngo.data.DocDesign(), orgId) {
-        mv.mns.ngo.data.AnnualReportSource().watchDesign(orgId).collect { a -> a.getOrNull()?.let { value = it } }
-    }
-    val pdfWords = AnnualReportPdf.Words(stringResource(R.string.reports_pdf_contents), stringResource(R.string.reports_pdf_section),
-        stringResource(R.string.reports_pdf_page))
-    val rtl = (r.title + r.parts.joinToString("") { it.second }).any { it in '\u0780'..'\u07BF' }
-    fun pdf(): ByteArray? = runCatching {
-        AnnualReportPdf.make(look, design, orgName, r.title, listOf(r.marker).filter { it.isNotBlank() }, r.parts, pdfWords, rtl)
-    }.getOrNull()
-    val saveWord = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mv.mns.ngo.ui.home.SharedContent.DOCX)) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        status = runCatching {
-            context.contentResolver.openOutputStream(uri)!!.use { it.write(mv.mns.ngo.data.Docx.fromHtml(reportDocument(r.title, r.parts, r.marker.ifBlank { null }))) }
-        }.fold({ R.string.reports_saved }, { R.string.export_failed })
     }
     val rows = buildList {
         add(ClassicRow.Line("stage", stageWords(r), tone = if (r.approved) ClassicRow.GOOD else ClassicRow.WAIT))
@@ -102,15 +88,9 @@ private fun PublishedReportPage(orgId: String, orgName: String, r: PublishedRepo
             val first = words.lines().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.let(::spokenLine)?.take(120)
             add(ClassicRow.Item("s$i", heading, first, openWord) { section = i })
         }
-        add(ClassicRow.Heading("h-files", stringResource(R.string.reports_published_files)))
-        add(ClassicRow.Action("share-pdf", stringResource(if (r.approved) R.string.reports_share_pdf else R.string.reports_share_draft_pdf)) {
-            pdf()?.let { mv.mns.ngo.ui.ShareFile.share(context, it, r.title.take(120), "application/pdf") } ?: run { status = R.string.export_failed }
-        })
-        add(ClassicRow.Action("save-word", stringResource(R.string.reports_save_word)) { saveWord.launch("${r.title}.docx") })
         add(ClassicRow.Action("back", stringResource(R.string.reports_published_back), onClick = onBack))
     }
     ClassicPage(top = { ReportHeading(r.title) }, rows = rows, focusId = backFrom)
-    status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show(); status = null } }
 }
 
 /** Which published reports this phone has opened: the year, its stage and the day published (published again: new). */
