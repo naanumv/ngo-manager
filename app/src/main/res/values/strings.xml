@@ -7691,6 +7691,11 @@
     <string name="history_inventory_import_off">%1$s turned off bringing in earlier Inventory records.</string>
     <string name="inventory_import_keeper_needed">Some rows do not say who keeps them: choose who does.</string>
     <string name="inventory_import_keeper_help">Who keeps the things on rows with an empty Kept by: a member, or a place such as the office store.</string>
+    <string name="quiz_stage_open">Open now</string>
+    <string name="quiz_stage_scheduled">Set to open later</string>
+    <string name="quiz_stage_draft">Being made</string>
+    <string name="quiz_stage_ended">Ended, results to come</string>
+    <string name="quiz_stage_count">%1$s: %2$d</string>
     <string name="messages_send_again">Send again</string>
     <plurals name="messages_characters_left">
         <item quantity="one">%d character left</item>

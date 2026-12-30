@@ -272,4 +272,17 @@ class QuizzesTest {
         assertEquals(listOf(0), k.values.single().picks)
         assertNull(QuizMath.problem(q, k))
     }
+
+    @Test
+    fun eachQuizIsListedUnderWhereItStands() {
+        val now = java.util.Date(1_000_000)
+        val later = java.util.Date(2_000_000)
+        val stage = { q: mv.mns.ngo.data.Quiz -> mv.mns.ngo.ui.quizzes.QuizStage.of(q, now) }
+        val q = mv.mns.ngo.data.Quiz("q", "Ramazan quiz", status = mv.mns.ngo.data.Quiz.OPEN)
+        assertEquals(mv.mns.ngo.ui.quizzes.QuizStage.OPEN, stage(q))
+        assertEquals(mv.mns.ngo.ui.quizzes.QuizStage.SCHEDULED, stage(q.copy(opensAt = later)))
+        assertEquals(mv.mns.ngo.ui.quizzes.QuizStage.DRAFT, stage(q.copy(status = mv.mns.ngo.data.Quiz.DRAFT)))
+        assertEquals(mv.mns.ngo.ui.quizzes.QuizStage.ENDED, stage(q.copy(endsAt = java.util.Date(500_000))))
+        assertEquals(mv.mns.ngo.ui.quizzes.QuizStage.RESULTS, stage(q.copy(status = mv.mns.ngo.data.Quiz.CLOSED)))
+    }
 }

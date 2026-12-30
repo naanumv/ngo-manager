@@ -281,6 +281,23 @@ internal fun quizSaid(q: Quiz, now: Date, my: Set<String> = emptySet()): String 
         q.endsAt?.let { stringResource(R.string.quiz_until, timeShown(it)) }, q.endsAt?.let { timeLeft(it, now) }).joinToString(". ")
 }
 
+/** Where a quiz stands, for sorting the lists into parts (open now first). */
+internal object QuizStage {
+    const val OPEN = 0
+    const val SCHEDULED = 1
+    const val DRAFT = 2
+    const val ENDED = 3
+    const val RESULTS = 4
+
+    fun of(q: Quiz, now: Date): Int = when {
+        q.status == Quiz.DRAFT -> DRAFT
+        q.resultsOut(now) -> RESULTS
+        !q.takesAnswers(now) -> ENDED
+        q.opensAt?.after(now) == true -> SCHEDULED
+        else -> OPEN
+    }
+}
+
 /** Time left before [end], said only on its last day (hours, then minutes), when it helps one hurry. */
 @Composable
 internal fun timeLeft(end: Date, now: Date): String? {
@@ -297,7 +314,10 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
                           onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
     val forMe = mine.orEmpty()
-    val toAnswer = forMe.filter { it.status == Quiz.OPEN && !it.resultsOut(now) }
+    // Each quiz under where it stands (reviewer: scheduled, open and completed told apart at a glance).
+    val toAnswer = forMe.filter { QuizStage.of(it, now) == QuizStage.OPEN }
+    val comingUp = forMe.filter { QuizStage.of(it, now) == QuizStage.SCHEDULED }
+    val ended = forMe.filter { QuizStage.of(it, now) == QuizStage.ENDED }
     val out = forMe.filter { it.resultsOut(now) }
     ClassicPage(top = { QuizHeading(stringResource(R.string.quizzes_heading)) }, rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), error = it.isError, live = true)) }
@@ -309,6 +329,14 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
             add(ClassicRow.Heading("h-open", stringResource(R.string.quiz_open_for_you)))
             toAnswer.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, quizSaid(q, now), stringResource(R.string.quiz_answer_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
         }
+        if (comingUp.isNotEmpty()) {
+            add(ClassicRow.Heading("h-soon", stringResource(R.string.quiz_stage_scheduled)))
+            comingUp.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, quizSaid(q, now), stringResource(R.string.quiz_answer_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
+        }
+        if (ended.isNotEmpty()) {
+            add(ClassicRow.Heading("h-ended", stringResource(R.string.quiz_stage_ended)))
+            ended.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, quizSaid(q, now), stringResource(R.string.quiz_answer_open), R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onAnswer(q) }) }
+        }
         if (out.isNotEmpty()) {
             add(ClassicRow.Heading("h-out", stringResource(R.string.quiz_results_heading)))
             out.forEach { q -> add(ClassicRow.Item("a-${q.id}", q.title, stringResource(R.string.quiz_status_results), stringResource(R.string.quiz_result_open),
@@ -318,8 +346,15 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
         if (runs) {
             add(ClassicRow.Heading("h-all", stringResource(R.string.quiz_all_heading)))
             if (all.isEmpty()) add(ClassicRow.Line("none-all", stringResource(R.string.quiz_none_made), tone = ClassicRow.EMPTY))
-            all.sortedWith(compareBy<Quiz> { listOf(Quiz.OPEN, Quiz.DRAFT, Quiz.CLOSED).indexOf(it.status) }.thenBy { it.title.lowercase() }).forEach { q ->
-                add(ClassicRow.Item(q.id, q.title, runSaid(q, now), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
+            // Those who run quizzes see each under where it stands, with how many: open now first, then set to open
+            // later, being made, ended (results to come) and with results out.
+            val stageNames = mapOf(QuizStage.OPEN to R.string.quiz_stage_open, QuizStage.SCHEDULED to R.string.quiz_stage_scheduled,
+                QuizStage.DRAFT to R.string.quiz_stage_draft, QuizStage.ENDED to R.string.quiz_stage_ended, QuizStage.RESULTS to R.string.quiz_results_heading)
+            all.groupBy { QuizStage.of(it, now) }.toSortedMap().forEach { (stage, list) ->
+                add(ClassicRow.Heading("h-stage-$stage", stringResource(R.string.quiz_stage_count, stringResource(stageNames.getValue(stage)), list.size)))
+                list.sortedBy { it.title.lowercase() }.forEach { q ->
+                    add(ClassicRow.Item(q.id, q.title, runSaid(q, now), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
+                }
             }
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), ClassicRow.QUIET, onClick = onBack))
