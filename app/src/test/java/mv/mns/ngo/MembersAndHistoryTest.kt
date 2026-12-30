@@ -430,7 +430,8 @@ class MembersAndHistoryTest {
         compose.setContent { NgoTheme { HistoryScreen(HistoryList.Loaded(entries), onReload = {}, onBack = {}) } }
         // Android's own list holds every entry, each read as one item: the sentence, then when.
         val list = historyList()
-        assertEquals(150, list.adapter.count)
+        // The page's few words, then every entry (no dates here, so no day headings).
+        assertEquals(151, list.adapter.count)
         compose.runOnUiThread { list.setSelection(149) }
         compose.waitForIdle()
         assertEquals(true, historyRows().last().contains("Member 150"))
@@ -450,7 +451,7 @@ class MembersAndHistoryTest {
     /** What a screen reader reads for each row now on screen. */
     private fun historyRows(): List<String> {
         val list = historyList()
-        return (0 until list.childCount).map { list.getChildAt(it).contentDescription.toString() }
+        return (0 until list.childCount).mapNotNull { list.getChildAt(it).contentDescription?.toString() }
     }
 
     @Test

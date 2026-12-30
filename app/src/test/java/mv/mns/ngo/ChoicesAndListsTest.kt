@@ -197,7 +197,8 @@ class ChoicesAndListsTest {
         )
         compose.setContent { NgoTheme { HistoryScreen(HistoryList.Loaded(entries), onReload = {}, onBack = {}, platform = true) } }
         compose.onNodeWithText("Platform history").assertExists()
-        val rows = compose.classicRows()
+        // The page's few words first, then the entries (shared page, reviewer 2026-12-31).
+        val rows = compose.classicRows().drop(1)
         assertEquals("admin@mns.mv made helper@mns.mv a platform admin.", rows[0])
         assertEquals("admin@mns.mv registered BVISM, with bvism2010@gmail.com as its first owner.", rows[1])
         assertNull(rows.getOrNull(2))
