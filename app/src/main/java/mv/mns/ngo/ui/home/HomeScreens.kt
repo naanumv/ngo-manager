@@ -87,7 +87,7 @@ fun MyOrganisationsScreen(
             // The Platform first, on its own: its row is its own heading's words, so they are not said twice.
             add(ClassicRow.Item(PLATFORM, stringResource(R.string.platform_heading),
                 if (platformWaiting > 0) pluralStringResource(R.plurals.platform_requests_waiting, platformWaiting, platformWaiting)
-                else stringResource(R.string.platform_entry_detail), open, R.drawable.ic_set_organisation, SettingColour.ORGANISATION, onPlatform))
+                else stringResource(R.string.platform_entry_detail), open, R.drawable.ic_set_organisation, SettingColour.ORGANISATION, onClick = onPlatform))
         }
         when (state) {
             MyOrganisations.Loading -> Unit
@@ -112,9 +112,9 @@ fun MyOrganisationsScreen(
         }
         add(ClassicRow.Heading("h-you", stringResource(R.string.orgs_you)))
         onSettings?.let { add(ClassicRow.Item(SETTINGS_ROW, stringResource(R.string.settings_heading), stringResource(R.string.me_settings_detail), open,
-            R.drawable.ic_set_settings, SettingColour.SETTINGS, it)) }
+            R.drawable.ic_set_settings, SettingColour.SETTINGS, onClick = it)) }
         add(ClassicRow.Item(ACCOUNT, stringResource(R.string.account_heading), stringResource(R.string.account_detail), open,
-            R.drawable.ic_nav_me, SettingColour.PERSON, onMenu))
+            R.drawable.ic_nav_me, SettingColour.PERSON, onClick = onMenu))
     }
     ClassicPage(top = { PageHeading(stringResource(R.string.orgs_heading)) }, rows = rows,
         focusId = if (focusMenu) ACCOUNT else returnTo)
@@ -182,7 +182,7 @@ fun OrganisationHomeScreen(
         }
         val about = listOfNotNull(myPosition, groupsSaid).joinToString(" · ")
             .ifBlank { roleText(membership.owner) }
-        if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, SettingColour.PERSON, onProfile))
+        if (onProfile != null) add(ClassicRow.Item("signed-in", name, about, open, R.drawable.ic_nav_me, SettingColour.PERSON, onClick = onProfile))
         else add(ClassicRow.Line("signed-in", "$name. $about"))
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.

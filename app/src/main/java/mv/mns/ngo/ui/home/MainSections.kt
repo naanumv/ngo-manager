@@ -195,7 +195,7 @@ fun ToolsPage(tools: List<HomeTool>, orgName: String, onOrgProfile: (() -> Unit)
             val profileHere = group == R.string.tools_group_information && onOrgProfile != null
             if (inGroup.isEmpty() && !profileHere) return@forEach
             add(ClassicRow.Heading("h-$group", stringResource(group)))
-            inGroup.forEach { t -> add(ClassicRow.Item(t.id, stringResource(t.title), stringResource(t.detail), open, toolIcon(t.id), toolAccent(t.id), t.onOpen)) }
+            inGroup.forEach { t -> add(ClassicRow.Item(t.id, stringResource(t.title), stringResource(t.detail), open, toolIcon(t.id), toolAccent(t.id), onClick = t.onOpen)) }
             if (profileHere) add(ClassicRow.Item("org-profile", stringResource(R.string.org_profile_row, orgName),
                 stringResource(R.string.org_profile_detail), open, R.drawable.ic_set_organisation, onClick = onOrgProfile, accent = SettingColour.ORGANISATION))
         }
@@ -253,7 +253,7 @@ fun MePage(person: SignedInPerson, membership: Membership, actions: MeActions, f
     val context = androidx.compose.ui.platform.LocalContext.current
     var accessShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val open = stringResource(R.string.org_open)
-    fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
+    fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick = onClick)
     val name = person.name?.takeIf { it.isNotBlank() } ?: person.email
     val rows = buildList {
         add(ClassicRow.Heading("h-mine", stringResource(R.string.me_yours)))
@@ -344,7 +344,7 @@ object OrgSettingsRow {
 @Composable
 fun OrgSettingsPage(orgName: String, actions: OrgSettingsActions, onBack: () -> Unit, focusId: String? = null) {
     val open = stringResource(R.string.org_open)
-    fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick)
+    fun item(id: String, title: String, detail: String?, icon: Int, accent: Int, onClick: () -> Unit) = ClassicRow.Item(id, title, detail, open, icon, accent, onClick = onClick)
     val rows = buildList {
         add(ClassicRow.Action(mv.mns.ngo.ui.BACK, stringResource(R.string.back_to_me), onClick = onBack))
         if (actions.onProfile != null || actions.onFeatures != null || actions.onLook != null || actions.onHome != null) {

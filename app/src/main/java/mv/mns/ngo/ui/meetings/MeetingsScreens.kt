@@ -1988,7 +1988,7 @@ internal fun DecisionPage(
 internal fun jointRow(j: mv.mns.ngo.data.JointMeeting, openLabel: String, onOpen: () -> Unit): ClassicRow.Item =
     ClassicRow.Item("j-${j.id}", j.title.ifBlank { stringResource(R.string.meeting_heading, j.fromName) },
         sentences(listOf(Dates.shown(j.date), stringResource(R.string.meeting_joint_kept_by, j.fromName))), openLabel,
-        R.drawable.ic_tool_groups, STATE_PLANNED, onOpen)
+        R.drawable.ic_tool_groups, STATE_PLANNED, onClick = onOpen)
 
 /**
  * Meeting to activity: once (one link), for every official meeting held, wherever the meeting is read. Offered unless

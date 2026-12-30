@@ -91,6 +91,14 @@ sealed interface ClassicRow {
         val icon: Int = 0,
         /** The picture's own colour (as Home's tiles), 0 for the theme's: meaningful colours for tools and settings. */
         val accent: Int = 0,
+        /**
+         * For a person or a chat, as messaging apps show them: their initials in a coloured circle in place of [icon],
+         * a count of new ones at the end ([count], 0 none) and a short time at the top ([time]); pictures only, as the
+         * line and detail already say them (reviewer, 2026-12-28: unread and time at a glance).
+         */
+        val initials: String? = null,
+        val count: Int = 0,
+        val time: String? = null,
         val onClick: (() -> Unit)? = null
     ) : ClassicRow
 
@@ -602,7 +610,7 @@ private class RowsAdapter : BaseAdapter() {
     /** What a row shows and how it behaves, without its actions (which are new on every redraw). */
     private fun shown(row: ClassicRow): Any = when (row) {
         is ClassicRow.Heading, is ClassicRow.Line -> row
-        is ClassicRow.Item -> listOf(row.line, row.detail, row.clickLabel, row.icon, row.onClick != null)
+        is ClassicRow.Item -> listOf(row.line, row.detail, row.clickLabel, row.icon, row.onClick != null, row.initials, row.count, row.time)
         is ClassicRow.Action -> listOf(row.text, row.style, row.enabled, row.dropDown)
         is ClassicRow.Toggle -> listOf(row.text, row.detail, row.checked, row.enabled)
         is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
@@ -698,8 +706,16 @@ private class RowsAdapter : BaseAdapter() {
             }
             is ClassicRow.Item -> (convertView as? TextView ?: textView(context)).apply {
                 same(this, look, SpannableStringBuilder(row.line).apply {
-                    // The entry's name a little stronger than its detail.
+                    // The entry's name a little stronger than its detail; bold while something in it is new.
                     setSpan(android.text.style.TypefaceSpan("sans-serif-medium"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (row.count > 0) setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    row.time?.takeIf { it.isNotBlank() }?.let { t ->
+                        append("  ·  ")
+                        val start = length
+                        append(t)
+                        setSpan(RelativeSizeSpan(0.8f), start - 5, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(ForegroundColorSpan(if (row.count > 0) look.primary else look.dim), start - 5, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                     if (!row.detail.isNullOrBlank()) {
                         append("\n")
                         val start = length
@@ -714,14 +730,14 @@ private class RowsAdapter : BaseAdapter() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 minHeight = dp(this, 56)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                val picture = if (row.icon != 0) iconBadge(this, row.icon, look, row.accent) else null
+                val picture = row.initials?.let { initialsBadge(this, it, look) } ?: if (row.icon != 0) iconBadge(this, row.icon, look, row.accent) else null
                 if (row.onClick != null) {
                     val id = row.id
                     setOnClickListener { current<ClassicRow.Item>(id)?.onClick?.invoke() }
                     ViewCompat.replaceAccessibilityAction(this, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                         row.clickLabel, null)
                     // An arrow for those who see that it opens (a picture only; screen readers say the click label).
-                    val arrow = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_row_open)!!.mutate().apply {
+                    val arrow = if (row.count > 0) countBadge(this, row.count, look) else androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_row_open)!!.mutate().apply {
                         setTint(look.dim)
                         setBounds(0, 0, intrinsicWidth, intrinsicHeight)
                     }
@@ -1322,6 +1338,60 @@ private class RowsAdapter : BaseAdapter() {
             setLayerInset(1, inset, inset, inset, inset)
             setBounds(0, 0, size, size)
         }
+    }
+
+    /**
+     * A person's initials in a circle of a colour of their own (the same name, the same colour every time), as messaging
+     * apps show people without a photo.
+     */
+    private fun initialsBadge(view: TextView, initials: String, look: Look): android.graphics.drawable.Drawable {
+        val size = (dp(view, 44) * look.scale.coerceIn(1f, 1.5f)).toInt()
+        val hue = (initials.hashCode().mod(360)).toFloat()
+        val dark = android.graphics.Color.luminance(look.card) < 0.5f
+        val fill = when {
+            look.strong -> look.card
+            dark -> android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.45f, 0.45f))
+            else -> android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.22f, 0.96f))
+        }
+        val ink = when {
+            look.strong -> look.text
+            dark -> android.graphics.Color.WHITE
+            else -> android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.85f, 0.42f))
+        }
+        return TextCircle(initials.take(2).uppercase(), fill, ink, if (look.strong) look.text else 0, dp(view, 2).toFloat(), size * 0.36f, size)
+    }
+
+    /** How many are new, in a small pill of the main colour at the row's end. */
+    private fun countBadge(view: TextView, count: Int, look: Look): android.graphics.drawable.Drawable {
+        val text = if (count > 99) "99+" else count.toString()
+        val height = (dp(view, 24) * look.scale.coerceIn(1f, 1.5f)).toInt()
+        val width = maxOf(height, (height * (0.45f + 0.32f * text.length)).toInt())
+        return TextCircle(text, look.primary, look.onPrimary, 0, 0f, height * 0.58f, height, width)
+    }
+
+    /** Text centred in a round shape: initials and counts drawn as pictures (screen readers read the row's words). */
+    private class TextCircle(private val text: String, fill: Int, ink: Int, edge: Int, edgeWidth: Float, textSize: Float,
+                             private val h: Int, private val w: Int = h) : android.graphics.drawable.Drawable() {
+        private val back = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill }
+        private val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = edge; style = android.graphics.Paint.Style.STROKE; strokeWidth = edgeWidth }
+        private val pen = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = ink; this.textSize = textSize; textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        private val hasEdge = edge != 0 && edgeWidth > 0
+        init { setBounds(0, 0, w, h) }
+        override fun draw(canvas: android.graphics.Canvas) {
+            val r = android.graphics.RectF(bounds)
+            canvas.drawRoundRect(r, r.height() / 2, r.height() / 2, back)
+            if (hasEdge) canvas.drawRoundRect(r.apply { inset(line.strokeWidth / 2, line.strokeWidth / 2) }, r.height() / 2, r.height() / 2, line)
+            canvas.drawText(text, bounds.exactCenterX(), bounds.exactCenterY() - (pen.descent() + pen.ascent()) / 2, pen)
+        }
+        override fun getIntrinsicWidth() = w
+        override fun getIntrinsicHeight() = h
+        override fun setAlpha(alpha: Int) { back.alpha = alpha; pen.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java", ReplaceWith("PixelFormat.TRANSLUCENT", "android.graphics.PixelFormat"))
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     /**

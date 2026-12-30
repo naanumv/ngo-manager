@@ -103,13 +103,22 @@ internal fun MessagesListPage(entries: List<ChatEntry>?, me: String, canStart: B
         when {
             entries == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             entries.isEmpty() -> add(ClassicRow.Line("none", stringResource(if (canStart) R.string.messages_none_write else R.string.messages_none), tone = ClassicRow.EMPTY))
+            // A person by their initials, a committee by its sign; how many are new and when at a glance (reviewer,
+            // 2026-12-28 and 30). The words said stay the detail's, which already holds them.
             else -> entries.forEach { e -> add(ClassicRow.Item(e.id, e.name, entrySaid(e, me), open,
-                if (e.group) R.drawable.ic_tool_groups else R.drawable.ic_tool_messages, if (e.newCount > 0) MESSAGES_COLOUR else 0) { onOpen(e) }) }
+                if (e.group) R.drawable.ic_tool_groups else R.drawable.ic_tool_messages, if (e.newCount > 0) MESSAGES_COLOUR else 0,
+                initials = if (e.group) null else initialsOf(e.name), count = e.newCount, time = e.lastAt?.let { whenSaid(it) }) { onOpen(e) }) }
         }
         if (managesOrg) add(ClassicRow.Action(SETTINGS_ROW, stringResource(R.string.messages_settings), ClassicRow.QUIET, onClick = onSettings))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), ClassicRow.QUIET, onClick = onBack))
     }, focusId = returnTo)
 }
+
+/** "Aminath Ali" → "AA"; one name → its first letter; Thaana names as written (their first letters). */
+internal fun initialsOf(name: String): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { w ->
+        when (w.size) { 0 -> "?"; 1 -> w[0].take(1); else -> w.first().take(1) + w.last().take(1) }
+    }
 
 /** "Last seen 9:25. 1 new message. Hello, how are you? Received 9:25", or one's own: "You: Thanks. Sent 9:30, seen". */
 @Composable
@@ -160,7 +169,7 @@ internal fun NewChatPage(groups: List<Pair<String, String>>, people: List<Pair<S
         }
         if (people.isNotEmpty()) {
             add(ClassicRow.Heading("h-people", stringResource(R.string.messages_new_chat_people)))
-            people.forEach { p -> add(ClassicRow.Item("p-${p.first}", p.second, null, stringResource(R.string.messages_write_to), R.drawable.ic_nav_me) { onPerson(p) }) }
+            people.forEach { p -> add(ClassicRow.Item("p-${p.first}", p.second, null, stringResource(R.string.messages_write_to), R.drawable.ic_nav_me, initials = initialsOf(p.second)) { onPerson(p) }) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.messages_back), ClassicRow.QUIET, onClick = onBack))
     })

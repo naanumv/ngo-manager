@@ -739,7 +739,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val openWord = stringResource(R.string.org_open)
     // One part of the class, opened: in the classes' colour, or the tasks' when something waits there.
     fun go(id: String, icon: Int, text: String, waiting: Boolean = false, onClick: () -> Unit) =
-        ClassicRow.Item(id, text, null, openWord, icon, mv.mns.ngo.ui.home.toolAccent(if (waiting) "tasks" else "classes"), onClick)
+        ClassicRow.Item(id, text, null, openWord, icon, mv.mns.ngo.ui.home.toolAccent(if (waiting) "tasks" else "classes"), onClick = onClick)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Line("about", listOfNotNull(
