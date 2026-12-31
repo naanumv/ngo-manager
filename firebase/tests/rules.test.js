@@ -1495,6 +1495,10 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/appVersions/${treasurer.email}`)));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["access.view"] }));
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/appVersions/${treasurer.email}`)));
+    // The whole list, for each row of People with access (owner, 2026-12-31); never for those who do not see it.
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/appVersions`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: [] }));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/appVersions`)));
   });
 
   it("a joint meeting's minutes are approved by the committee that kept it, as its own rule says; the others are not asked (owner, 2026-12-27)", async () => {

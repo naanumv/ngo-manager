@@ -181,7 +181,16 @@ fun AccessArea(
     when (val shown = place) {
         Place.List -> {
             BackHandler(onBack = onBack)
+            // Each person's version on their row, for all who see the list (owner, 2026-12-31: view-only rows do not open).
+            val seesAllVersions = membership.can(mv.mns.ngo.data.Permission.ViewAccess.id) || membership.can(mv.mns.ngo.data.Permission.ManageAccess.id)
+            var versions by remember { mutableStateOf<Map<String, mv.mns.ngo.data.InstalledVersion>>(emptyMap()) }
+            LaunchedEffect(seesAllVersions) {
+                if (seesAllVersions) mv.mns.ngo.data.InstalledVersionsSource().watchAll(membership.orgId).collect { a -> a.getOrNull()?.let { versions = it } }
+            }
+            val newestBuild = mv.mns.ngo.AppUpdates.lastKnown(androidx.compose.ui.platform.LocalContext.current)?.versionCode
             AccessListScreen(
+                versionOf = { email -> versions[email.lowercase()] },
+                newestBuild = newestBuild,
                 orgName = membership.name.orEmpty(),
                 myEmail = actor.email,
                 state = state,

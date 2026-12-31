@@ -69,6 +69,20 @@ class AccessScreensTest {
         }
     }
 
+    /** Those who only see the list cannot open a person, so each row says their app version (owner, 2026-12-31). */
+    @org.junit.Test
+    fun eachRowSaysTheVersionForThoseWhoOnlySeeTheList() {
+        compose.setContent {
+            NgoTheme {
+                AccessListScreen("BVISM", me.email, AccessList.Loaded(listOf(me, treasurer)), null, null,
+                    onAdd = null, onOpen = {}, onReload = {}, onBack = {},
+                    versionOf = { if (it == treasurer.email) mv.mns.ngo.data.InstalledVersion("0.1.304", 304, "2026-12-31") else null }, newestBuild = 305)
+            }
+        }
+        val rows = compose.classicRows()
+        org.junit.Assert.assertTrue(rows.toString(), rows.any { it.contains("App version 0.1.304, not the newest") })
+    }
+
     private fun showEdit(existing: AccessEntry?, iAmOwner: Boolean = true) {
         compose.setContent {
             NgoTheme {

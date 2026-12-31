@@ -28,4 +28,12 @@ class InstalledVersionsSource(private val db: FirebaseFirestore = FirebaseFirest
     fun watch(orgId: String, email: String): Flow<Result<InstalledVersion?>> = doc(orgId, email).watch { d ->
         if (!d.exists()) null else InstalledVersion(d.getString("version").orEmpty(), d.getLong("build") ?: 0L, d.getString("seenOn").orEmpty())
     }
+
+    /**
+     * Everyone's, by email, for the list of people with access (owner, 2026-12-31: those who only see the list cannot
+     * open a person, so each row says it). Read only by those who see People with access, as the rules allow.
+     */
+    fun watchAll(orgId: String): Flow<Result<Map<String, InstalledVersion>>> = db.collection("organizations/$orgId/appVersions").watch { s ->
+        s.documents.associate { d -> d.id to InstalledVersion(d.getString("version").orEmpty(), d.getLong("build") ?: 0L, d.getString("seenOn").orEmpty()) }
+    }
 }

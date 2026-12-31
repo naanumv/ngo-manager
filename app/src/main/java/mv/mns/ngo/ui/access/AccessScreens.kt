@@ -90,7 +90,10 @@ fun AccessListScreen(
     now: Long = System.currentTimeMillis(),
     /** Who teaches, and who learns, in a class still running (by email): their own sections. Empty when not known. */
     teachers: Set<String> = emptySet(),
-    students: Set<String> = emptySet()
+    students: Set<String> = emptySet(),
+    /** Each person's installed version, for those who see them (null: not known, or not theirs to see). */
+    versionOf: (String) -> mv.mns.ngo.data.InstalledVersion? = { null },
+    newestBuild: Long? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // How many of each section are shown (owner, 2026-12-07: a long list shows a few, then more on asking).
@@ -128,6 +131,10 @@ fun AccessListScreen(
             // permissions; each one, and where it comes from, on their page. A row that does not open keeps them all.
             add(if (opens && entry.active && !entry.owner && entry.permissions.isNotEmpty())
                 pluralStringResource(R.plurals.access_effective_total, entry.permissions.size, entry.permissions.size) else accessSummary(entry))
+            versionOf(entry.email)?.let { v ->
+                add(stringResource(when (newestBuild?.let { v.build >= it }) { true -> R.string.access_version_newest; false -> R.string.access_version_old
+                    null -> R.string.access_version }, v.name, Dates.shown(v.seenOn)).trimEnd('.'))
+            }
         }.joinToString(". ")
         return ClassicRow.Item(entry.email, name ?: entry.email, detail, changeLabel, onClick = open)
     }
