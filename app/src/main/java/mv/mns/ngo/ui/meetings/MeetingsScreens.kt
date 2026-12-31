@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.meetings
 
+import mv.mns.ngo.ui.forWords
+import mv.mns.ngo.ui.inOwnDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,7 +86,7 @@ sealed interface MeetingsList {
 
 @Composable
 internal fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 @Composable
@@ -1743,7 +1745,7 @@ internal fun MeetingPage(
                         ) {
                             // The words' own numbering kept, not doubled; a long one in ordinary weight (reviewer, 2026-12-27).
                             Text(Meeting.agendaLine(index, n.title), style = if (n.title.length <= 80) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge)
-                            if (n.notes.isNotBlank()) Text(n.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (n.notes.isNotBlank()) Text(n.notes, style = MaterialTheme.typography.bodyLarge.inOwnDirection(), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     } }

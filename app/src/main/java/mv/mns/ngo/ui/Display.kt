@@ -73,3 +73,44 @@ object Display {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("highContrast", on).apply()
     }
 }
+
+/**
+ * Words people wrote (a message, a reply), in their own direction (reviewer, build 304): each paragraph by its first
+ * letter, as messaging apps do, so "Did the canes arrive?" keeps its question mark at the end in the Dhivehi screens
+ * too; a paragraph with no letters at all follows the screen. Only for people's own words: the app's texts follow the
+ * screen's language, as a Dhivehi sentence may begin with an English name. Android's own text views (lists, text boxes)
+ * already work this way; this is for Compose's text, whose paragraphs otherwise all take the screen's direction.
+ */
+fun androidx.compose.ui.text.TextStyle.inOwnDirection(): androidx.compose.ui.text.TextStyle =
+    copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)
+
+/**
+ * Whether [text] reads the other way from the screen: words wholly in the other direction's letters (an English title
+ * on a Dhivehi screen, a Dhivehi name on an English one) read in their own direction; anything holding letters of the
+ * screen's own direction (every app text, as each language's texts are written in it) follows the screen. Null: as
+ * the screen. Kept apart from Compose so it is tested on its own.
+ */
+fun otherDirection(text: String, rtlScreen: Boolean): Boolean? {
+    var rtl = false
+    var ltr = false
+    for (c in text) when (Character.getDirectionality(c)) {
+        Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> rtl = true
+        Character.DIRECTIONALITY_LEFT_TO_RIGHT -> ltr = true
+    }
+    return when {
+        rtlScreen && ltr && !rtl -> false
+        !rtlScreen && rtl && !ltr -> true
+        else -> null
+    }
+}
+
+/** A heading or title that may be people's own words ([otherDirection]): shown in their direction when it is the other. */
+@androidx.compose.runtime.Composable
+fun androidx.compose.ui.text.TextStyle.forWords(text: String): androidx.compose.ui.text.TextStyle {
+    val rtlScreen = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    return when (otherDirection(text, rtlScreen)) {
+        true -> copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl)
+        false -> copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
+        null -> this
+    }
+}

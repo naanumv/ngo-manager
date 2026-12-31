@@ -545,7 +545,7 @@ private fun SearchOneChoice(title: String, options: List<Pair<String, CharSequen
     androidx.compose.ui.window.Dialog(onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Page(top = {
-            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+            Text(title, style = MaterialTheme.typography.headlineMedium.forWords(title), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
             TextInput(query, { query = it }, stringResource(R.string.choice_search), kind = InputKind.Words)
         }) {
             val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
@@ -596,7 +596,7 @@ private fun SearchMultiChoice(title: String, options: List<Pair<String, String>>
     androidx.compose.ui.window.Dialog(onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Page(top = {
-            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+            Text(title, style = MaterialTheme.typography.headlineMedium.forWords(title), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
             androidx.compose.material3.Button(onClick = { onDone(ticked.toSet()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(pluralStringResource(R.plurals.choice_done_count, ticked.size, ticked.size))
             }

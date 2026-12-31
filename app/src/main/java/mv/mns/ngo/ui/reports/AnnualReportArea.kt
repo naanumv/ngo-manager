@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.reports
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -547,7 +548,7 @@ internal fun SectionReadPage(title: String, words: String, onPrevious: (() -> Un
 
 @Composable
 internal fun ReportHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /**

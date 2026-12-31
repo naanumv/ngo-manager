@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.policies
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -146,7 +147,7 @@ internal fun PolicyCommentsPage(p: Policy, groups: List<Group>, comments: List<P
 
 @Composable
 private fun CommentsHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /** Writing a comment, an answer or a change: the words, and (a new comment) what it is about. */

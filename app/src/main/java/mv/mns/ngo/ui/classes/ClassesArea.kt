@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.classes
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ import mv.mns.ngo.ui.spoken
 
 @Composable
 internal fun ClassHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /**

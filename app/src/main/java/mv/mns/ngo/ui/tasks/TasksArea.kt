@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.tasks
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -333,7 +334,7 @@ internal fun peopleIn(where: String, groups: List<Group>, holders: List<OfficeHo
 
 @Composable
 internal fun TasksHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /** "Due 10 Jan 2027", "Due 10 Jan 2027, late", or nothing without a date. */

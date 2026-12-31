@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.inventory
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -248,7 +249,7 @@ internal fun countSaid(thing: Thing, n: Int): String =
 
 @Composable
 internal fun InventoryHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 @Composable

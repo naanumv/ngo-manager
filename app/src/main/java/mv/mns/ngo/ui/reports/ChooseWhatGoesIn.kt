@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.reports
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -303,7 +304,7 @@ private fun categorySentencesHere(items: List<SortItem>, c: SectionChoices, cat:
 
 @Composable
 private fun ChoiceHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /** An item's short name: the series, else its title, else its kind; with its first date. */

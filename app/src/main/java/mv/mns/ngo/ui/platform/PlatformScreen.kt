@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.platform
 
+import mv.mns.ngo.ui.forWords
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,7 +87,7 @@ fun PlatformScreen(
     fun open(to: String) { returnTo = to; page = to }
     fun home() { page = HOME }
     val heading = @Composable { text: String ->
-        Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+        Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
     }
 
     val org = existing.firstOrNull { it.id == orgOpen }
@@ -287,7 +288,7 @@ private fun OrganisationPage(org: RegisteredOrganisation, busy: Boolean, notice:
         add(mv.mns.ngo.ui.ClassicRow.Action("back", stringResource(R.string.platform_back_orgs), onClick = onBack))
     }
     mv.mns.ngo.ui.ClassicPage(top = {
-        Text(org.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+        Text(org.name, style = MaterialTheme.typography.headlineMedium.forWords(org.name), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
     }, rows = rows)
 }
 

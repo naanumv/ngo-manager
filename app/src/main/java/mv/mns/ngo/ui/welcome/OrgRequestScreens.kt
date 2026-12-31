@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.welcome
 
+import mv.mns.ngo.ui.forWords
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -222,5 +223,5 @@ internal fun OrgRequestAnswer(request: OrgRequest, onSendAgain: () -> Unit, onSi
 
 @Composable
 private fun PageTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }

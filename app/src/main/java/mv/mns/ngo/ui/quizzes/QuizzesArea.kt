@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.quizzes
 
+import mv.mns.ngo.ui.forWords
+import mv.mns.ngo.ui.inOwnDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -255,7 +257,7 @@ private fun rememberDetailsAsked(membership: Membership, actor: Actor, ask: List
 
 @Composable
 private fun QuizHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 internal fun dayShown(d: Date): String = Dates.shown(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(d))
@@ -442,7 +444,7 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
             val isOpen = quiz.openFor(q, now)
             SectionTitle(stringResource(R.string.quiz_question_of, i + 1, total) + (if (quiz.schedule == Quiz.DAILY && opens != null) ". " + dayShown(opens) else ""))
             Section {
-                Text(q.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                Text(q.text, style = MaterialTheme.typography.titleMedium.inOwnDirection(), modifier = Modifier.padding(16.dp))
                 if (mine == null && isOpen) (quiz.windows[q.id]?.to ?: quiz.endsAt)?.let { timeLeft(it, now) }?.let {
                     StatusText(it, isError = false, Modifier.padding(horizontal = 16.dp))
                 }

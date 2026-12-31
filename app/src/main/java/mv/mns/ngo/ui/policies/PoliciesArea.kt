@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.policies
 
+import mv.mns.ngo.ui.forWords
 import mv.mns.ngo.ui.meetings.sentences
 
 import android.content.Context
@@ -74,7 +75,7 @@ import mv.mns.ngo.ui.spoken
 
 @Composable
 private fun PolicyHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /** What is being read: the version in force, the draft, or an earlier version. */

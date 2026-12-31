@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.messages
 
+import mv.mns.ngo.ui.forWords
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import mv.mns.ngo.ui.inOwnDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -227,7 +229,7 @@ internal fun ChatPage(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.messages_back), style = MaterialTheme.typography.titleMedium)
             }
-            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+            Text(title, style = MaterialTheme.typography.headlineMedium.forWords(title), modifier = Modifier.semantics { heading() })
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
@@ -367,15 +369,15 @@ private fun Bubble(m: ChatMessage, mine: Boolean, who: String, group: Boolean, s
                 .clearAndSetSemantics { contentDescription = said; onClick(optionsWord) { onOptions(); true } }
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            if (group && !mine) Text(who, style = MaterialTheme.typography.labelLarge, color = colours.primary, fontWeight = FontWeight.SemiBold)
+            if (group && !mine) Text(who, style = MaterialTheme.typography.labelLarge.inOwnDirection(), color = colours.primary, fontWeight = FontWeight.SemiBold)
             if (m.replyTo.isNotEmpty()) Row(Modifier.padding(vertical = 4.dp)) {
                 Box(Modifier.width(3.dp).heightIn(min = 36.dp).background(colours.primary))
                 Column(Modifier.padding(start = 8.dp)) {
-                    Text(m.replyName, style = MaterialTheme.typography.labelMedium, color = colours.primary)
-                    Text(m.replyText, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = colours.onSurfaceVariant)
+                    Text(m.replyName, style = MaterialTheme.typography.labelMedium.inOwnDirection(), color = colours.primary)
+                    Text(m.replyText, style = MaterialTheme.typography.bodySmall.inOwnDirection(), maxLines = 2, overflow = TextOverflow.Ellipsis, color = colours.onSurfaceVariant)
                 }
             }
-            Text(m.text, style = MaterialTheme.typography.bodyLarge, color = if (mine) colours.onPrimaryContainer else colours.onSurface)
+            Text(m.text, style = MaterialTheme.typography.bodyLarge.inOwnDirection(), color = if (mine) colours.onPrimaryContainer else colours.onSurface)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 // The clock time: the day is marked above the day's first message, as messaging apps show it.
                 Text(clockOf(m.at), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant)

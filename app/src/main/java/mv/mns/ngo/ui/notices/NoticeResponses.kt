@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.notices
 
+import mv.mns.ngo.ui.inOwnDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -346,7 +347,7 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
     }
     val shownRecord = r.fromRecord.mapNotNull { id -> memberForm.field(id) }.map { f -> f.shown to (myRecord?.get(f.id)?.let { shownValue(f, it) }.orEmpty()) }
     Page(top = { NoticeHeading(stringResource(if (mine == null) R.string.notice_respond_now else R.string.notice_respond_change)) }) {
-        Text(n.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(n.title, style = MaterialTheme.typography.titleMedium.inOwnDirection(), modifier = Modifier.padding(horizontal = 4.dp))
         if (record.isNotEmpty()) {
             SectionTitle(stringResource(R.string.notice_respond_your_details))
             Section {

@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.activities
 
+import mv.mns.ngo.ui.forWords
 import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
@@ -1079,7 +1080,7 @@ private fun ListPartRows(settings: ActivitySettings, busy: Boolean, onChange: (L
 
 @Composable
 internal fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /**

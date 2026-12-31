@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.forWords
 import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -175,7 +176,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                             .padding(horizontal = 16.dp, vertical = 16.dp)
                     ) {
                         if (shownForm.photos) Avatar(photo, person.name, 112.dp, modifier = Modifier.padding(bottom = 8.dp))
-                        Text(person.name, style = MaterialTheme.typography.titleLarge)
+                        Text(person.name, style = MaterialTheme.typography.titleLarge.forWords(person.name))
                         Text(stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former),
                             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

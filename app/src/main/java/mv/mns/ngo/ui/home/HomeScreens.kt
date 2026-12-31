@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.home
 
+import mv.mns.ngo.ui.forWords
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -263,7 +264,7 @@ fun OrganisationHomeScreen(
             // A long name with no short name: a smaller size, so it takes two lines at most at the usual text size
             // (reviewer, 2026-12-21: three lines was too much); it is never cut, so large text still shows it whole.
             androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                if (homeName.length > LONG_HOME_NAME) Text(homeName, style = MaterialTheme.typography.titleLarge,
+                if (homeName.length > LONG_HOME_NAME) Text(homeName, style = MaterialTheme.typography.titleLarge.forWords(homeName),
                     modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
                 else PageHeading(homeName)
             }

@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.notes
 
+import mv.mns.ngo.ui.forWords
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -69,7 +70,7 @@ import mv.mns.ngo.ui.spoken
 
 @Composable
 internal fun NotesHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /** Where notes are kept: the person's own ([MINE]) or a group's id. */

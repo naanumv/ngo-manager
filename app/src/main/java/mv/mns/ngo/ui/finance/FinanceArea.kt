@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.finance
 
+import mv.mns.ngo.ui.forWords
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
@@ -1131,7 +1132,7 @@ private fun newEntry(type: String, s: FinanceSettings, today: String, actor: Act
 
 @Composable
 internal fun FinanceHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /** "980,453.63 MVR"; several currencies: "980,453.63 MVR, 120.00 USD". */

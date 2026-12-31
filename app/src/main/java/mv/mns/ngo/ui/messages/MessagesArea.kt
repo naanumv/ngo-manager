@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.messages
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -242,7 +243,7 @@ private const val SETTINGS = "settings"
 
 @Composable
 internal fun MessagesHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 internal fun dayOf(at: Date?): String = at?.let { SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(it) }.orEmpty()

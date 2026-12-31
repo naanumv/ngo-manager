@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.fees
 
+import mv.mns.ngo.ui.forWords
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -453,7 +454,7 @@ internal fun FeeEditPage(before: Fee?, form: MemberForm?, today: String, busy: B
 
 @Composable
 internal fun FeesHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.headlineMedium.forWords(text), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
 /**
