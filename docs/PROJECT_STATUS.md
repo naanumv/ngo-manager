@@ -4170,4 +4170,4 @@ rules 286 passing.
   Fresh backup 31 Dec: 2,575 documents saved, restored and verified. docs/RELEASE_CANDIDATE.md is now the one
   consolidated evidence document for 305. Owner, 31 Dec: chats by member record after launch. Google refused the card
   for the Blaze upgrade (Google Payments' protective denial); notifications stay on Render; Cloudflare Workers' free
-  plan (100,000 requests a day, 10 ms CPU each, no card) to compare if wanted.
+  plan (100,000 requests a day, 10 ms CPU each; whether it needs a card is to be checked) to compare if wanted.
