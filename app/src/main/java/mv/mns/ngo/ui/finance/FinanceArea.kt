@@ -1291,6 +1291,11 @@ internal fun statusWords(e: FinanceEntry): String? = when (e.status) {
 private const val RECENT_ENTRIES = 3
 
 /** The balances and totals at the top of Finance. */
+/** A place to go from the finance page: its name, what it holds, its sign; opened by a tap ("Open"). */
+@Composable
+private fun place(id: String, name: Int, holds: Int, icon: Int, onClick: () -> Unit): ClassicRow =
+    ClassicRow.Item(id, stringResource(name), stringResource(holds), stringResource(R.string.org_open), icon = icon, onClick = onClick)
+
 @Composable
 internal fun FinanceHome(
     s: FinanceSettings,
@@ -1399,18 +1404,22 @@ internal fun FinanceHome(
                 recent.forEach { e -> add(entryRow("recent-${e.id}", e, s, openLabel) { onEntry(e.id) }) }
             }
             add(ClassicRow.Heading("h-entries", stringResource(R.string.finance_entries_reports)))
-            add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
-            add(ClassicRow.Action("year", stringResource(R.string.finance_year_open), onClick = onYear))
-            add(ClassicRow.Action("summaries", stringResource(R.string.finance_summaries_heading), onClick = onSummaries))
-            onBudgets?.let { add(ClassicRow.Action("budgets", stringResource(R.string.finance_budgets_and_reports), onClick = it)) }
-            onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
-            if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests_all)) { onRequests("") })
+            // Places to go are rows with a sign and what each holds, as on Home; buttons stay for doing something
+            // (reviewer, build 304: eight equal buttons were hard to scan).
+            add(place("entries", R.string.finance_all_entries, R.string.finance_go_entries, R.drawable.ic_money_transfer) { onEntries(EntryFilter()) })
+            add(place("year", R.string.finance_year_open, R.string.finance_go_year, R.drawable.ic_tool_reports, onYear))
+            add(place("summaries", R.string.finance_summaries_heading, R.string.finance_go_summaries, R.drawable.ic_tool_finance, onSummaries))
+            onBudgets?.let { add(place("budgets", R.string.finance_budgets_and_reports, R.string.finance_go_budgets, R.drawable.ic_part_schedule, it)) }
+            onAsk?.let { add(place("ask", R.string.finance_ask, R.string.finance_go_ask, R.drawable.ic_money_out, it)) }
+            if (requests != null) add(place("requests", R.string.finance_requests_all, R.string.finance_go_requests, R.drawable.ic_nav_inbox) { onRequests("") })
         }
         if (onContacts != null || onImport != null || onImports != null || canSetUp) add(ClassicRow.Heading("h-setting-up", stringResource(R.string.finance_setting_up)))
-        onContacts?.let { add(ClassicRow.Action("contacts", stringResource(R.string.finance_contacts), onClick = it)) }
-        onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
-        onImports?.let { add(ClassicRow.Action("imports", stringResource(R.string.finance_imports), onClick = it)) }
-        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
+        onContacts?.let { add(place("contacts", R.string.finance_contacts, R.string.finance_go_contacts, R.drawable.ic_tool_people, it)) }
+        onImport?.let { add(place("import", R.string.finance_import, R.string.finance_go_import, R.drawable.ic_action_import, it)) }
+        onImports?.let { add(place("imports", R.string.finance_imports, R.string.finance_go_imports, R.drawable.ic_tool_history, it)) }
+        // Setting up is the first thing to do while there are no accounts: then it stays the page's main button.
+        if (canSetUp) add(if (s.accounts.isEmpty()) ClassicRow.Action("setup", stringResource(R.string.finance_setup), ClassicRow.FILLED, onClick = onSetup)
+            else place("setup", R.string.finance_setup, R.string.finance_go_setup, R.drawable.ic_action_settings, onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_heading)) }, rows = rows, focusId = returnTo)

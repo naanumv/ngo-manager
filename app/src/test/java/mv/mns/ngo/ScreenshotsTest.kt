@@ -73,6 +73,10 @@ class ScreenshotsTest {
         "quiz-preview" to { mv.mns.ngo.ui.quizzes.AnswerPage(quiz, null, emptyMap(), now, listOf(Triple("id", "ID card number", ""),
             Triple("address", "Address", ""), Triple("phone", "Phone number", "")), false,
             mv.mns.ngo.ui.Notice(R.string.quiz_preview_said, isError = false), onSend = { _, _, _ -> }, onResults = {}, onBack = {}, preview = true) },
+        // Reviewer round of 31 Dec (build 304): finance's places as rows with signs, not eight equal buttons.
+        "finance-home" to { mv.mns.ngo.ui.finance.FinanceHome(mv.mns.ngo.data.FinanceSettings(listOf(mv.mns.ngo.data.FinanceAccount("main", "Main account"))),
+            emptyList(), canRecord = true, canSetUp = true, busy = false, notice = null, returnTo = null, onAccount = {}, onRecord = {}, onEntries = {},
+            onSetup = {}, onBack = {}, onBudgets = {}, requests = emptyList(), onAsk = {}, onImport = {}, onImports = {}, onContacts = {}) },
         "quizzes-by-stage" to { mv.mns.ngo.ui.quizzes.QuizListPage(listOf(quiz, quiz.copy(id = "s", title = "Ramazan quiz", opensAt = Date(now.time + 86_400_000))),
             listOf(quiz, quiz.copy(id = "s", title = "Ramazan quiz", opensAt = Date(now.time + 86_400_000)), quiz.copy(id = "d", title = "Eid quiz", status = Quiz.DRAFT),
                 quiz.copy(id = "c", title = "Braille day", status = Quiz.CLOSED)), runs = true, now = now, notice = null, returnTo = null,

@@ -3972,6 +3972,16 @@
     <string name="note_shared_from">Shared from %1$s.</string>
     <string name="note_changed_by">Changed by %1$s, %2$s.</string>
     <string name="note_paragraph_change">Change</string>
+    <string name="finance_go_entries">Every entry, to find, check or correct</string>
+    <string name="finance_go_year">Money in and out for a year, to read or save</string>
+    <string name="finance_go_summaries">Totals published for members</string>
+    <string name="finance_go_budgets">Each budget, what is left, and its event report</string>
+    <string name="finance_go_ask">For an activity or something the organisation needs</string>
+    <string name="finance_go_requests">Money asked for, and what was decided</string>
+    <string name="finance_go_contacts">People and places money is paid to or received from</string>
+    <string name="finance_go_import">Bring in entries from a spreadsheet</string>
+    <string name="finance_go_imports">Files brought in before, and undoing one brought in by mistake</string>
+    <string name="finance_go_setup">Accounts, approval and what each entry asks</string>
     <string name="paragraphs_tap_to_change">To change a paragraph, tap it.</string>
     <string name="note_paragraph_add_start">Add a paragraph at the start</string>
     <string name="note_shared_to">A copy is now in %1$s.</string>
