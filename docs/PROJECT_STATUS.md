@@ -4149,3 +4149,19 @@ rules 286 passing.
   versions for all who see People with access (rules); share a meeting or a class; 8 shorter permission descriptions.
   Translator round 60 in (one word to correct next round: "މަލީ" in perm_finance_request_description). 1,088 app
   tests, 291 rules tests.
+- After 304 (31 Dec, morning), for the next build, waiting for translator round 61 (34 texts, sent 31 Dec):
+  - Treasurer publishes finance summaries too (finance.record; rules and test); approvers and setters keep it.
+  - Past years' annual reports: "Bring in a past year's report" (data/PastReport.kt) keeps every word under the report's
+    own headings, as a finished published report; repeated page headers named; tried first on BVISM's real Word reports
+    2020-2024 (all words kept apart from letterheads; 2023 and 2024 all 12 sections; files not kept in the repo). This
+    year's "Bring in from Word" keeps unknown headings inside their section and matches differently spelled headings.
+    2025 has only a PDF: a Word file is needed first.
+  - Reviewer round on 304 (8.8): people's words in their own direction (messages, replies, quiz questions, meeting
+    notes, notice titles; headings wholly in the other script); tappable paragraphs read as a page (no bold, no arrows);
+    finance places as rows with signs and descriptions; each quiz listed once for those who run it; quiz preview tried
+    to the end with made-up details; rules: a minute taker who is no chair changes a meeting already out only through a
+    chair where notices need approval (positions looked up only when needed, for the rules' work limit).
+  - People with access: each row says the person's app version, for all who see the list.
+  - Open, asked of the owner 31 Dec: chats keyed by email (agreed design: address by member record; build after
+    launch?); quiz scoring stays on the phone (recommended: no server needed). History: accounts with no member
+    record keep their email (no other name is stored for them).
