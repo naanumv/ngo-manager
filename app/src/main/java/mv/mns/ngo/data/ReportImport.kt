@@ -5,12 +5,17 @@ import java.util.Locale
 /**
  * Bringing a report written in Word into the year's report (owner, 2026-12-29), section by section: a paragraph that
  * names one of the report's sections (as the format names it, numbered or not) begins that section, and the paragraphs
- * under it are its words. Headings that name no section are listed, with their words left out, so nothing is put in the
- * wrong place unseen; what comes before the first section (a cover, a title) is left out.
+ * under it are its words. A heading that names no section stays, with its words, in the section it is in (owner,
+ * 2026-12-31: nothing is left out; the real reports have headings inside sections, one for each meeting), and is listed
+ * so the person sees where it went; what comes before the first section (a cover, a title) is listed and left out.
  */
 object ReportImport {
-    /** What a file says: each section's words found (by section id), headings matching no section, sections not found. */
-    data class Read(val texts: Map<String, String>, val notMatched: List<String>, val notFound: List<String>)
+    /**
+     * What a file says: each section's words found (by section id), headings before any section (left out), headings
+     * matching no section kept in the section they are in (heading, section id), sections not found.
+     */
+    data class Read(val texts: Map<String, String>, val notMatched: List<String>, val notFound: List<String>,
+                    val keptInside: List<Pair<String, String>> = emptyList())
 
     /**
      * [paragraphs]: each paragraph's words and whether Word marks it a heading. [notWritten]: the words the app writes
@@ -23,13 +28,19 @@ object ReportImport {
         val byKey = sections.associateBy { key(it.title) }
         val texts = linkedMapOf<String, MutableList<Pair<String, Boolean>>>()
         val notMatched = mutableListOf<String>()
+        val keptInside = mutableListOf<Pair<String, String>>()
         var current: String? = null
         paragraphs.forEachIndexed { index, (text, heading) ->
             // A heading the app wrote may end with the section's state, "(not finished)": the section's name before it.
-            val section = (byKey[key(text)] ?: STATE_AFTER.find(text)?.let { byKey[key(it.groupValues[1])] })?.takeIf { text.length <= MOST_HEADING }
+            // Or, for a heading, a section it reads surely like, as the person may have spelled it differently
+            // ("ފައިސާގެ ތަފްސީލް" for "ފައިސާ ގެ ތަފްސީލް"), each section once (owner, 2026-12-31).
+            val section = (byKey[key(text)] ?: STATE_AFTER.find(text)?.let { byKey[key(it.groupValues[1])] }
+                ?: if (heading) sections.firstOrNull { it.id !in texts && PastReport.alike(text, it.title, surely = true) } else null)
+                ?.takeIf { text.length <= MOST_HEADING }
             when {
                 section != null -> { current = section.id; texts.getOrPut(section.id) { mutableListOf() } }
-                heading -> { current = null; notMatched += text }
+                heading && current == null -> notMatched += text
+                heading -> { keptInside += text to current!!; texts.getValue(current!!) += text to true }
                 key(text) in placeholders -> Unit
                 else -> current?.let { texts.getValue(it) += text to (index in smallHeadings) }
             }
@@ -44,7 +55,7 @@ object ReportImport {
                 all.append(text)
             }.toString()
         }
-        return Read(found, notMatched, sections.filter { it.id !in found }.map { it.id })
+        return Read(found, notMatched, sections.filter { it.id !in found }.map { it.id }, keptInside)
     }
 
     /** A heading as compared: its numbering ("4.", "4)", "٤-") and punctuation taken off, spaces made one, any case. */

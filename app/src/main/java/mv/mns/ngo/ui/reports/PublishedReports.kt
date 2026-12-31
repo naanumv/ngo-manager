@@ -63,7 +63,7 @@ internal fun stageWords(r: PublishedReport): String =
  * read what was published to them; those who make reports save and share it from the report itself.
  */
 @Composable
-private fun PublishedReportPage(orgId: String, r: PublishedReport, onBack: () -> Unit) {
+internal fun PublishedReportPage(orgId: String, r: PublishedReport, onBack: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(r.year, r.stage, r.publishedOn, r.version) { SeenPublished.mark(context, orgId, r) }
     var section by rememberSaveable(r.year) { mutableStateOf<Int?>(null) }

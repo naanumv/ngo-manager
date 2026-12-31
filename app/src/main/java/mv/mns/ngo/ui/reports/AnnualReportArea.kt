@@ -93,6 +93,10 @@ private sealed interface Place {
     data class Paste(val year: String?) : Place
     /** A report written in Word, brought in section by section. */
     data class ImportWord(val year: String) : Place
+    /** A past year's report written in Word, brought in as it was written and kept as that year's finished report. */
+    data object ImportPast : Place
+    /** A past year's report brought in, read as members read it. */
+    data class ReadPast(val year: String) : Place
     /** How the official report's pages look: colours, and words, pictures and drawings on the cover or every page. */
     data object Design : Place
 }
@@ -110,9 +114,11 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     val canEdit = membership.can(Permission.EditReports.id)
     // Years finished (approved by the authority): read by all who may, changed by no one until opened again.
     var finished by remember { mutableStateOf(mapOf<String, String>()) }
+    // Every published year, for the past years' reports brought in as they were written (owner, 2026-12-31).
+    var published by remember { mutableStateOf(emptyList<mv.mns.ngo.data.PublishedReport>()) }
     LaunchedEffect(orgId) {
         mv.mns.ngo.data.PublishedReportsSource().watchAll(orgId).collect { a ->
-            a.getOrNull()?.let { all -> finished = all.filter { it.finished }.associate { it.year to it.finishedOn } }
+            a.getOrNull()?.let { all -> published = all; finished = all.filter { it.finished }.associate { it.year to it.finishedOn } }
         }
     }
     fun edits(year: String) = canEdit && year !in finished
@@ -230,11 +236,29 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     when (val shown = place) {
         Place.Years -> {
             BackHandler(onBack = onBack)
-            YearsPage(list, canEdit, busy, notice, returnTo,
+            YearsPage(list, published.filter { p -> list.none { it.year == p.year } }, canEdit, busy, notice, returnTo,
                 onStart = { year -> run(R.string.reports_started, { source.start(orgId, year, orgFormat, actor) }) { returnTo = year; place = Place.Report(year) } },
                 onOpen = { year -> returnTo = year; go(Place.Report(year)) },
+                onOpenPast = { year -> returnTo = "past-$year"; go(Place.ReadPast(year)) },
+                onPast = if (canEdit) ({ returnTo = "past"; go(Place.ImportPast) }) else null,
                 onFormat = if (canEdit) ({ returnTo = "format"; go(Place.Format()) }) else null,
                 onBack = onBack)
+        }
+        Place.ImportPast -> {
+            if (!canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            BackHandler(enabled = !busy) { go(Place.Years) }
+            val taken = (list.map { it.year } + published.map { it.year }).toSet()
+            PastReportImportPage(orgFormat.sections.map { it.title }, taken, busy, notice, onKeep = { report ->
+                run(R.string.reports_past_saved, { mv.mns.ngo.data.PublishedReportsSource().publish(orgId, report.copy(publishedBy = myName), actor) }) {
+                    returnTo = "past-${report.year}"; place = Place.Years
+                }
+            }, onBack = { go(Place.Years) })
+        }
+        is Place.ReadPast -> {
+            val r = published.firstOrNull { it.year == shown.year }
+            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return@CompositionLocalProvider }
+            BackHandler { go(Place.Years) }
+            PublishedReportPage(orgId, r, onBack = { go(Place.Years) })
         }
         is Place.Report -> {
             val r = list.firstOrNull { it.year == shown.year }
@@ -568,8 +592,9 @@ internal fun reportKindName(kind: String): String = stringResource(when (kind) {
 
 /** Every year's report, newest first; those who make reports start this year's (or last year's). */
 @Composable
-private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean, notice: Notice?, returnTo: String?,
-                      onStart: (String) -> Unit, onOpen: (String) -> Unit, onFormat: (() -> Unit)?, onBack: () -> Unit) {
+private fun YearsPage(list: List<AnnualReport>, past: List<mv.mns.ngo.data.PublishedReport>, canEdit: Boolean, busy: Boolean, notice: Notice?,
+                      returnTo: String?, onStart: (String) -> Unit, onOpen: (String) -> Unit, onOpenPast: (String) -> Unit,
+                      onPast: (() -> Unit)?, onFormat: (() -> Unit)?, onBack: () -> Unit) {
     val thisYear = Conditions.today().take(4)
     val lastYear = (thisYear.toInt() - 1).toString()
     val open = stringResource(R.string.org_open)
@@ -581,17 +606,23 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
         add(ClassicRow.Line("intro", stringResource(R.string.reports_intro)))
         if (canEdit) {
             // A year's report is usually written early the next year: both are offered while not started.
-            listOf(thisYear, lastYear).filter { y -> list.none { it.year == y } }.forEach { y ->
+            listOf(thisYear, lastYear).filter { y -> list.none { it.year == y } && past.none { it.year == y } }.forEach { y ->
                 add(ClassicRow.Action("start-$y", stringResource(R.string.reports_start, y), if (y == thisYear) ClassicRow.FILLED else ClassicRow.OUTLINED,
                     enabled = !busy) { onStart(y) })
             }
             onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_format), onClick = it)) }
+            onPast?.let { add(ClassicRow.Action("past", stringResource(R.string.reports_past_bring), ClassicRow.OUTLINED, enabled = !busy, onClick = it)) }
         }
-        if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.reports_none), tone = ClassicRow.EMPTY))
-        else {
+        if (list.isEmpty() && past.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.reports_none), tone = ClassicRow.EMPTY))
+        else if (list.isNotEmpty()) {
             add(ClassicRow.Heading("h-years", stringResource(R.string.reports_years)))
             list.forEach { r -> add(ClassicRow.Item(r.year, stringResource(R.string.reports_year_title, r.year),
                 stringResource(R.string.reports_progress, r.doneCount, r.sections.size), open) { onOpen(r.year) }) }
+        }
+        // Years written before the app (or published without a report here): read as members read them.
+        if (past.isNotEmpty()) {
+            add(ClassicRow.Heading("h-past", stringResource(R.string.reports_past_list)))
+            past.forEach { r -> add(ClassicRow.Item("past-${r.year}", r.title, r.marker.ifBlank { stageWords(r) }, open) { onOpenPast(r.year) }) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
     }

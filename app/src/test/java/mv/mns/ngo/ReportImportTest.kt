@@ -21,12 +21,13 @@ class ReportImportTest {
             "Annual report 2025" to true,            // the cover: before any section, left out
             "1. About the association" to true,
             "Founded in 2006." to false, "Based in Addu City." to false,
-            "Our thanks" to true,                     // names no section: listed, its words left out
+            "Our thanks" to true,                     // names no section: kept, with its words, in the section it is in
             "To every volunteer." to false,
             "3- ޖަމުޢިއްޔާގެ ޢާންމު ޖަލްސާތައް" to false, // not styled as a heading, but names a section
             "13 ފެބްރުއަރީ 2025" to false), sections)
-        assertEquals(mapOf("a" to "Founded in 2006.\n\nBased in Addu City.", "c" to "13 ފެބްރުއަރީ 2025"), read.texts)
-        assertEquals(listOf("Annual report 2025", "Our thanks"), read.notMatched)
+        assertEquals(mapOf("a" to "Founded in 2006.\n\nBased in Addu City.\n\nOur thanks\n\nTo every volunteer.", "c" to "13 ފެބްރުއަރީ 2025"), read.texts)
+        assertEquals(listOf("Annual report 2025"), read.notMatched)
+        assertEquals(listOf("Our thanks" to "a"), read.keptInside)
         assertEquals(listOf("b"), read.notFound)
     }
 

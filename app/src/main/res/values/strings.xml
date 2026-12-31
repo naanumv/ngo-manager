@@ -2725,12 +2725,34 @@
         <item quantity="one">Words found for %1$d of %2$d sections</item>
         <item quantity="other">Words found for %1$d of %2$d sections</item>
     </plurals>
+    <string name="reports_past_bring">Bring in a past year\'s report</string>
+    <string name="reports_past_heading">A past year\'s report</string>
+    <string name="reports_past_how">Choose the report as a Word file. Every word comes in under the report\'s own headings, as it was written, and it is kept as that year\'s finished report for members to read. You will see it before anything is saved.</string>
+    <string name="reports_past_year">The year: %1$s</string>
+    <string name="reports_past_earlier">Earlier year</string>
+    <string name="reports_past_later">Later year</string>
+    <string name="reports_past_taken">The app already has a report for %1$s. Choose another year.</string>
+    <string name="reports_past_too_many">This report has more than 40 sections, more than the app keeps. In Word, make the smaller headings ordinary text, then try again.</string>
+    <string name="reports_past_keep">Keep it as the report for %1$s</string>
+    <string name="reports_past_saved">Kept. Those who read published reports can read it now.</string>
+    <string name="reports_past_marker">Brought in from Word on %1$s, as it was written.</string>
+    <string name="reports_past_list">Past years</string>
+    <plurals name="reports_past_sections">
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
+    </plurals>
+    <plurals name="reports_past_repeated">
+        <item quantity="one">Repeated on a later page, so taken out once: %1$s</item>
+        <item quantity="other">Repeated on later pages, so taken out %2$d times: %1$s</item>
+    </plurals>
     <plurals name="reports_import_words">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
     </plurals>
     <string name="reports_import_replaces">Replaces the words written there now</string>
-    <string name="reports_import_unmatched">Headings that name no section, left out</string>
+    <string name="reports_import_unmatched">Before the first section, left out</string>
+    <string name="reports_import_kept_heading">Headings kept inside a section</string>
+    <string name="reports_import_kept_inside">%1$s, kept in %2$s</string>
     <string name="reports_import_not_found">Sections not found in the file</string>
     <plurals name="reports_import_put">
         <item quantity="one">Put in the words of %1$d section</item>

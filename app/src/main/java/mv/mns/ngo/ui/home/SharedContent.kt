@@ -86,7 +86,12 @@ object SharedContent {
      * A Word file's paragraphs (a table as one, see below), each with whether it is a heading (a Heading or Title style, or an outline level as Word's
      * navigation pane shows), for bringing in a report section by section; null when it is not a Word file.
      */
-    fun docxParagraphs(bytes: ByteArray, smallHeadings: MutableSet<Int>? = null): List<Pair<String, Boolean>>? {
+    fun docxParagraphs(bytes: ByteArray, smallHeadings: MutableSet<Int>? = null,
+                       /**
+                        * Paragraphs written all in bold (their places in the list): older reports often make a section's
+                        * title bold instead of giving it a heading style (owner's reports for 2022 to 2024).
+                        */
+                       boldParagraphs: MutableSet<Int>? = null): List<Pair<String, Boolean>>? {
         val xml = ZipInputStream(bytes.inputStream()).use { zip ->
             generateSequence { zip.nextEntry }.firstOrNull { it.name == "word/document.xml" } ?: return null
             zip.readBytes().toString(Charsets.UTF_8)
@@ -107,9 +112,19 @@ object SharedContent {
                 // A list item keeps its mark, so it is a list again.
                 m.value.contains("<w:numPr>") && !heading.containsMatchIn(m.value) -> "• " + xmlText(m.value).trim() to false
                 else -> xmlText(m.value).trim() to heading.containsMatchIn(m.value)
-            } to (!m.value.startsWith("<w:tbl>") && small.containsMatchIn(m.value))
-        }.filter { it.first.first.isNotEmpty() && it.first.first != "• " }.toList()
-            .also { list -> smallHeadings?.addAll(list.indices.filter { list[it].second }) }.map { it.first }
+            } to (!m.value.startsWith("<w:tbl>") && small.containsMatchIn(m.value)) to (!m.value.startsWith("<w:tbl>") && allBold(m.value))
+        }.filter { it.first.first.first.isNotEmpty() && it.first.first.first != "• " }.toList()
+            .also { list ->
+                smallHeadings?.addAll(list.indices.filter { list[it].first.second })
+                boldParagraphs?.addAll(list.indices.filter { list[it].second })
+            }.map { it.first.first }
+    }
+
+    /** Whether every run of a paragraph that has words is bold. */
+    private fun allBold(paragraph: String): Boolean {
+        val runs = Regex("""<w:r[ >].*?</w:r>""", RegexOption.DOT_MATCHES_ALL).findAll(paragraph).map { it.value }
+            .filter { it.contains("<w:t") && xmlText(it).isNotBlank() }.toList()
+        return runs.isNotEmpty() && runs.all { Regex("""<w:bC?s?/>|<w:bC?s? w:val="(1|true|on)"/>""").containsMatchIn(it) }
     }
 
     /** The words of a Word document's XML: paragraphs and line breaks as new lines, everything else taken out. */
