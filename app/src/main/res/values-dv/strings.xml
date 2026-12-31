@@ -245,7 +245,7 @@
     <string name="perm_finance_setup_title">ފައިސާގެ ހިސާބު ސެޓަޕުކުރުން</string>
     <string name="perm_finance_setup_description">އެކައުންޓްތަކާއި، އާމްދަނީގެ އަދި ޚަރަދުގެ ބާވަތްތަކާއި، ފާސްކުރުން ބޭނުންވާ ހާލަތްތައް ކަނޑައެޅުން.</string>
     <string name="perm_finance_request_title">ފައިސާއަށް އެދުން</string>
-    <string name="perm_finance_request_description">ޚަރަދުކުރުމުގެ ކުރިން ފައިސާއަށް އެދުމާއި، އެޑްވާންސަށް އެދުން، ނުވަތަ އަނބުރާ ލިބެންޖެހޭ ފައިސާއަށް އެދުން. މަލީ އެހެން އެއްވެސް ބާރެއް ނޯންނާނެއެވެ.</string>
+    <string name="perm_finance_request_description">ޚަރަދުކުރުމުގެ ކުރިން ފައިސާއަށް އެދުމާއި، އެޑްވާންސަށް އެދުން، ނުވަތަ އަނބުރާ ލިބެންޖެހޭ ފައިސާއަށް އެދުން. މާލީ އެހެން އެއްވެސް ބާރެއް ނޯންނާނެއެވެ.</string>
     <string name="perm_people_view_title">މެންބަރުންގެ ތަފްސީލު ބެލުން</string>
     <string name="perm_people_view_description">މެންބަރުންގެ ލިސްޓު ހިމެނޭ. އަދި ޚާއްޞަ މަޢުލޫމާތާއި މެންބަރުކަމުގެ ތާރީޚް.</string>
     <string name="perm_people_edit_title">މެންބަރުން އިތުރުކުރުމާއި ބަދަލުކުރުން</string>
@@ -5957,7 +5957,7 @@
     <string name="perm_finance_summary_title">ފައިސާގެ ޚުލާޞާ ބެލުން</string>
     <string name="perm_finance_summary_description">އަހަރަކަށް ނުވަތަ ޙަރަކާތަކަށް ޝާއިޢުކުރާ ޖުމްލަ އަދަދުތައް ބެލުން. އެންޓްރީތައް، ނަންތައް ނުވަތަ ރަސީދުތަކެއް ނުފެންނާނެ.</string>
     <string name="finance_summaries_heading">ފައިސާގެ ޚުލާޞާތައް</string>
-    <string name="finance_summaries_about">ފައިސާ ފާސްކުރާ ފަރާތްތަކުން ޝާއިޢުކުރާ ޖުމްލަ އަދަދުތައް. އެންޓްރީތައް، ނަންތައް ނުވަތަ ރަސީދުތަކެއް ނުފެންނާނެ.</string>
+    <string name="finance_summaries_about">ފައިސާ ބަލަހައްޓާ ނުވަތަ ފާސްކުރާ ފަރާތްތަކުން ޢާންމުކޮށްފައިވާ ޖުމްލަ ޢަދަދުތައް. މީގެ ތެރޭގައި ވަކިވަކި އެންޓްރީތަކެއް، ނަންތަކެއް ނުވަތަ ރަސީދުތަކެއް ނުފެންނާނެއެވެ.</string>
     <string name="finance_summaries_none">އަދި އެއްވެސް އެއްޗެއް ޝާއިޢުކޮށްފައެއް ނެތް.</string>
     <string name="finance_summaries_back">އަނބުރާ ފައިސާގެ ޚުލާޞާތަކަށް</string>
     <string name="finance_summary_year_title">ފައިސާގެ ޚުލާޞާ %1$s</string>
@@ -7625,7 +7625,7 @@
         <item quantity="other">%1$d ބަސް</item>
     </plurals>
     <string name="reports_import_replaces">މިހާރު އެތަނުގައި ލިޔެފައިވާ ބައިގެ ބަދަލުގައި ހިމެނޭނެ</string>
-    <string name="reports_import_unmatched">ރިޕޯޓުގެ އެއްވެސް ބަޔަކާ ނަން ދިމާނުވާތީ ދޫކޮށްލި ސުރުޚީތައް</string>
+    <string name="reports_import_unmatched">ފުރަތަމަ ބައިގެ ކުރިން ހުރި، ދޫކޮށްލި ބައިތައް</string>
     <string name="reports_import_not_found">ފައިލުން ނުފެނުނު ބައިތައް</string>
     <plurals name="reports_import_put">
         <item quantity="one">%1$d ބައިގެ ލިޔުންތައް އެތެރެކުރޭ</item>
@@ -7879,4 +7879,39 @@
     <string name="meeting_notice_sent_on">ފޮނުވީ %1$s ގައި.</string>
     <string name="meeting_share">ޖަލްސާގެ މަޢުލޫމާތު ޙިއްޞާކުރޭ ނުވަތަ ކޮޕީކުރޭ</string>
     <string name="class_share">ކްލާހުގެ މަޢުލޫމާތު ޙިއްޞާކުރޭ ނުވަތަ ކޮޕީކުރޭ</string>
+    <string name="reports_past_bring">ކުރީ އަހަރެއްގެ ރިޕޯޓް އެތެރެކުރޭ</string>
+    <string name="reports_past_heading">ކުރީ އަހަރެއްގެ ރިޕޯޓް</string>
+    <string name="reports_past_how">ވޯޑް (Word) ފައިލެއްގެ ގޮތުގައި ރިޕޯޓް ޚިޔާރުކުރޭ. ކޮންމެ ބަހެއްވެސް އެތެރެވާނީ ރިޕޯޓުގައިވާ އަސްލު ސުރުޚީތަކުގެ ދަށަށް، ލިޔެފައިވާ ގޮތަށެވެ. އަދި ރައްކާކުރެވޭނީ މެންބަރުންނަށް ކިޔޭނެހެން އެ އަހަރެއްގެ ނިމިފައިވާ ރިޕޯޓުގެ ގޮތުގައެވެ. އެއްވެސް އެއްޗެއް ރައްކާކުރުމުގެ ކުރިން، ރިޕޯޓު ތިބާއަށް ދައްކާނެއެވެ.</string>
+    <string name="reports_past_year">އަހަރު: %1$s</string>
+    <string name="reports_past_earlier">ކުރީ އަހަރު</string>
+    <string name="reports_past_later">ފަހުގެ އަހަރު</string>
+    <string name="reports_past_taken">%1$s ވަނަ އަހަރުގެ ރިޕޯޓެއް މިހާރުވެސް އެޕްލިކޭޝަންގައި އެބައޮތެވެ. އެހެން އަހަރެއް ޚިޔާރުކުރޭ.</string>
+    <string name="reports_past_too_many">މި ރިޕޯޓުގައި 40 އަށްވުރެ ގިނަ ބައި އެބަހުއްޓެވެ؛ މިއީ އެޕްލިކޭޝަންގައި ރައްކާކުރެވޭ ޢަދަދަށްވުރެ ގިނަ ޢަދަދެކެވެ. ވޯޑުގައި ހުރި ކުދި ސުރުޚީތައް އާދައިގެ ލިޔުމަކަށް ބަދަލުކުރުމަށްފަހު، އަލުން މަސައްކަތްކޮށްލާ.</string>
+    <string name="reports_past_keep">%1$s ވަނަ އަހަރުގެ ރިޕޯޓުގެ ގޮތުގައި ރައްކާކުރޭ</string>
+    <string name="reports_past_saved">ރައްކާކުރެވިއްޖެ. ޢާންމުކޮށްފައިވާ ރިޕޯޓުތައް ކިޔުމުގެ ހުއްދަ އޮންނަ ފަރާތްތަކަށް މިހާރު ކިޔޭނެއެވެ.</string>
+    <string name="reports_past_marker">ވޯޑުން (Word) އެތެރެކުރީ %1$s ގައި، ލިޔެފައިވާ އަސްލު ގޮތަށް.</string>
+    <string name="reports_past_list">ކުރީ އަހަރުތައް</string>
+    <string name="reports_import_kept_heading">ބައެއްގެ އެތެރޭގައި ހިމެނި ސުރުޚީތައް</string>
+    <string name="reports_import_kept_inside">%1$s، ހިމެނުނީ %2$s ގައި</string>
+    <string name="paragraphs_tap_to_change">ޕެރެގްރާފަކަށް ބަދަލު ގެނައުމަށް، އެ ޕެރެގްރާފަކަށް ފިތާލާ.</string>
+    <string name="finance_go_entries">ހުރިހާ އެންޓްރީތައް؛ ހޯދުމާއި، ޗެކްކުރުން ނުވަތަ ރަނގަޅުކުރުމަށް</string>
+    <string name="finance_go_year">އަހަރުގެ ތެރޭގައި ވަން އަދި ނުކުތް ފައިސާ؛ ކިޔުމަށް ނުވަތަ ރައްކާކުރުމަށް</string>
+    <string name="finance_go_summaries">މެންބަރުންނަށް ޢާންމުކޮށްފައިވާ ޖުމްލަ ޢަދަދުތައް</string>
+    <string name="finance_go_budgets">ކޮންމެ ބަޖެޓެއް، ބާކީ ހުރި މިންވަރު އަދި ހަރަކާތުގެ ރިޕޯޓް</string>
+    <string name="finance_go_ask">ހަރަކާތަކަށް ނުވަތަ ޖަމްޢިއްޔާއަށް ބޭނުންވާ އެއްޗަކަށް</string>
+    <string name="finance_go_requests">އެދުނު ފައިސާއާއި، ނިންމި ގޮތް</string>
+    <string name="finance_go_contacts">ފައިސާ ދެއްކި ނުވަތަ ފައިސާ ލިބުނު މީހުންނާއި ތަންތަން</string>
+    <string name="finance_go_import">ސްޕްރެޑްޝީޓަކުން އެންޓްރީތައް އެތެރެކުރޭ</string>
+    <string name="finance_go_imports">ކުރިން އެތެރެކުރި ފައިލްތަކާއި، އޮޅުމަކުން އެތެރެކުރެވުނު ފައިލްތައް އަނބުރާ ގެންދިއުން</string>
+    <string name="finance_go_setup">އެކައުންޓްތަކާއި، ފާސްކުރާ ގޮތް އަދި ކޮންމެ އެންޓްރީއަކުން އަހާނެ މަޢުލޫމާތު</string>
+    <string name="quiz_preview_fill">މިސާލު މަޢުލޫމާތު ފުރާލާ</string>
+    <string name="quiz_preview_sample">މިސާލު %1$s</string>
+    <plurals name="reports_past_sections">
+        <item quantity="one">%1$d ބައި</item>
+        <item quantity="other">%1$d ބައި</item>
+    </plurals>
+    <plurals name="reports_past_repeated">
+        <item quantity="one">ފަހުގެ ޞަފްޙާއެއްގައި ތަކުރާރުވެފައިވާތީ، އެއްފަހަރު އުނިކުރި: %1$s</item>
+        <item quantity="other">ފަހުގެ ޞަފްޙާތަކުގައި ތަކުރާރުވެފައިވާތީ، %2$d ފަހަރު އުނިކުރި: %1$s</item>
+    </plurals>
 </resources>
