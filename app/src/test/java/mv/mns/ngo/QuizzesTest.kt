@@ -119,7 +119,7 @@ class QuizzesTest {
         compose.onNodeWithText("6").performScrollTo().performClick()
         compose.onAllNodes(androidx.compose.ui.test.hasText("Send this answer"))[0].performScrollTo().performClick()
         assertEquals(mapOf("id" to "Example ID card number"), details)
-        compose.onNodeWithText("Answered 1 of 3", substring = true).assertExists()
+        compose.onNodeWithText("Your answer: 6", substring = true).assertExists()
     }
 
     /** A preview asks for no details before an answer can be tried (owner's recording, build 305). */

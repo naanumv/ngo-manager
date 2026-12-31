@@ -165,12 +165,16 @@ fun MembersListScreen(
         if (mineWaiting > 0) add(ClassicRow.Line("mine-waiting", pluralStringResource(R.plurals.applications_mine_waiting, mineWaiting, mineWaiting)))
         if (onRequests != null) add(ClassicRow.Action("requests", pluralStringResource(R.plurals.requests_waiting, waitingCount, waitingCount),
             ClassicRow.FILLED, onClick = onRequests))
-        // Tools come before the list, so they are found without going through every row.
-        if (onExport != null && loaded != null && loaded.list.isNotEmpty()) add(ClassicRow.Action("export", stringResource(R.string.export_button), onClick = onExport))
-        if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.import_heading), onClick = onImport))
-        if (onSkills != null) add(ClassicRow.Action("skills", stringResource(R.string.skills_find), onClick = onSkills))
-        if (onCheck != null) add(ClassicRow.Action("check", stringResource(R.string.member_check_heading), onClick = onCheck))
-        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.setup_heading), onClick = onSetUp))
+        // Tools come before the list, so they are found without going through every row; as rows with signs under one
+        // heading, as on the finance page, not a stack of equal buttons (reviewer, build 305).
+        val tools = listOfNotNull(
+            if (onExport != null && loaded != null && loaded.list.isNotEmpty()) Triple("export", R.string.export_button to R.drawable.ic_action_export, onExport) else null,
+            onImport?.let { Triple("import", R.string.import_heading to R.drawable.ic_action_import, it) },
+            onSkills?.let { Triple("skills", R.string.skills_find to R.drawable.ic_search, it) },
+            onCheck?.let { Triple("check", R.string.member_check_heading to R.drawable.ic_set_certificate, it) },
+            if (canSetUp) Triple("setup", R.string.setup_heading to R.drawable.ic_action_settings, onSetUp) else null)
+        if (tools.isNotEmpty()) add(ClassicRow.Heading("h-tools", stringResource(R.string.nav_tools)))
+        tools.forEach { (id, look, go) -> add(ClassicRow.Item(id, stringResource(look.first), null, openLabel, icon = look.second, onClick = go)) }
         when (state) {
             MembersList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
             is MembersList.Problem -> {
@@ -180,10 +184,11 @@ fun MembersListScreen(
             is MembersList.Loaded -> {
                 if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, dropDown = true, onClick = onFilter))
                 if (onKeepFilter != null && state.list.isNotEmpty()) add(ClassicRow.Action("keep-filter", stringResource(R.string.people_keep_filter), onClick = onKeepFilter))
-                if (onSetAnswer != null && sorted.isNotEmpty()) add(ClassicRow.Action("set-answer",
-                    pluralStringResource(R.plurals.set_answer_open, sorted.size, sorted.size), onClick = onSetAnswer))
-                if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Action("give-access",
-                    pluralStringResource(R.plurals.access_many_button, sorted.size, sorted.size), onClick = onGiveAccess))
+                // What can be done to everyone shown: rows with signs too (each asks before changing anything).
+                if (onSetAnswer != null && sorted.isNotEmpty()) add(ClassicRow.Item("set-answer",
+                    pluralStringResource(R.plurals.set_answer_open, sorted.size, sorted.size), null, openLabel, icon = R.drawable.ic_action_edit, onClick = onSetAnswer))
+                if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Item("give-access",
+                    pluralStringResource(R.plurals.access_many_button, sorted.size, sorted.size), null, openLabel, icon = R.drawable.ic_tool_access, onClick = onGiveAccess))
                 if (sorted.isEmpty()) {
                     add(ClassicRow.Line("none", stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match), live = true, tone = ClassicRow.EMPTY))
                 } else if (query.isNotBlank()) {

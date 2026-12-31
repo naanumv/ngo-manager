@@ -423,7 +423,8 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
     }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
         if (quiz.about.isNotBlank()) Text(quiz.about, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        StatusText(stringResource(R.string.quiz_answered_so_far, given.size, total) + ". " + quizSaid(quiz, now, given.keys), isError = false)
+        // A preview's banner already says what it is; how many were answered is for those really answering (reviewer, 305).
+        if (!preview) StatusText(stringResource(R.string.quiz_answered_so_far, given.size, total) + ". " + quizSaid(quiz, now, given.keys), isError = false)
         if (quiz.resultsOut(now)) Button(onClick = onResults, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_see_results)) }
         if (needsDetails && quiz.takesAnswers(now)) {
             SectionTitle(stringResource(R.string.quiz_your_details))

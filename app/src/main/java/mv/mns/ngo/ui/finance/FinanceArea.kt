@@ -1390,7 +1390,9 @@ internal fun FinanceHome(
             s.accounts.forEach { a ->
                 val waitingHere = waiting.any { it.account == a.id || it.toAccount == a.id }
                 add(ClassicRow.Item(a.id, a.name, listOfNotNull(
-                    accountWords(a).removePrefix(a.name).removePrefix(", ").ifBlank { null },
+                    // The bank and number; the currency is said once, with the balance (reviewer, build 305: "MVR.
+                    // Available balance: 0.00 MVR").
+                    accountWords(a.copy(currency = "")).removePrefix(a.name).removePrefix(", ").ifBlank { null },
                     // What can be used, on the list (owner, 2026-11-08); the account's page has both of the bank's balances.
                     stringResource(R.string.finance_available_balance, "${Money.shown(FinanceMath.shown(a, all))} ${a.currency}"),
                     if (waitingHere) stringResource(R.string.finance_after_waiting, "${Money.shown(FinanceMath.shown(a, all, withWaiting = true))} ${a.currency}") else null,
