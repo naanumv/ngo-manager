@@ -122,6 +122,17 @@ class QuizzesTest {
         compose.onNodeWithText("Answered 1 of 3", substring = true).assertExists()
     }
 
+    /** A preview asks for no details before an answer can be tried (owner's recording, build 305). */
+    @Test
+    fun aPreviewIsAnsweredWithoutDetails() {
+        var sent = false
+        compose.setContent { NgoTheme { AnswerPage(quiz, null, emptyMap(), now, listOf(Triple("id", "ID card number", "")), busy = false, notice = null,
+            onSend = { _, _, _ -> sent = true }, onResults = {}, onBack = {}, preview = true) } }
+        compose.onNodeWithText("6").performScrollTo().performClick()
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Send this answer"))[0].performScrollTo().performClick()
+        assertTrue(sent)
+    }
+
     /** What can be answered now comes first, with the time left; answers already given follow (reviewer, 2026-12-28). */
     @Test
     fun theAnswerPageShowsWhatToAnswerNowThenYourAnswers() {

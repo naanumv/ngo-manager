@@ -189,7 +189,14 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             BackHandler { back() }
             val id = MessageRules.conversationId(me, shown.email)
             var messages by remember(id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
-            LaunchedEffect(id) { source.watchMessages(orgId, id).collect { r -> r.getOrNull()?.let { messages = it } } }
+            // Watched once the chat exists (owner, 31 Dec, build 305: a first message to someone was saved but not
+            // shown). The rules let only its two people read its messages, so watching a chat not yet made is refused,
+            // and a refused watch stops for good: it starts when the chat appears in this person's own list, which
+            // happens as their first message makes it, or as the other person's first message does while it is open.
+            val exists = chats?.any { it.id == id } == true
+            LaunchedEffect(id, exists) {
+                if (exists) source.watchMessages(orgId, id).collect { r -> r.getOrNull()?.let { messages = it } }
+            }
             // Read as soon as it is opened and each time something new comes while it is open; its notifications go.
             val context = androidx.compose.ui.platform.LocalContext.current
             LaunchedEffect(id, messages.size) {

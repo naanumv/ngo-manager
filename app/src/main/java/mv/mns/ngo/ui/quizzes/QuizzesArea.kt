@@ -486,7 +486,9 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                                 picks[q.id]?.firstOrNull()?.toString(), enabled = !busy) { picks[q.id] = setOf(it.toInt()) }
                         }
                         val ready = if (q.kind == QuizQuestion.WRITTEN) texts[q.id].orEmpty().isNotBlank() else picks[q.id].orEmpty().isNotEmpty()
-                        val detailsReady = !needsDetails || details.all { (id, _, rec) -> (detailValues[id] ?: rec).isNotBlank() }
+                        // A preview asks for nothing first (owner's recording, build 305: the answer could not be tried
+                        // until the details were filled): the details can be left empty or filled with made-up ones.
+                        val detailsReady = preview || !needsDetails || details.all { (id, _, rec) -> (detailValues[id] ?: rec).isNotBlank() }
                         if (!detailsReady) StatusText(stringResource(R.string.quiz_details_first), isError = false, Modifier.padding(horizontal = 16.dp))
                         Button(onClick = {
                             val g = QuizGiven(picks[q.id].orEmpty().sorted(), texts[q.id].orEmpty())

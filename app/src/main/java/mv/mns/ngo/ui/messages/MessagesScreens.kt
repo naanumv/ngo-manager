@@ -134,7 +134,9 @@ internal fun entrySaid(e: ChatEntry, me: String): String = listOfNotNull(
         else -> e.last
     },
     e.lastAt?.let { at ->
-        if (e.lastBy == me) listOfNotNull(stringResource(R.string.messages_sent_at, whenSaid(at)), e.state?.let { stateSaid(it) }).joinToString(", ")
+        // "Sent 09:57, Delivered"; only sent, it is said once (owner's recording, build 305: "Sent 09:57, Sent").
+        if (e.lastBy == me) listOfNotNull(stringResource(R.string.messages_sent_at, whenSaid(at)),
+            e.state?.takeIf { it != MessageState.SENT }?.let { stateSaid(it) }).joinToString(", ")
         else stringResource(R.string.messages_received_at, whenSaid(at))
     }
 ).let(::sentences)
