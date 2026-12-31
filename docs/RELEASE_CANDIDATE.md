@@ -84,10 +84,10 @@ No feature was restricted for this build. The two open matters above are disclos
 
 1. The owner installs 305 over the current version, records the checks in section 6, and sends them to the reviewer.
 2. With approval, 305 is published as an important update: the Publish workflow is run with `test_only=false`. Every phone is told, and update.json carries versionCode 305 and the file's SHA-256.
-3. **If something goes wrong after publishing:**
-   - Publish the previous good build again (264 is kept in mns-public) with its own update.json.
-   - The rules are backward compatible.
-   - Data can be restored from the backup in section 3.
+3. **If something goes wrong after publishing (corrected after the reviewer's note on 305):** Android never installs a lower version over a higher one, so publishing 264 again would not reach phones that already have the newer version. Recovery goes forward instead:
+   - The last good source is rebuilt with a higher version number, signed with the same key, and published as an important update. Every release's source commit and APK are kept, so this takes one build of about ten minutes.
+   - Writes that the problem affects can be paused with the organisation's features, so the database rules stay as strict as they are.
+   - Data is restored from a backup only after the damage is understood, keeping valid records made since the backup, and only with the owner's approval.
 4. **Clearing test records before real use stays a separate, owner-approved step.**
 
 ## 8. Screen pictures

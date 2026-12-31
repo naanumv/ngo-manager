@@ -4171,3 +4171,10 @@ rules 286 passing.
   consolidated evidence document for 305. Owner, 31 Dec: chats by member record after launch. Google refused the card
   for the Blaze upgrade (Google Payments' protective denial); notifications stay on Render; Cloudflare Workers' free
   plan (100,000 requests a day, 10 ms CPU each; whether it needs a card is to be checked) to compare if wanted.
+- Build 306 (31 Dec, test download; main b5d08dc; no new texts, no rules change): new chats watched once they exist
+  (a first message showed only after reopening: watching a chat not yet made is refused by the rules and a refused
+  watch stopped); "Sent" said once; quiz preview answered without details and without the answered count; Members
+  tools and bulk actions as rows with signs; account currency said once. 1,097 app tests. Signer checked; APK SHA-256
+  e3797126...a9d1c9. Recovery plan corrected (forward build with a higher version; reviewer, 305). Reviewer 305: 8.9.
+  Open from the reviewer: chats by member record (after launch, owner); report editor without formatting symbols;
+  history name for unlinked accounts; rules installed automatically on every push to main (propose a release gate).
