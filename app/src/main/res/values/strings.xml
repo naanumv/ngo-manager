@@ -3982,6 +3982,8 @@
     <string name="finance_go_import">Bring in entries from a spreadsheet</string>
     <string name="finance_go_imports">Files brought in before, and undoing one brought in by mistake</string>
     <string name="finance_go_setup">Accounts, approval and what each entry asks</string>
+    <string name="quiz_preview_fill">Fill in made-up details</string>
+    <string name="quiz_preview_sample">Example %1$s</string>
     <string name="paragraphs_tap_to_change">To change a paragraph, tap it.</string>
     <string name="note_paragraph_add_start">Add a paragraph at the start</string>
     <string name="note_shared_to">A copy is now in %1$s.</string>

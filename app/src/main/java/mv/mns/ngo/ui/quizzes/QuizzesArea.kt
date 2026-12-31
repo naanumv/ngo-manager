@@ -409,7 +409,11 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
     val picks = remember(quiz.id) { mutableStateMapOf<String, Set<Int>>() }
     val texts = remember(quiz.id) { mutableStateMapOf<String, String>() }
     val detailValues = remember(quiz.id) { mutableStateMapOf<String, String>() }
-    val given = my?.given.orEmpty()
+    // A preview is tried through to the end (reviewer, build 304): an answer "sent" there is kept on this page only, so
+    // the next question comes as it would; nothing is saved, counted or sent.
+    val tried = remember(quiz.id) { mutableStateMapOf<String, QuizGiven>() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val given = if (preview) tried.toMap() else my?.given.orEmpty()
     val needsDetails = details.isNotEmpty() && my == null
     val total = quiz.questions.size
     // Back at the top as on every page (reviewer, 2026-12-31: the preview was left only from its bottom).
@@ -431,6 +435,9 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                     details.forEach { (id, label, fromRecord) ->
                         TextInput(detailValues[id] ?: fromRecord, { detailValues[id] = it.take(300) }, label)
                     }
+                    // Made-up details for trying it, never anyone's real ones (reviewer, build 304).
+                    if (preview) OutlinedButton(onClick = { details.forEach { (id, label, _) -> detailValues[id] = context.getString(R.string.quiz_preview_sample, label) } },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_preview_fill)) }
                 }
             }
         }
@@ -483,6 +490,7 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                         if (!detailsReady) StatusText(stringResource(R.string.quiz_details_first), isError = false, Modifier.padding(horizontal = 16.dp))
                         Button(onClick = {
                             val g = QuizGiven(picks[q.id].orEmpty().sorted(), texts[q.id].orEmpty())
+                            if (preview) tried[q.id] = g
                             onSend(q, g, if (needsDetails) details.associate { (id, _, rec) -> id to (detailValues[id] ?: rec).trim() } else null)
                         }, enabled = !busy && ready && detailsReady, modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.quiz_send_answer))

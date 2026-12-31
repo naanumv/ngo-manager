@@ -106,6 +106,22 @@ class QuizzesTest {
         assertEquals("a" to QuizGiven(listOf(1)), sent)
     }
 
+    /**
+     * A preview tried to the end (reviewer, build 304): made-up details fill the fields, an answer "sent" moves on as it
+     * would, and only the preview's own handler hears of it (which says nothing was sent; nothing is saved).
+     */
+    @Test
+    fun aPreviewIsTriedThroughWithMadeUpDetails() {
+        var details: Map<String, String>? = null
+        compose.setContent { NgoTheme { AnswerPage(quiz, null, emptyMap(), now, listOf(Triple("id", "ID card number", "")), busy = false, notice = null,
+            onSend = { _, _, d -> details = d }, onResults = {}, onBack = {}, preview = true) } }
+        compose.onNodeWithText("Fill in made-up details").performScrollTo().performClick()
+        compose.onNodeWithText("6").performScrollTo().performClick()
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Send this answer"))[0].performScrollTo().performClick()
+        assertEquals(mapOf("id" to "Example ID card number"), details)
+        compose.onNodeWithText("Answered 1 of 3", substring = true).assertExists()
+    }
+
     /** What can be answered now comes first, with the time left; answers already given follow (reviewer, 2026-12-28). */
     @Test
     fun theAnswerPageShowsWhatToAnswerNowThenYourAnswers() {
