@@ -3972,6 +3972,7 @@
     <string name="note_shared_from">Shared from %1$s.</string>
     <string name="note_changed_by">Changed by %1$s, %2$s.</string>
     <string name="note_paragraph_change">Change</string>
+    <string name="paragraphs_tap_to_change">To change a paragraph, tap it.</string>
     <string name="note_paragraph_add_start">Add a paragraph at the start</string>
     <string name="note_shared_to">A copy is now in %1$s.</string>
     <string name="note_share_group">Share with another group</string>

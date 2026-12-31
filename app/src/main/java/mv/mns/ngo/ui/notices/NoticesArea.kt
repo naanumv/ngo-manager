@@ -588,6 +588,8 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             seenBy
         ).joinToString(" ")))
         val changeWord = stringResource(R.string.note_paragraph_change)
+        // The paragraphs read as a page, without arrows; those who may change them are told once how.
+        if (canChange) add(ClassicRow.Line("p-how", stringResource(R.string.paragraphs_tap_to_change), tone = ClassicRow.WAIT))
         NoticeText.paragraphs(n.text).forEachIndexed { i, p ->
             if (Paragraphs.isSeparator(p)) { add(ClassicRow.Divider("p-$i")); return@forEachIndexed }
             if (canChange) add(ClassicRow.Item("p-$i", p, null, changeWord, paragraph = true) { opened = p; paragraphOpen = "p-$i" })

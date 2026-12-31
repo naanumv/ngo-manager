@@ -326,6 +326,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         }
         add(ClassicRow.Line("about", about))
         // Each paragraph on its own, opened to change it (owner, 2026-12-05: "edit the middle of the paragraph").
+        if (changes && paragraphs.isNotEmpty()) add(ClassicRow.Line("p-how", stringResource(R.string.paragraphs_tap_to_change), tone = ClassicRow.WAIT))
         paragraphs.forEachIndexed { i, line ->
             // A separator line is drawn as one (changed with the whole note), never an entry to open.
             if (mv.mns.ngo.data.Paragraphs.isSeparator(line)) { add(ClassicRow.Divider("p-$i")); return@forEachIndexed }

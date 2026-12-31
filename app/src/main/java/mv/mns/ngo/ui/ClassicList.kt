@@ -713,8 +713,10 @@ private class RowsAdapter : BaseAdapter() {
             }
             is ClassicRow.Item -> (convertView as? TextView ?: textView(context)).apply {
                 same(this, look, SpannableStringBuilder(row.line).apply {
-                    // The entry's name a little stronger than its detail; bold while something in it is new.
-                    setSpan(android.text.style.TypefaceSpan("sans-serif-medium"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    // The entry's name a little stronger than its detail; bold while something in it is new. A paragraph
+                    // to read stays in the reading weight (reviewer, build 304: a notice's paragraphs, tapped by those who
+                    // may change them, looked like a settings list).
+                    if (!row.paragraph) setSpan(android.text.style.TypefaceSpan("sans-serif-medium"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (row.count > 0) setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     row.time?.takeIf { it.isNotBlank() }?.let { t ->
                         append("  ·  ")
@@ -743,11 +745,14 @@ private class RowsAdapter : BaseAdapter() {
                     setOnClickListener { current<ClassicRow.Item>(id)?.onClick?.invoke() }
                     ViewCompat.replaceAccessibilityAction(this, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                         row.clickLabel, null)
-                    // An arrow for those who see that it opens (a picture only; screen readers say the click label).
-                    val arrow = if (row.count > 0) countBadge(this, row.count, look) else androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_row_open)!!.mutate().apply {
-                        setTint(look.dim)
-                        setBounds(0, 0, intrinsicWidth, intrinsicHeight)
-                    }
+                    // An arrow for those who see that it opens (a picture only; screen readers say the click label). A
+                    // paragraph opens to be changed, not to another page: no arrow, the page reads as a page; its
+                    // click label ("Change this paragraph") still says it can be tapped.
+                    val arrow = if (row.count > 0) countBadge(this, row.count, look) else if (row.paragraph) null
+                        else androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_row_open)!!.mutate().apply {
+                            setTint(look.dim)
+                            setBounds(0, 0, intrinsicWidth, intrinsicHeight)
+                        }
                     setCompoundDrawablesRelative(picture, null, arrow, null)
                 } else {
                     setOnClickListener(null)
