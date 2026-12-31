@@ -317,7 +317,12 @@ internal fun timeLeft(end: Date, now: Date): String? {
 internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now: Date, notice: Notice?, returnTo: String?,
                           onOpen: (Quiz) -> Unit, onAnswer: (Quiz) -> Unit, onMake: () -> Unit, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
-    val forMe = mine.orEmpty()
+    // Each quiz once (reviewer, build 304: an open quiz showed under "Open for you" and again under "Every quiz"): a
+    // quiz this person runs is under "Every quiz" only, said there to be open for them too, and its page has "Answer
+    // it" and its results; the sections above are for quizzes they answer and do not run.
+    val runIds = if (runs) all.map { it.id }.toSet() else emptySet()
+    val forMe = mine.orEmpty().filter { it.id !in runIds }
+    val alsoMine = if (runs) mine.orEmpty().filter { it.id in runIds && QuizStage.of(it, now) == QuizStage.OPEN && it.takesAnswers(now) }.map { it.id }.toSet() else emptySet()
     // Each quiz under where it stands (reviewer: scheduled, open and completed told apart at a glance).
     val toAnswer = forMe.filter { QuizStage.of(it, now) == QuizStage.OPEN }
     val comingUp = forMe.filter { QuizStage.of(it, now) == QuizStage.SCHEDULED }
@@ -357,7 +362,8 @@ internal fun QuizListPage(mine: List<Quiz>?, all: List<Quiz>, runs: Boolean, now
             all.groupBy { QuizStage.of(it, now) }.toSortedMap().forEach { (stage, list) ->
                 add(ClassicRow.Heading("h-stage-$stage", stringResource(R.string.quiz_stage_count, stringResource(stageNames.getValue(stage)), list.size)))
                 list.sortedBy { it.title.lowercase() }.forEach { q ->
-                    add(ClassicRow.Item(q.id, q.title, runSaid(q, now), open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
+                    val said = if (q.id in alsoMine) stringResource(R.string.quiz_open_for_you) + ". " + runSaid(q, now) else runSaid(q, now)
+                    add(ClassicRow.Item(q.id, q.title, said, open, R.drawable.ic_tool_quizzes, QUIZ_COLOUR) { onOpen(q) })
                 }
             }
         }

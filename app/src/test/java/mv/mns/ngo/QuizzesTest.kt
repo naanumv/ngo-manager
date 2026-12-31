@@ -155,11 +155,28 @@ class QuizzesTest {
     fun theListSaysWhenAQuizOpensAndTheTimeLeft() {
         val later = quiz.copy(id = "l", title = "Later", opensAt = Date(now.time + 2 * hour))
         val closing = quiz.copy(id = "c", title = "Closing", endsAt = Date(now.time + 3 * hour))
-        compose.setContent { NgoTheme { QuizListPage(listOf(later, closing), listOf(later, closing), runs = true, now = now, notice = null, returnTo = null,
+        compose.setContent { NgoTheme { QuizListPage(listOf(later, closing), emptyList(), runs = false, now = now, notice = null, returnTo = null,
             onOpen = {}, onAnswer = {}, onMake = {}, onBack = {}) } }
         val rows = compose.classicRows()
         assertTrue(rows.toString(), rows.any { it.startsWith("Later. Answers open on") })
         assertTrue(rows.toString(), rows.any { it.startsWith("Closing. 3 questions") && it.contains("3 hours left") })
+    }
+
+    /**
+     * Each quiz once (reviewer, build 304): one who runs a quiz and may answer it finds it under "Every quiz" only, said
+     * to be open for them; a quiz they answer and do not run stays under "Open for you".
+     */
+    @Test
+    fun aQuizIsListedOnceForThoseWhoRunIt() {
+        val runsIt = quiz.copy(id = "r", title = "Braille week", endsAt = Date(now.time + 3 * hour))
+        val onlyAnswers = quiz.copy(id = "o", title = "Other committee's quiz", endsAt = Date(now.time + 3 * hour))
+        compose.setContent { NgoTheme { QuizListPage(listOf(runsIt, onlyAnswers), listOf(runsIt), runs = true, now = now, notice = null, returnTo = null,
+            onOpen = {}, onAnswer = {}, onMake = {}, onBack = {}) } }
+        val rows = compose.classicRows()
+        assertEquals(rows.toString(), 1, rows.count { it.startsWith("Braille week") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Braille week. Open for you. Open for answers") })
+        assertEquals(rows.toString(), 1, rows.count { it.startsWith("Other committee's quiz") })
+        assertTrue(rows.indexOf("Open for you") < rows.indexOfFirst { it.startsWith("Other committee's quiz") })
     }
 
     /** Owner, 2026-12-28: questions written in a document, read as a teacher writes them. */
