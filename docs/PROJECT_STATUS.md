@@ -4186,3 +4186,6 @@ rules 286 passing.
   while still connecting; (3) messaging: verify receiving, slow connections and recovering a failed message.
   Owner, 31 Dec: publish 306 to users (published was 271); "What's new" written short and inspiring; Dhivehi from the
   translator (round 62, one text).
+- RELEASED 2026-12-31 11:50: 0.1.306 published to users as an important update (was 271), with the What's new in
+  English and Dhivehi (translator, round 62). Publish run 52917978248; update.json versionCode 306; the published file's
+  SHA-256 E3797126...A9D1C9 matches update.json; signer 9ecbaa45...caefdb.
