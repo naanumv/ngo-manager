@@ -170,9 +170,10 @@ fun FinanceArea(
     // Asking is its own permission (owner, 2026-11-01): recording money does not include it.
     val canAsk = membership.can(Permission.AskForMoney.id)
     // Money levels (owner, 2026-12-18): published summaries, for those given them and everyone who sees finance (lists
-    // saved before summaries existed hold See finance alone); published and withdrawn by those who approve or set up.
+    // saved before summaries existed hold See finance alone); published and withdrawn by the treasurer, who records the
+    // money and prepares its reports (owner, 2026-12-31), and by those who approve or set up.
     val seesSummaries = canView || membership.can(Permission.ViewFinanceSummaries.id)
-    val canPublish = canApprove || canSetUp
+    val canPublish = canRecord || canApprove || canSetUp
     // Importing entries: as recording money (or setting up finance, for an account's start).
     val canEntriesImport = canSetUp || canRecord
     var importWhat by rememberSaveable { mutableStateOf(ImportWhat.ENTRIES) }

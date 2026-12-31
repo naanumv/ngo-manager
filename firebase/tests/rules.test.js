@@ -4773,9 +4773,9 @@ describe("published finance summaries (2026-12-18)", () => {
     return b.commit();
   };
 
-  it("those who approve money publish totals only, with their history; others cannot", async () => {
+  it("the treasurer (records money) and those who approve publish totals only, with their history; others cannot (owner, 2026-12-31)", async () => {
     await give(treasurer.email, ["finance.view", "finance.approve"]);
-    await give(member.email, ["finance.view", "finance.record"]);
+    await give(member.email, ["finance.view"]);
     await assertFails(setA(member, P, summary(member), "finance.summary_published"));
     await assertFails(setDoc(doc(as(treasurer), P), summary(treasurer)));
     await assertFails(setA(treasurer, P, summary(treasurer), "finance.changed"));
@@ -4786,9 +4786,13 @@ describe("published finance summaries (2026-12-18)", () => {
     await assertSucceeds(setA(treasurer, P, summary(treasurer), "finance.summary_published"));
     await assertSucceeds(setA(treasurer, `organizations/${ORG}/financeSummaries/event-a1`, summary(treasurer, { kind: "event", title: "Camp",
       parts: [{ currency: "MVR", raised: 100, spent: 50, passed: 80 }] }), "finance.summary_published"));
-    // Withdrawn by those who publish, with its history; a member who only records money cannot.
+    // Withdrawn by those who publish, with its history; a member who only sees finance cannot.
     await assertFails(withdraw(member));
     await assertSucceeds(withdraw(treasurer));
+    // Who records the money publishes too, and withdraws.
+    await give(member.email, ["finance.view", "finance.record"]);
+    await assertSucceeds(setA(member, P, summary(member), "finance.summary_published"));
+    await assertSucceeds(withdraw(member));
   });
 
   it("summaries are read with See finance summaries or See finance; entries never with summaries alone", async () => {

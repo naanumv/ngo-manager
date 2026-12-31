@@ -2735,8 +2735,10 @@ service cloud.firestore {
             && (d.parts.size() < 2 || part(d.parts[1], d.kind)) && (d.parts.size() < 3 || part(d.parts[2], d.kind))
             && (d.parts.size() < 4 || part(d.parts[3], d.kind)) && (d.parts.size() < 5 || part(d.parts[4], d.kind));
         }
+        // Published by the treasurer, who records the money and prepares its reports (owner, 2026-12-31), as well as by
+        // those who approve or set up finance. A summary holds approved money only, worked out by the app.
         function publishes() {
-          return can(org, 'finance.approve') || can(org, 'finance.setup');
+          return can(org, 'finance.record') || can(org, 'finance.approve') || can(org, 'finance.setup');
         }
         allow read: if can(org, 'finance.summary') || can(org, 'finance.view');
         allow create, update: if publishes() && stamped() && validSummary()
