@@ -903,9 +903,12 @@ service cloud.firestore {
         }
         function recordsMeetings() {
           let g = groupAt(group);
+          return (can(org, 'meetings.record') && inGroup(group)) || myEmail() in g.get('recorders', []) || recordsByPosition(g);
+        }
+        // Apart, so the position is looked up only when needed: a meeting's write is close to the rules' limit of work.
+        function recordsByPosition(g) {
           let p = positionHolder();
-          return (can(org, 'meetings.record') && inGroup(group)) || myEmail() in g.get('recorders', [])
-            || (p.pos in g.get('recorderPositions', []) && !(p.holder in g.get('positionsLeftOut', [])))
+          return (p.pos in g.get('recorderPositions', []) && !(p.holder in g.get('positionsLeftOut', [])))
             || p.holder in g.get('recorderHolders', []);
         }
         // Planning by name or place only: a group with no planners lets its recorders plan, and they record anyway.
@@ -1454,9 +1457,21 @@ service cloud.firestore {
           // Those who record write any meeting; a planner writes only a notice of one not yet held, and where the group's
           // notices need a chair's approval, none at all: a chair sends it out (owner, 2026-12-30: a planner's change went
           // out unapproved). Calling a meeting off stays with its planners.
+          // Where notices need a chair's approval, a minute taker who is not a chair changes a meeting already out
+          // only through a chair too (reviewer, build 304: held to it by the app alone). Starting it live, recording it
+          // held and calling it off stay theirs, so recording and live meetings keep working.
+          function noticeKeptForChairs() {
+            let d = request.resource.data;
+            // Cheapest first: most writes are to meetings held, and a change is checked within the rules' limit of work.
+            return resource == null || resource.data.get('held', true) != false || d.get('held', false) == true
+              || resource.data.get('live', false) == true || d.get('live', false) == true || resource.data.get('notHeld', false) == true
+              || groupAt(group).get('noticeApproval', false) != true
+              || d.diff(resource.data).affectedKeys().hasOnly(['notHeld', 'notHeldReason', 'guestIds', 'updatedBy', 'updatedAt'])
+              || chairsIn(group);
+          }
           function writes() {
             return member(org) && featureOn(org, 'meetings.record')
-              && (recordsMeetings() || (request.resource.data.held == false
+              && ((recordsMeetings() && (request.resource.data.held == true || noticeKeptForChairs())) || (request.resource.data.held == false
                     && (resource == null || resource.data.get('held', true) == false) && plansMeetingsByPlace()
                     && (groupAt(group).get('noticeApproval', false) != true
                         || (resource != null && request.resource.data.diff(resource.data).affectedKeys()

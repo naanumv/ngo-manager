@@ -1641,6 +1641,31 @@ describe("groups", () => {
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`), notice(member)));
   });
 
+  it("where notices need a chair's approval, a minute taker who is no chair changes a meeting already out only through a chair; live, held and called off stay theirs (reviewer, build 304)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email],
+        chairEmails: [treasurer.email], chairPositions: [], noticeApproval: true, recorders: [member.email, treasurer.email] }));
+      for (const id of ["m0", "m1", "m2"]) await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/${id}`), { date: "2027-01-03", time: "20:30",
+        held: false, present: [], decisions: [], status: "draft", updatedBy: "seed", updatedAt: new Date() });
+    });
+    const meeting = (person, extra = {}) => ({ date: "2027-01-03", time: "20:30", held: false, present: [], decisions: [], status: "draft", ...extra, ...stamp(person) });
+    const path = (id) => `organizations/${ORG}/groups/board/meetings/${id}`;
+    // The minute taker's change to the time waits for a chair; the chair makes it.
+    await assertFails(setDoc(doc(as(member), path("m0")), meeting(member, { time: "21:00" })));
+    await assertSucceeds(setDoc(doc(as(treasurer), path("m0")), meeting(treasurer, { time: "21:00" })));
+    // Calling it off, starting it live and recording it held stay the minute taker's.
+    await assertSucceeds(updateDoc(doc(as(member), path("m1")), { notHeld: true, notHeldReason: "No quorum", ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), path("m2")), meeting(member, { live: true })));
+    await assertSucceeds(setDoc(doc(as(member), path("m0")), meeting(member, { time: "21:00", held: true })));
+    // Where no approval is needed, the minute taker changes it as before.
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/board`), { noticeApproval: false });
+      await setDoc(doc(c.firestore(), path("m1")), { date: "2027-01-03", time: "20:30", held: false, present: [], decisions: [], status: "draft", updatedBy: "seed", updatedAt: new Date() });
+    });
+    await assertSucceeds(setDoc(doc(as(member), path("m1")), meeting(member, { place: "Hall" })));
+  });
+
   it("a group that needs no approval has its meetings approved as recorded", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
