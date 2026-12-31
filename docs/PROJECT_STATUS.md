@@ -4165,3 +4165,9 @@ rules 286 passing.
   - Open, asked of the owner 31 Dec: chats keyed by email (agreed design: address by member record; build after
     launch?); quiz scoring stays on the phone (recommended: no server needed). History: accounts with no member
     record keep their email (no other name is stored for them).
+- Build 305 (31 Dec, test download; main b4a3267; round 61 in): everything listed above. 1,096 app tests, 292 rules
+  tests; rules installed (run 52889788910); signer SHA-256 9ecbaa45...caefdb checked; APK SHA-256 82ca73a2...b34106.
+  Fresh backup 31 Dec: 2,575 documents saved, restored and verified. docs/RELEASE_CANDIDATE.md is now the one
+  consolidated evidence document for 305. Owner, 31 Dec: chats by member record after launch. Google refused the card
+  for the Blaze upgrade (Google Payments' protective denial); notifications stay on Render; Cloudflare Workers' free
+  plan (100,000 requests a day, 10 ms CPU each, no card) to compare if wanted.

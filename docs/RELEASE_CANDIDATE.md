@@ -1,141 +1,103 @@
-# NGO Manager — release candidate, build 302: evidence for review
+# NGO Manager — release candidate 305: one evidence document
 
-Prepared 30 December 2026 for the reviewer's build-298 report. Launch target: 1 January 2027.
+31 December 2026. This document replaces the 302 and 304 documents and their addenda. Wherever something below has not been checked on a real phone, it says so.
 
-## 1. The build
+## 1. What this build is
 
-| | |
+| Item | Value |
 |---|---|
-| Build | 302 (version 0.1.302), from main at commit 70267c0 |
-| Download (test only) | https://github.com/naanumv/mns-public/releases/download/ngo-test-302/NGO-Manager-0.1.302.apk |
-| Signature | Checked after publishing with apksigner: certificate SHA-256 9ecbaa45cf831e456894f1c9cba9f2140726c00c3ccb7546598023d6d5caefdb (the same key as every earlier release, so it installs as an update) |
-| Updates | The app updates itself without Google Play (Android's own installer screen, the file's SHA-256 checked against update.json). Build 302 is published as a test download only; the release to everyone is one step after this review. |
-| Languages | English and Dhivehi, every text in both (an automatic test refuses a build with a text in one language only). Translator rounds 56, 57 and 58 were checked text by text. |
+| Version | 0.1.305 (versionCode 305) |
+| Source revision | branch `redesign`, commit `b4a3267`, also pushed to `main` |
+| Build | GitHub Actions "Build Android APK", run 52889788812: unit tests and release build in one job, success |
+| Test download | https://github.com/naanumv/mns-public/releases/download/ngo-test-305/NGO-Manager-0.1.305.apk |
+| APK SHA-256 | `82ca73a2cb02569b63340e39a43c6e532ee711fb17531ba89e22218db5b34106` |
+| Signing certificate SHA-256 | `9ecbaa45cf831e456894f1c9cba9f2140726c00c3ccb7546598023d6d5caefdb`. Checked with `apksigner verify` on the downloaded file; it is the same key as every earlier release. |
+| Database rules | Installed from commit `b4a3267` by "Test and install database rules", run 52889788910, success. The rules are tested before they are installed. |
+| Published to users | **No.** This is a test download only. Users stay on 264 until the owner and reviewer approve. |
 
 ## 2. Tests
 
-| | Result |
+| Suite | Result |
 |---|---|
-| App tests (unit, screen and accessibility, Robolectric) | 1,074 run, 0 failed |
-| Database rules tests (Firebase emulator) | 286 run, 0 failed; the rules are installed only by the workflow that runs these tests first |
-| Backup tool test (emulator) | Passed: every kind of value and nesting the app uses, 1,232 documents, saved, restored and checked exactly; a wrong passphrase opens nothing |
+| App (unit and screen tests, Robolectric) | **1,096 passed, 0 failed.** Run here and again by the build. |
+| Database rules (Firestore emulator) | **292 passed, 0 failed.** |
+| Notification server (bot) | 97 passed. The bot is unchanged since 303. |
+| Translations | Round 61 is in: 34 texts. Each was checked line by line and every placeholder was compared with the English. The tests confirm every text exists in both languages and that the Dhivehi screens contain Thaana. |
 
-New tests since build 298 include:
-- quiz shuffling (each person's own order, stable, never moving a question to another day)
-- quiz participant details (who may read them, removal only after closing)
-- report versions and finishing (a finished report cannot be changed until opened again)
-- one person counted once at meetings
-- Home for everyone followed once
-- the Word round trip (placeholders never taken as words, sentences under headings kept)
-- amounts written as numbers in exports
-- the section reading page
+The automated tests are not a substitute for checks on a real device, so section 6 lists what has been run on a phone.
 
-## 3. Priority 0 items from the review
+## 3. Backup and recovery
 
-| Item | Status |
+- A fresh backup ran by hand today: run 52891198406. **2,575 documents** were saved and encrypted. They were then restored into a private emulator and verified: "the database holds exactly the 2575 documents of the file".
+- Backups run weekly (Sunday 21:13 UTC), and can be started by hand. A read-only robot account signs in through Workload Identity Federation, so no key is stored anywhere. Copies are kept only in the owner's private repository.
+- **Recovery:** the encrypted file is restored with the same tool the backup uses to check itself. A real restore into the live database has never been needed. It would follow the same steps, after an export of the current state.
+
+## 4. The reviewer's points on build 304, one by one
+
+For each point: what was found, the cause, what was changed, and the test.
+
+| # | Point | State |
+|---|---|---|
+| A | English punctuation in the Dhivehi screens | **Confirmed and fixed.** <br>**Cause:** Compose gives every paragraph the screen's direction. <br>**Fix:** one shared style, `inOwnDirection()`, gives people's own words their own direction, paragraph by paragraph. It is used for messages, replies, sender names, quiz questions, meeting notes and notice titles. A second shared rule, `otherDirection()`, shows a heading in its own direction when it is written wholly in the other script. App texts keep the screen's direction, because a Dhivehi text may begin with an English name. Lists and text boxes use Android's own views, which already worked this way. <br>**Tests:** TextDirectionTest, plus the redrawn chat pictures (`chat-new-messages-dv-*`): "Did the canes arrive?" ends with its question mark. |
+| B | Notices look like a settings list | **Confirmed.** <br>**Cause:** for people who may edit, each paragraph was an entry: medium-weight text with an arrow. <br>**Fix:** tappable paragraphs now keep the reading weight and have no arrow. Their action label ("Change") still tells screen readers they can be tapped. One quiet line at the top says "To change a paragraph, tap it." The same applies to notes. Paragraphs are spaced as a page, with no rules between them. |
+| C | Quizzes listed twice | **Confirmed** for people who both run and answer quizzes. The owner's own screen showed no repeat only because his single quiz was still being made. <br>**Fix:** someone who runs a quiz finds it once, under "Every quiz", marked "Open for you". "Answer it" and the results are on its page. Quizzes they only answer stay under "Open for you". <br>**Test:** QuizzesTest `aQuizIsListedOnceForThoseWhoRunIt`. |
+| D | Finance: eight equal buttons | **Fixed.** <br>Places to go are now rows, each with a sign and a line saying what it holds. Buttons are kept for actions. "Set up finance" stays the main button until there is an account. <br>**Picture:** `finance-home-*`. |
+| E | Quiz preview cannot be finished | **Fixed.** <br>"Fill in made-up details" fills each detail with "Example …". An answer "sent" in the preview moves on as it would, but it is kept only on that page: nothing is saved, counted or sent. <br>**Test:** `aPreviewIsTriedThroughWithMadeUpDetails`. |
+| 6 | History: accounts with no member record | **Not changed.** The app stores no other name for such an account, so its email stays as its name. The audit identity is unchanged. Search narrows the list; date and person filters are not built. |
+| 7 | Invitations: responses, calendar, reminders | Not release-critical. Kept on the list for after launch. |
+
+**Also in this build:**
+- **Past years' annual reports** can be brought in from Word as they were written, and kept as finished reports for members to read. Before building, this was tried on the organisation's real 2020–2024 reports:
+  - Every word was kept, apart from repeated page headers. These are named on the screen with how many times each was taken out.
+  - 2023 and 2024 came in with all 12 sections.
+  - The real files are not kept in the code.
+- **This year's "Bring in from Word"** keeps an unknown heading, with its words, inside the section it is in, instead of dropping it. It also recognises headings spelled differently.
+- **The treasurer** (whoever records money) can publish finance summaries. The rules agree, and this is tested.
+- **People with access:** each row shows the person's app version, for everyone who can see the list. The rules already allowed this; it is now tested.
+
+## 5. Security and privacy
+
+| Matter | State |
 |---|---|
-| Verified backup and restore | **Done.** An encrypted Firestore backup runs weekly and by hand. It signs in with a read-only robot account through Workload Identity Federation, so no key is stored anywhere. Each run restores the copy into a private emulator and verifies it document by document. First run on 30 Dec: 2,505 documents saved, restored and verified. Copies are kept in the owner's private repository, never attached to the public repository's runs. Takes about one minute. |
-| Rules compatibility with published and new APKs | New fields added since 298 are optional in the rules (shuffle switches, report version and finishing, published report stage), so documents written by older builds still pass. Rules tests cover copies without the new fields. Not yet checked by running the old published build (264) against the new rules on a phone: listed under limits. |
-| Authorisation and isolation of the new tools | Each new tool's reads and writes are limited by the rules and tested: <ul><li>quiz details: the person themselves and quiz managers only</li><li>published reports: readers with the right; writing only by report makers</li><li>a finished report: no changes at all</li><li>inventory holders: only their own items</li></ul>Tools also appear only to people who can use them: Classes, Inventory, Finance, Activities, People. |
-| Quiz privacy and scoring | <ul><li>Answers are given once, only inside each question's time window (enforced by the rules).</li><li>Questions are readable only from their opening time.</li><li>The right answers are hidden until results are out.</li><li>Scoring is worked out from those protected answers.</li><li>Participant details are off by default and explained to participants, seen only by those who run the quiz, never in results or winners, never written to the member record, and removable after closing.</li></ul>Server-side scoring is listed under limits. |
-| Real-account checks | Being done by the owner with his own accounts on his phone (owner, member, report-reader, access-only). Results to follow. |
-| Signing and updates | Same signing key, checked on every published file (see section 1). |
+| A minute taker's change to a notice | **Fixed in the rules.** Where notices need a chair's approval, a minute taker who is not a chair can change a meeting that is already out only through a chair. Starting the meeting live, recording it as held and calling it off stay with them, so recording and live meetings keep working. To stay within the rules' limit of work, positions are now looked up only when needed. <br>**Test:** rules test "a minute taker who is no chair…". All 292 rules tests pass, including the limits tests on large batches. |
+| Messages carry colleagues' emails | **Open, disclosed, owner's decision.** The chat names list is keyed by email, so a member's phone receives colleagues' emails although no screen shows them. The fix is the owner's own design: address people by their member record, and show details only as far as the viewer's People rights allow. It changes how every chat is stored, the rules and the notification server. The owner decided on 31 Dec to build it **right after launch**, not in a rushed change. |
+| Quiz scoring on the phone | **Open, disclosed.** Each phone works out the scores from answers that the rules protect. Answers are given once, only inside each question's time window, and cannot be changed afterwards. The right answers stay hidden until results are out. Everyone who checks therefore sees the same scores. A changed copy of the app could only mislead its own user. Those who run a quiz announce winners after checking the results page. The recommendation to the owner is to keep it so; a server is not needed for correctness. |
+| Who receives an invitation | The phone works out the people invited, because the rules cannot list a group's members. The rules check that whoever invites may invite each source (role, students, quiz). They hold each person's invitation in its own document, read only by that person. The limits are tested with 5 sources and 300 people; the app allows up to 500. **Not yet checked on a phone with two accounts.** |
+| The old published build (264) against today's rules | **Not run on a phone.** The rules accept everything 264 writes, as far as the tests show. Today's rules change only narrows notice changes by minute takers who are not chairs, in groups where notices need a chair's approval. A minute taker still on 264 could be refused such a change until they update. |
 
-## 4. Priority 1 items from the review
+No feature was restricted for this build. The two open matters above are disclosed, with the owner's decision recorded.
 
-| Item | Done in build |
-|---|---|
-| Chat composer anchored at the bottom; messages scroll independently | 299 |
-| Messages empty state no longer amber; waiting and empty notes calm everywhere (amber only for real warnings) | 299 |
-| Chat list: initials avatars, unread count badge, bold unread name, time at a glance | 299 |
-| Check marks explained in a message's options | 299 |
-| Notification privacy: content hidden on a locked phone set to hide private content | 299 |
-| Quiz: a distinct icon for each of the seven parts | 299 |
-| Quiz: schedule wording for one question, no repeated closing date | 299 |
-| Quiz: participant preview before opening | 299 |
-| Quiz: participant details safeguards (see section 3) | 299 |
-| Inventory: action hierarchy on an asset; confirmation before recording a loss; places and teams not shown as errors | 299 |
-| Annual report: one primary action above the content, the rest grouped after it | 299, then 302 ("Save or share" opens its choices) |
-| Annual report versions: each publishing versioned; new words need a new version (rules) | 299, 302 |
-| Platform admin figures (organisations, active, paused, waiting) | 299 |
+## 6. Real-device checks
 
-## 5. Found in real use and fixed (owner's testing)
+- **Build 304:** the owner's recording of about 7 minutes on his phone, reviewed by the reviewer (history, quiz preview, notices, finance).
+- **Build 305: not yet checked on a phone.** The owner tests it first, then records the same paths as before, plus:
+  - a chat in Dhivehi with an English message;
+  - a notice as an editor;
+  - Finance;
+  - Quizzes as a quiz runner;
+  - the quiz preview with made-up details;
+  - People with access as a view-only user;
+  - "Bring in a past year's report" with one old report.
+- **TalkBack and Jieshuo:** used daily by the owner on every build. Nothing in 305 has been confirmed on a real device yet.
 
-| Build | Fixes |
-|---|---|
-| 299 | <ul><li>Meeting attendance counted out of the committee on the meeting day, not only those who came.</li><li>Budgets one year at a time; Export budgets offered to those who record finance.</li><li>Home for everyone applied to everyone once when saved.</li><li>Classes only for those involved.</li></ul> |
-| 300 | <ul><li>One person counted once.</li><li>The committee on the day named on each meeting.</li><li>Mistaken past entries removable.</li><li>Imported chair and proposers saved as the person.</li><li>Home shows the linked record's name; unlinked accounts are not called members.</li></ul> |
-| 302 | <ul><li>Annual report read-only for those who only see it: each section read as a notice, with Previous and Next kept on screen. No copy, share or save for them or on published copies.</li><li>A final "approved by the authority and finished" step locks the report.</li><li>The Word round trip (one line out of 240 changed style; now fixed).</li><li>Budget export with names in other languages and numeric amounts.</li><li>Inventory only for those involved.</li><li>Quiz shuffling of questions and choices.</li></ul> |
+## 7. Rollout and recovery
 
-## 6. Screens
+1. The owner installs 305 over the current version, records the checks in section 6, and sends them to the reviewer.
+2. With approval, 305 is published as an important update: the Publish workflow is run with `test_only=false`. Every phone is told, and update.json carries versionCode 305 and the file's SHA-256.
+3. **If something goes wrong after publishing:**
+   - Publish the previous good build again (264 is kept in mns-public) with its own update.json.
+   - The rules are backward compatible.
+   - Data can be restored from the backup in section 3.
+4. **Clearing test records before real use stays a separate, owner-approved step.**
 
-The attached "NGO Manager 302 - screen pictures.zip" has 48 pictures made from build 302's code:
-- Home, Tools, Me, settings, Finance, Inventory, Quizzes, Messages (including the empty list), a committee chat, and a report section read as a notice
-- each in light and dark, Dhivehi, and text at 150 and 200 percent where it matters
+## 8. Screen pictures
 
-The "screens" folder adds 24 more: inventory, quiz answer, quiz form and report from Word, each in English and Dhivehi, light, dark and large text. The full screen list with each screen's status is kept in docs/SCREENS.md.
+"NGO Manager 305 - new screens.zip" holds 36 pictures, each in English and Dhivehi, light, dark and large text:
+- the chat;
+- the Finance page;
+- quizzes by stage;
+- the quiz preview;
+- the report from Word;
+- the activity history.
 
-## 7. Known limits (open, not hidden)
-
-1. **The chat names list is keyed by email.** A member's phone downloads colleagues' emails, though no screen shows them. The planned fix is to address people by their member record, showing each person's details only as far as the viewer's People rights allow. It's proposed and waiting for the owner's agreement, after launch.
-2. **Quiz scoring is worked out on the phone** from answers the rules protect, not by a server. Official winners are announced by those who run the quiz after checking the results page. Server-side scoring needs a server and the owner's approval of its cost.
-3. **The old published build (264) has not been run against the new rules on a phone.** The rules accept everything it writes, as far as the tests show.
-4. Organisations' own scheduled backups to their own Google Drive are an idea for later. The platform backup covers every organisation now.
-5. Joint meetings with each committee's own approval, and a page where quiz managers read participants' details, come after launch.
-
-## 8. How to record a review of build 302
-
-Install the test download over the current version, then:
-
-1. **Home:** check the tools shown match the account's rights; open Messages.
-2. **Messages:**
-   - Open a chat. Type a long message: the box stays at the bottom and the messages scroll.
-   - Open a message's options to see what the ticks mean.
-   - Go back to the list: initials, counts and times.
-3. **Quizzes:**
-   - Make a quiz with three questions; open each part (each has its own picture).
-   - In Questions, turn on both shuffle switches.
-   - Choose "See it as those answering will".
-   - Open it, then answer it from two accounts: each sees its own order.
-4. **Inventory:**
-   - Open an item: one main action, the others lighter, the loss last.
-   - Record a loss: it asks once more.
-5. **Annual report, report maker:**
-   - Open 2026, then Read: one "Save or share" at the top.
-   - Publishing is after the words; after an approved copy, "Mark it approved by the authority and finished".
-6. **Annual report, account that only sees reports:** open 2026, then a section. It reads as a notice, with Previous and Next at the bottom, and nothing to save or share.
-7. **Meetings:** open a January board meeting. It says who was in the committee that day, by name.
-8. **Platform admin:** the figures at the top.
-
-
-## Build 303 (30 December 2026, evening)
-Changes since 302: attendance starts unmarked and a held meeting needs someone present; meeting invitations from People's
-groups, students and quiz participants (rules check who may invite; invitations in Inbox; notifications); each person's
-installed app version for access managers; member students in Students and meeting guests as People records; notices
-needing a chair's approval also for changes, enforced by the rules; Inbox "Meetings waiting for you" with notifications;
-messages (new-messages line, send again, characters left, clock times); quizzes grouped by stage; inventory person
-choice sorted, told apart and searchable.
-Tests: 1,086 app tests passed; 291 database rules tests passed (new: invitations within the limit of work with a full
-record, 5 groups and 300 people; installed versions; member students joining Students; meeting guests made people;
-chair approval of planners' notices). Notification server: 97 tests passed.
-Known limits: invitations' people are worked out by the phone (the rules cannot list a group's people); a minute
-taker's changes to a notice are held to the chair's approval by the app only, so recording and live meetings keep working.
-
-
-## Build 304 (31 December 2026) — the reviewer's round on 303
-| Reviewer item | State |
-|---|---|
-| 1. Black "Activity history" heading | Fixed at the cause: the only screen with its own frame now uses the shared one (theme colours). No other screen builds its own frame; ScreenFrameTest fails if one does. Verified on dark and large-text pictures. |
-| 2. Activity history in the design system | Done: standard Back at the top, names instead of emails (email kept under each entry as the record), initials, entries under each day, search narrowing the list. Read only with "See history" (rules, unchanged). Implemented; awaiting real-device check. |
-| 3. Quiz preview fields crowded | Done: each detail its own field with space around it. |
-| 4. Back at the top of the preview | Done (shared Back at top). |
-| 5. Preview clearly a preview, nothing submitted | Said at the top and at the end; sending only says nothing was sent; nothing is written. |
-| 6. Real personal information in the preview | Removed: the preview never loads the organiser's record; fields are empty. Details are asked only when the quiz names them; kept privately (rules). |
-| 7. Paragraph separators on reading pages | Done for notices, lessons, notes, policies and report sections (space, no lines). |
-| 8. Third figure card on half a line | Done: balanced lines (BalancedLinesTest). |
-| Long permission descriptions | The 8 longest shortened. |
-| Quiz scoring on a server | Not yet: needs a server set up with the owner. |
-Also: a change to a meeting waiting for a chair is said as a change, with "As it is now" and "After the change";
-each notice says when it was sent; installed versions for everyone who sees People with access (rules tested);
-sharing a meeting or a class with its online link.
-Tests: 1,088 app tests passed; 291 database rules tests passed.
+They are drawn from the app's own screens by the tests (Robolectric), not taken on a phone.
