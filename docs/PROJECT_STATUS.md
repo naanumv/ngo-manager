@@ -4178,3 +4178,11 @@ rules 286 passing.
   e3797126...a9d1c9. Recovery plan corrected (forward build with a higher version; reviewer, 305). Reviewer 305: 8.9.
   Open from the reviewer: chats by member record (after launch, owner); report editor without formatting symbols;
   history name for unlinked accounts; rules installed automatically on every push to main (propose a release gate).
+- Reviewer on 306 (owner's 2m21s recording, 31 Dec 11:30): messaging fixed in that test (message shown at once,
+  input cleared, chat moved to the top); Members cleaner (seen with a non-owner account; owner's view to confirm).
+  For the next build: (1) the member profile as a premium identity card: clear membership status, a compact
+  permissions summary with its own details page, actions organised; no "messages do not allow writing to this person"
+  on one's own profile; (2) "No internet connection" shown briefly at start (00:16) before it worked: do not say it
+  while still connecting; (3) messaging: verify receiving, slow connections and recovering a failed message.
+  Owner, 31 Dec: publish 306 to users (published was 271); "What's new" written short and inspiring; Dhivehi from the
+  translator (round 62, one text).
