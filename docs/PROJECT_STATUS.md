@@ -2,7 +2,36 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2027-01-02 (work for build 307).
+
+WORK FOR BUILD 307 (2027-01-02, branch redesign f0ed57a and on; live stays 306 until round 63 is back and the build passes).
+Auditor on 306 (8.9): the responsibility principle, in code now: everyone is asked only what is theirs to do.
+- Finance home (FinanceDuties): "Needs attention" holds only one's own duties (to approve, where FinanceMath.mayApprove;
+  to correct; requests to decide or pay); "Waiting for someone else" holds what only waits (one's own and others').
+  My money lists entries as rows. The server (MNS-TTS-Bot 26ef990, ngo_notify._may_approve) tells only those who may
+  approve: notOwn is on when never saved (as the app and rules), editors' work is theirs too, the caller is never told.
+- Inbox: Needs your action, New for you, notices, Waiting for someone else, live, coming up, latest; "Unread" until
+  opened; Mark all as read; the badge counts what came since the Inbox was opened (data/Inbox.kt InboxRead, per org
+  and person). Home's "Needs you today" shows action items only.
+- Shared receipts and files come in through ShareActivity (taken once; never again from Recents or after signing in
+  again); leaving a shared receipt goes back to where one was. Money out/in/refund needs who; receipt reading says it
+  may be wrong and how many lines it read; share/export below the entries; Remove under "Cancel or remove".
+- Messages: delivered marked by the phone's notification service; last seen in the new chat list (rules: presence read
+  by who may start a chat, as the person's own choice allows).
+- Policies: class rules (policies.class, in classes.manage) and quiz rules (policies.quiz, in quizzes.manage), each
+  rule's area in the "area" field (rules: validArea, areaRuleKeeper); a quiz shows its rules; a chapter word alone takes
+  the next short line as its title (PolicyText TITLE_LINE).
+- Member page as an identity card: status and dates in one line, access in a few words (position, count) with the list
+  a tap away, actions together; no messaging note on one's own page (ChatReach.Offer.Self).
+- Activities import: a name in the members column can be kept as a guest (ActivityImport.AS_GUEST); reports count a
+  guest who joined later once, as a member (TookPart.count).
+- Meetings: "Present: 6 of 4" came from imports: those kept by the name written were present but not counted in the
+  total; now counted (MeetingsImport total), and older records say "N present" when the total is short. A held meeting
+  can't be dated after today (form error, import problem), and Home's latest leaves later-dated records out.
+- Clear test entries: annual reports by year. Starting an organisation retries while the database is busy.
+- Tests: ResponsibilityTest, InboxReadTest, ClearTestsTest (years), MeetingsImportTest, MeetingsTest, BoardMeetingsImport
+  (2026/03 back in), rules tests for class/quiz rules and presence. Robolectric tests run on GitHub (Maven Central
+  rate-limits this workspace). Translator round 63: 49 texts.
 
 TEST BUILD 2026-12-22: 0.1.268 (redesign; test download only, 266 stays published; no rules change since 266).
 Owner, 2026-12-22: backup is for later; focus on the app. NEXT (agreed): choosing only some holders of a position for a

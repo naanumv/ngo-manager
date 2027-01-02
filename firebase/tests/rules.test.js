@@ -3261,7 +3261,8 @@ describe("group rules and procedures", () => {
   it("a rule for classes is copied among the organisation's policies, read there by any member, and taken off with it (owner, 2026-12-13)", async () => {
     const tdb = as(treasurer);
     await assertSucceeds(setDoc(doc(tdb, main), rule(treasurer)));
-    const forClasses = rule(treasurer, { version: 1, classes: ["c1"] });
+    // As the app writes it: a rule for classes says so in its area (2027-01-01).
+    const forClasses = rule(treasurer, { version: 1, classes: ["c1"], area: "classes" });
     const b = writeBatch(tdb);
     b.set(doc(tdb, main), forClasses);
     b.set(doc(tdb, `${main}/versions/1`), { version: 1, text: forClasses.text, ...stamp(treasurer) });
