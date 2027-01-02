@@ -4,7 +4,10 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2027-01-02 (work for build 307).
 
-WORK FOR BUILD 307 (2027-01-02, branch redesign f0ed57a and on; live stays 306 until round 63 is back and the build passes).
+BUILT 2027-01-02: 0.1.307 (main = redesign 83b64da; run 53300714529, every test passed; signer 9ECBAA45... checked by the
+build; rules installed by run 53300714498, 293 rules tests). Translator round 63 in (49 texts); two questions asked back
+(inbox_unread "ނުކިޔާ", policy_area_both "އެކަތި"). Not published yet: waiting for the owner.
+WORK IN BUILD 307 (2027-01-02):
 Auditor on 306 (8.9): the responsibility principle, in code now: everyone is asked only what is theirs to do.
 - Finance home (FinanceDuties): "Needs attention" holds only one's own duties (to approve, where FinanceMath.mayApprove;
   to correct; requests to decide or pay); "Waiting for someone else" holds what only waits (one's own and others').
