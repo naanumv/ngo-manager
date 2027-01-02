@@ -491,7 +491,8 @@ fun MembersArea(
             val appAccess = if (!canSeeAccess || accessList == null) null else AppAccess(
                 email = entry?.email ?: emails.firstOrNull(),
                 entry = entry,
-                onOpen = if (canManageAccess) (entry?.email ?: emails.firstOrNull())?.let { email -> { go(Place.Access(shown.person, email)) } } else null
+                onOpen = if (canManageAccess) (entry?.email ?: emails.firstOrNull())?.let { email -> { go(Place.Access(shown.person, email)) } } else null,
+                positionName = officeHolders[shown.person.id]
             )
             MemberDetailsScreen(
                 form = form, person = shown.person, details = withListPart(shown.person, details), canEdit = canEdit, notice = notice,

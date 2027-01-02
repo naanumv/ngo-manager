@@ -271,10 +271,13 @@ class MeetingsTest {
         assertEquals(listOf("soon"), HomeMeetings.coming(mine, "2026-10-26", 1).map { it.meeting.id })
         // A shared meeting of one's own group is said once; others' come in by date.
         val shared = listOf(SharedMeeting("new", "g", "Hingaa committee", "2026-10-25"), SharedMeeting("x", "h", "Media team", "2026-10-10"))
-        val latest = HomeMeetings.latest(mine, shared, 5)
+        val latest = HomeMeetings.latest(mine, shared, 5, "2026-10-26")
         assertEquals(listOf("new", "x", "past"), latest.map { it.meetingId })
         assertEquals(2, latest.first().present)
-        assertEquals(2, HomeMeetings.latest(mine, shared, 2).size)
+        assertEquals(2, HomeMeetings.latest(mine, shared, 2, "2026-10-26").size)
+        // A held record dated after today (a year typed wrong) is not a meeting held lately.
+        val mistyped = mine + gm("typo", "2027-01-08", true)
+        assertEquals(listOf("new", "x", "past"), HomeMeetings.latest(mistyped, shared, 5, "2026-10-26").map { it.meetingId })
     }
 
     @Test

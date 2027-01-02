@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -201,6 +202,9 @@ internal fun ReceiptPage(orgId: String, entryId: String, title: String, source: 
                     readProblem != null -> StatusText(stringResource(readProblem!!), isError = true, Modifier.padding(horizontal = 4.dp))
                 }
                 text?.let { lines ->
+                    // Said when the reading is done, with how much was read and that it is not checked (reviewer, build 306).
+                    StatusText(pluralStringResource(R.plurals.finance_read_done, lines.size, lines.size) + " " +
+                        stringResource(R.string.finance_read_may_be_wrong), isError = false, Modifier.padding(horizontal = 4.dp))
                     SectionTitle(stringResource(R.string.finance_read_all_text))
                     // One line each, so a screen reader can go through the receipt line by line.
                     Section { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {

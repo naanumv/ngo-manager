@@ -52,6 +52,11 @@ data class Policy(
      */
     val classes: List<String> = emptyList(),
     /**
+     * The quizzes it is a rule for (owner, 2027-01-01: the rules of a quiz, read before its questions): their ids, or
+     * [ALL_QUIZZES]. Kept by those who make quiz rules, as [classes] by those who make class rules.
+     */
+    val quizzes: List<String> = emptyList(),
+    /**
      * Open for comments (owner, 2026-12-13): a draft read and commented on before it is final, by every member
      * ([commentsEveryone]) or by the people of up to [MOST_COMMENT_GROUPS] committees ([commentsGroups]). Closed: neither.
      */
@@ -61,8 +66,19 @@ data class Policy(
     /** Whether people are asked for their comments now. */
     val openForComments: Boolean get() = commentsEveryone || commentsGroups.isNotEmpty()
 
-    /** Whether it is a rule for class [classId] (published). */
-    fun forClass(classId: String): Boolean = version > 0 && (ALL_CLASSES in classes || classId in classes)
+    /** Whether it is a rule for class [classId] (published), run by committee [runBy] when it is. */
+    fun forClass(classId: String, runBy: String? = null): Boolean = version > 0 &&
+        (ALL_CLASSES in classes || classId in classes || (runBy != null && runByAll(runBy) in classes))
+
+    /** Whether it is a rule for quiz [quizId] (published). */
+    fun forQuiz(quizId: String): Boolean = version > 0 && (ALL_QUIZZES in quizzes || quizId in quizzes)
+
+    /** Which rule it is: [AREA_CLASSES], [AREA_QUIZZES], or "" for any other policy (the database rules read it). */
+    val area: String get() = when {
+        classes.isNotEmpty() -> AREA_CLASSES
+        quizzes.isNotEmpty() -> AREA_QUIZZES
+        else -> ""
+    }
 
     /** Whether the review day has come by [today]. */
     fun reviewDue(today: String): Boolean = version > 0 && reviewOn.isNotEmpty() && reviewOn <= today
@@ -71,6 +87,15 @@ data class Policy(
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
         /** In [classes]: every class. */
         const val ALL_CLASSES = "*"
+        /**
+         * In [classes]: every class committee [groupId] runs, now and later (owner, 2027-01-01: the education committee's
+         * regulation is for all its classes, new ones too).
+         */
+        fun runByAll(groupId: String): String = "@runBy:$groupId"
+        /** In [quizzes]: every quiz. */
+        const val ALL_QUIZZES = "*"
+        const val AREA_CLASSES = "classes"
+        const val AREA_QUIZZES = "quizzes"
         /** The most committees a draft is opened to for comments (the database rules check each one). */
         const val MOST_COMMENT_GROUPS = 3
     }
@@ -209,6 +234,13 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         ActionResult.Done
     }
 
+    /**
+     * The rules of one area ([Policy.AREA_CLASSES] or [Policy.AREA_QUIZZES]), drafts too: for those who make class or
+     * quiz rules without managing the organisation's other policies.
+     */
+    fun watchArea(orgId: String, area: String): Flow<Result<List<Policy>>> =
+        policies(orgId).whereEqualTo("area", area).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
+
     /** The policies: all of them for those who manage ([all]), the published ones for everyone else (as the rules allow). */
     fun watch(orgId: String, all: Boolean): Flow<Result<List<Policy>>> =
         (if (all) policies(orgId) else policies(orgId).whereGreaterThan("version", 0)).watch { s ->
@@ -246,7 +278,7 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         val doc = policies(orgId).document(p.id)
         val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
         val details = mapOf("title" to p.title.trim(), "about" to p.about.trim(), "ackRequired" to p.ackRequired,
-            "classes" to p.classes.distinct()) + reachOf(p) + stamp
+            "classes" to p.classes.distinct(), "quizzes" to p.quizzes.distinct(), "area" to p.area) + reachOf(p) + stamp
         db.batch().apply {
             if (isNew) set(doc, write(p) + details) else update(doc, details)
             copies(orgId, this, null, p, before, stamp)
@@ -340,7 +372,7 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         fun write(p: Policy): Map<String, Any> = mapOf(
             "title" to p.title.trim(), "about" to p.about.trim(), "ackRequired" to p.ackRequired, "version" to p.version, "text" to p.text,
             "effectiveOn" to p.effectiveOn, "approvedBy" to p.approvedBy, "reviewOn" to p.reviewOn, "publishedOn" to p.publishedOn,
-            "publishedByName" to p.publishedByName, "classes" to p.classes.distinct(),
+            "publishedByName" to p.publishedByName, "classes" to p.classes.distinct(), "quizzes" to p.quizzes.distinct(), "area" to p.area,
             "commentsEveryone" to p.commentsEveryone, "commentsGroups" to p.commentsGroups
         ) + reachOf(p)
 
@@ -368,6 +400,7 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             everyone = d["everyone"] == true,
             groupName = d["groupName"] as? String ?: "",
             classes = (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            quizzes = (d["quizzes"] as? List<*>).orEmpty().filterIsInstance<String>(),
             commentsEveryone = d["commentsEveryone"] == true,
             commentsGroups = (d["commentsGroups"] as? List<*>).orEmpty().filterIsInstance<String>()
         )

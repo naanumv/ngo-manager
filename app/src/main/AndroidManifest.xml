@@ -32,6 +32,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- Shares and "Open with" arrive here (ShareActivity): taken once, then the app opens in its own window. Not in
+             Recents and never kept, so the sharing app's window does not hold NGO Manager. -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <!-- A receipt shared from the bank app, the gallery or a screenshot: recorded with an entry
                  (Money out, Money in, or attached to an entry that has no receipt yet). -->
             <intent-filter>

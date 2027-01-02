@@ -73,6 +73,13 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
      */
     SeePolicyDrafts("policies.drafts", PermissionArea.Policies, R.string.perm_policies_drafts_title, R.string.perm_policies_drafts_description),
     /**
+     * Rules for classes and for quizzes (owner, 2027-01-01): made, changed and published in Policies, and read inside
+     * the classes or quizzes they are for, without any other policy. Included in managing classes and quizzes; also given
+     * on their own (a policy team, say). The database rules accept the managing permission too, for lists saved before.
+     */
+    MakeClassRules("policies.class", PermissionArea.Policies, R.string.perm_policies_class_title, R.string.perm_policies_class_description),
+    MakeQuizRules("policies.quiz", PermissionArea.Policies, R.string.perm_policies_quiz_title, R.string.perm_policies_quiz_description),
+    /**
      * Classes (owner, 2026-11-17): set up classes, their teachers, students and assessment plans, and see everything in
      * them; or only see every class (an education committee), released marks only unless a class lets them see all.
      * Teachers and students need neither: being in a class is enough for it.
@@ -128,7 +135,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         EditReports -> listOf(ViewReports)
         ViewReports -> listOf(ReadPublishedReports)
         ManageAccess -> listOf(ViewAccess)
-        ManageClasses -> listOf(ViewClasses)
+        ManageClasses -> listOf(ViewClasses, MakeClassRules)
+        ManageQuizzes -> listOf(MakeQuizRules)
         PostNotices -> listOf(SeeNoticeResponses, PostAnnouncements, PostForms, PostClassOpenings)
         ManagePolicies -> listOf(SeePolicyDrafts)
         ManageTasks -> listOf(GiveTasks)

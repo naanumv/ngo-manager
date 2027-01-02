@@ -468,7 +468,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     @Composable
     fun markLine(t: mv.mns.ngo.data.ClassTest) = ClassicRow.Line("t-${t.id}", listOfNotNull(testMarkWords(t, key, R.string.class_not_sat),
         t.marksBy?.let { stringResource(R.string.class_marked_by, it.by, Dates.moment(it.at)) }).joinToString(". "))
-    val rules = rememberClassRules(orgId, c.id)
+    val rules = rememberClassRules(orgId, c.id, c.runBy)
     if (section == MY_RULES) { ClassRulesArea(orgId, c, rules.orEmpty(), actor, LocalMyName.current, onBack = { backFrom = MY_RULES; section = null }); return }
     val shownSection = section
     if (shownSection != null && mine != null && key.isNotEmpty()) {

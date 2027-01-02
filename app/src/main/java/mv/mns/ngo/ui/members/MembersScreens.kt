@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.Permission
 import mv.mns.ngo.ui.access.accessSummary
 import mv.mns.ngo.data.FieldInput
 import mv.mns.ngo.data.FieldType
@@ -278,25 +279,32 @@ fun MemberDetailsScreen(
     var showActivities by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
     var showMoney by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
     var showAttendance by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
+    var showAccess by rememberSaveable { mutableStateOf(false) }
     var attendanceYear by rememberSaveable { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
-        // At the top of their page, as on a profile in Telegram (owner, 2026-12-28: "put somewhere inside", not seen).
-        onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.FILLED, onClick = it)) }
-        messageNote?.let { add(ClassicRow.Line("message-note", it)) }
-        add(ClassicRow.Line("status",
+        // Who they are first, as an identity card (reviewer, build 306): their standing and dates in one line, then what
+        // they may do in the app in a few words (the whole list a tap away), then what can be done here, together.
+        add(ClassicRow.Line("status", listOfNotNull(
             if (person.current) stringResource(R.string.member_status_current)
             else person.leftReason?.let { stringResource(R.string.member_status_former_reason, reasonName(it)) }
-                ?: stringResource(R.string.member_status_former)))
-        // The built-in dates, said with the status (owner, 2026-11-03).
-        listOfNotNull(
+                ?: stringResource(R.string.member_status_former),
+            // The built-in dates, said with the status (owner, 2026-11-03).
             person.joinedOn.ifEmpty { null }?.let { stringResource(R.string.member_joined_on_is, Dates.shown(it)) },
             person.leftOn.ifEmpty { null }?.takeIf { !person.current }?.let { stringResource(R.string.member_left_on_is, Dates.shown(it)) }
-        ).takeIf { it.isNotEmpty() }?.let { add(ClassicRow.Line("dates", it.joinToString(" "))) }
-        if (appAccess != null) addAll(appAccessRows(appAccess, busy))
+        ).joinToString(" ")))
+        if (appAccess != null) addAll(appAccessRows(appAccess, showAccess) { showAccess = it })
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
-        if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
+        val actions = buildList {
+            // At the top of their page, as on a profile in Telegram (owner, 2026-12-28: "put somewhere inside", not seen).
+            onMessage?.let { add(ClassicRow.Action("message", stringResource(R.string.person_send_message), ClassicRow.FILLED, onClick = it)) }
+            if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), if (onMessage == null) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onEdit))
+            if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
+            appAccess?.onOpen?.let { open -> add(ClassicRow.Action("access-open",
+                stringResource(if (appAccess.entry != null) R.string.member_access_change else R.string.member_access_give), enabled = !busy, onClick = open)) }
+        }
+        messageNote?.let { add(ClassicRow.Line("message-note", it)) }
+        addAll(actions)
         add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {
             DetailsState.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
@@ -358,20 +366,30 @@ fun MemberDetailsScreen(
  * [email]: the email it is (or would be) given to, null when the record has none; [onOpen]: to
  * give or change it, only for people who may manage access.
  */
-class AppAccess(val email: String?, val entry: AccessEntry?, val onOpen: (() -> Unit)?)
+class AppAccess(val email: String?, val entry: AccessEntry?,
+                /** Their position's name, said with their access. */
+                val positionName: String? = null,
+                val onOpen: (() -> Unit)?)
 
-/** "App access. Can: ..." (or none yet), and Give / Change app access for access managers. */
+/**
+ * Their app access in a few words ("App access: Treasurer, 9 permissions"), with the whole list a tap away (reviewer,
+ * build 306: a long list of permissions filled the top of the page). Giving or changing it is with the page's actions.
+ */
 @Composable
-private fun appAccessRows(access: AppAccess, busy: Boolean): List<ClassicRow> = buildList {
+private fun appAccessRows(access: AppAccess, shown: Boolean, onShow: (Boolean) -> Unit): List<ClassicRow> = buildList {
     val entry = access.entry
+    val count = entry?.permissions?.count { Permission.byId(it) != null } ?: 0
     add(ClassicRow.Line("access", when {
-        entry != null -> stringResource(R.string.member_access_has, accessSummary(entry))
-        access.email == null -> stringResource(R.string.member_access_needs_email)
-        else -> stringResource(R.string.member_access_none)
+        entry == null && access.email == null -> stringResource(R.string.member_access_needs_email)
+        entry == null -> stringResource(R.string.member_access_none)
+        !entry.active -> stringResource(R.string.member_access_has, stringResource(R.string.access_off))
+        entry.owner -> stringResource(R.string.member_access_has, stringResource(R.string.role_owner))
+        else -> stringResource(R.string.member_access_has, listOfNotNull(access.positionName,
+            if (count == 0) stringResource(R.string.access_no_permissions) else pluralStringResource(R.plurals.member_access_count, count, count)).joinToString(", "))
     }))
-    access.onOpen?.let { open ->
-        add(ClassicRow.Action("access-open", stringResource(if (entry != null) R.string.member_access_change else R.string.member_access_give),
-            enabled = !busy, onClick = open))
+    if (entry != null && entry.active && !entry.owner && count > 0) {
+        add(ClassicRow.Action("access-show", stringResource(if (shown) R.string.member_access_hide else R.string.member_access_show)) { onShow(!shown) })
+        if (shown) add(ClassicRow.Line("access-all", accessSummary(entry)))
     }
 }
 

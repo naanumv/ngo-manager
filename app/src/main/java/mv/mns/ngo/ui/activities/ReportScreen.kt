@@ -102,8 +102,7 @@ private fun pointDraft(group: ReportGroup): String {
  */
 @Composable
 fun peopleWords(activities: List<mv.mns.ngo.data.Activity>): String? {
-    val members = activities.flatMap { it.members }.distinctBy { it.id.ifBlank { it.name.lowercase() } }.size
-    val guests = activities.flatMap { it.guestNames }.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct().size
+    val (members, guests) = mv.mns.ngo.data.TookPart.count(activities)
     val m = pluralStringResource(R.plurals.report_members, members, members)
     val g = pluralStringResource(R.plurals.report_guests, guests, guests)
     val named = when {

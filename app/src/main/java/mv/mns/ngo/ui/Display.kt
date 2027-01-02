@@ -85,6 +85,13 @@ fun androidx.compose.ui.text.TextStyle.inOwnDirection(): androidx.compose.ui.tex
     copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)
 
 /**
+ * [text] kept in its own direction inside a sentence of another language (owner, 2026-12-31: in "4 inside, 2 ވަނަ
+ * މާއްދާ to 5 ވަނަ މާއްދާ" the numbers moved and the brackets of (ހ) turned around). Unicode's isolate marks: nothing
+ * is shown or read for them; the words around keep their order.
+ */
+fun isolated(text: String): String = "\u2068$text\u2069"
+
+/**
  * Whether [text] reads the other way from the screen: words wholly in the other direction's letters (an English title
  * on a Dhivehi screen, a Dhivehi name on an English one) read in their own direction; anything holding letters of the
  * screen's own direction (every app text, as each language's texts are written in it) follows the screen. Null: as

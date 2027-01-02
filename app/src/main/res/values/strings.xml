@@ -161,9 +161,9 @@
     <string name="writing_help_heading">How to write it</string>
     <string name="writing_help_back">Back to writing</string>
     <string name="writing_help_policy_1">Each line that starts with a mark becomes a part. The lines after it with no mark are its text.</string>
-    <string name="writing_help_policy_2">Chapters and articles: a heading word with its number, such as Chapter 1: Members, or Article 2. Office, or 1 ވަނަ ބާބު.</string>
-    <string name="writing_help_policy_3">Points: a number with a dot or in brackets, such as 1. or (1) or 01.</string>
-    <string name="writing_help_policy_4">Sub points: a letter, such as A. or (a) or ހ: or (ހ). A list that starts again at 1 under a point goes inside it.</string>
+    <string name="writing_help_policy_2">Chapters and articles: a heading word with its number, such as Chapter 1: Members, or Article 2. Office, or 1 ވަނަ ބާބު, or ދެވަނަ ބާބު with its name on the next line.</string>
+    <string name="writing_help_policy_3">Points: a number or a letter with a dot or in brackets, such as 1. or (1) or (a) or (ހ).</string>
+    <string name="writing_help_policy_4">The first kind of mark under a heading makes its points, and another kind under a point makes its sub points, as laws are written: (ހ) with (1) under it, or 1. with A. under it. A list that starts again at 1 under a point goes inside it.</string>
     <string name="writing_help_policy_5">A dash - at the start makes a list item. A number without its dot, such as 4 people, stays text.</string>
     <string name="writing_help_policy_6">Or put the cursor where you want and use Insert: it writes the right mark and number, and numbers on the points after it.</string>
     <string name="writing_help_example">For example</string>
@@ -2174,7 +2174,7 @@
         <item quantity="one">Imported %d activity.</item>
         <item quantity="other">Imported %d activities.</item>
     </plurals>
-<string name="inbox_heading">Waiting for you</string>
+<string name="inbox_heading">Needs your action</string>
     <string name="inbox_requests_detail">Open to approve or reject them.</string>
     <plurals name="inbox_decided">
         <item quantity="one">Your suggested change has an answer</item>
@@ -2643,10 +2643,6 @@
     <plurals name="finance_mine_rejected">
         <item quantity="one">%d rejected</item>
         <item quantity="other">%d rejected</item>
-    </plurals>
-    <plurals name="finance_mine_waiting">
-        <item quantity="one">%d waiting for approval.</item>
-        <item quantity="other">%d waiting for approval.</item>
     </plurals>
     <string name="finance_programme">Programme</string>
     <string name="finance_programme_help">Budgets of the same kind of work under one name, such as Awareness, reported together. Leave empty if this budget stands alone.</string>
@@ -7915,4 +7911,76 @@
     <string name="inventory_fig_units">Pieces in all</string>
     <string name="inventory_fig_people">People keeping them</string>
     <string name="inventory_fig_places">Places and teams</string>
+    <plurals name="finance_to_approve">
+        <item quantity="one">%d entry needs your approval</item>
+        <item quantity="other">%d entries need your approval</item>
+    </plurals>
+    <plurals name="finance_to_correct">
+        <item quantity="one">%d of your entries needs correcting</item>
+        <item quantity="other">%d of your entries need correcting</item>
+    </plurals>
+    <string name="finance_to_correct_detail">Sent back to you. Open them to correct and send them again.</string>
+    <plurals name="finance_requests_to_decide">
+        <item quantity="one">%d request needs your decision</item>
+        <item quantity="other">%d requests need your decision</item>
+    </plurals>
+    <string name="finance_waiting_others_heading">Waiting for someone else</string>
+    <plurals name="finance_mine_waiting_others">
+        <item quantity="one">%d of your entries is waiting for approval</item>
+        <item quantity="other">%d of your entries are waiting for approval</item>
+    </plurals>
+    <plurals name="finance_waiting_others">
+        <item quantity="one">%d entry is waiting for approval</item>
+        <item quantity="other">%d entries are waiting for approval</item>
+    </plurals>
+    <string name="finance_waiting_others_detail">Someone else approves it. Open to follow it.</string>
+    <string name="inbox_unread">Unread</string>
+    <string name="inbox_read_all">Mark all as read</string>
+    <string name="inbox_news">New for you</string>
+    <string name="inbox_others">Waiting for someone else</string>
+    <plurals name="finance_my_requests_waiting">
+        <item quantity="one">%d of your requests is waiting for approval</item>
+        <item quantity="other">%d of your requests are waiting for approval</item>
+    </plurals>
+    <string name="finance_error_paid_to">Please choose who was paid.</string>
+    <string name="finance_error_received_from">Please choose who it came from. If the giver is not known, choose or add \"Anonymous donor\".</string>
+    <string name="finance_error_refunded_by">Please choose who gave the money back.</string>
+    <string name="finance_entries_keep_heading">Share and save these entries</string>
+    <string name="finance_danger_heading">Cancel or remove</string>
+    <string name="finance_read_may_be_wrong">The phone read this from the picture, so a number or a name may be wrong. Please check it against the receipt.</string>
+    <plurals name="finance_read_done">
+        <item quantity="one">Done: %d line read from the receipt.</item>
+        <item quantity="other">Done: %d lines read from the receipt.</item>
+    </plurals>
+    <string name="policy_part_inside_one">1 inside: %1$s</string>
+    <string name="perm_policies_class_title">Make class rules</string>
+    <string name="perm_policies_class_description">Make, change and publish rules for the classes, read inside each class. No other policy.</string>
+    <string name="perm_policies_quiz_title">Make quiz rules</string>
+    <string name="perm_policies_quiz_description">Make, change and publish rules for the quizzes, read before each quiz. No other policy.</string>
+    <string name="policy_classes_all_run_by">Every class this committee runs, new ones too</string>
+    <string name="policy_quizzes">Rules for quizzes</string>
+    <string name="policy_quizzes_all">Every quiz</string>
+    <string name="policy_quizzes_help">Read before the questions of each quiz chosen. Those who make quiz rules keep it.</string>
+    <string name="policy_area_both">A rule is for classes or for quizzes, not both. Please choose one.</string>
+    <string name="policy_classes_required">Please choose the classes this rule is for.</string>
+    <string name="policy_quizzes_required">Please choose the quizzes this rule is for.</string>
+    <string name="policy_add_class_rule">Add a class rule</string>
+    <string name="policy_add_quiz_rule">Add a quiz rule</string>
+    <string name="rule_classes_here">This committee runs classes: a rule made here for them is read inside each class by its teachers and students.</string>
+    <string name="quiz_rules_heading">Rules of this quiz</string>
+    <string name="tests_piece_test_reports">Reports of the years chosen, with their published copies</string>
+    <plurals name="tests_count_reports_chosen">
+        <item quantity="one">%d year can be chosen</item>
+        <item quantity="other">%d years can be chosen</item>
+    </plurals>
+    <string name="tests_reports_help">Tick only the years whose report was a test. Other years\' reports stay unless you tick them.</string>
+    <plurals name="member_access_count">
+        <item quantity="one">%d permission</item>
+        <item quantity="other">%d permissions</item>
+    </plurals>
+    <string name="member_access_show">See what they can do in the app</string>
+    <string name="member_access_hide">Hide what they can do</string>
+    <string name="import_fix_as_guest">Not a member then: keep %1$s as a guest</string>
+    <string name="error_meeting_held_later">A meeting held can\'t be on a day still to come. Check the date.</string>
+    <string name="meetings_import_problem_later">The date %1$s is still to come. A meeting in this list must have been held already: check the year.</string>
 </resources>

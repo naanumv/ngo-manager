@@ -178,7 +178,7 @@ fun ActivityImportScreen(
                         val leaveOut = stringResource(R.string.import_fix_leave_name_out)
                         mv.mns.ngo.ui.DropDownChoice(
                             label = stringResource(R.string.import_fix_who_is, name),
-                            options = listOf("" to leaveOut) + candidates.map { p ->
+                            options = listOf("" to leaveOut, ActivityImport.AS_GUEST to stringResource(R.string.import_fix_as_guest, name)) + candidates.map { p ->
                                 p.id to (listOfNotNull(p.name, memberDetail(p, memberForm, null)).joinToString(", "))
                             },
                             selected = chosen[name.lowercase()]

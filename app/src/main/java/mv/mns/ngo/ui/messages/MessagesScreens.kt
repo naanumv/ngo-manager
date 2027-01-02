@@ -164,7 +164,9 @@ internal fun stateSaid(s: MessageState): String = stringResource(when (s) {
 /** A new chat: one's committees' chats first, then everyone one may write to, by name. */
 @Composable
 internal fun NewChatPage(groups: List<Pair<String, String>>, people: List<Pair<String, String>>, onGroup: (String) -> Unit,
-                         onPerson: (Pair<String, String>) -> Unit, onBack: () -> Unit) {
+                         onPerson: (Pair<String, String>) -> Unit, onBack: () -> Unit,
+                         /** Online or last seen, when known (as the chats list shows it). */
+                         statusOf: @Composable (String) -> String? = { null }) {
     val open = stringResource(R.string.messages_open)
     ClassicPage(top = { MessagesHeading(stringResource(R.string.messages_new_chat)) }, rows = buildList {
         if (groups.isNotEmpty()) {
@@ -173,7 +175,7 @@ internal fun NewChatPage(groups: List<Pair<String, String>>, people: List<Pair<S
         }
         if (people.isNotEmpty()) {
             add(ClassicRow.Heading("h-people", stringResource(R.string.messages_new_chat_people)))
-            people.forEach { p -> add(ClassicRow.Item("p-${p.first}", p.second, null, stringResource(R.string.messages_write_to), R.drawable.ic_nav_me, initials = initialsOf(p.second)) { onPerson(p) }) }
+            people.forEach { p -> add(ClassicRow.Item("p-${p.first}", p.second, statusOf(p.first), stringResource(R.string.messages_write_to), R.drawable.ic_nav_me, initials = initialsOf(p.second)) { onPerson(p) }) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.messages_back), ClassicRow.QUIET, onClick = onBack))
     })

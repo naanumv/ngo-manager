@@ -23,10 +23,10 @@ import mv.mns.ngo.ui.ClassicRow
  * students, who follow them; null while not known.
  */
 @Composable
-internal fun rememberClassRules(orgId: String, classId: String): List<Policy>? {
-    var rules by remember(orgId, classId) { mutableStateOf<List<Policy>?>(null) }
-    LaunchedEffect(orgId, classId) {
-        PoliciesSource().watch(orgId, all = false).collect { a -> a.getOrNull()?.let { all -> rules = all.filter { it.forClass(classId) } } }
+internal fun rememberClassRules(orgId: String, classId: String, runBy: String? = null): List<Policy>? {
+    var rules by remember(orgId, classId, runBy) { mutableStateOf<List<Policy>?>(null) }
+    LaunchedEffect(orgId, classId, runBy) {
+        PoliciesSource().watch(orgId, all = false).collect { a -> a.getOrNull()?.let { all -> rules = all.filter { it.forClass(classId, runBy) } } }
     }
     return rules
 }

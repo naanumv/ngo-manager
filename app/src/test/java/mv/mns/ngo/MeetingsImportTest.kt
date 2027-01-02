@@ -61,6 +61,8 @@ class MeetingsImportTest {
         assertEquals("17:03", m.endTime)
         assertEquals(listOf("m:1", "m:2", "Ahmed Fayaz"), m.present)
         assertEquals(listOf("Ahmed Fayaz"), row.notInGroup)
+        // Someone kept by name was there too: never more present than counted (reviewer, build 306: "Present: 6 of 4").
+        assertEquals(3, m.total)
         assertEquals(listOf("AGM date.", "AGM budget."), m.agenda)
         assertEquals(1, m.decisions[1].agendaItem)
         assertEquals("Ali Sameem", m.decisions[1].proposedBy)
@@ -144,5 +146,14 @@ class MeetingsImportTest {
         val then = MeetingsImport.check(table, people, emptyList(), "i", "2026-12-29", Meeting.EVERYONE, newId = { "n" },
             membersOn = { date, marked -> if (date == "2026-01-24" && "m:8" in marked) 10 else 0 })
         assertEquals(10, then.ready.single().meeting.total)
+    }
+
+    @Test
+    fun aDayStillToComeIsAMistakeInTheSheet_notAMeetingHeld() {
+        val table = listOf(listOf("Date", "Present"), listOf("08/01/2027", "Ali Sameem"), listOf("08/01/2026", "Ali Sameem"))
+        val c = MeetingsImport.check(table, listOf("m:2" to "Ali Sameem"), emptyList(), "i", "2026-12-31", Meeting.EVERYONE, newId = { "x" })
+        assertEquals(listOf(2), c.problems.map { it.line })
+        assertEquals(mv.mns.ngo.R.string.meetings_import_problem_later, c.problems.single().message)
+        assertEquals(listOf("2026-01-08"), c.ready.map { it.meeting.date })
     }
 }

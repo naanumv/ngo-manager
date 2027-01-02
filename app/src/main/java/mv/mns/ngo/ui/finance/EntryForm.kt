@@ -250,6 +250,9 @@ internal fun EntryForm(
     fun problems(): List<Int> = buildList {
         if (from == null) add(R.string.finance_error_account)
         if (type == FinanceEntry.TRANSFER && (to == null || toAccount == account)) add(R.string.finance_error_to_account)
+        // Who was paid, or who gave it: always known in the books (owner, 2026-12-31: a payment saved with no one);
+        // a giver not known is recorded as such, as the organisation already does ("Anonymous donor").
+        if (type != FinanceEntry.TRANSFER && contactShown == null) add(contactError(type))
         if (parsed.any { it == null || it <= 0 }) add(R.string.finance_error_amount)
         splitTotal?.takeIf { lines.size > 1 }?.let { t ->
             val whole = Money.parse(t)
@@ -281,7 +284,8 @@ internal fun EntryForm(
                     error = if (checked && (to == null || toAccount == account)) stringResource(R.string.finance_error_to_account) else null) { toAccount = it }
             } else {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                ChoiceButton(stringResource(contactLabel(type)), contactShown ?: stringResource(R.string.field_not_chosen), !busy, error = null) {
+                ChoiceButton(stringResource(contactLabel(type)), contactShown ?: stringResource(R.string.field_not_chosen), !busy,
+                    error = if (checked && contactShown == null) stringResource(contactError(type)) else null) {
                     picking = PICK_CONTACT
                 }
             }
@@ -548,6 +552,12 @@ private fun accountLabel(type: String) = when (type) {
     FinanceEntry.OUT -> R.string.finance_paid_from
     FinanceEntry.TRANSFER -> R.string.finance_from_account
     else -> R.string.finance_received_into
+}
+
+private fun contactError(type: String) = when (type) {
+    FinanceEntry.OUT -> R.string.finance_error_paid_to
+    FinanceEntry.REFUND -> R.string.finance_error_refunded_by
+    else -> R.string.finance_error_received_from
 }
 
 private fun contactLabel(type: String) = when (type) {

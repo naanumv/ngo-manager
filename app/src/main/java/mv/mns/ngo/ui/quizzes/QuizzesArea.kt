@@ -183,12 +183,24 @@ fun QuizzesArea(membership: Membership, actor: Actor, myName: String, onBack: ()
             var myKnown by remember(id) { mutableStateOf(false) }
             LaunchedEffect(id) { source.watchMyAnswer(orgId, id, actor.email).collect { r -> my = r.getOrNull(); myKnown = true } }
             val back = { returnTo = if (runs) id else "a-$id"; go(if (runs && shown !is Place.Run) Place.Run(id) else Place.List) }
+            // The quiz's rules (owner, 2027-01-01): published for it, or for every quiz, read before its questions.
+            var rules by remember(id) { mutableStateOf<List<mv.mns.ngo.data.Policy>>(emptyList()) }
+            if (membership.has(mv.mns.ngo.data.Feature.Policies)) LaunchedEffect(id) {
+                mv.mns.ngo.data.PoliciesSource().watch(orgId, all = false).collect { a -> a.getOrNull()?.let { all -> rules = all.filter { it.forQuiz(id) } } }
+            }
+            var readingRule by rememberSaveable(id) { mutableStateOf<String?>(null) }
+            rules.firstOrNull { it.id == readingRule }?.let { rule ->
+                val leave = { readingRule = null }
+                mv.mns.ngo.ui.policies.PolicyArea(orgId, rule, actor, myName, canManage = false, source = mv.mns.ngo.data.PoliciesSource().of(rule),
+                    startWriting = false, onWriting = {}, onRemoved = leave, onBack = leave, readsDraft = false)
+                return
+            }
             BackHandler { back() }
             when (shown) {
                 is Place.Answer -> {
                     val details = rememberDetailsAsked(membership, actor, q.ask)
                     if (!myKnown) return
-                    AnswerPage(q, my, keys, now, details, busy, notice, me = actor.email,
+                    AnswerPage(q, my, keys, now, details, busy, notice, me = actor.email, rules = rules, onRule = { readingRule = it },
                         onSend = { question, given, values -> run(R.string.quiz_answer_sent) { source.answer(orgId, q, question, given, myName, values, actor) } },
                         onResults = { go(Place.Results(id)) }, onBack = back)
                 }
@@ -405,7 +417,9 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
                         /** Who answers: their own order when the quiz shuffles. */
                         me: String = "",
                         /** Those who run it trying it out: said at the top, nothing sent, the details asked shown empty. */
-                        preview: Boolean = false) {
+                        preview: Boolean = false,
+                        /** The quiz's rules, each opened to read (and confirm, when it asks). */
+                        rules: List<mv.mns.ngo.data.Policy> = emptyList(), onRule: (String) -> Unit = {}) {
     val picks = remember(quiz.id) { mutableStateMapOf<String, Set<Int>>() }
     val texts = remember(quiz.id) { mutableStateMapOf<String, String>() }
     val detailValues = remember(quiz.id) { mutableStateMapOf<String, String>() }
@@ -423,6 +437,12 @@ internal fun AnswerPage(quiz: Quiz, my: QuizAnswer?, keys: Map<String, QuizKey>,
     }) {
         notice?.let { StatusText(it.spoken(), it.isError) }
         if (quiz.about.isNotBlank()) Text(quiz.about, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        if (rules.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.quiz_rules_heading))
+            rules.forEach { r ->
+                OutlinedButton(onClick = { onRule(r.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(r.title) }
+            }
+        }
         // A preview's banner already says what it is; how many were answered is for those really answering (reviewer, 305).
         if (!preview) StatusText(stringResource(R.string.quiz_answered_so_far, given.size, total) + ". " + quizSaid(quiz, now, given.keys), isError = false)
         if (quiz.resultsOut(now)) Button(onClick = onResults, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.quiz_see_results)) }

@@ -33,6 +33,7 @@ import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.EntryLine
 import mv.mns.ngo.data.MoneyRequest
 import mv.mns.ngo.data.FinanceAccount
+import mv.mns.ngo.data.FinanceDuties
 import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.FinanceMath
 import mv.mns.ngo.data.FinanceSettings
@@ -155,6 +156,11 @@ fun FinanceArea(
     onOpenPerson: ((personId: String, contactId: String) -> Unit)? = null,
     /** Back from a person's record opened from a contact: Finance starts at that contact again, Back from it to the contacts. */
     backAtContact: String? = null,
+    /**
+     * Finance was opened only to ask what a shared receipt is for: choosing not to use it leaves Finance, back to where
+     * the person was (owner, 2027-01-01: dismissing it left them in Finance).
+     */
+    openedForReceipt: Boolean = false,
     source: FinanceSource = FinanceSource(),
     peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource(),
     summariesSource: mv.mns.ngo.data.FinanceSummariesSource = mv.mns.ngo.data.FinanceSummariesSource()
@@ -197,8 +203,13 @@ fun FinanceArea(
     }) }
     // A receipt shared into the app ([SharedReceipt]): Finance asks what it is for, wherever it was.
     val sharedReceipt = SharedReceipt.waiting
+    // Where Finance was when the receipt came, to go back to when it is not used.
+    var beforeShared by remember { mutableStateOf<Place?>(null) }
     LaunchedEffect(sharedReceipt != null) {
-        if (sharedReceipt != null && canRecord && place !is Place.Shared && (place as? Place.Form)?.shared != true) place = Place.Shared()
+        if (sharedReceipt != null && canRecord && place !is Place.Shared && (place as? Place.Form)?.shared != true) {
+            beforeShared = place
+            place = Place.Shared()
+        }
     }
     // Where an entry was opened from (a list of entries or an account), so Back returns there.
     var entryFrom by remember { mutableStateOf<Place?>(null) }
@@ -357,7 +368,9 @@ fun FinanceArea(
                 onSetup = { returnTo = "setup"; go(Place.Setup) },
                 onBack = onBack,
                 needBills = needingBills.size,
-                onNeedBills = { returnTo = "need-bills"; go(Place.NeedBills) })
+                onNeedBills = { returnTo = "need-bills"; go(Place.NeedBills) },
+                email = actor.email, canApprove = canApprove,
+                onMine = { returnTo = "to-correct"; go(Place.Mine) })
         }
         Place.NeedBills -> {
             BackHandler { go(Place.Home) }
@@ -626,7 +639,11 @@ fun FinanceArea(
         }
         is Place.Shared -> {
             val bytes = SharedReceipt.waiting
-            val leave = { SharedReceipt.done(); go(Place.Home) }
+            val leave = {
+                SharedReceipt.done()
+                if (openedForReceipt) onBack() else go(beforeShared ?: Place.Home)
+                beforeShared = null
+            }
             if (bytes == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
             if (shown.attaching) {
                 BackHandler(enabled = !busy) { go(Place.Shared()) }
@@ -1326,7 +1343,12 @@ internal fun FinanceHome(
     needBills: Int = 0,
     onNeedBills: () -> Unit = {},
     /** Opens one entry (the newest entries on this page). */
-    onEntry: (String) -> Unit = {}
+    onEntry: (String) -> Unit = {},
+    /** Who is looking, and whether they approve money: what is theirs to do (FinanceDuties). */
+    email: String = "",
+    canApprove: Boolean = false,
+    /** This person's own entries (Your money entries), where the ones sent back are corrected. */
+    onMine: () -> Unit = {}
 ) {
     val year = Conditions.today().take(4)
     // Figures and the ways to record side by side, unless the text is large or the screen narrow.
@@ -1355,19 +1377,20 @@ internal fun FinanceHome(
             val moneyOut = ClassicRow.Figure(stringResource(R.string.finance_out_year, year), amounts(FinanceMath.spending(all, s.accounts, "$year-01-01", "$year-12-31")))
             if (wide) add(ClassicRow.Figures("this-year", listOf(moneyIn, moneyOut)))
             else { add(ClassicRow.Figures("this-year-in", listOf(moneyIn))); add(ClassicRow.Figures("this-year-out", listOf(moneyOut))) }
+            // What this person has to do, apart from what only waits for someone else (FinanceDuties, reviewer 306).
+            val duties = FinanceDuties.of(s, all, requests.orEmpty(), email, canApprove, canRecord)
+            val waitingFilter = { onEntries(EntryFilter(status = FinanceEntry.WAITING)) }
             val attention = buildList {
-                if (waiting.isNotEmpty()) {
-                    add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting, waiting.size, waiting.size),
-                        stringResource(R.string.finance_waiting_detail), openLabel) { onEntries(EntryFilter(status = FinanceEntry.WAITING)) })
-                }
+                if (duties.toApprove > 0) add(ClassicRow.Item("to-approve", pluralStringResource(R.plurals.finance_to_approve, duties.toApprove, duties.toApprove),
+                    stringResource(R.string.finance_waiting_detail), openLabel, onClick = waitingFilter))
+                if (duties.toCorrect > 0) add(ClassicRow.Item("to-correct", pluralStringResource(R.plurals.finance_to_correct, duties.toCorrect, duties.toCorrect),
+                    stringResource(R.string.finance_to_correct_detail), openLabel, onClick = onMine))
                 if (needBills > 0) add(ClassicRow.Item("need-bills", pluralStringResource(R.plurals.finance_bills_missing, needBills, needBills),
                     stringResource(R.string.finance_bills_missing_detail), openLabel, onClick = onNeedBills))
-                requests?.let { list ->
-                    val waitingRequests = list.count { it.status == FinanceEntry.WAITING }
-                    val toPay = list.count { it.status == FinanceEntry.APPROVED }
-                    if (waitingRequests > 0) add(ClassicRow.Item("requests-waiting", pluralStringResource(R.plurals.finance_requests_waiting, waitingRequests, waitingRequests),
+                if (requests != null) {
+                    if (duties.requestsToDecide > 0) add(ClassicRow.Item("requests-waiting", pluralStringResource(R.plurals.finance_requests_to_decide, duties.requestsToDecide, duties.requestsToDecide),
                         stringResource(R.string.finance_waiting_detail), openLabel) { onRequests(FinanceEntry.WAITING) })
-                    if (toPay > 0) add(ClassicRow.Item("requests-approved", pluralStringResource(R.plurals.finance_requests_to_pay, toPay, toPay),
+                    if (duties.requestsToPay > 0) add(ClassicRow.Item("requests-approved", pluralStringResource(R.plurals.finance_requests_to_pay, duties.requestsToPay, duties.requestsToPay),
                         stringResource(R.string.finance_requests_to_pay_detail), openLabel) { onRequests(FinanceEntry.APPROVED) })
                     advances.forEachIndexed { index, words -> add(ClassicRow.Line("advance-$index", words)) }
                 }
@@ -1375,6 +1398,22 @@ internal fun FinanceHome(
             if (attention.isNotEmpty()) {
                 add(ClassicRow.Heading("h-attention", stringResource(R.string.finance_needs_attention)))
                 addAll(attention)
+            }
+            // Waiting for someone else: seen, so nothing is lost, but not asked of this person.
+            val others = buildList {
+                if (duties.mineWaiting > 0) add(ClassicRow.Item("mine-waiting", pluralStringResource(R.plurals.finance_mine_waiting_others, duties.mineWaiting, duties.mineWaiting),
+                    stringResource(R.string.finance_waiting_others_detail), openLabel, onClick = waitingFilter))
+                if (duties.othersWaiting > 0) add(ClassicRow.Item("others-waiting", pluralStringResource(R.plurals.finance_waiting_others, duties.othersWaiting, duties.othersWaiting),
+                    stringResource(R.string.finance_waiting_others_detail), openLabel, onClick = waitingFilter))
+                if (requests != null) {
+                    val n = duties.myRequestsWaiting + duties.otherRequestsWaiting
+                    if (n > 0) add(ClassicRow.Item("requests-waiting-others", pluralStringResource(R.plurals.finance_requests_waiting, n, n),
+                        stringResource(R.string.finance_waiting_others_detail), openLabel) { onRequests(FinanceEntry.WAITING) })
+                }
+            }
+            if (others.isNotEmpty()) {
+                add(ClassicRow.Heading("h-waiting-others", stringResource(R.string.finance_waiting_others_heading)))
+                addAll(others)
             }
             if (canRecord && s.openAccounts.isNotEmpty()) {
                 // The three ways money moves, as tiles with their pictures (compact, as the approved design).
@@ -1516,15 +1555,16 @@ internal fun MyMoneyPage(m: mv.mns.ngo.data.MyMoney, s: FinanceSettings, returnT
         if (m.isEmpty) add(ClassicRow.Line("none", stringResource(R.string.finance_mine_none), tone = ClassicRow.EMPTY))
         if (m.toCorrect.isNotEmpty()) {
             add(ClassicRow.Heading("h-correct", pluralStringResource(R.plurals.finance_mine_to_correct, m.toCorrect.size, m.toCorrect.size)))
-            m.toCorrect.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), stringResource(R.string.finance_recorded_by, e.recordedByName.ifBlank { e.recordedBy }), open) { onEntry(e.id) }) }
+            // The same rows as the list of entries (reviewer, build 306: not one long paragraph each).
+            m.toCorrect.forEach { e -> add(entryRow(e.id, e, s, open) { onEntry(e.id) }) }
         }
         if (m.decided.isNotEmpty()) {
             add(ClassicRow.Heading("h-decided", stringResource(R.string.finance_mine_decided_heading)))
-            m.decided.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s).let { if (e.status == FinanceEntry.APPROVED) "${stringResource(R.string.finance_status_approved)}. $it" else it }, null, open) { onEntry(e.id) }) }
+            m.decided.forEach { e -> add(entryRow(e.id, e, s, open) { onEntry(e.id) }) }
         }
         if (m.waiting.isNotEmpty()) {
-            add(ClassicRow.Heading("h-waiting", pluralStringResource(R.plurals.finance_mine_waiting, m.waiting.size, m.waiting.size)))
-            m.waiting.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, open) { onEntry(e.id) }) }
+            add(ClassicRow.Heading("h-waiting", pluralStringResource(R.plurals.finance_mine_waiting_others, m.waiting.size, m.waiting.size)))
+            m.waiting.forEach { e -> add(entryRow(e.id, e, s, open) { onEntry(e.id) }) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
     }

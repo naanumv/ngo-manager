@@ -87,6 +87,23 @@ data class Reached(val total: Int = 0, val estimate: Boolean = false, val parts:
 }
 
 /** Reading "People reached" as typed on the form. */
+/** Who took part in activities, each person once. */
+object TookPart {
+    /**
+     * How many members and how many guests took part in [activities]. Someone who came as a guest and is a member at
+     * a later one of them is one person, counted as a member (owner, 2026-12-31: a 2025 guest who joined in 2026 was
+     * counted twice in a report of both years).
+     */
+    fun count(activities: List<Activity>): Pair<Int, Int> {
+        val members = activities.flatMap { it.members }.distinctBy { it.id.ifBlank { it.name.lowercase() } }
+        val memberNames = members.map { simple(it.name) }.toSet()
+        val guests = activities.flatMap { it.guestNames }.map(::simple).filter { it.isNotEmpty() && it !in memberNames }.distinct()
+        return members.size to guests.size
+    }
+
+    private fun simple(name: String) = name.trim().lowercase().replace(Regex("\\s+"), " ")
+}
+
 object ReachInput {
     sealed interface Read {
         data class Fine(val reached: Reached?) : Read

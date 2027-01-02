@@ -2359,10 +2359,6 @@
         <item quantity="one">%d ހުށަހެޅުމެއް ރިޖެކްޓްކުރެވިއްޖެ</item>
         <item quantity="other">%d ހުށަހެޅުމެއް ރިޖެކްޓްކުރެވިއްޖެ</item>
     </plurals>
-    <plurals name="finance_mine_waiting">
-        <item quantity="one">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
-        <item quantity="other">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
-    </plurals>
     <string name="finance_programme">ޕްރޮގްރާމް</string>
     <string name="finance_programme_help">އެއް ބާވަތެއްގެ މަސައްކަތުގެ ބަޖެޓުތައް އެއް ނަމެއްގެ ދަށުގައި، މިސާލަކަށް ހޭލުންތެރިކުރުން، އެކުގައި ރިޕޯޓުކުރެވޭނެ. މި ބަޖެޓަކީ ވަކިން ހުރި އެއްޗެއްނަމަ ހުސްކޮށް ބާއްވާ.</string>
     <string name="finance_programme_choose">ކުރިން ބޭނުންކުރި ޕްރޮގްރާމް</string>

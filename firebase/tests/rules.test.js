@@ -639,6 +639,11 @@ describe("members and permissions", () => {
     });
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/presence/${treasurer.email}`)));
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/presence/${owner.email}`)));
+    // Also of someone one may start a chat with (owner, 2027-01-01: seen in the new chat list), as their own choice allows.
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/settings/messages`), { anyone: true }));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/presence/${owner.email}`)));
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/privacy/${owner.email}`), { from: "positions" }));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/presence/${owner.email}`)));
   });
 
   it("quizzes: run by those given the right; each question answered once while open; right answers hidden until out (owner, 2026-12-28)", async () => {
@@ -3736,6 +3741,36 @@ describe("policies", () => {
     effectiveOn: "2026-11-12", approvedBy: "", reviewOn: "", publishedOn: "2026-11-12", publishedByName: "Owner" };
   const path = `organizations/${ORG}/policies/p1`;
   const ack = (person, version) => ({ email: person.email, name: "Someone", version, on: "2026-11-12", at: serverTimestamp() });
+
+  it("class and quiz rules are kept by those who make them, who reach no other policy (owner, 2027-01-01)", async () => {
+    const giveTo = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`),
+      { features: ["people", "activities", "meetings", "finance", "reports", "policies", "classes", "quizzes"] }));
+    await giveTo(member.email, ["policies.class"]);
+    await giveTo(treasurer.email, ["quizzes.manage"]);
+    const draft = { ...policy, version: 0, text: "" };
+    const classRule = `organizations/${ORG}/policies/cr`;
+    // A class rule, made by one given class rules alone; read by them before it is published.
+    await assertSucceeds(setDoc(doc(as(member), classRule), { ...draft, area: "classes", classes: ["c1"], ...stamp(member) }));
+    await assertSucceeds(getDoc(doc(as(member), classRule)));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/policies`), where("area", "==", "classes"))));
+    await assertSucceeds(setDoc(doc(as(member), `${classRule}/draft/current`), { text: "1. Tests 30%", ...stamp(member) }));
+    // It stays a class rule, for at least one class.
+    await assertFails(updateDoc(doc(as(member), classRule), { area: "", classes: [], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policies/cr2`), { ...draft, area: "classes", classes: [], ...stamp(member) }));
+    // No other policy: not made, not read before it is published.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policies/general`), { ...draft, ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/policies/general`), { ...draft, ...stamp(owner) }));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/policies/general`)));
+    // Managing quizzes makes quiz rules, never class rules.
+    const quizRule = `organizations/${ORG}/policies/qr`;
+    await assertSucceeds(setDoc(doc(as(treasurer), quizRule), { ...draft, area: "quizzes", quizzes: ["q1"], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), classRule), { title: "Changed", ...stamp(treasurer) }));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/policies/qr2`), { ...draft, area: "quizzes", quizzes: ["q1"], classes: ["c1"], ...stamp(treasurer) }));
+    // Those who manage policies keep them all.
+    await assertSucceeds(updateDoc(doc(as(owner), classRule), { title: "Class rules", ...stamp(owner) }));
+  });
 
   it("those who manage policies write them; everyone reads what is published; a policy not published yet only they see", async () => {
     // Made unpublished, then published with its first version kept (auditor, round 4: never published at creation).

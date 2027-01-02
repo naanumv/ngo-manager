@@ -434,6 +434,8 @@ data class MaybeRecorded(val line: Int, val title: String, val recorded: String)
  * to add): a row of an activity already recorded is left out and said so, and only the new rows are imported.
  */
 object ActivityImport {
+    /** Chosen for a name in the members column ([check]'s chosenMembers): not a member then, kept as a guest. */
+    const val AS_GUEST = "@guest"
     /** The kinds and ways of taking part as written in English sheets (lower case), besides the app's own words. */
     val ENGLISH_KINDS = mapOf(
         "meeting" to "@meeting", "workshop" to "@workshop", "training" to "@training", "awareness programme" to "@awareness",
@@ -586,8 +588,12 @@ object ActivityImport {
             val involvementText = cell(involvementAt)
             val involvement = if (involvementText.isEmpty()) Activity.HELD else columns.involvementWords[involvementText.lowercase()]
             if (involvement == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[involvementAt], involvementText))
+            // A name in the members column that was not a member then goes among the guests, as chosen (owner, 2026-12-31:
+            // someone who came as a guest in 2025 may be a member now; the record says what they were then).
+            val movedToGuests = mutableListOf<String>()
             val takingPart = split(cell(membersAt)).mapNotNull { name ->
                 chosenMembers[line]?.get(name.lowercase())?.let { id ->
+                    if (id == AS_GUEST) { movedToGuests += name; return@mapNotNull null }
                     return@mapNotNull members.firstOrNull { it.id == id }?.let { ActivityMember(it.id, it.name) }
                 }
                 val found = members.filter { it.name.trim().equals(name, ignoreCase = true) }
@@ -612,7 +618,7 @@ object ActivityImport {
             if (reached is ImportProblem) rowProblems += reached.copy(line = line)
             if (rowProblems.isNotEmpty()) { problems += rowProblems; return@forEachIndexed }
             // Guests found in People by their name, as members are in the register: one person, linked.
-            val guestNames = split(cell(guestsAt))
+            val guestNames = (split(cell(guestsAt)) + movedToGuests).distinctBy { it.lowercase() }
             val linked = guestNames.mapNotNull { name ->
                 people.filter { (m, _) -> m.name.trim().equals(name, ignoreCase = true) }.singleOrNull()?.let { name to it }
             }

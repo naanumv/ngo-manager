@@ -407,7 +407,7 @@ class MembersAndHistoryTest {
     }
 
     @Test
-    fun aMembersPageSaysTheirAppAccess_andOffersToGiveIt() {
+    fun aMembersPageSaysTheirAppAccessInAFewWords_theWholeListATapAway() {
         var state by mutableStateOf(AppAccess("aminath@bvism.mv", null) { opened += "give" })
         compose.setContent {
             NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {}, appAccess = state) }
@@ -418,8 +418,16 @@ class MembersAndHistoryTest {
         // Someone who may only see access hears the same, without a button.
         state = AppAccess("aminath@bvism.mv", AccessEntry("aminath@bvism.mv", active = true, owner = false,
             permissions = listOf("people.list")), onOpen = null)
-        assertEquals(true, compose.classicRows().contains("App access. Can: See the members list."))
+        assertEquals(true, compose.classicRows().contains("App access. 1 permission."))
         assertEquals(false, compose.classicRows().contains("Change app access"))
+        compose.tapRow("See what they can do in the app")
+        assertEquals(true, compose.classicRows().contains("Can: See the members list"))
+        compose.tapRow("Hide what they can do")
+        assertEquals(false, compose.classicRows().contains("Can: See the members list"))
+        // Their position is said first.
+        state = AppAccess("aminath@bvism.mv", AccessEntry("aminath@bvism.mv", active = true, owner = false,
+            permissions = listOf("people.list", "finance.view")), positionName = "Treasurer", onOpen = null)
+        assertEquals(true, compose.classicRows().contains("App access. Treasurer, 2 permissions."))
         state = AppAccess(null, null) {}
         assertEquals(true, compose.classicRows().contains("App access: none yet. Add an email address to the record first."))
     }

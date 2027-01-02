@@ -217,4 +217,50 @@ class PolicyTextTest {
         // Nothing at that place: the text stays as it is.
         assertEquals(list, PolicyText.change(list, "9", "x"))
     }
+
+    /** Maldivian legal style (owner's legal team, 2026-12-31): the chapter's number in words, its name on the next line. */
+    @Test
+    fun aChapterTakesItsNameFromTheLineUnderIt() {
+        val text = """
+            ބީ.ވީ.އައި.އެސް.އެމް. ގެ ކްލާސްތަކުގެ ގަވާއިދު
+
+            އެއްވަނަ ބާބު
+            ފެށުން
+
+            1 ވަނަ މާއްދާ: ތައާރަފާއި ނަން
+            (ހ) މިއީ ގަވާއިދެކެވެ.
+            (ށ) މި ގަވާއިދަށް ކިޔާނީ ކްލާސްތަކުގެ ގަވާއިދު އެވެ.
+
+            ދެވަނަ ބާބު
+            ތައުލީމީ ކޮމިޓީ
+
+            2 ވަނަ މާއްދާ: ތައުލީމީ ކޮމިޓީ އެކުލަވައިލުން
+            (ހ) ތައުލީމީ ކޮމިޓީ އެކުލަވައިލާނީ ހިންގާ ކޮމިޓީންނެވެ.
+            (ށ) ތައުލީމީ ކޮމިޓީ އެކުލެވިގެންވަނީ އަންނަނިވި މެންބަރުންގެ މައްޗަށެވެ.
+            (1) 3 މެންބަރުން.
+            (2) 1 މެންބަރު.
+            3 ވަނަ މާއްދާ: ތައުލީމީ ކޮމިޓީގެ ދައުރު
+            ތައުލީމީ ކޮމިޓީގެ ދައުރު ހަމަވާނީ ހިންގާ ކޮމިޓީގެ ދައުރު ހަމަވުމާއެކުއެވެ.
+        """.trimIndent()
+        val read = PolicyText.read(text)
+        assertEquals(listOf("ފެށުން", "ތައުލީމީ ކޮމިޓީ"), read.parts.map { it.title })
+        // The name is the title only, not a line of text inside the chapter.
+        assertEquals(listOf(emptyList<String>(), emptyList()), read.parts.map { it.body })
+        assertEquals(listOf(1, 2), read.parts.map { it.parts.size })
+        assertEquals(2, read.parts[1].parts[0].parts.size)
+        assertEquals(2, read.parts[1].parts[0].parts[1].parts.size)
+        // An article with only a paragraph keeps it as its text.
+        assertEquals(1, read.parts[1].parts[1].body.size)
+        // The same document with the name on the chapter's own line reads the same.
+        val joined = PolicyText.read(text.replace("އެއްވަނަ ބާބު\nފެށުން", "އެއްވަނަ ބާބު: ފެށުން").replace("ދެވަނަ ބާބު\nތައުލީމީ ކޮމިޓީ", "ދެވަނަ ބާބު: ތައުލީމީ ކޮމިޓީ"))
+        assertEquals(read.parts.map { it.title }, joined.parts.map { it.title })
+    }
+
+    /** A line of text under a heading word, a sentence, stays text: only a short name is taken as the title. */
+    @Test
+    fun aSentenceUnderAChapterStaysItsText() {
+        val read = PolicyText.read("Chapter 3\nThis chapter says how members join.\n1. Anyone may join.")
+        assertEquals("", read.parts[0].title)
+        assertEquals(listOf("This chapter says how members join."), read.parts[0].body)
+    }
 }

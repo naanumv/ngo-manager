@@ -109,16 +109,16 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             busy = false
         }
     }
-    // This phone has the chats' messages: each other person sees them delivered (owner, 2026-12-28).
-    LaunchedEffect(chats) {
-        chats.orEmpty().filter { c -> c.lastBy != me && c.lastAt != null && c.delivered[me]?.before(c.lastAt) != false }
-            .forEach { c -> source.markDelivered(orgId, c.id, me, actor) }
-    }
+    // Delivered is marked wherever the app is open (SignedInArea, on every page) and when a notification arrives.
     // Online or last seen of the people one chats with (the newest chats), and how many new in each chat.
     val presence = remember { mutableStateMapOf<String, mv.mns.ngo.data.Presence>() }
+    // Also the person of a chat open before its first message, and, while choosing whom to write to, the people one may
+    // write to (owner, 2027-01-01: online status before the first message, as other messaging apps show it).
     val others = chats.orEmpty().take(40).map { it.other(me) }
-    LaunchedEffect(orgId, others) {
-        others.forEach { email -> launch { mv.mns.ngo.data.PresenceSource().watchOne(orgId, email).collect { r -> r.getOrNull()?.let { presence[email] = it } } } }
+    val watched = (others + listOfNotNull((place as? Place.Chat)?.email) +
+        (if (place == Place.Write) writable.take(NEW_CHAT_PRESENCE).map { it.first } else emptyList())).distinct()
+    LaunchedEffect(orgId, watched) {
+        watched.forEach { email -> launch { mv.mns.ngo.data.PresenceSource().watchOne(orgId, email).collect { r -> r.getOrNull()?.let { presence[email] = it } } } }
     }
     val newCounts = remember { mutableStateMapOf<String, Int>() }
     chats.orEmpty().forEach { c ->
@@ -170,6 +170,7 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
         Place.Write -> {
             BackHandler { go(Place.List) }
             NewChatPage(chatGroups.map { it.id to it.name }, writable,
+                statusOf = { email -> presence[email]?.let { p -> presenceWords(p, now) } },
                 onGroup = { id -> returnTo = "g-$id"; go(Place.GroupChat(id)) },
                 onPerson = { (email, name) ->
                     val via = MessageRules.mayWrite(me, email, settings, canSend, myGroups, membership.position, privacy) ?: ""
@@ -206,12 +207,7 @@ fun MessagesArea(membership: Membership, actor: Actor, myName: String, myGroups:
             val c = chats?.firstOrNull { it.id == id }
             // When it was last read before opening it, kept while it is open: the messages after it are marked new.
             val readBefore = remember(id) { c?.reads?.get(me) }
-            val p = presence[shown.email]
-            val subtitle = when {
-                p?.onlineAt(now.time) == true -> stringResource(R.string.access_online)
-                p != null && p.at > 0 -> stringResource(R.string.access_last_seen, whenSaid(Date(p.at)))
-                else -> null
-            }
+            val subtitle = presence[shown.email]?.let { presenceWords(it, now) }
             ChatPage(shown.name, subtitle, messages, me, group = false, busy, notice,
                 stateOf = { m -> MessageStatus.of(m, c, shown.email) }, seenBy = { null },
                 onSend = { text, reply, done ->
@@ -323,15 +319,20 @@ private fun rememberDirectory(orgId: String, widely: Boolean): Map<String, mv.mn
  * them. Read only where those pages are shown, and only when the organisation lets this person write beyond their
  * committees (null otherwise: the page then says nothing about messages).
  */
-class ChatReach(private val reachable: Map<String, Pair<String, String>>, private val withAccess: Set<String>) {
+class ChatReach(private val reachable: Map<String, Pair<String, String>>, private val withAccess: Set<String>,
+                /** The records in People of the person looking: their own page offers no chat and says nothing about it. */
+                private val mine: Set<String> = emptySet()) {
     sealed interface Offer {
         data class Write(val email: String, val name: String) : Offer
         data object NoApp : Offer
         data object NotAllowed : Offer
+        /** One's own page (reviewer, build 306: it said one could not be written to). */
+        data object Self : Offer
     }
 
     /** For someone whose records in People are [ids] (a member record, a record in another group). */
-    fun offer(ids: List<String>): Offer = ids.firstNotNullOfOrNull { reachable[it] }?.let { (e, n) -> Offer.Write(e, n) }
+    fun offer(ids: List<String>): Offer = if (ids.any { it in mine }) Offer.Self
+        else ids.firstNotNullOfOrNull { reachable[it] }?.let { (e, n) -> Offer.Write(e, n) }
         ?: if (ids.any { it in withAccess }) Offer.NotAllowed else Offer.NoApp
 }
 
@@ -349,7 +350,8 @@ fun rememberChatReach(membership: Membership, me: String, myGroups: List<Group>)
     val writable = rememberWritable(membership, me.lowercase(), myGroups, known, privacy)
     val directory = rememberDirectory(orgId, widely)
     if (!widely || directory.isEmpty()) return null
-    return remember(directory, writable) { ChatReach(mv.mns.ngo.data.ChatNames.reachable(directory, writable), mv.mns.ngo.data.ChatNames.withAccess(directory)) }
+    return remember(directory, writable) { ChatReach(mv.mns.ngo.data.ChatNames.reachable(directory, writable), mv.mns.ngo.data.ChatNames.withAccess(directory),
+        directory[me.trim().lowercase()]?.ids.orEmpty().toSet()) }
 }
 
 /** The line a person's page shows when they cannot be written to from it; null when they can, or nothing is known. */
@@ -370,3 +372,14 @@ class PersonChat(val reach: ChatReach, val open: @Composable (email: String, nam
 }
 
 val LocalPersonChat = androidx.compose.runtime.staticCompositionLocalOf<PersonChat?> { null }
+
+/** "Online now" or "Last seen …", as a chat's heading and the new chat list say it; null when never seen. */
+@Composable
+private fun presenceWords(p: mv.mns.ngo.data.Presence, now: Date): String? = when {
+    p.onlineAt(now.time) -> stringResource(R.string.access_online)
+    p.at > 0 -> stringResource(R.string.access_last_seen, whenSaid(Date(p.at)))
+    else -> null
+}
+
+/** How many of the people one may write to have their online status watched while choosing whom to write to. */
+private const val NEW_CHAT_PRESENCE = 80

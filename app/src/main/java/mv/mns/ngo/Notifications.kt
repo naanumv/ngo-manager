@@ -349,6 +349,9 @@ class NotificationService : FirebaseMessagingService() {
         // A new version published (owner, 2026-12-16): read at once, so its notification comes now, not up to half a day
         // later when the phone's own check runs; said once, as that check says it.
         if (message.data["kind"] == APP_UPDATE) { kotlinx.coroutines.runBlocking { AppUpdates.check(this@NotificationService) }; return }
+        // A private message reached this phone: the writer sees it delivered now, whether the app is open or not (owner,
+        // 2027-01-01: delivered is when the phone has it). Seen stays for when the chat is opened.
+        if (message.data["kind"] == "message_private") markDelivered(message.data["org"].orEmpty(), message.data["id"].orEmpty())
         val shown = Notifications.words(this, message.data) ?: return
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date())
         when (NotifyRules.how(message.data["kind"].orEmpty(), message.data["date"].orEmpty(), shown.channel == Notifications.IMPORTANT,
@@ -356,6 +359,18 @@ class NotificationService : FirebaseMessagingService() {
             NotifyRules.How.NOT_SHOWN -> Unit
             NotifyRules.How.QUIET -> Notifications.show(this, shown.copy(channel = Notifications.QUIET))
             NotifyRules.How.LOUD -> Notifications.show(this, shown)
+        }
+    }
+
+    /** Marks [conversation] delivered for the person signed in on this phone; quietly nothing when it cannot. */
+    private fun markDelivered(org: String, conversation: String) {
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return
+        val email = user.email?.lowercase() ?: return
+        if (org.isBlank() || conversation.isBlank()) return
+        kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeoutOrNull(10_000) {
+                mv.mns.ngo.data.MessagesSource().markDelivered(org, conversation, email, mv.mns.ngo.data.Actor(user.uid, email))
+            }
         }
     }
 }

@@ -204,24 +204,36 @@ fun ToolsPage(tools: List<HomeTool>, orgName: String, onOrgProfile: (() -> Unit)
 }
 
 /**
- * Inbox: everything waiting for this person, the new notices, and the meetings now, coming up and held lately. Says so
- * when nothing waits; [waiting] null while it is still being worked out.
+ * Inbox: what is this person's to do, what is new for them, what of theirs waits for someone else, the new notices, and
+ * the meetings now, coming up and held lately. Says so when nothing waits; [waiting] null while it is still being worked
+ * out. An item not opened yet says "Unread" ([opened], InboxRead); "Mark all as read" opens them all (owner, 2027-01-01).
  */
 @Composable
 fun InboxPage(waiting: List<HomeWaiting>?, notices: List<HomeLink>, liveNow: List<HomeLink>, comingUp: List<HomeLink>,
-              latest: List<HomeLink>, focusId: String? = null) {
+              latest: List<HomeLink>, focusId: String? = null, opened: Set<String> = emptySet(), onOpened: (String) -> Unit = {},
+              onReadAll: () -> Unit = {}) {
     val open = stringResource(R.string.org_open)
+    val unreadWord = stringResource(R.string.inbox_unread)
     fun links(list: List<HomeLink>) = list.map { ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen) }
+    fun items(list: List<HomeWaiting>) = list.map { w ->
+        val unread = w.mark !in opened
+        ClassicRow.Item(w.id, w.title, listOfNotNull(unreadWord.takeIf { unread }, w.detail.ifBlank { null }).joinToString(". "), open) {
+            onOpened(w.mark); w.onOpen()
+        }
+    }
+    val toDo = waiting.orEmpty().filter { it.group == mv.mns.ngo.data.WaitingItem.ACTION }
+    val news = waiting.orEmpty().filter { it.group == mv.mns.ngo.data.WaitingItem.UPDATE }
+    val others = waiting.orEmpty().filter { it.group == mv.mns.ngo.data.WaitingItem.AWAITING }
     val rows = buildList {
         when {
             waiting == null -> add(ClassicRow.Line("inbox-working", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
-            waiting.isEmpty() && notices.isEmpty() -> add(ClassicRow.Line("inbox-empty", stringResource(R.string.inbox_empty), tone = ClassicRow.EMPTY))
+            toDo.isEmpty() && news.isEmpty() && notices.isEmpty() -> add(ClassicRow.Line("inbox-empty", stringResource(R.string.inbox_empty), tone = ClassicRow.EMPTY))
         }
-        if (!waiting.isNullOrEmpty()) {
-            add(ClassicRow.Heading("h-waiting", stringResource(R.string.inbox_heading)))
-            waiting.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen)) }
-        }
+        if ((toDo + news + others).any { it.mark !in opened }) add(ClassicRow.Action("inbox-read-all", stringResource(R.string.inbox_read_all), onClick = onReadAll))
+        if (toDo.isNotEmpty()) { add(ClassicRow.Heading("h-waiting", stringResource(R.string.inbox_heading))); addAll(items(toDo)) }
+        if (news.isNotEmpty()) { add(ClassicRow.Heading("h-news", stringResource(R.string.inbox_news))); addAll(items(news)) }
         if (notices.isNotEmpty()) { add(ClassicRow.Heading("h-notices", stringResource(R.string.home_notices))); addAll(links(notices)) }
+        if (others.isNotEmpty()) { add(ClassicRow.Heading("h-others", stringResource(R.string.inbox_others))); addAll(items(others)) }
         if (liveNow.isNotEmpty()) { add(ClassicRow.Heading("h-live", stringResource(R.string.live_now))); addAll(links(liveNow)) }
         if (comingUp.isNotEmpty()) { add(ClassicRow.Heading("h-coming", stringResource(R.string.home_coming_up))); addAll(links(comingUp)) }
         if (latest.isNotEmpty()) { add(ClassicRow.Heading("h-latest", stringResource(R.string.home_latest))); addAll(links(latest)) }

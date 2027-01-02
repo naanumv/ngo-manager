@@ -28,6 +28,7 @@ import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.StatusText
 
 /** What the person chose to put in the form from the receipt; null: left as it is. */
 internal data class ReceiptFill(
@@ -73,6 +74,8 @@ internal fun ReceiptFillPage(
         val nothing = found.dates.isEmpty() && found.amounts.isEmpty() && found.references.isEmpty() && people.isEmpty() && found.remarks.isEmpty()
         Text(stringResource(if (nothing) R.string.finance_read_none_found else R.string.finance_read_intro),
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        // What the phone read is not checked (reviewer, build 306): said before anything is used.
+        if (!nothing) StatusText(stringResource(R.string.finance_read_may_be_wrong), isError = false, Modifier.padding(horizontal = 4.dp))
         if (!nothing) Section {
             Column {
                 FoundItem(stringResource(R.string.finance_date), found.dates, date, useDate, { Dates.shown(it) }, onUse = { useDate = it }) { date = it }

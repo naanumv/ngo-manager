@@ -124,6 +124,10 @@ object PolicyText {
 
     private const val THAANA_ORDER = "ހށނރބޅކއވމފދތލގޏސޑޒޓޔޕޖޗ"
 
+    /** The longest line taken as a heading's title from the line under it, and how a sentence ends (not a title). */
+    private const val TITLE_LINE = 80
+    private val SENTENCE_ENDS = setOf('.', '،', ',', ':', ';', '?', '!', '؟')
+
     /** Which in its list a mark is (1 for "1.", "a.", "(i)", "(ހ)"), or null (a heading word in words, a bullet). */
     private fun numberOf(kind: String, mark: String): Int? {
         val token = mark.removePrefix("(").trimEnd(')', '.', ':').substringAfterLast(' ').substringAfterLast('.')
@@ -184,10 +188,21 @@ object PolicyText {
                 close(o, end, siblings.size + 1, pathOf(stack.size))
             }
         }
+        // Lines already used as the title of the heading above them.
+        val titles = mutableSetOf<Int>()
         lines.forEachIndexed { i, raw ->
             val line = raw.trim()
-            if (line.isEmpty()) return@forEachIndexed
-            val mark = markOf(line, lastLetter)
+            if (line.isEmpty() || i in titles) return@forEachIndexed
+            val mark = markOf(line, lastLetter)?.let { found ->
+                // A heading word alone on its line takes the next line as its title, as Maldivian laws and regulations
+                // write a chapter ("ދެވަނަ ބާބު", then "ތައުލީމީ ކޮމިޓީ"; owner's legal team, 2026-12-31): a short line
+                // that is not a part of its own and does not end as a sentence does.
+                if (!found.first.startsWith("word:") || found.third.isNotEmpty()) return@let found
+                val next = (i + 1 until lines.size).firstOrNull { lines[it].isNotBlank() } ?: return@let found
+                val title = lines[next].trim()
+                if (title.length > TITLE_LINE || title.last() in SENTENCE_ENDS || markOf(title, lastLetter) != null) found
+                else { titles += next; Triple(found.first, found.second, title) }
+            }
             if (mark == null) {
                 if (stack.isEmpty()) intro += line else stack.last().body += line
                 return@forEachIndexed

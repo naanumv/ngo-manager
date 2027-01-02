@@ -161,6 +161,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
     var wholeGroups by remember { mutableStateOf(emptySet<String>()) }
     // Inside "classes made for testing": none until chosen (owner, 2026-12-21: one class, not the real ones).
     var wholeClasses by remember { mutableStateOf(emptySet<String>()) }
+    var reportYears by remember { mutableStateOf(emptySet<String>()) }
     var opened by remember { mutableStateOf(emptySet<TestPart>()) }
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
@@ -254,6 +255,17 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                                         wholeClasses = if (on) wholeClasses + k.id else wholeClasses - k.id
                                     }
                                 }
+                                // Each year's report on its own, unless every report is going anyway (owner, 2026-12-31).
+                                if (piece == TestPiece.TEST_REPORTS && piece in ticked && TestPiece.ANNUAL_REPORTS !in ticked) {
+                                    Text(stringResource(R.string.tests_reports_help), style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.padding(start = 48.dp, end = 16.dp))
+                                    c.reportYears.forEach { y ->
+                                        CheckRow(y, null, y in reportYears, enabled = !busy, modifier = Modifier.padding(start = 48.dp)) { on ->
+                                            sure = false
+                                            reportYears = if (on) reportYears + y else reportYears - y
+                                        }
+                                    }
+                                }
                                 if (piece == TestPiece.TEST_GROUPS && piece in ticked) {
                                     Text(stringResource(R.string.tests_groups_whole_help), style = MaterialTheme.typography.bodyLarge,
                                         modifier = Modifier.padding(start = 48.dp, end = 16.dp))
@@ -290,6 +302,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                                 val named = when (piece) {
                                     // By name, under a heading that says everything in them goes (reviewer, 2026-12-27: not "1 entry").
                                     TestPiece.TEST_CLASSES -> if (TestPiece.CLASSES in ticked) emptyList() else c.classes.filter { it.id in wholeClasses }.map { it.name }
+                                    TestPiece.TEST_REPORTS -> if (TestPiece.ANNUAL_REPORTS in ticked) emptyList() else c.reportYears.filter { it in reportYears }
                                     TestPiece.TEST_GROUPS -> c.groups.filter { it.id in wholeGroups }.map { it.name }
                                     TestPiece.GROUP_PAST -> c.groups.flatMap { g -> pastOf[g.id].orEmpty().mapNotNull { g.past.getOrNull(it) } }
                                     else -> null
@@ -315,8 +328,8 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                     }
                     // Asked again with what it means, in one sentence, before anything is removed.
                     StatusText(stringResource(if (live) R.string.tests_sure_live_only else R.string.tests_sure_listed), isError = true, paragraph)
-                    Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups, wholeClasses)); ticked = emptySet(); pastOf = emptyMap()
-                        wholeGroups = emptySet(); wholeClasses = emptySet() },
+                    Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups, wholeClasses, reportYears)); ticked = emptySet(); pastOf = emptyMap()
+                        wholeGroups = emptySet(); wholeClasses = emptySet(); reportYears = emptySet() },
                         enabled = !busy,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -372,6 +385,7 @@ internal fun pieceName(piece: TestPiece): String = when (piece) {
     TestPiece.GROUP_NOTICES -> stringResource(R.string.tests_piece_group_notices)
     TestPiece.CLASSES -> stringResource(R.string.tests_piece_classes)
     TestPiece.TEST_CLASSES -> stringResource(R.string.tests_piece_test_classes)
+    TestPiece.TEST_REPORTS -> stringResource(R.string.tests_piece_test_reports)
     TestPiece.CALENDAR -> stringResource(R.string.tests_piece_calendar)
     TestPiece.GROUP_PAST -> stringResource(R.string.tests_piece_group_past)
     TestPiece.TEST_GROUPS -> stringResource(R.string.tests_piece_test_groups)
@@ -403,6 +417,7 @@ private fun pieceCount(piece: TestPiece, c: TestCounts): String {
         TestPiece.PAST_HOLDERS -> pluralStringResource(R.plurals.tests_count_past, n, n)
         TestPiece.CLASSES -> pluralStringResource(R.plurals.tests_count_classes, n, n)
         TestPiece.TEST_CLASSES -> pluralStringResource(R.plurals.tests_count_classes_chosen, n, n)
+        TestPiece.TEST_REPORTS -> pluralStringResource(R.plurals.tests_count_reports_chosen, n, n)
         TestPiece.MEMBER_PRESENCE, TestPiece.GROUP_PAST -> pluralStringResource(R.plurals.tests_count_records, n, n)
         TestPiece.NOTICE_BOARD, TestPiece.GROUP_NOTICES -> pluralStringResource(R.plurals.tests_count_notices, n, n)
         TestPiece.GROUP_NOTES -> pluralStringResource(R.plurals.tests_count_posts, n, n)

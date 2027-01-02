@@ -111,7 +111,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
         self.watchDecided(orgId, actor.email).collect { answer ->
             answer.getOrNull()?.let { answered = it.take(ANSWERED_SHOWN) }
             // Seen now, so "Waiting for you" on Home stops mentioning these answers.
-            Seen.now(context, orgId)
+            Seen.now(context, orgId, actor.email)
         }
     }
 

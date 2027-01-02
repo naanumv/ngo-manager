@@ -95,10 +95,25 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
         val key = email.trim().lowercase(Locale.ROOT)
         return db.collectionGroup("accounts").whereEqualTo("email", key).watch { it }.mapLatest { answer ->
             answer.fold(
-                onSuccess = { accounts -> runCatching { build(key, accounts) }.getOrElse { MyOrganisations.Problem(messageForDatabaseError(it)) } },
+                onSuccess = { accounts -> runCatching { buildPatiently(key, accounts) }.getOrElse { MyOrganisations.Problem(messageForDatabaseError(it)) } },
                 onFailure = { MyOrganisations.Problem(messageForDatabaseError(it)) }
             )
         }
+    }
+
+    /**
+     * [build], asked again a few times when the server does not answer at once (reviewer, build 306: "No internet
+     * connection" showed for a moment as the app opened, then went): the first answers after the phone connects can
+     * still be refused as offline, so a short wait is tried before saying there is no internet.
+     */
+    private suspend fun buildPatiently(key: String, accounts: QuerySnapshot): MyOrganisations {
+        repeat(START_TRIES - 1) { n ->
+            try { return build(key, accounts) } catch (e: FirebaseFirestoreException) {
+                if (e.code != FirebaseFirestoreException.Code.UNAVAILABLE) throw e
+                kotlinx.coroutines.delay(START_WAIT_MS * (n + 1))
+            }
+        }
+        return build(key, accounts)
     }
 
     private suspend fun build(key: String, accounts: QuerySnapshot): MyOrganisations {
@@ -153,3 +168,7 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
         ActionResult.Problem(messageForDatabaseError(error))
     }
 }
+
+/** How many times the organisations are asked for as the app opens, and the wait between tries (growing each time). */
+private const val START_TRIES = 4
+private const val START_WAIT_MS = 1_000L

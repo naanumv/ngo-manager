@@ -536,15 +536,16 @@ object HomeMeetings {
 
     /**
      * The latest held meetings, newest first, at most [count]: those of this person's own groups
-     * ([mine]) and those shared with everyone, each once.
+     * ([mine]) and those shared with everyone, each once. A record dated after [today] is a mistake in its date, not a
+     * meeting held lately, so it waits for its date to be put right (reviewer, build 306: 8 Jan 2027 was listed in 2026).
      */
-    fun latest(mine: List<GroupMeeting>, shared: List<SharedMeeting>, count: Int): List<LatestMeeting> =
+    fun latest(mine: List<GroupMeeting>, shared: List<SharedMeeting>, count: Int, today: String): List<LatestMeeting> =
         (mine.filter { it.meeting.held }.map { g ->
             val m = g.meeting
             LatestMeeting(g.groupId, g.groupName, m.id, m.date, m.time, m.present.size, m.total, m.decisions.size, m.approved)
         } + shared.filter { s -> mine.none { it.meeting.id == s.id } }.map { s ->
             LatestMeeting(s.groupId, s.groupName, s.id, s.date, s.time, s.present.size, s.total, s.decisions.size, s.approved)
-        }).sortedWith(compareByDescending<LatestMeeting> { it.date }.thenByDescending { it.time }).take(count)
+        }).filter { it.date <= today }.sortedWith(compareByDescending<LatestMeeting> { it.date }.thenByDescending { it.time }).take(count)
 }
 
 /**

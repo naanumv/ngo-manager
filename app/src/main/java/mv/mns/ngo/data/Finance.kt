@@ -1736,6 +1736,49 @@ fun seesUnapproved(m: Membership): Boolean =
  * entries sent back for correction (anyone who records may correct them), this person's entries
  * decided since they last looked, and theirs still waiting for approval.
  */
+/**
+ * What one person has to do in finance, kept apart from what they only see waiting for someone else (reviewer, build
+ * 306: the recorder's own entry waiting for approval showed under "Needs attention", "Needs you today" and "Waiting for
+ * you", with "Open them to approve" they may not do). One rule for Finance, Home, Inbox and its badge.
+ * To do: entries and requests [email] may approve now (not their own work, not already approved by them), entries sent
+ * back to them to correct, and approved requests to pay for those who record money. Only seen: their own entries and
+ * requests waiting for someone else, and the others' waiting ones that they may not decide.
+ */
+data class FinanceDuties(
+    val toApprove: Int = 0,
+    val toCorrect: Int = 0,
+    val requestsToDecide: Int = 0,
+    val requestsToPay: Int = 0,
+    val mineWaiting: Int = 0,
+    val othersWaiting: Int = 0,
+    val myRequestsWaiting: Int = 0,
+    val otherRequestsWaiting: Int = 0
+) {
+    val toDo: Int get() = toApprove + toCorrect + requestsToDecide + requestsToPay
+
+    companion object {
+        fun of(settings: FinanceSettings, entries: List<FinanceEntry>, requests: List<MoneyRequest>, email: String,
+               approves: Boolean, records: Boolean): FinanceDuties {
+            val waiting = entries.filter { it.status == FinanceEntry.WAITING }
+            val approvable = if (approves) waiting.filter { FinanceMath.mayApprove(settings, it, email) } else emptyList()
+            val mine = waiting.filter { it !in approvable && (it.recordedBy == email || email in it.editors) }
+            val waitingRequests = requests.filter { it.status == FinanceEntry.WAITING }
+            val decidable = if (approves) waitingRequests.filter { FinanceMath.mayApprove(settings, it, email) } else emptyList()
+            val myRequests = waitingRequests.filter { it !in decidable && it.by == email }
+            return FinanceDuties(
+                toApprove = approvable.size,
+                toCorrect = if (records) entries.count { it.status == FinanceEntry.NOT_APPROVED && (it.recordedBy == email || email in it.editors) } else 0,
+                requestsToDecide = decidable.size,
+                requestsToPay = if (records) requests.count { it.status == FinanceEntry.APPROVED } else 0,
+                mineWaiting = mine.size,
+                othersWaiting = waiting.size - approvable.size - mine.size,
+                myRequestsWaiting = myRequests.size,
+                otherRequestsWaiting = waitingRequests.size - decidable.size - myRequests.size
+            )
+        }
+    }
+}
+
 data class MyMoney(val toCorrect: List<FinanceEntry>, val decided: List<FinanceEntry>, val waiting: List<FinanceEntry>) {
     val isEmpty: Boolean get() = toCorrect.isEmpty() && decided.isEmpty() && waiting.isEmpty()
 

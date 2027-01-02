@@ -163,6 +163,9 @@ fun SignedInArea(
                 return@collect
             }
             asking = false
+            // Organisations already shown stay while the connection comes back for a moment; a lasting problem is
+            // said when nothing was shown yet (reviewer, build 306).
+            if (result is MyOrganisations.Problem && state is MyOrganisations.Found) return@collect
             state = result
             if (!autoOpenDone && result is MyOrganisations.Found) {
                 opened = MyOrganisations.autoOpen(result.list, prefs.getString(LAST_OPENED, null))
@@ -217,6 +220,20 @@ fun SignedInArea(
     // Committees and classes follow each person's one record: an email added or access given reaches them there.
     current?.let { mv.mns.ngo.ui.access.PeopleReachedKeeper(it, actor) }
     val leaveTool = { backFromTool = tool; tool = null }
+    // While the organisation is open, on any page (owner, 2027-01-01: "Online now" but the message stayed "Sent" until
+    // Messages was opened), a new message reaching this phone is marked delivered at once.
+    LaunchedEffect(current?.orgId, current?.has(mv.mns.ngo.data.Feature.Messages)) {
+        val org = current ?: return@LaunchedEffect
+        if (!org.has(mv.mns.ngo.data.Feature.Messages)) return@LaunchedEffect
+        val me = actor.email.lowercase()
+        val messages = mv.mns.ngo.data.MessagesSource()
+        messages.watchMine(org.orgId, me).collect { answer ->
+            messages.notDelivered(answer.getOrNull().orEmpty(), me).forEach { c -> messages.markDelivered(org.orgId, c.id, me, actor) }
+        }
+    }
+    // A receipt shared in opens Finance; the tool open before it, to go back to when it is not used.
+    var toolBeforeReceipt by rememberSaveable { mutableStateOf<String?>(null) }
+    var financeForReceipt by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(current?.orgId) {
         myMember = null
         current?.let { self.watchMyMember(it.orgId, actor.email).collect { answer -> myMember = answer.getOrNull() } }
@@ -371,7 +388,7 @@ fun SignedInArea(
     var pairFromMembers by remember { mutableStateOf<Pair<String, String>?>(null) }
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
-    val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
+    val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST, today)
     val onBoard = boardNotices.filter { it.current(today) }.take(MAX_NOTICES)
     val noticesRead = current?.let { mv.mns.ngo.ui.notices.rememberReads(it.orgId, onBoard, actor.email) }.orEmpty()
     // Not read yet: known not read (while it is being found out, it is not said new).
@@ -387,8 +404,8 @@ fun SignedInArea(
     LaunchedEffect(current, mine, onHome) {
         if (current != null && onHome) {
             waiting = null
-            inbox.watch(current, actor.email, linked = mine != null && current.has(mv.mns.ngo.data.Feature.Members), seen = Seen.since(context, current.orgId),
-                moneySeen = Seen.moneySince(context, current.orgId)).collect { waiting = it }
+            inbox.watch(current, actor.email, linked = mine != null && current.has(mv.mns.ngo.data.Feature.Members), seen = Seen.since(context, current.orgId, actor.email),
+                moneySeen = Seen.moneySince(context, current.orgId, actor.email)).collect { waiting = it }
         }
     }
     // "Send a message" on a person's page (owner, 2026-12-28): who may be written to, read only in the tools that show
@@ -533,13 +550,14 @@ fun SignedInArea(
         key(financeBackAt) {
             mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = {
                 when {
+                    financeForReceipt -> { financeForReceipt = false; tool = toolBeforeReceipt; toolBeforeReceipt = null }
                     financeAtWaiting -> { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null }
                     financeAtMine -> { financeAtMine = false; backFromTool = WAITING_MY_MONEY; tool = null }
                     else -> leaveTool()
                 }
             }, startAtWaiting = financeAtWaiting, startAtMine = if (financeAtMine) moneySeenBefore else null,
                 onOpenPerson = if (canSeePeople(current, peopleRoles)) ({ p, c -> personFromFinance = p to c }) else null,
-                backAtContact = financeBackAt)
+                backAtContact = financeBackAt, openedForReceipt = financeForReceipt)
         }
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
@@ -568,7 +586,9 @@ fun SignedInArea(
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = { sharedPolicy = null; leaveTool() }, readsDrafts = current.can(Permission.SeePolicyDrafts.id),
             startShared = sharedPolicy,
-            managesClasses = current.can(Permission.ManageClasses.id), myGroups = groupsOfMine.map { it.id })
+            makesClassRules = current.can(Permission.MakeClassRules.id) || current.can(Permission.ManageClasses.id),
+            makesQuizRules = current.can(Permission.MakeQuizRules.id) || current.can(Permission.ManageQuizzes.id),
+            myGroups = groupsOfMine.map { it.id })
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
         androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.classes.LocalOrgName provides current.name.orEmpty(),
             mv.mns.ngo.ui.classes.LocalMyName provides (person.name?.ifBlank { null } ?: actor.email)) {
@@ -643,8 +663,11 @@ fun SignedInArea(
         val shared = mv.mns.ngo.ui.finance.SharedReceipt.waiting
         LaunchedEffect(shared, current.orgId) {
             if (shared != null) {
-                if (current.can(Permission.RecordFinance.id)) { backFromTool = null; tool = TOOL_FINANCE }
-                else mv.mns.ngo.ui.finance.SharedReceipt.done()
+                if (current.can(Permission.RecordFinance.id)) {
+                    // Remembered, so not using the receipt comes back here.
+                    if (tool != TOOL_FINANCE) { toolBeforeReceipt = tool; financeForReceipt = true }
+                    backFromTool = null; tool = TOOL_FINANCE
+                } else mv.mns.ngo.ui.finance.SharedReceipt.done()
             }
         }
         // The list also leads to the Platform area, so platform admins can always get back to it.
@@ -674,10 +697,10 @@ fun SignedInArea(
                     backFromTool = null; atRequests = true; tool = TOOL_MEMBERS
                 }
                 WaitingItem.MY_MONEY -> HomeWaiting(WAITING_MY_MONEY, stringResource(R.string.finance_mine_heading),
-                    item.money?.let { myMoneyWords(it) }.orEmpty()) {
+                    item.money?.let { myMoneyWords(it) }.orEmpty(), item.group) {
                     // What was decided is now seen; what is to correct or waiting stays until it is done.
-                    moneySeenBefore = Seen.moneySince(context, current.orgId)
-                    Seen.moneyNow(context, current.orgId)
+                    moneySeenBefore = Seen.moneySince(context, current.orgId, actor.email)
+                    Seen.moneyNow(context, current.orgId, actor.email)
                     backFromTool = null; financeAtMine = true; tool = TOOL_FINANCE
                 }
                 WaitingItem.SIGNATURES -> HomeWaiting(WAITING_SIGNATURES,
@@ -697,13 +720,28 @@ fun SignedInArea(
                 }
                 WaitingItem.MESSAGES -> HomeWaiting(WAITING_MESSAGES,
                     pluralStringResource(R.plurals.messages_waiting, item.count, item.count),
-                    stringResource(R.string.messages_waiting_detail)) {
+                    stringResource(R.string.messages_waiting_detail), item.group) {
                     backFromTool = null; tool = TOOL_MESSAGES
                 }
                 WaitingItem.ACTIVITIES -> HomeWaiting(WAITING_ACTIVITIES,
                     pluralStringResource(R.plurals.activity_requests_waiting, item.count, item.count),
                     stringResource(R.string.activity_requests_waiting_detail)) {
                     backFromTool = null; activityDraft = null; tool = TOOL_ACTIVITIES
+                }
+                WaitingItem.MY_MONEY_WAITING -> HomeWaiting(WAITING_MY_MONEY_WAITING,
+                    pluralStringResource(R.plurals.finance_mine_waiting_others, item.count, item.count),
+                    stringResource(R.string.finance_waiting_others_detail), item.group) {
+                    backFromTool = null; financeAtMine = true; tool = TOOL_FINANCE
+                }
+                WaitingItem.TO_PAY -> HomeWaiting(WAITING_TO_PAY,
+                    pluralStringResource(R.plurals.finance_requests_to_pay, item.count, item.count),
+                    stringResource(R.string.finance_requests_to_pay_detail), item.group) {
+                    backFromTool = null; tool = TOOL_FINANCE
+                }
+                WaitingItem.MY_REQUESTS -> HomeWaiting(WAITING_MY_REQUESTS,
+                    pluralStringResource(R.plurals.finance_my_requests_waiting, item.count, item.count),
+                    stringResource(R.string.finance_waiting_others_detail), item.group) {
+                    backFromTool = null; tool = TOOL_FINANCE
                 }
                 WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
                     pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
@@ -712,7 +750,7 @@ fun SignedInArea(
                 }
                 else -> HomeWaiting(WAITING_DECIDED,
                     pluralStringResource(R.plurals.inbox_decided, item.count, item.count),
-                    stringResource(R.string.inbox_decided_detail, item.approved, item.count - item.approved)) {
+                    stringResource(R.string.inbox_decided_detail, item.approved, item.count - item.approved), item.group) {
                     backFromTool = null; detailsFromHome = true; myDetails = true
                 }
             }
@@ -742,7 +780,20 @@ fun SignedInArea(
         }
         // Back from Tools, Inbox or Me goes to Home first, as in most apps; from Home, to the list of organisations.
         BackHandler(enabled = section != MainSection.HOME) { section = MainSection.HOME }
-        MainFrame(section, onSection = { backFromTool = null; section = it }, inboxCount = (waitingAll?.size ?: 0) + newNotices.size) {
+        // The Inbox badge counts what came since the Inbox was last opened (InboxRead): things to do, news and new
+        // notices, never what only waits for someone else; opening the Inbox sees them all.
+        val noticeMarks = newNotices.map { mv.mns.ngo.data.InboxRead.mark("notice_${it.id}", it.title) }
+        val inboxMarks = waitingAll.orEmpty().filter { it.group != WaitingItem.AWAITING }.map { it.mark } + noticeMarks
+        var inboxSeen by remember(current.orgId, actor.email) { mutableStateOf(mv.mns.ngo.data.InboxRead.seen(context, current.orgId, actor.email)) }
+        var inboxOpened by remember(current.orgId, actor.email) { mutableStateOf(mv.mns.ngo.data.InboxRead.opened(context, current.orgId, actor.email)) }
+        LaunchedEffect(section, inboxMarks) {
+            if (section == MainSection.INBOX && waitingAll != null) {
+                mv.mns.ngo.data.InboxRead.sawAll(context, current.orgId, actor.email, inboxMarks.toSet())
+                inboxSeen = inboxMarks.toSet()
+            }
+        }
+        MainFrame(section, onSection = { backFromTool = null; section = it },
+            inboxCount = mv.mns.ngo.data.InboxRead.unseen(inboxMarks, inboxSeen)) {
             when (section) {
                 MainSection.HOME -> OrganisationHomeScreen(
                     person, current,
@@ -790,6 +841,15 @@ fun SignedInArea(
                 MainSection.TOOLS -> ToolsPage(allTools, current.name ?: stringResource(R.string.org_unnamed),
                     onOrgProfile = { backFromTool = "org-profile"; orgProfilePage = true }, focusTool = backFromTool)
                 MainSection.INBOX -> InboxPage(waitingAll,
+                    opened = inboxOpened,
+                    onOpened = { mark ->
+                        mv.mns.ngo.data.InboxRead.open(context, current.orgId, actor.email, mark, inboxMarks.toSet())
+                        inboxOpened = mv.mns.ngo.data.InboxRead.opened(context, current.orgId, actor.email)
+                    },
+                    onReadAll = {
+                        mv.mns.ngo.data.InboxRead.openAll(context, current.orgId, actor.email, inboxMarks.toSet())
+                        inboxOpened = inboxMarks.toSet()
+                    },
                     // New notices, not read yet (owner, 2026-11-12: the notice board).
                     notices = newNotices.map { n ->
                         HomeLink("notice_${n.id}", n.title, mv.mns.ngo.ui.notices.aboutWords(n, false)) {
@@ -811,7 +871,8 @@ fun SignedInArea(
                     latest = latest.map { l ->
                         HomeLink("latest_${l.meetingId}", l.groupName, listOf(
                             stringResource(R.string.home_latest_met, Dates.shown(l.date)),
-                            if (l.total > 0) stringResource(R.string.meeting_present_count, l.present, l.total)
+                            // Out of a total only when it holds everyone present: an older record may have counted fewer.
+                            if (l.total >= l.present && l.total > 0) stringResource(R.string.meeting_present_count, l.present, l.total)
                             else pluralStringResource(R.plurals.meeting_present_only, l.present, l.present),
                             if (l.approved) pluralStringResource(R.plurals.meeting_decisions_count, l.decisions, l.decisions)
                             else stringResource(R.string.meeting_minutes_to_follow)
@@ -896,6 +957,9 @@ private const val WAITING_ACTIVITIES = HomeWaiting.PREFIX + WaitingItem.ACTIVITI
 private const val WAITING_MEETINGS = HomeWaiting.PREFIX + "meetings"
 private const val WAITING_MESSAGES = HomeWaiting.PREFIX + WaitingItem.MESSAGES
 private const val WAITING_MY_MONEY = HomeWaiting.PREFIX + WaitingItem.MY_MONEY
+private const val WAITING_MY_MONEY_WAITING = HomeWaiting.PREFIX + WaitingItem.MY_MONEY_WAITING
+private const val WAITING_TO_PAY = HomeWaiting.PREFIX + WaitingItem.TO_PAY
+private const val WAITING_MY_REQUESTS = HomeWaiting.PREFIX + WaitingItem.MY_REQUESTS
 
 /** "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval." Only the parts not zero, most urgent first. */
 @Composable
@@ -907,8 +971,7 @@ private fun myMoneyWords(m: mv.mns.ngo.data.MyMoney): String {
         if (m.decided.isEmpty()) null else stringResource(R.string.finance_mine_decided, listOfNotNull(
             approved.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_approved, it, it) },
             rejected.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_rejected, it, it) }
-        ).joinToString(", ")),
-        m.waiting.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_waiting, it, it) }
+        ).joinToString(", "))
     ).joinToString(" ")
 }
 

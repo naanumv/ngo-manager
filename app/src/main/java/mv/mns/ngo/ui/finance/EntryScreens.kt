@@ -146,19 +146,22 @@ internal fun EntriesPage(
             filtering = true
         })
         add(ClassicRow.Line("found", foundWords(filter, shown, s, today), live = true))
-        if (shown.isNotEmpty()) onShare?.let { add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = it)) }
-        // One export, with choices, in the import's columns (owner, 2026-11-16); the audit pack apart, for auditors.
-        if (shown.isNotEmpty() && onExportEntries != null) add(ClassicRow.Action("export", stringResource(R.string.finance_export_heading), enabled = !busy, onClick = onExportEntries))
-        // A whole backup that imports again (owner, 2026-11-16), so offered whenever the list has entries, receipts or not.
-        if (shown.isNotEmpty() && onExport != null) {
-            add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
-        }
         // Only once the list is narrowed by budget (not linked, or one budget's), as it was made for: on the whole list
         // it offered to link every payment at once (owner, 2026-11-12: "Link 96 payments" from all entries).
         if (onLink != null && filter.budget.isNotEmpty() && budgets.isNotEmpty() && shown.any { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }) {
             add(ClassicRow.Action("link", stringResource(R.string.finance_link_entries), onClick = onLink))
         }
         shown.forEach { e -> add(entryRow(e.id, e, s, stringResource(R.string.org_open)) { onEntry(e.id) }) }
+        // Sharing and saving after the entries, under their own heading (reviewer, build 306: three large buttons came
+        // before the entries themselves).
+        val keep = buildList {
+            if (shown.isNotEmpty()) onShare?.let { add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = it)) }
+            // One export, with choices, in the import's columns (owner, 2026-11-16); the audit pack apart, for auditors.
+            if (shown.isNotEmpty() && onExportEntries != null) add(ClassicRow.Action("export", stringResource(R.string.finance_export_heading), enabled = !busy, onClick = onExportEntries))
+            // A whole backup that imports again (owner, 2026-11-16), so offered whenever the list has entries, receipts or not.
+            if (shown.isNotEmpty() && onExport != null) add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
+        }
+        if (keep.isNotEmpty()) { add(ClassicRow.Heading("h-keep", stringResource(R.string.finance_entries_keep_heading))); addAll(keep) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_entries_heading)) }, rows = rows, focusId = returnTo)
@@ -428,9 +431,12 @@ internal fun EntryPage(
         if (canChange) add(ClassicRow.Action("change", stringResource(R.string.finance_change), enabled = !busy, onClick = onChange))
         onCorrect?.let { add(ClassicRow.Action("correct", stringResource(R.string.finance_correct_entry), enabled = !busy, onClick = it)) }
         onRefund?.let { add(ClassicRow.Action("refund", stringResource(R.string.finance_record_refund), enabled = !busy, onClick = it)) }
+        // What cannot be undone, apart from ordinary changes, under its own heading and in the danger colour
+        // (reviewer, build 306: Remove looked like editing).
+        if (onCancelEntry != null || canRemove) add(ClassicRow.Heading("h-danger", stringResource(R.string.finance_danger_heading)))
         onCancelEntry?.let { add(ClassicRow.Action("cancel-entry", stringResource(R.string.finance_cancel_entry), ClassicRow.DANGER, enabled = !busy, onClick = it)) }
         if (canRemove) {
-            if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.finance_remove), enabled = !busy) { removing = true })
+            if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.finance_remove), ClassicRow.DANGER, enabled = !busy) { removing = true })
             else {
                 add(ClassicRow.Line("remove-confirm", stringResource(R.string.finance_remove_confirm), error = true, live = true))
                 add(ClassicRow.Action("remove-yes", stringResource(R.string.finance_remove_yes), ClassicRow.DANGER, enabled = !busy) { removing = false; onRemove() })

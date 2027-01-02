@@ -73,6 +73,26 @@ class ClearTestsTest {
     }
 
     @Test
+    fun onlyTheYearsWhoseReportWasATestAreCleared() {
+        // Owner, 2026-12-31: 2025's report was a test; 2024's is real and stays.
+        val counts = TestCounts(mapOf(TestPiece.TEST_REPORTS to 2), reportYears = listOf("2025", "2024"))
+        var cleared: Set<TestPiece>? = null
+        var choices: mv.mns.ngo.data.TestChoices? = null
+        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null,
+            onClear = { p, _, c -> cleared = p; choices = c }, onBack = {}) } }
+        val app = compose.activity
+        open(app.getString(R.string.tests_reports))
+        compose.onNodeWithText(app.getString(R.string.tests_piece_test_reports)).performScrollTo().assertIsOff().performClick()
+        // Each year under it, none ticked to begin with.
+        compose.onNodeWithText("2024").performScrollTo().assertIsOff()
+        compose.onNodeWithText("2025").performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_remove_permanently)).performScrollTo().performClick()
+        assertEquals(setOf(TestPiece.TEST_REPORTS), cleared)
+        assertEquals(setOf("2025"), choices?.reportYears)
+    }
+
+    @Test
     fun classesAreClearedTooAndClearingPeopleGivesActivitiesTheirGuestsByName() {
         val counts = TestCounts(mapOf(TestPiece.CLASSES to 3))
         var cleared: Set<TestPiece>? = null

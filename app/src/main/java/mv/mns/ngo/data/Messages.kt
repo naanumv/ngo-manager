@@ -335,6 +335,13 @@ class MessagesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
     }
 
+    /**
+     * Chats whose newest message, from someone else, this phone has not said it has yet: marking them delivered tells
+     * their writers the message arrived (owner, 2026-12-28: sent, delivered, seen).
+     */
+    fun notDelivered(chats: List<Conversation>, me: String): List<Conversation> =
+        chats.filter { c -> c.lastBy != me && c.lastAt != null && c.delivered[me]?.before(c.lastAt) != false }
+
     /** [me] has read the chat up to now. */
     suspend fun markRead(orgId: String, conversation: String, me: String, actor: Actor) {
         runCatching {

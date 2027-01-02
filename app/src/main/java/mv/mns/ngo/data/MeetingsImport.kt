@@ -119,6 +119,9 @@ object MeetingsImport {
         /** The person's name as the app has it, or the name as written when it is no one of the group. */
         val nameByKey = people.toMap()
         fun nameOf(written: String) = written.trim().takeIf { it.isNotEmpty() }?.let { w -> nameByKey[keyOf(w)] ?: w }.orEmpty()
+        // Those kept by the name written (not among the committee's people) were there too: counted with the committee,
+        // so the record never says more present than it had (reviewer, build 306: "Present: 6 of 4").
+        fun total(date: String, marked: List<String>) = membersOn(date, marked) + marked.count { it !in nameByKey }
         rows.forEachIndexed { index, row ->
             val line = start + index + 2
             if (row.all { it.isBlank() }) return@forEachIndexed
@@ -126,6 +129,11 @@ object MeetingsImport {
             val date = MemberImport.date(cell(DATE))
             if (date == null) {
                 problems += ImportProblem(line, R.string.meetings_import_problem_date, listOf(cell(DATE).ifBlank { "-" }))
+                return@forEachIndexed
+            }
+            // A record of a meeting held: a day still to come is a mistake in the sheet (a year typed wrong), not a meeting.
+            if (date > today) {
+                problems += ImportProblem(line, R.string.meetings_import_problem_later, listOf(cell(DATE)))
                 return@forEachIndexed
             }
             val time = time(cell(START)).orEmpty()
@@ -150,7 +158,7 @@ object MeetingsImport {
             ready += Row(line, Meeting(
                 id = newId(), date = date, time = time, endTime = time(cell(END)).orEmpty(), number = cell(NUMBER),
                 chair = nameOf(cell(CHAIR)), held = true, official = true, audience = audience,
-                agenda = agenda, present = keys.distinct(), total = membersOn(date, (keys + apologies).distinct()), decisions = decisions, minutes = cell(NOTES),
+                agenda = agenda, present = keys.distinct(), total = total(date, (keys + apologies).distinct()), decisions = decisions, minutes = cell(NOTES),
                 apologies = apologies.distinct(), closingNote = cell(CLOSING),
                 status = Meeting.APPROVED, imported = true, importId = importId, importedOn = today, recordedAs = asWritten
             ), (present + names(cell(APOLOGIES))).filter { keyOf(it) == it && byName[simple(it)] == null }.distinct())

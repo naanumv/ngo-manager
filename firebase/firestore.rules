@@ -221,10 +221,13 @@ service cloud.firestore {
       // -- Whether someone has the app open now, and when they last had (owner, 2026-12-06): each writes only their own,
       //    as the server's time; those who see People with access read everyone's. --
       match /presence/{email} {
-        // Also by someone already in a chat with them (owner, 2026-12-28: "last seen 9:25", as in Telegram).
+        // Also by someone already in a chat with them (owner, 2026-12-28: "last seen 9:25", as in Telegram), and by
+        // someone who may start one with them, as their own choice of who may write allows (owner, 2027-01-01: seen in
+        // the new chat list and an empty chat before the first message, as messaging apps do).
         allow read: if can(org, 'access.manage') || can(org, 'access.view') || (confirmed() && email == myEmail())
           || (member(org) && featureOn(org, 'messages.send')
-              && exists(/databases/$(database)/documents/organizations/$(org)/conversations/$(myEmail() < email ? myEmail() + '__' + email : email + '__' + myEmail())));
+              && (exists(/databases/$(database)/documents/organizations/$(org)/conversations/$(myEmail() < email ? myEmail() + '__' + email : email + '__' + myEmail()))
+                  || mayWriteTo(email, '')));
         allow create, update: if member(org) && email == myEmail()
           && request.resource.data.keys().hasOnly(['online', 'at'])
           && request.resource.data.online is bool && request.resource.data.at == request.time;
@@ -2926,9 +2929,30 @@ service cloud.firestore {
         allow delete: if clearingTests(org);
       }
       // Ids of policies removed, kept so a policy is never made again under one of them; written with the removal.
+      // Rules for classes and quizzes (owner, 2027-01-01): kept by those who make them, as well as by those who manage
+      // policies. Making class rules is included in managing classes, quiz rules in managing quizzes, and either may be
+      // given alone; neither reaches any other policy, and a class or quiz rule stays one.
+      function makesClassRules() { return can(org, 'policies.class') || can(org, 'classes.manage'); }
+      function makesQuizRules() { return can(org, 'policies.quiz') || can(org, 'quizzes.manage'); }
+      // Which rule it is, said in 'area' (so a list can ask for class rules alone): 'classes' with its classes,
+      // 'quizzes' with its quizzes, or none for any other policy.
+      function areaRuleKeeper(p) {
+        let a = p.get('area', '');
+        return !('from' in p) && ((a == 'classes' && makesClassRules()) || (a == 'quizzes' && makesQuizRules()));
+      }
+      function validArea(d) {
+        let a = d.get('area', '');
+        let c = d.get('classes', []);
+        let q = d.get('quizzes', []);
+        return c is list && q is list && c.size() <= 50 && q.size() <= 50
+          && ((a == '' && c.size() == 0 && q.size() == 0) || (a == 'classes' && c.size() > 0 && q.size() == 0)
+              || (a == 'quizzes' && q.size() > 0 && c.size() == 0));
+      }
+      function keepsPolicy(p) { return can(org, 'policies.manage') || areaRuleKeeper(p); }
       match /removedPolicies/{policy} {
         allow read: if can(org, 'policies.manage');
-        allow create: if can(org, 'policies.manage') && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+        allow create: if keepsPolicy(get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data)
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
           && exists(/databases/$(database)/documents/organizations/$(org)/policies/$(policy))
           && !existsAfter(/databases/$(database)/documents/organizations/$(org)/policies/$(policy));
         allow update: if false;
@@ -2938,7 +2962,7 @@ service cloud.firestore {
         function validPolicy() {
           let p = request.resource.data;
           return p.title is string && p.title.size() > 0 && p.about is string && p.ackRequired is bool
-            && p.version is int && p.text is string && stamped();
+            && p.version is int && p.text is string && stamped() && validArea(p);
         }
         // Members read only what is published; a policy not published yet is seen only by those who manage policies, and
         // by those given its drafts to read (owner, 2026-12-12: a committee, or every member, before it is final).
@@ -2973,13 +2997,14 @@ service cloud.firestore {
             && request.resource.data.get('commentsGroups', []).size() <= 3;
         }
         allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts')
-          || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0) || asked(resource.data);
+          || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0) || asked(resource.data)
+          || areaRuleKeeper(resource.data);
         // A new policy starts unpublished (version 0; publishing writes its first version, as every later one), and never
         // under the id of one removed (auditor, round 4: confirmations of the old wording must never count for new words).
         function removedPolicyPath() {
           return /databases/$(database)/documents/organizations/$(org)/removedPolicies/$(policy);
         }
-        allow create: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in request.resource.data)
+        allow create: if (keepsPolicy(request.resource.data) && validPolicy() && commentsWithinLimit() && !('from' in request.resource.data)
               && request.resource.data.version == 0 && !exists(removedPolicyPath()))
           || writesGroupCopy();
         // What members read and confirm changes only as a new version, kept with it (self-audit 2026-12-18): the text and
@@ -2991,16 +3016,17 @@ service cloud.firestore {
           return (a.version == b.version && a.text == b.text && a.get('effectiveOn', '') == b.get('effectiveOn', ''))
             || (a.version == b.version + 1 && !exists(v) && existsAfter(v) && getAfter(v).data.text == a.text);
         }
-        allow update: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in resource.data) && !('from' in request.resource.data)
+        allow update: if (keepsPolicy(resource.data) && keepsPolicy(request.resource.data) && validPolicy() && commentsWithinLimit()
+              && !('from' in resource.data) && !('from' in request.resource.data)
               && publishedAsVersion())
           || ('from' in resource.data && writesGroupCopy());
-        allow delete: if (can(org, 'policies.manage') && !('from' in resource.data) && existsAfter(removedPolicyPath())) || clearingTests(org)
+        allow delete: if (keepsPolicy(resource.data) && !('from' in resource.data) && existsAfter(removedPolicyPath())) || clearingTests(org)
           || ('from' in resource.data && (groupRuleRemovedNow(org, resource.data.from, policy)
               || (groupRuleWrittenNow(org, resource.data.from, policy) && groupRuleAfter(org, resource.data.from, policy).everyone != true
                   && groupRuleAfter(org, resource.data.from, policy).get('classes', []).size() == 0)));
         match /draft/{part} {
-          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts') || asked(thisPolicy());
-          allow write: if can(org, 'policies.manage');
+          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts') || asked(thisPolicy()) || areaRuleKeeper(thisPolicy());
+          allow write: if keepsPolicy(thisPolicy());
           allow delete: if clearingTests(org);
         }
         // Comments while it is open: read by those asked and those who see the drafts; each writes, changes and takes off
@@ -3011,31 +3037,32 @@ service cloud.firestore {
             return c.text is string && c.text.size() > 0 && c.text.size() <= 4000 && c.part is string && c.part.size() <= 300
               && c.replyTo is string && c.byEmail == myEmail() && c.byName is string;
           }
-          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts') || asked(thisPolicy());
+          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts') || asked(thisPolicy()) || areaRuleKeeper(thisPolicy());
           allow create: if asked(thisPolicy()) && validComment() && request.resource.data.at == request.time
             && request.resource.data.keys().hasOnly(['text', 'part', 'replyTo', 'byEmail', 'byName', 'at']);
           allow update: if asked(thisPolicy()) && resource.data.byEmail == myEmail() && validComment()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'changedAt'])
             && request.resource.data.changedAt == request.time;
-          allow delete: if (resource.data.byEmail == myEmail() && member(org)) || can(org, 'policies.manage') || clearingTests(org);
+          allow delete: if (resource.data.byEmail == myEmail() && member(org)) || keepsPolicy(thisPolicy()) || clearingTests(org);
         }
         // Versions stay as long as their policy: taken off only with the policy itself, in the same step.
         match /versions/{number} {
           allow read: if member(org) && featureOn(org, 'policies.read');
-          allow create: if can(org, 'policies.manage') && request.resource.data.text is string && stamped();
+          allow create: if keepsPolicy(thisPolicy()) && request.resource.data.text is string && stamped();
           allow update: if false;
-          allow delete: if (can(org, 'policies.manage')
+          allow delete: if (keepsPolicy(thisPolicy())
               && !existsAfter(/databases/$(database)/documents/organizations/$(org)/policies/$(policy))) || clearingTests(org);
         }
         match /acks/{reader} {
           // A group's rule for everyone: those who keep it see who confirmed.
           allow read: if can(org, 'policies.manage') || (member(org) && reader == myEmail())
-            || keepsRulesOf(org, get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.get('from', ''));
+            || keepsRulesOf(org, get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.get('from', ''))
+            || areaRuleKeeper(thisPolicy());
           allow create, update: if member(org) && featureOn(org, 'policies.read') && reader == myEmail()
             && request.resource.data.email == myEmail() && request.resource.data.version is int
             && request.resource.data.version == get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.version
             && request.resource.data.at == request.time;
-          allow delete: if can(org, 'policies.manage') || clearingTests(org);
+          allow delete: if keepsPolicy(thisPolicy()) || clearingTests(org);
         }
       }
 

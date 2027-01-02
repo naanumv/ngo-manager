@@ -11,7 +11,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * BVISM's board meetings 2026/01 and 2026/02, from the owner's transcripts (2026-12-29), brought in from a sheet and
+ * BVISM's board meetings 2026/01, 2026/02 and 2026/03, from the owner's transcripts (2026-12-29), brought in from a sheet and
  * read back as the organisation writes its minutes. The sheet written here is the one given to the owner.
  */
 class BoardMeetingsImportTest {
@@ -43,6 +43,16 @@ class BoardMeetingsImportTest {
             "1: 2025 vana aharu jamiyyaa hingaidhiya gothuge aharee report, report committee in thayyaaru koffaivaa gothah faas kurevuneve. " +
                 "Mi hushahelhumakee riyaasathun hushahalhaafaivaa hushahelhumekeve. " +
                 "Mi hushahelhun faasvefaivanee vote gai baiverivi 6 menbarunge ithifaaguneve.",
+            "", closing),
+        // From the owner's transcript of 1 January 2027.
+        listOf("29/01/2026", "22:01", "22:21", "2026/03", "Raees Hussain Shareef",
+            "Hussain Shareef, Mohamed Sadhaam, Mohamed Nahil, Sibugathullah Ahmed, Aminath Ali, Abdulla Ziyau, Moosa Dawood, Shafiyya Hussain",
+            "Ali Sameem",
+            "1: 2025 vana aharu jamiyyaa hingaidhiya gothuge report review kurumaa medhu gotheh nimmun.",
+            "1: 2025 vana aharu jamiyyaa hingaidhiya gothuge report gai himeney fen valhu ge budget ge gothugai himenifaivaa 25000 rufiyaa, " +
+                "40000 rufiyaa ah bodukurumashaai ehenihen adhi idhaaree budget 45000 rufiyaa ah badhalu kurumah faas kurevuneve. " +
+                "Mi hushahelhumakee (Mohamed Nahil) hushahalhaa (Mohamed Sadhaam) thaaeedhu koffaivaa hushahelhumekeve. " +
+                "Mi hushahelhun faasvefaivanee vote gai baiverivi 7 menbarunge ithifaaguneve.",
             "", closing))
 
     private val template = MinutesTemplate(
@@ -67,14 +77,17 @@ class BoardMeetingsImportTest {
         "k5" to "Fathimath Ibrahim")
 
     @Test
-    fun theTwoBoardMeetingsComeInAndReadAsTheTranscripts() {
+    fun theBoardMeetingsComeInAndReadAsTheTranscripts() {
         File("build/shots").mkdirs()
         File("build/shots/BVISM board meetings 2026.xlsx").writeBytes(Xlsx.write(sheet, "Meetings"))
         var n = 0
         val check = MeetingsImport.check(sheet, people, emptyList(), "imp", "2026-12-29", "", { "m${n++}" })
         assertEquals(emptyList<Any>(), check.problems)
-        assertEquals(2, check.ready.size)
-        val (first, second) = check.ready.map { it.meeting }
+        assertEquals(3, check.ready.size)
+        val (first, second, third) = check.ready.map { it.meeting }
+        assertEquals("2026-01-29", third.date)
+        assertEquals(listOf("k2"), third.apologies)
+        assertEquals(listOf("Mohamed Nahil" to "Mohamed Sadhaam"), third.decisions.map { it.proposedBy to it.secondedBy })
         assertEquals(listOf("Sibugathullah Ahmed" to "Aminath Ali", "Fathimath Ibrahim" to "Ali Sameem"), first.decisions.map { it.proposedBy to it.secondedBy })
         assertEquals(listOf("k3"), second.apologies)
         val names = people.toMap()

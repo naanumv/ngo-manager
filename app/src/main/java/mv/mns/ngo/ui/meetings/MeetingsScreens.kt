@@ -1383,6 +1383,9 @@ internal fun MeetingPage(
     var timeError by remember { mutableStateOf(false) }
     // A held meeting saved with nobody marked present is asked about first (owner, 2026-12-30).
     var presentError by remember { mutableStateOf(false) }
+    // A meeting recorded as held is on a day that has come (reviewer, build 306: one dated 8 Jan 2027 was under Home's
+    // latest meetings in 2026).
+    var dateError by remember { mutableStateOf(false) }
     var audience by rememberSaveable { mutableStateOf(meeting.audience) }
     // Reading the minutes as they will be, without leaving this page (nothing typed is lost).
     var reading by rememberSaveable { mutableStateOf(false) }
@@ -1436,7 +1439,9 @@ internal fun MeetingPage(
         timeError = mode != FORM_ASK && !held && time.isBlank()
         agendaError = mode != FORM_ASK && official && !held && Meeting.lines(agenda).isEmpty()
         presentError = mode != FORM_ASK && held && people.isNotEmpty() && present.isEmpty()
+        dateError = mode != FORM_ASK && held && date > mv.mns.ngo.data.Conditions.today()
         when {
+            dateError -> Unit
             agendaError -> agendaFocus.request()
             presentError -> Unit
             !timeError -> {
@@ -1567,7 +1572,8 @@ internal fun MeetingPage(
                 DropDownChoice(stringResource(R.string.meeting_kind), kinds.map { it to kindName(it) }, kind, edit) { kind = it }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            DateChoice(stringResource(R.string.meeting_date), date.ifEmpty { null }, enabled = edit) { if (it != null) date = it }
+            DateChoice(stringResource(R.string.meeting_date), date.ifEmpty { null }, enabled = edit,
+                error = if (dateError) stringResource(R.string.error_meeting_held_later) else null) { if (it != null) { date = it; dateError = false } }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Picked on the clock; a meeting is called for a time.
             TimeChoice(stringResource(if (held) R.string.meeting_began else R.string.meeting_time), time.ifBlank { null }, edit,
@@ -1869,6 +1875,8 @@ internal fun MeetingPage(
             }
         }
         if (presentError) StatusText(stringResource(R.string.meeting_present_needed), isError = true)
+        // Said by the button too: the date may be on another part of the page.
+        if (dateError) StatusText(stringResource(R.string.error_meeting_held_later), isError = true)
         Button(onClick = { checked(onSave) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(saveLabel)
         }
@@ -2223,7 +2231,7 @@ private fun sharedDetail(m: SharedMeeting): String = listOfNotNull(
     kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
     m.place.ifBlank { null },
     when {
-        m.total > 0 -> stringResource(R.string.meeting_present_count, m.present.size, m.total)
+        m.total >= m.present.size && m.total > 0 -> stringResource(R.string.meeting_present_count, m.present.size, m.total)
         m.present.isNotEmpty() -> pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)
         else -> null
     },
@@ -2246,7 +2254,7 @@ internal fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
             m.title.ifBlank { null }, m.place.ifBlank { null }).joinToString(". ")))
         // An informal meeting shares a decision alone, not who came.
         if (m.total > 0 || m.present.isNotEmpty()) {
-            add(ClassicRow.Heading("h-present", if (m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
+            add(ClassicRow.Heading("h-present", if (m.total >= m.present.size && m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
                 else pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)))
             m.present.forEachIndexed { index, name -> add(ClassicRow.Line("p$index", name)) }
         }

@@ -207,13 +207,15 @@ fun OrganisationHomeScreen(
             }
             addAll(onNowClasses)
         }
-        val today = meetsToday.isNotEmpty() || !waiting.isNullOrEmpty() || newNotices > 0 || classesToDo.isNotEmpty()
+        // Only what is this person's to do (reviewer, build 306): news and what waits for someone else are in Inbox.
+        val toDo = waiting.orEmpty().filter { it.group == mv.mns.ngo.data.WaitingItem.ACTION }
+        val today = meetsToday.isNotEmpty() || toDo.isNotEmpty() || newNotices > 0 || classesToDo.isNotEmpty()
         if (today) {
             add(ClassicRow.Heading("h-today", stringResource(R.string.home_needs_you)))
             addAll(classesToDo)
             meetsToday.forEachIndexed { i, (group, time) -> add(ClassicRow.Line("today-meets-$i",
                 if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time))) }
-            waiting.orEmpty().forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_nav_inbox, onClick = it.onOpen)) }
+            toDo.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, R.drawable.ic_nav_inbox, onClick = it.onOpen)) }
             if (newNotices > 0 && onInbox != null) add(ClassicRow.Item("home-notices", pluralStringResource(R.plurals.today_notices, newNotices, newNotices),
                 stringResource(R.string.home_notices_in_inbox), open, R.drawable.ic_tool_notices, onClick = onInbox))
         }
@@ -317,7 +319,11 @@ private fun notificationsOfferRows(): List<ClassicRow> {
 class HomeTool(val id: String, val title: Int, val detail: Int, val onOpen: () -> Unit)
 
 /** One thing waiting for the person on Home, already in words, and where it leads. */
-class HomeWaiting(val id: String, val title: String, val detail: String, val onOpen: () -> Unit) {
+/** [group]: what it asks of this person (WaitingItem.ACTION, UPDATE or AWAITING): only ACTION is on Home's "Needs you today". */
+class HomeWaiting(val id: String, val title: String, val detail: String, val group: String = mv.mns.ngo.data.WaitingItem.ACTION, val onOpen: () -> Unit) {
+    /** What makes this item itself, for "Unread" and the Inbox badge (InboxRead). */
+    val mark: String get() = mv.mns.ngo.data.InboxRead.mark(id, "$title|$detail")
+
     companion object {
         /** Ids of waiting items start with this, so they never clash with tool ids. */
         const val PREFIX = "waiting_"
