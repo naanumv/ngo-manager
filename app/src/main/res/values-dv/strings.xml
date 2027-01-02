@@ -7933,7 +7933,7 @@
     </plurals>
     <string name="finance_waiting_others_detail">މި ފާސްކުރާނީ އެހެން މީހެކެވެ. ވީ ގޮތް ބަލާލުމަށް ހުޅުވާލާ.</string>
     <string name="inbox_heading">ތިބާ ކުރަންޖެހޭ ކަންކަން</string>
-    <string name="inbox_unread">ނުކިޔާ</string>
+    <string name="inbox_unread">އަދި ނުކިޔާ</string>
     <string name="inbox_read_all">ހުރިހާ އެއްޗެއް ކިޔައިފި ކަމަށް ފާހަގަކުރޭ</string>
     <string name="inbox_news">ތިބާއަށް އައު</string>
     <string name="inbox_others">އެހެން މީހެއްގެ އިންތިޒާރުގައި</string>
@@ -7982,4 +7982,5 @@
     <string name="import_fix_as_guest">އޭރު މެންބަރެއް ނޫން: %1$s މެހެމާނެއްގެ ގޮތުގައި ބަހައްޓާ</string>
     <string name="error_meeting_held_later">ބޭއްވުނު ޖަލްސާއެއްގެ ތާރީޚަކީ އަދި ނުއަންނަ ދުވަހަކަށް ނުވެވޭނެއެވެ. ތާރީޚު ޗެކްކޮށްލާ.</string>
     <string name="meetings_import_problem_later">%1$s އަކީ އަދި ނުއަންނަ ތާރީޚެކެވެ. މި ލިސްޓުގައި ހުންނަންޖެހޭނީ މިހާރުވެސް ބޭއްވިފައިވާ ޖަލްސާތަކެވެ: އަހަރު ޗެކްކޮށްލާ.</string>
+    <string name="rules_for_our_classes_heading">މި ކޮމިޓީގެ ކްލާސްތަކުގެ އުސޫލުތައް</string>
 </resources>
