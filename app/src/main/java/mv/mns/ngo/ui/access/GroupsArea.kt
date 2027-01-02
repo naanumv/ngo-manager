@@ -264,7 +264,8 @@ fun GroupsArea(
         // The group's own rules and procedures (owner, 2026-11-17), kept by those the group chooses.
         mv.mns.ngo.ui.policies.PoliciesArea(orgId, actor,
             group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: myName ?: actor.email,
-            canManage = false, onBack = { inside = null; groupFocus = FOCUS_RULES }, group = group, me = me, groups = all)
+            canManage = false, onBack = { inside = null; groupFocus = FOCUS_RULES }, group = group, me = me, groups = all,
+            makesClassRules = membership.can(mv.mns.ngo.data.Permission.MakeClassRules.id) || membership.can(mv.mns.ngo.data.Permission.ManageClasses.id))
         return
     }
     if (group != null && inside == INSIDE_PEOPLE) {

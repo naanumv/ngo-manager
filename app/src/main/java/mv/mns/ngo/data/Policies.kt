@@ -73,6 +73,14 @@ data class Policy(
     /** Whether it is a rule for quiz [quizId] (published). */
     fun forQuiz(quizId: String): Boolean = version > 0 && (ALL_QUIZZES in quizzes || quizId in quizzes)
 
+    /**
+     * Whether it is a rule for the classes of committee [groupId]: those it runs ([runByAll]), one of them by name
+     * ([ownClassIds]), or every class when the committee runs classes or looks after them ([looksAfterClasses]).
+     */
+    fun forCommittee(groupId: String, ownClassIds: List<String>, looksAfterClasses: Boolean): Boolean =
+        area == AREA_CLASSES && (runByAll(groupId) in classes || ownClassIds.any { it in classes } ||
+            ALL_CLASSES in classes && (ownClassIds.isNotEmpty() || looksAfterClasses))
+
     /** Which rule it is: [AREA_CLASSES], [AREA_QUIZZES], or "" for any other policy (the database rules read it). */
     val area: String get() = when {
         classes.isNotEmpty() -> AREA_CLASSES

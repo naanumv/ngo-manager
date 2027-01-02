@@ -7983,4 +7983,5 @@
     <string name="import_fix_as_guest">Not a member then: keep %1$s as a guest</string>
     <string name="error_meeting_held_later">A meeting held can\'t be on a day still to come. Check the date.</string>
     <string name="meetings_import_problem_later">The date %1$s is still to come. A meeting in this list must have been held already: check the year.</string>
+    <string name="rules_for_our_classes_heading">Rules for this committee\'s classes</string>
 </resources>

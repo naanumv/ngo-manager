@@ -95,4 +95,18 @@ class ResponsibilityTest {
         assertEquals(listOf(ActivityMember("p1", "Aminath Ali")), activity.members)
         assertEquals(listOf("Hassan", "Mariyam"), activity.guests)
     }
+
+    @Test
+    fun aClassRuleIsFoundInTheCommitteeThatRunsItsClasses() {
+        // Owner, 2027-01-02: as a committee's notices, found in Policies, in each class and in the committee.
+        fun rule(vararg classes: String) = mv.mns.ngo.data.Policy("r", "Class regulation", classes = classes.toList())
+        val education = "edu"
+        assertEquals(true, rule(mv.mns.ngo.data.Policy.runByAll(education)).forCommittee(education, emptyList(), false))
+        assertEquals(true, rule("quran").forCommittee(education, listOf("quran"), false))
+        assertEquals(true, rule(mv.mns.ngo.data.Policy.ALL_CLASSES).forCommittee(education, emptyList(), looksAfterClasses = true))
+        // Not another committee's classes, and not a committee with no classes at all.
+        assertEquals(false, rule(mv.mns.ngo.data.Policy.runByAll("sports")).forCommittee(education, listOf("quran"), true))
+        assertEquals(false, rule(mv.mns.ngo.data.Policy.ALL_CLASSES).forCommittee("finance", emptyList(), false))
+        assertEquals(false, mv.mns.ngo.data.Policy("p", "Finance policy").forCommittee(education, listOf("quran"), true))
+    }
 }

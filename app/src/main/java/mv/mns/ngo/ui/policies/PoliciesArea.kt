@@ -141,8 +141,11 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     fun keepsArea(p: Policy) = group == null && p.from == null &&
         ((p.area == Policy.AREA_CLASSES && makesClassRules) || (p.area == Policy.AREA_QUIZZES && makesQuizRules))
     val keeps = group != null && me != null && group.keepsRules(me)
+    // Kept by one who makes class rules, also from a committee that
+    // runs its classes; every class may be chosen there, as in Policies.
+    fun keepsOrgClassRule(p: Policy) = group != null && p.from == null && p.area == Policy.AREA_CLASSES && makesClassRules
     // What may be changed here: the organisation's own policies, or this group's own rules (never a copy from elsewhere).
-    fun manages(p: Policy) = if (group == null) (canManage && p.from == null) || keepsArea(p) else keeps && p.from == group.id
+    fun manages(p: Policy) = if (group == null) (canManage && p.from == null) || keepsArea(p) else (keeps && p.from == group.id) || keepsOrgClassRule(p)
     val seesDrafts = if (group == null) canManage || readsDrafts else keeps
     // A draft this person may read: the organisation's own (not a group's copy) for those given drafts, or one they change.
     fun readsDraftOf(p: Policy) = manages(p) || (group == null && readsDrafts && p.from == null)
@@ -157,6 +160,21 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
             else failed = true
         }
     }
+    // A committee's door to the organisation's class rules for its classes (owner, 2027-01-02: as a committee's notices
+    // are found in My notes, the notice board and the committee, a rule for its classes is found in Policies, in each
+    // class and here). Published ones for everyone in it; drafts too for those who make class rules.
+    val orgSource = remember { PoliciesSource() }
+    var orgClassRules by remember(orgId, group?.id) { mutableStateOf<List<Policy>>(emptyList()) }
+    if (group != null) LaunchedEffect(orgId, group.id, makesClassRules) {
+        val parts = listOf(orgSource.watch(orgId, false)) + listOfNotNull(orgSource.watchArea(orgId, Policy.AREA_CLASSES).takeIf { makesClassRules })
+        kotlinx.coroutines.flow.combine(parts) { it.toList() }.collect { r ->
+            if (r.all { it.isSuccess }) orgClassRules = r.flatMap { it.getOrThrow() }
+                .filter { it.from == null && it.area == Policy.AREA_CLASSES }.distinctBy { it.id }.sortedBy { it.title.lowercase() }
+        }
+    }
+    // The ones for this committee's classes: all of them, those it runs, or one of its classes by name.
+    val forOurClasses = if (group == null) emptyList() else orgClassRules.filter { it.forCommittee(group.id, ownClasses.map { c -> c.id }, classesHere) }
+    val orgClassChoices = listOf(Policy.ALL_CLASSES to stringResource(R.string.policy_classes_all)) + listOfNotNull(runByChoice) + allClasses.map { it.id to it.name }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(startShared != null && canManage) }
     // Adding a class rule or a quiz rule, for one who makes them without managing the other policies.
@@ -192,16 +210,16 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         }
         return
     }
-    val policy = policies?.firstOrNull { it.id == open }
+    val policy = policies?.firstOrNull { it.id == open } ?: forOurClasses.firstOrNull { it.id == open }
     if (open != null && policy != null) {
         key(policy.id) {
             PolicyArea(orgId, policy, actor, myName, manages(policy), source.of(policy), startWriting = justAdded == policy.id,
                 startText = startShared?.second?.takeIf { justAdded == policy.id },
                 readsDraft = readsDraftOf(policy) || (asked(policy) && policy.openForComments),
                 // One who keeps only class or quiz rules changes only that: a class rule stays one, a quiz rule too.
-                classChoices = classChoices.takeIf { canManage || group != null || policy.area == Policy.AREA_CLASSES },
+                classChoices = if (keepsOrgClassRule(policy)) orgClassChoices else classChoices.takeIf { canManage || group != null || policy.area == Policy.AREA_CLASSES },
                 quizChoices = quizChoices.takeIf { canManage || policy.area == Policy.AREA_QUIZZES },
-                requiredArea = policy.area.takeIf { !canManage && group == null && keepsArea(policy) },
+                requiredArea = policy.area.takeIf { (!canManage && group == null && keepsArea(policy)) || keepsOrgClassRule(policy) },
                 asked = asked(policy), allGroups = if (group == null) orgGroups else groups,
                 via = policy.from?.let { home -> policy.targets.ifEmpty { listOf(home) }
                     .firstOrNull { t -> me != null && groups.any { it.id == t && it.includes(me) } } },
@@ -249,7 +267,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         when {
             policies == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.policies_failed), error = true))
             policies == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true, tone = ClassicRow.WAIT))
-            shown.isEmpty() && invites.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.policies_none), tone = ClassicRow.EMPTY))
+            shown.isEmpty() && invites.isEmpty() && forOurClasses.none { readsDraftOf(it) || it.version > 0 } -> add(ClassicRow.Line("none", stringResource(R.string.policies_none), tone = ClassicRow.EMPTY))
         }
         // Asked for one's comments first, so it is not missed among the policies in force.
         if (invites.isNotEmpty()) {
@@ -266,6 +284,14 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         shown.forEach { p ->
             add(ClassicRow.Item("p-${p.id}", p.title, listOfNotNull(statusWords(p, today), if (p.openForComments) talkWords(p.id) else null)
                 .joinToString("\n"), openWord) { open = p.id; notice = null })
+        }
+        // The organisation's rules for this committee's classes, the same ones read in Policies and in each class.
+        val classRules = forOurClasses.filter { readsDraftOf(it) || it.version > 0 }
+        if (classRules.isNotEmpty()) {
+            add(ClassicRow.Heading("h-class-rules", stringResource(R.string.rules_for_our_classes_heading)))
+            classRules.forEach { p ->
+                add(ClassicRow.Item("p-${p.id}", p.title, statusWords(p, today), openWord) { open = p.id; notice = null })
+            }
         }
         add(ClassicRow.Action("back", stringResource(if (group == null) R.string.notices_back_home else R.string.group_notices_back), onClick = onBack))
     }
