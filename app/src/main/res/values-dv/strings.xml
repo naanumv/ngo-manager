@@ -159,9 +159,9 @@
     <string name="writing_help_heading">ލިޔާނެ ގޮތް</string>
     <string name="writing_help_back">ލިޔުމަށް އެނބުރި</string>
     <string name="writing_help_policy_1">ފެށުމުގައި ފާހަގައެއް ޖަހާފައިވާ ކޮންމެ ފޮޅުވަތެއް ވާނީ ބަޔަކަށް. އޭގެ ފަހުން، އެއްވެސް ފާހަގައެއް ނެތް ފޮޅުވަތްތަކަކީ އޭގެ ލިޔުން.</string>
-    <string name="writing_help_policy_2">ބާބުތަކާއި މާއްދާތައް: ނަމާއި ނަންބަރު، މިސާލަކަށް 1 ވަނަ ބާބު: މެންބަރުން، ނުވަތަ 2 ވަނަ މާއްދާ، ނުވަތަ Chapter 1.</string>
-    <string name="writing_help_policy_3">ނުކުތާ: ތިކިއެއް ނުވަތަ ބްރެކެޓެއް ހުންނަ ނަންބަރު، މިސާލަކަށް 1. ނުވަތަ (1) ނުވަތަ 01.</string>
-    <string name="writing_help_policy_4">ކުދި ނުކުތާ: އަކުރެއް، މިސާލަކަށް ހ: ނުވަތަ (ހ) ނުވަތަ A. ނުވަތަ (a). ނުކުތާއެއްގެ ދަށުގައި 1 އިން ފަށާ ލިސްޓެއް ވަނީ އެ ނުކުތާގެ ތެރޭގައި.</string>
+    <string name="writing_help_policy_2">ބާބުތަކާއި މާއްދާތައް: ސުރުޚީ ލަފުޒާއި އޭގެ ނަންބަރު، މިސާލަކަށް Chapter 1: Members، ނުވަތަ Article 2. Office، ނުވަތަ 1 ވަނަ ބާބު، ނުވަތަ ދެވަނަ ބާބު ޖެހުމަށްފަހު އޭގެ ނަން ޖެހިގެން އަންނަ ފޮޅުވަތުގައި ލިޔުން.</string>
+    <string name="writing_help_policy_3">ނުކުތާތައް: ނަންބަރެއް ނުވަތަ އަކުރެއްގެ ފަހަތުގައި ތިއްކެއް ޖަހައިގެން ނުވަތަ ބްރެކެޓްގައި، މިސާލަކަށް 1. ނުވަތަ (1) ނުވަތަ (a) ނުވަތަ (ހ).</string>
+    <string name="writing_help_policy_4">ސުރުޚީއެއްގެ ދަށުން އެންމެ ފުރަތަމަ ބޭނުންކުރާ ފާހަގައަކީ އޭގެ މައިގަނޑު ނުކުތާތަކެވެ. އަދި ނުކުތާއެއްގެ ދަށުން އެހެން ވައްތަރެއްގެ ފާހަގައެއް ބޭނުންކޮށްފައިވާނަމަ، އެއީ އޭގެ ކުދި ނުކުތާތަކެވެ؛ ޤާނޫނުތައް ލިޔާ ގޮތަށް: (ހ) ގެ ދަށުން (1)، ނުވަތަ 1. ގެ ދަށުން A. ނުކުތާއެއްގެ ދަށުން އަލުން 1 އިން ފެށޭ ލިސްޓެއް ހިމެނޭނީ އެ ނުކުތާގެ އެތެރޭގައެވެ.</string>
     <string name="writing_help_policy_5">ފެށުމުގައި - ޖެހުމުން ލިސްޓެއްގެ ބައެއް ވެއެވެ. ތިކި ނެތް ނަންބަރެއް، މިސާލަކަށް 4 މީހުން، ވަނީ ލިޔުމެއްގެ ގޮތުގައި.</string>
     <string name="writing_help_policy_6">ނުވަތަ ބޭނުންވާ ތަނަކަށް ކާސަރު ގެންގޮސް ވައްދާ ބޭނުންކުރައްވާ: ރަނގަޅު ނިޝާނާއި ނަންބަރު ލިޔެ، ފަހަތުގައިވާ ނުކުތާތަކުގެ ނަންބަރުވެސް ހަމަކުރާނެ.</string>
     <string name="writing_help_example">މިސާލަކަށް</string>
@@ -1893,7 +1893,6 @@
         <item quantity="one">%d ހަރަކާތް އިމްޕޯޓް ކުރެވިއްޖެ.</item>
         <item quantity="other">%d ހަރަކާތް އިމްޕޯޓް ކުރެވިއްޖެ.</item>
     </plurals>
-<string name="inbox_heading">ތިޔަބޭފުޅާގެ ސަމާލުކަމަށް</string>
     <string name="inbox_requests_detail">ހުޅުއްވައިގެން ފާސް ނުވަތަ ރައްދު ކުރައްވާ.</string>
     <plurals name="inbox_decided">
         <item quantity="one">ހުށަހެޅުއްވި ބަދަލަށް ޖަވާބު ލިބިއްޖެ</item>
@@ -7910,4 +7909,77 @@
         <item quantity="one">ފަހުގެ ޞަފްޙާއެއްގައި ތަކުރާރުވެފައިވާތީ، އެއްފަހަރު އުނިކުރި: %1$s</item>
         <item quantity="other">ފަހުގެ ޞަފްޙާތަކުގައި ތަކުރާރުވެފައިވާތީ، %2$d ފަހަރު އުނިކުރި: %1$s</item>
     </plurals>
+    <plurals name="finance_to_approve">
+        <item quantity="one">ތިބާ ފާސްކުރަންޖެހޭ %d އެންޓްރީ</item>
+        <item quantity="other">ތިބާ ފާސްކުރަންޖެހޭ %d އެންޓްރީ</item>
+    </plurals>
+    <plurals name="finance_to_correct">
+        <item quantity="one">ތިބާގެ %d އެންޓްރީއެއް ރަނގަޅުކުރަންޖެހޭ</item>
+        <item quantity="other">ތިބާގެ %d އެންޓްރީއެއް ރަނގަޅުކުރަންޖެހޭ</item>
+    </plurals>
+    <string name="finance_to_correct_detail">ތިބާއަށް އަނބުރާ ފޮނުވާފައި. ރަނގަޅުކުރުމަށްފަހު އަލުން ފޮނުވުމަށް ހުޅުވާލާ.</string>
+    <plurals name="finance_requests_to_decide">
+        <item quantity="one">ތިބާ ގޮތެއް ނިންމަންޖެހޭ %d އެދުން</item>
+        <item quantity="other">ތިބާ ގޮތެއް ނިންމަންޖެހޭ %d އެދުން</item>
+    </plurals>
+    <string name="finance_waiting_others_heading">އެހެން މީހެއްގެ އިންތިޒާރުގައި</string>
+    <plurals name="finance_mine_waiting_others">
+        <item quantity="one">ތިބާގެ %d އެންޓްރީއެއް ފާސްކުރުމުގެ އިންތިޒާރުގައި</item>
+        <item quantity="other">ތިބާގެ %d އެންޓްރީއެއް ފާސްކުރުމުގެ އިންތިޒާރުގައި</item>
+    </plurals>
+    <plurals name="finance_waiting_others">
+        <item quantity="one">%d އެންޓްރީއެއް ފާސްކުރުމުގެ އިންތިޒާރުގައި</item>
+        <item quantity="other">%d އެންޓްރީއެއް ފާސްކުރުމުގެ އިންތިޒާރުގައި</item>
+    </plurals>
+    <string name="finance_waiting_others_detail">މި ފާސްކުރާނީ އެހެން މީހެކެވެ. ވީ ގޮތް ބަލާލުމަށް ހުޅުވާލާ.</string>
+    <string name="inbox_heading">ތިބާ ކުރަންޖެހޭ ކަންކަން</string>
+    <string name="inbox_unread">ނުކިޔާ</string>
+    <string name="inbox_read_all">ހުރިހާ އެއްޗެއް ކިޔައިފި ކަމަށް ފާހަގަކުރޭ</string>
+    <string name="inbox_news">ތިބާއަށް އައު</string>
+    <string name="inbox_others">އެހެން މީހެއްގެ އިންތިޒާރުގައި</string>
+    <plurals name="finance_my_requests_waiting">
+        <item quantity="one">ތިބާގެ %d އެދުމެއް ފާސްކުރުމުގެ އިންތިޒާރުގައި</item>
+        <item quantity="other">ތިބާގެ %d އެދުމެއް ފާސްކުރުމުގެ އިންތިޒާރުގައި</item>
+    </plurals>
+    <string name="finance_error_paid_to">ފައިސާ ދެއްކީ ކާކަށްކަން ޚިޔާރުކުރޭ.</string>
+    <string name="finance_error_received_from">ފައިސާ ލިބުނީ ކާކުގެ ފަރާތުންކަން ޚިޔާރުކުރޭ. ދިން ފަރާތް ނޭނގޭނަމަ، \"ނަން ހާމަނުކުރާ ހެޔޮއެދޭ ފަރާތް\" ޚިޔާރުކުރޭ ނުވަތަ އިތުރުކުރޭ.</string>
+    <string name="finance_error_refunded_by">ފައިސާ އަނބުރާ ދިނީ ކާކުކަން ޚިޔާރުކުރޭ.</string>
+    <string name="finance_entries_keep_heading">މި އެންޓްރީތައް ޙިއްޞާކުރުމާއި ރައްކާކުރުން</string>
+    <string name="finance_danger_heading">ކެންސަލްކުރުން ނުވަތަ އުނިކުރުން</string>
+    <string name="finance_read_may_be_wrong">މި މަޢުލޫމާތު ފޯނުން ކިޔާފައިވަނީ ފޮޓޯއަކުން ކަމަށްވާތީ، ނަންބަރެއް ނުވަތަ ނަމެއް ނުބައިވުމަކީ އެކަށީގެންވާ ކަމެކެވެ. ރަސީދަށް ބަލައިގެން ޗެކްކޮށްލާ.</string>
+    <plurals name="finance_read_done">
+        <item quantity="one">ނިމިއްޖެ: ރަސީދުން %d ފޮޅުވަތް ކިޔައިފި.</item>
+        <item quantity="other">ނިމިއްޖެ: ރަސީދުން %d ފޮޅުވަތް ކިޔައިފި.</item>
+    </plurals>
+    <string name="policy_part_inside_one">އެތެރޭގައި 1: %1$s</string>
+    <string name="perm_policies_class_title">ކްލާސްތަކުގެ އުސޫލުތައް ހެދުން</string>
+    <string name="perm_policies_class_description">ކޮންމެ ކްލާހެއްގެ އެތެރެއިން ކިޔޭނެ، ކްލާސްތަކުގެ އުސޫލުތައް ހެދުމާއި، ބަދަލުކުރުމާއި ޢާންމުކުރުން. އެހެން އެއްވެސް އުސޫލެއް ނުހިމެނޭނެއެވެ.</string>
+    <string name="perm_policies_quiz_title">ކުއިޒުތަކުގެ އުސޫލުތައް ހެދުން</string>
+    <string name="perm_policies_quiz_description">ކޮންމެ ކުއިޒެއްގެ ކުރިން ކިޔޭނެ، ކުއިޒުތަކުގެ އުސޫލުތައް ހެދުމާއި، ބަދަލުކުރުމާއި ޢާންމުކުރުން. އެހެން އެއްވެސް އުސޫލެއް ނުހިމެނޭނެއެވެ.</string>
+    <string name="policy_classes_all_run_by">މި ކޮމިޓީން ހިންގާ ހުރިހާ ކްލާހެއް، އަލަށް ފަށާ ކްލާސްތައްވެސް ހިމެނޭހެން</string>
+    <string name="policy_quizzes">ކުއިޒުތަކުގެ އުސޫލުތައް</string>
+    <string name="policy_quizzes_all">ހުރިހާ ކުއިޒެއް</string>
+    <string name="policy_quizzes_help">ޚިޔާރުކުރެވިފައިވާ ކޮންމެ ކުއިޒެއްގެ ސުވާލުތަކުގެ ކުރިން ކިޔޭނެއެވެ. މި ބަލަހައްޓާނީ ކުއިޒުތަކުގެ އުސޫލުތައް ހަދާ ފަރާތްތަކުންނެވެ.</string>
+    <string name="policy_area_both">އުސޫލެއް ހެދޭނީ ކްލާސްތަކަށް ނުވަތަ ކުއިޒުތަކަށެވެ؛ ދޭއްޗަކަށް އެއްފަހަރާއެއް ނޫނެވެ. އެކަތި ޚިޔާރުކުރޭ.</string>
+    <string name="policy_classes_required">މި އުސޫލު ހިނގާނެ ކްލާސްތައް ޚިޔާރުކުރޭ.</string>
+    <string name="policy_quizzes_required">މި އުސޫލު ހިނގާނެ ކުއިޒުތައް ޚިޔާރުކުރޭ.</string>
+    <string name="policy_add_class_rule">ކްލާހުގެ އުސޫލެއް އިތުރުކުރޭ</string>
+    <string name="policy_add_quiz_rule">ކުއިޒުގެ އުސޫލެއް އިތުރުކުރޭ</string>
+    <string name="rule_classes_here">މި ކޮމިޓީން ކްލާސްތައް ހިންގައެވެ: އެ ކްލާސްތަކަށް މިތަނުން ހަދާ އުސޫލުތައް، ކޮންމެ ކްލާހެއްގެ އެތެރެއިން މުދައްރިސުންނާއި ދަރިވަރުންނަށް ކިޔޭނެއެވެ.</string>
+    <string name="quiz_rules_heading">މި ކުއިޒުގެ އުސޫލުތައް</string>
+    <string name="tests_piece_test_reports">ޚިޔާރުކުރެވުނު އަހަރުތަކުގެ ރިޕޯޓުތަކާއި، އޭގެ ޢާންމުކުރި ކޮޕީތައް</string>
+    <plurals name="tests_count_reports_chosen">
+        <item quantity="one">%d އަހަރެއް ޚިޔާރުކުރެވޭނެ</item>
+        <item quantity="other">%d އަހަރެއް ޚިޔާރުކުރެވޭނެ</item>
+    </plurals>
+    <string name="tests_reports_help">ފާހަގަކުރާނީ ހަމައެކަނި ޓެސްޓް ރިޕޯޓު ހުރި އަހަރުތަކުގައެވެ. ފާހަގަނުކުރާ އަހަރުތަކުގެ ރިޕޯޓުތައް ހުންނާނީ ރައްކާކުރެވިފައެވެ.</string>
+    <plurals name="member_access_count">
+        <item quantity="one">%d ހުއްދަ</item>
+        <item quantity="other">%d ހުއްދަ</item>
+    </plurals>
+    <string name="member_access_show">އެޕްލިކޭޝަންގައި ކުރެވޭނެ ކަންކަން ބަލާލާ</string>
+    <string name="member_access_hide">ކުރެވޭނެ ކަންކަން ފޮރުވާލާ</string>
+    <string name="import_fix_as_guest">އޭރު މެންބަރެއް ނޫން: %1$s މެހެމާނެއްގެ ގޮތުގައި ބަހައްޓާ</string>
+    <string name="error_meeting_held_later">ބޭއްވުނު ޖަލްސާއެއްގެ ތާރީޚަކީ އަދި ނުއަންނަ ދުވަހަކަށް ނުވެވޭނެއެވެ. ތާރީޚު ޗެކްކޮށްލާ.</string>
+    <string name="meetings_import_problem_later">%1$s އަކީ އަދި ނުއަންނަ ތާރީޚެކެވެ. މި ލިސްޓުގައި ހުންނަންޖެހޭނީ މިހާރުވެސް ބޭއްވިފައިވާ ޖަލްސާތަކެވެ: އަހަރު ޗެކްކޮށްލާ.</string>
 </resources>
